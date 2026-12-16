@@ -72,9 +72,14 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     setNotice(null);
     setPhase({ kind: 'reading', label: 'Starting', value: 0 });
     const started = performance.now();
+    // Pages with their own text are read from it; the scan reader only runs for the rest.
+    let scanned = image;
     try {
       const layouts = await readPageLayouts(source, { read: image ? 'image' : 'auto', preferImageText: false }, controller.signal,
-        (label, value) => setPhase({ kind: 'reading', label, value: value * 0.96 }));
+        (label, value) => {
+          if (/scan/i.test(label)) scanned = true;
+          setPhase({ kind: 'reading', label, value: value * 0.96 });
+        });
       setPhase({ kind: 'reading', label: 'Finding headings, fields and choices', value: 0.97 });
       const result = extractLines(layouts, fields);
       const built = classify(result.lines, { fallbackTitle: state.projectName });
@@ -90,7 +95,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       setReadInfo({
         seconds: (performance.now() - started) / 1000,
         pages: layouts.length,
-        scanned: result.lines.some(line => line.confidence !== undefined),
+        scanned,
       });
       setPhase({ kind: 'ready' });
     } catch (failure) {
@@ -181,45 +186,47 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       className="m-0 h-dvh max-h-none w-dvw max-w-none overflow-hidden bg-[#0b1112] p-0 text-white backdrop:bg-black/80"
     >
       <div className="flex h-full flex-col">
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-3">
+          <div className="flex min-w-40 flex-1 items-center gap-3">
             <LayoutTemplate className="size-5 shrink-0 text-sky-300" aria-hidden="true" />
             <div className="min-w-0">
-              <h2 id="rebuilder-title" className="text-base font-semibold">Modernize form</h2>
-              <p className="truncate text-xs text-slate-400">{state.projectName || source?.fileName}.pdf · keeps every line of the original text</p>
+              <h2 id="rebuilder-title" className="truncate text-base font-semibold">Modernize form</h2>
+              <p className="truncate text-xs text-slate-400">{fileStem(state.projectName || source?.fileName || 'form')}.pdf · keeps every line of the original text</p>
             </div>
           </div>
-          {ready && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div role="radiogroup" aria-label="Show the form" className="inline-flex rounded-lg border border-white/15 p-0.5 text-sm">
-                {(['blank', 'filled'] as const).map(value => (
-                  <button key={value} type="button" role="radio" aria-checked={mode === value}
-                    className={`rounded-md px-3 py-1 cursor-pointer ${mode === value ? 'bg-sky-300 font-semibold text-black' : 'text-slate-300 hover:bg-white/10'}`}
-                    onClick={() => setMode(value)}
-                    title={value === 'filled' ? `${answered} ${answered === 1 ? 'answer' : 'answers'} typed into this form` : 'Empty template'}>
-                    {value === 'blank' ? 'Blank' : `Pre-filled${answered ? ` (${answered})` : ''}`}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className={button} onClick={undo} disabled={!undoCount} title="Undo the last change">
-                <Undo2 className="size-4" /> Undo
-              </button>
-              <button type="button" className={button} title="Go back to the automatic version" disabled={!automatic || form === automatic}
-                onClick={() => automatic && commit(automatic)}>
-                <RotateCcw className="size-4" /> Start over
-              </button>
-              <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
-              <button type="button" className={button} onClick={downloadHtml}><FileCode className="size-4" /> HTML</button>
-              <button type="button" className={button} onClick={downloadWord} title="A .doc copy that Word opens and edits">
-                <FileText className="size-4" /> Word-friendly
-              </button>
-              <button type="button" className={button} onClick={() => void downloadPdf()} disabled={making}>
-                {making ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />} Fillable PDF
-              </button>
-              <button type="button" className={primary} onClick={print}><Printer className="size-4" /> Print / Save as PDF</button>
-            </div>
-          )}
-          <button type="button" className={button} aria-label="Close modernize form" onClick={onClose}><X className="size-4" /></button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {ready && (
+              <>
+                <div role="radiogroup" aria-label="Show the form" className="inline-flex rounded-lg border border-white/15 p-0.5 text-sm">
+                  {(['blank', 'filled'] as const).map(value => (
+                    <button key={value} type="button" role="radio" aria-checked={mode === value}
+                      className={`rounded-md px-3 py-1 cursor-pointer ${mode === value ? 'bg-sky-300 font-semibold text-black' : 'text-slate-300 hover:bg-white/10'}`}
+                      onClick={() => setMode(value)}
+                      title={value === 'filled' ? `${answered} ${answered === 1 ? 'answer' : 'answers'} typed into this form` : 'Empty template'}>
+                      {value === 'blank' ? 'Blank' : `Pre-filled${answered ? ` (${answered})` : ''}`}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className={button} onClick={undo} disabled={!undoCount} title="Undo the last change">
+                  <Undo2 className="size-4" /> Undo
+                </button>
+                <button type="button" className={button} title="Go back to the automatic version" disabled={!automatic || form === automatic}
+                  onClick={() => automatic && commit(automatic)}>
+                  <RotateCcw className="size-4" /> Start over
+                </button>
+                <span className="mx-1 hidden h-6 w-px bg-white/10 sm:block" />
+                <button type="button" className={button} onClick={downloadHtml}><FileCode className="size-4" /> HTML</button>
+                <button type="button" className={button} onClick={downloadWord} title="A .doc copy that Word opens and edits">
+                  <FileText className="size-4" /> Word-friendly
+                </button>
+                <button type="button" className={button} onClick={() => void downloadPdf()} disabled={making}>
+                  {making ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />} Fillable PDF
+                </button>
+                <button type="button" className={primary} onClick={print}><Printer className="size-4" /> Print / Save as PDF</button>
+              </>
+            )}
+            <button type="button" className={button} aria-label="Close modernize form" onClick={onClose}><X className="size-4" /></button>
+          </div>
         </header>
 
         {!ready ? (
@@ -228,7 +235,10 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
               {phase.kind === 'reading' && (
                 <div role="status" className="space-y-3">
                   <p className="font-medium">{phase.label}</p>
-                  <progress className="h-2 w-full accent-sky-300" max={1} value={phase.value} />
+                  <div role="progressbar" aria-label="Reading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(phase.value * 100)}
+                    className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-sky-300 transition-[width] duration-300" style={{ width: `${Math.round(phase.value * 100)}%` }} />
+                  </div>
                   <p className="text-xs text-slate-400">
                     Reading happens on this device. Scanned pages are read letter by letter and take several seconds each.
                   </p>
@@ -282,7 +292,10 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   {extraction.specks > 0 && <p>{extraction.specks} {extraction.specks === 1 ? 'speck' : 'specks'} the reader could not make into words {extraction.specks === 1 ? 'was' : 'were'} left out.</p>}
                   {!readInfo?.scanned && (
                     <button type="button" className="inline-flex items-center gap-1 text-sky-300 underline decoration-dotted underline-offset-2 hover:text-sky-200 cursor-pointer"
-                      onClick={() => void read(true)}>
+                      onClick={() => {
+                        if (undoCount && !window.confirm('Reading again starts a new version and drops your changes. Go on?')) return;
+                        void read(true);
+                      }}>
                       <ScanLine className="size-3.5" aria-hidden="true" /> Read the page images instead (slower; for scans with poor text)
                     </button>
                   )}

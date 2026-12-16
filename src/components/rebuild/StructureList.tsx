@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { BlockEditor } from './BlockEditor';
 import {
-  canSplit, convertBlock, deleteBlock, mergeSectionWithPrevious, mergeWithNext, moveBlock, renameSection, splitBlock,
+  canMerge, canSplit, convertBlock, deleteBlock, mergeSectionWithPrevious, mergeWithNext, moveBlock, renameSection, splitBlock,
   startSectionAt, toTwoColumnTable, updateBlock,
 } from '../../engine/rebuild/edit';
 import type { SourceLine } from '../../engine/rebuild/extract';
@@ -121,7 +121,8 @@ export function StructureList({ form, lines, selected, uncertain, onSelect, onCh
                       <div className="flex flex-wrap gap-1.5">
                         {action('Up', ArrowUp, () => moveBlock(form, block.id, -1), first)}
                         {action('Down', ArrowDown, () => moveBlock(form, block.id, 1), last)}
-                        {action('Merge with next', Merge, () => mergeWithNext(form, block.id), !next)}
+                        {action('Merge with next', Merge, () => mergeWithNext(form, block.id), !next || !canMerge(block, next),
+                          next && !canMerge(block, next) ? 'These two can\'t be one block without losing words or boxes' : 'Join this with the block below')}
                         {action('Split', Scissors, () => splitBlock(form, block.id, lines), !canSplit(block), 'Break this back into one block per original line')}
                         {action('New section here', FolderPlus, () => startSectionAt(form, block.id), blockIndex === 0)}
                         {fieldLike && action('Two-column table', Columns2, () => toTwoColumnTable(form, block.id), false,

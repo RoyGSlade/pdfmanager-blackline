@@ -39,6 +39,10 @@ export function CoverageBanner({ report, onRestore }: { report: CoverageReport; 
           {open === 'missing' && <LineList lines={report.missing} />}
           {open === 'twice' && <LineList lines={report.duplicated.map(item => item.line)} />}
         </div>
+      ) : report.changed.length ? (
+        <p role="status" className="rounded-lg border border-white/10 p-2.5 text-slate-200">
+          All {report.total} lines of the original have a place in the new form.
+        </p>
       ) : (
         <p role="status" className="flex items-center gap-2 rounded-lg border border-emerald-300/30 bg-emerald-300/5 p-2.5 text-emerald-100">
           <CircleCheck className="size-4 shrink-0 text-emerald-300" aria-hidden="true" />

@@ -22,10 +22,18 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   const [report, setReport] = useState<VerbatimReport | null>(null);
+  const [elapsed, setElapsed] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const check = checkEndpoint(settings.endpoint);
 
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!running) return;
+    const started = Date.now();
+    setElapsed(0);
+    const timer = window.setInterval(() => setElapsed(Math.round((Date.now() - started) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
 
   const update = (patch: Partial<OllamaSettings>) => {
     const next = { ...settings, ...patch };
@@ -90,7 +98,7 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
           {running ? (
             <div role="status" className="flex items-center gap-2">
               <LoaderCircle className="size-4 animate-spin text-sky-300" aria-hidden="true" />
-              <span className="flex-1 text-slate-300">Waiting for the local AI…</span>
+              <span className="flex-1 text-slate-300">Waiting for the local AI… {elapsed} s. A long form can take minutes.</span>
               <button type="button" className={button} onClick={() => controller.current?.abort()}>Cancel</button>
             </div>
           ) : (
@@ -106,7 +114,7 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
           {message.text}
         </p>
       )}
-      {report && (report.dropped.length > 0 || report.added.length > 0) && (
+      {report && (report.dropped.length > 0 || report.added.length > 0 || report.repeated.length > 0) && (
         <div className="max-h-48 space-y-2 overflow-auto rounded-md border border-amber-300/30 bg-amber-300/5 p-2 text-xs">
           {report.dropped.length > 0 && (
             <div>
@@ -121,6 +129,14 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
               <p className="font-semibold text-amber-200">Not in the original ({report.added.length})</p>
               <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                 {report.added.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
+              </ul>
+            </div>
+          )}
+          {report.repeated.length > 0 && (
+            <div>
+              <p className="font-semibold text-amber-200">Repeated ({report.repeated.length})</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                {report.repeated.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
               </ul>
             </div>
           )}
