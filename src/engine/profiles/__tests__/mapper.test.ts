@@ -426,3 +426,18 @@ describe('yes/no boxes that stand for one answer', () => {
   });
 });
 
+describe('fillBlanks and dates', () => {
+  it('leaves every box whose name, label, caption or tooltip mentions a date alone', () => {
+    const form: MapperField[] = [
+      text('Conviction 1 - date of arrest', 0, 60, 700),
+      text('Available start date', 0, 60, 680),
+      text('Text3', 0, 60, 660, 150, { label: 'When can you start? (mm/dd/yyyy)' }),
+      text('Text4', 0, 60, 640, 150, { caption: 'Date' }),
+      text('Text5', 0, 60, 620, 150, { tooltip: 'Date of birth' }),
+      text('Text6', 0, 60, 600, 150, { label: 'Applicant signature' }),
+      text('Text7', 0, 60, 580, 150, { label: 'Social Security No.' }),
+      text('Other job - explain', 0, 60, 560),
+    ];
+    expect(fillBlanks(form, {})).toEqual({ 'Other job - explain': 'N/A' });
+  });
+});

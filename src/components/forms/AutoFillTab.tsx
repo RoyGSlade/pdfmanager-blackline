@@ -4,7 +4,7 @@ import { useEditor } from '../../context/EditorContext';
 import type { FieldMark } from '../../types';
 import { fillBlanks, proposeFill, type MapperField } from '../../engine/profiles/mapper';
 import { loadProfiles, rememberLastUsed, type LoadResult } from '../../engine/profiles/storage';
-import { gatherFields, plainFields, todayForForms } from './autofill/gather';
+import { gatherFields, todayForForms } from './autofill/gather';
 import { ProposalList, type PreviewRow } from './autofill/ProposalList';
 import { ProfileManagerModal } from '../profiles/ProfileManagerModal';
 import { SSN_NOTE } from '../profiles/ProfileEditor';
@@ -20,6 +20,8 @@ interface Preview {
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/85 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 const primary = 'inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-300 px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
+
+const LEFT_ALONE = 'Boxes whose name or printed words mention a signature, a date or a Social Security number were left alone.';
 
 /** Phase 3: local auto-fill profiles mapped onto the open form. */
 export const AutoFillTab: React.FC = () => {
@@ -37,6 +39,9 @@ export const AutoFillTab: React.FC = () => {
   const [alsoBlanks, setAlsoBlanks] = useState(false);
   const fillersUsed = useRef(new Set<string>(['N/A']));
   const generation = useRef(0);
+  // What is typed now, not when a slow read started.
+  const valuesNow = useRef(state.formValues);
+  valuesNow.current = state.formValues;
 
   const profile = store.profiles.find(item => item.id === selectedId) ?? null;
   const filler = profile?.defaults.naText.trim() || 'N/A';
@@ -173,22 +178,34 @@ export const AutoFillTab: React.FC = () => {
     setPreview(null);
   }
 
-  function fillWithFiller() {
-    const fields = plainFields(state.sources, inspections, state.formValues);
-    const blanks = fillBlanks(fields, state.formValues, filler);
-    const count = Object.keys(blanks).length;
-    if (!count) {
-      setNotice('There are no empty text boxes to fill.');
-      return;
+  async function fillWithFiller() {
+    if (busy) return;
+    const run = ++generation.current;
+    setBusy(true);
+    setNotice('');
+    try {
+      // The printed words say which "Text12" is a signature, a date or an SSN box.
+      const { fields } = await gatherFields(state.sources, inspections, valuesNow.current);
+      if (run !== generation.current) return;
+      const blanks = fillBlanks(fields, valuesNow.current, filler);
+      const count = Object.keys(blanks).length;
+      if (!count) {
+        setNotice('There are no empty text boxes to fill.');
+        return;
+      }
+      fillersUsed.current.add(filler);
+      setFormValues(blanks, `Filled blanks with ${filler}`);
+      setFieldMarks(prev => {
+        const next = { ...prev };
+        for (const name of Object.keys(blanks)) next[name] = 'na';
+        return next;
+      });
+      setNotice(`Put ${filler} in ${count} empty ${count === 1 ? 'box' : 'boxes'}. ${LEFT_ALONE}`);
+    } catch {
+      if (run === generation.current) setNotice('Could not read this form. Try again, or fill it by hand.');
+    } finally {
+      if (run === generation.current) setBusy(false);
     }
-    fillersUsed.current.add(filler);
-    setFormValues(blanks, `Filled blanks with ${filler}`);
-    setFieldMarks(prev => {
-      const next = { ...prev };
-      for (const name of Object.keys(blanks)) next[name] = 'na';
-      return next;
-    });
-    setNotice(`Put ${filler} in ${count} empty ${count === 1 ? 'box' : 'boxes'}. Signature, date and Social Security boxes were left alone.`);
   }
 
   const naNames = Object.entries(fieldMarks)
@@ -312,10 +329,10 @@ export const AutoFillTab: React.FC = () => {
         <div className="space-y-3 p-4">
           <div className="space-y-2">
             <p className="text-[10px] font-mono uppercase tracking-widest text-white/50">Strict forms</p>
-            <p className="text-xs leading-relaxed text-white/60">Some employers reject forms with empty boxes. This puts "{filler}" in every empty text box except signatures, dates and Social Security boxes.</p>
+            <p className="text-xs leading-relaxed text-white/60">Some employers reject forms with empty boxes. This puts "{filler}" in every empty text box except boxes whose name or printed words mention a signature, a date or a Social Security number.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={button} onClick={fillWithFiller} disabled={busy}>
-                <Wand2 className="h-3.5 w-3.5" /> Fill blanks with {filler}
+              <button type="button" className={button} onClick={() => void fillWithFiller()} disabled={busy}>
+                {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Fill blanks with {filler}
               </button>
               <button type="button" className={button} onClick={removeFiller} disabled={!naNames.length}>
                 <Eraser className="h-3.5 w-3.5" /> Remove {filler}

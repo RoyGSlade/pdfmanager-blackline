@@ -1159,10 +1159,14 @@ function nearSignature(info: Info, infos: Info[]) {
     Math.abs((other.top + other.bottom) / 2 - (info.top + info.bottom) / 2) < 30);
 }
 
+/** A date, a birth date or a date pattern in a box's name, label, caption or tooltip. */
+const DATE_WORDS = /\b(dates?|dated|dob|birth ?date|birthday|mm dd( yy| yyyy)?|yyyy)\b/;
+
 /**
  * For strict forms that reject blanks: the filler for every empty, editable
- * text box, except signatures, signing dates, SSN or password boxes and tiny
- * boxes (maxLength under 2). Returns field name -> filler.
+ * text box, except boxes whose name, tooltip or printed words mention a
+ * signature, a date, a Social Security number or a password, and tiny boxes
+ * (maxLength under 2). Returns field name -> filler.
  */
 export function fillBlanks(fields: MapperField[], values: Record<string, string | boolean>, filler = 'N/A'): Record<string, string> {
   const text = filler.trim() || 'N/A';
@@ -1180,9 +1184,10 @@ export function fillBlanks(fields: MapperField[], values: Record<string, string 
     if (field.maxLength !== undefined && field.maxLength > 0 && field.maxLength < 2) continue;
     const rect = rectOf(field);
     if (rect && rect.width > 0 && rect.width < 12) continue;
-    // Dates are never "not applicable": the signing date and the application date are filled by hand.
+    // Dates are never "not applicable": the signing date, the application date,
+    // a start date or a date of arrest are written by hand or left blank.
     const attr = info.sources.map(source => bestAttr(source.text)?.attr).find(Boolean);
-    if (attr === 'date' || (/\bdate\b/.test(info.printed) && nearSignature(info, infos))) continue;
+    if (attr === 'date' || attr === 'dob' || info.sources.some(source => DATE_WORDS.test(source.text))) continue;
     let value = text;
     if (field.maxLength && field.maxLength > 0 && value.length > field.maxLength) {
       const compact = value.replace(/[^A-Za-z0-9]/g, '');
