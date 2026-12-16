@@ -25,8 +25,15 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const check = checkEndpoint(settings.endpoint);
+  // The answer arrives renders later: hand it to the latest onResult, which applies it to the form as it is then.
+  const deliver = useRef(onResult);
+  useEffect(() => {
+    deliver.current = onResult;
+  }, [onResult]);
 
   useEffect(() => () => controller.current?.abort(), []);
+  // An answer about lines that were read again would not fit them.
+  useEffect(() => () => controller.current?.abort(), [lines]);
   useEffect(() => {
     if (!running) return;
     const started = Date.now();
@@ -52,11 +59,11 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
       const outcome = await restructureWithOllama(lines, fields, settings, { signal: abort.signal });
       if (abort.signal.aborted) return;
       if (outcome.ok === true) {
-        onResult(outcome.form);
+        deliver.current(outcome.form);
         const removed = outcome.report.unknownFields.length;
         setMessage({
           tone: 'ok',
-          text: `Applied. Every line of the original is still there, word for word.${removed ? ` ${removed} made-up field ${removed === 1 ? 'name was' : 'names were'} removed.` : ''} Use Undo to go back.`,
+          text: `Applied. Every line of the original is still there, word for word.${removed ? ` ${removed} made-up field ${removed === 1 ? 'name was' : 'names were'} removed.` : ''} Undo goes back to the version just before, with any changes you made while waiting.`,
         });
       } else if ('reason' in outcome) {
         setMessage({ tone: 'warn', text: `${outcome.reason} The automatic version is kept.` });

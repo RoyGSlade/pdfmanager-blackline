@@ -43,6 +43,9 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const hasForm = useRef(false);
   const history = useRef<RebuiltForm[]>([]);
   const lastEdit = useRef<string | undefined>(undefined);
+  // The form as it is now, for changes that arrive later than the render that
+  // asked for them (the local AI's answer): those build on the latest edits.
+  const current = useRef<RebuiltForm | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'reading', label: 'Starting', value: 0 });
   const [extraction, setExtraction] = useState<ExtractResult | null>(null);
   const [automatic, setAutomatic] = useState<RebuiltForm | null>(null);
@@ -89,7 +92,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       setUndoCount(0);
       setExtraction(result);
       setAutomatic(built);
-      setForm(built);
+      show(built);
       setSelected(null);
       hasForm.current = true;
       setReadInfo({
@@ -110,15 +113,22 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     }
   }
 
+  function show(next: RebuiltForm) {
+    current.current = next;
+    setForm(next);
+  }
+
+  /** One undoable step from the form as it is now (never from an older render's copy). */
   const commit = (next: RebuiltForm, coalesce?: string) => {
-    if (!form || next === form) return;
+    const now = current.current;
+    if (!now || next === now) return;
     if (!coalesce || coalesce !== lastEdit.current) {
-      history.current.push(form);
+      history.current.push(now);
       if (history.current.length > 80) history.current.shift();
       setUndoCount(history.current.length);
     }
     lastEdit.current = coalesce;
-    setForm(next);
+    show(next);
   };
 
   const undo = () => {
@@ -126,7 +136,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     if (!previous) return;
     lastEdit.current = undefined;
     setUndoCount(history.current.length);
-    setForm(previous);
+    show(previous);
   };
 
   const report = useMemo(() => (form && extraction ? coverage(form, extraction.lines) : null), [form, extraction]);
