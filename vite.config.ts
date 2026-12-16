@@ -2,7 +2,7 @@ import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig} from 'vite';
-import { pdfjsAssets } from './scripts/pdfjs-assets';
+import { pdfjsAssets } from './scripts/pdfjs-assets.ts';
 
 export default defineConfig(() => {
   return {
