@@ -46,7 +46,7 @@ describe('Custom-domain workbench', () => {
     expect(await response.text()).toBe('asset');
     expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
     expect(response.headers.get('Content-Security-Policy')).toBe(
-      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' http://localhost:* http://127.0.0.1:*; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
     );
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
     expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
@@ -61,6 +61,15 @@ describe('Custom-domain workbench', () => {
     expect(response.status).toBe(308);
     expect(response.headers.get('Location')).toBe(target);
     expect(assetFetch).not.toHaveBeenCalled();
+  });
+
+  it('lets the page reach only this computer (an optional local AI), nothing else', async () => {
+    const assetFetch = vi.fn().mockResolvedValue(new Response('asset'));
+    const response = await worker.fetch(new Request(domain + '/pdfmanager/'), environment(assetFetch));
+    const policy = response.headers.get('Content-Security-Policy') ?? '';
+    const connect = policy.split(';').map(part => part.trim()).find(part => part.startsWith('connect-src'));
+    expect(connect).toBe("connect-src 'self' http://localhost:* http://127.0.0.1:*");
+    expect(connect).not.toMatch(/https?:\/\/\*|\*\.|\s\*(\s|$)|https:(\s|$)|http:(\s|$)/);
   });
 
   it('keeps HEAD requests and 404 asset responses intact', async () => {
