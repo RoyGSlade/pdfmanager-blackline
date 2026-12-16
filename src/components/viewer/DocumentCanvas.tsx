@@ -1,8 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useEditor } from '../../context/EditorContext';
-import { ArmedStamp, FormFieldInfo, FormWidgetInfo, OverlayObject, PageNode, Point } from '../../types';
+import { ArmedStamp, FormFieldInfo, OverlayObject, PageNode, Point } from '../../types';
 import { renderPdfPageToCanvas } from '../../engine/pdfRenderer';
-import { calculateRotatedDimensions, pdfToDomPoint } from '../../utils/coordinates';
+import { calculateRotatedDimensions, widgetDisplayRect } from '../../utils/coordinates';
 import { generateId } from '../../utils/crypto';
 import { markSegments, overlayTextWidth, TEXT_LINE_HEIGHT, todayStamp } from '../../engine/forms/marks';
 import { announceFieldFocus, boxKey, onFieldFocus } from '../forms/fields/focusSync';
@@ -69,19 +69,6 @@ function stampInBox(kind: StampKind, stamp: { pixelWidth: number; pixelHeight: n
   return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
 }
 
-/** A box's place on the page as displayed, in points from the top-left (before zoom). */
-function widgetDisplayRect(rect: FormWidgetInfo['rect'], page: PageNode, rotation: number): Rect {
-  const transform = { zoom: 1, pageWidth: page.width, pageHeight: page.height, rotation };
-  const a = pdfToDomPoint(rect.x, page.height - rect.y - rect.height, transform);
-  const b = pdfToDomPoint(rect.x + rect.width, page.height - rect.y, transform);
-  return {
-    x: Math.min(a.domX, b.domX),
-    y: Math.min(a.domY, b.domY),
-    width: Math.abs(b.domX - a.domX),
-    height: Math.abs(b.domY - a.domY),
-  };
-}
-
 /** Page rotation as displayed: the page's own /Rotate plus any rotation added here. */
 function displayRotation(page: PageNode, ownRotation: number | undefined) {
   return ((((ownRotation ?? 0) + page.rotationDelta) % 360) + 360) % 360;
@@ -133,11 +120,12 @@ export const DocumentCanvas: React.FC = () => {
   const signatureBoxes = (page: PageNode) => {
     if (page.isBlank) return [];
     const rotation = pageRotation(page);
+    const origin = inspections.get(page.sourceId)?.pages[page.sourcePageIndex];
     return (inspections.get(page.sourceId)?.formFields ?? [])
       .filter(field => field.type === 'signature')
       .flatMap(field => (field.widgets ?? []).flatMap((widget, widgetIndex) => (
         widget.pageIndex === page.sourcePageIndex && widget.rect.width > 0 && widget.rect.height > 0
-          ? [{ name: field.name, widgetIndex, rect: widgetDisplayRect(widget.rect, page, rotation) }]
+          ? [{ name: field.name, widgetIndex, rect: widgetDisplayRect(widget.rect, page, rotation, origin) }]
           : []
       )));
   };
@@ -684,7 +672,7 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
     const val = state.formValues[field.name] ?? field.value;
     // The box keeps its own width and height and turns with the page, so typed
     // text reads the way the saved PDF shows it.
-    const shown = widgetDisplayRect(widget.rect, page, rotation);
+    const shown = widgetDisplayRect(widget.rect, page, rotation, inspection?.pages[page.sourcePageIndex]);
     const width = widget.rect.width * zoom;
     const height = widget.rect.height * zoom;
     const left = (shown.x + shown.width / 2) * zoom - width / 2;

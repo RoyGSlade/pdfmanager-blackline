@@ -1,5 +1,5 @@
 // Generated form fixtures for the forms tests. Nothing here is a real document.
-import { PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFArray, PDFDict, PDFString } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, PDFNumber, PDFObject, PDFRef, PDFArray, PDFDict, PDFString, rgb } from 'pdf-lib';
 import { inspectPdfDocument } from '../../pdfEngine';
 import type { PageNode, SourceDocument } from '../../../types';
 
@@ -94,4 +94,118 @@ export async function escapedStyleForm(): Promise<Uint8Array> {
   phone.acroField.dict.set(PDFName.of('DA'), PDFString.of('\\057Helv 9 Tf 0 g'));
   phone.acroField.dict.set(PDFName.of('TU'), PDFString.of('undefined'));
   return doc.save({ updateFieldAppearances: false });
+}
+
+/**
+ * A form pre-filled the way scripts often do it: /V set after the empty
+ * appearances were drawn, NeedAppearances on, and a checkbox whose /V names
+ * its on state while /AS still says Off.
+ */
+export async function staleAppearanceForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  const name = form.createTextField('Name');
+  name.addToPage(page, { x: 40, y: 300, width: 200, height: 18 });
+  name.acroField.dict.set(PDFName.of('DA'), PDFString.of('/Helv 10 Tf 0 g'));
+  const agree = form.createCheckBox('Agree');
+  agree.addToPage(page, { x: 40, y: 250, width: 12, height: 12 });
+  form.updateFieldAppearances();
+  name.acroField.dict.set(PDFName.of('V'), PDFString.of('JOHN SMITH'));
+  agree.acroField.dict.set(PDFName.of('V'), PDFName.of('Yes'));
+  doc.catalog.lookup(PDFName.of('AcroForm'), PDFDict).set(PDFName.of('NeedAppearances'), doc.context.obj(true));
+  return doc.save({ updateFieldAppearances: false });
+}
+
+/** Pre-filled answers the standard font can't encode, plus an empty City box. */
+export async function unicodeForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  const name = form.createTextField('Name');
+  name.addToPage(page, { x: 40, y: 300, width: 200, height: 18 });
+  name.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('Łukasz Żółć'));
+  form.createTextField('City').addToPage(page, { x: 40, y: 250, width: 200, height: 18 });
+  const town = form.createDropdown('Town');
+  town.addToPage(page, { x: 40, y: 200, width: 120, height: 18 });
+  town.acroField.dict.set(PDFName.of('Opt'), doc.context.obj([PDFHexString.fromText('Łódź'), PDFHexString.fromText('Kraków')]));
+  town.acroField.dict.set(PDFName.of('V'), PDFHexString.fromText('Łódź'));
+  return doc.save({ updateFieldAppearances: false });
+}
+
+/** A text field shown twice whose widget kids carry no /Subtype. */
+export async function noSubtypeForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const name = doc.getForm().createTextField('Name');
+  name.addToPage(page, { x: 40, y: 300, width: 200, height: 18 });
+  name.addToPage(page, { x: 40, y: 200, width: 200, height: 18 });
+  for (const widget of name.acroField.getWidgets()) widget.dict.delete(PDFName.of('Subtype'));
+  return doc.save({ updateFieldAppearances: false });
+}
+
+/**
+ * Faults in boxes nobody touches: a checkbox whose /AP /N points at nothing,
+ * a field whose /Kids isn't an array (its two boxes still name it /Parent),
+ * and an option list with a choice Helvetica can't draw.
+ */
+export async function brokenUntouchedForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  form.createTextField('A').addToPage(page, { x: 20, y: 340, width: 150, height: 16 });
+  const b = form.createTextField('B');
+  b.addToPage(page, { x: 20, y: 300, width: 150, height: 16 });
+  b.addToPage(page, { x: 200, y: 300, width: 150, height: 16 });
+  b.setText('both');
+  const c = form.createCheckBox('C');
+  c.addToPage(page, { x: 20, y: 260, width: 12, height: 12 });
+  const list = form.createOptionList('List');
+  list.addOptions(['Ann', 'Bob']);
+  list.addToPage(page, { x: 20, y: 150, width: 120, height: 60 });
+  list.select('Ann');
+  form.updateFieldAppearances();
+  list.acroField.dict.set(PDFName.of('Opt'), doc.context.obj([PDFHexString.fromText('Ann'), PDFHexString.fromText('Łukasz')]));
+  c.acroField.getWidgets()[0].dict.set(PDFName.of('AP'), doc.context.obj({ N: PDFRef.of(9997) }));
+  b.acroField.dict.set(PDFName.of('Kids'), PDFNumber.of(1));
+  return doc.save({ updateFieldAppearances: false });
+}
+
+/** A checkbox and a text box painted with a white background (/MK /BG), like many real forms. */
+export async function backgroundBoxForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  const box = form.createCheckBox('Evenings');
+  box.addToPage(page, { x: 100, y: 200, width: 18, height: 18, backgroundColor: rgb(1, 1, 1) });
+  const note = form.createTextField('Note');
+  note.addToPage(page, { x: 100, y: 100, width: 150, height: 18, backgroundColor: rgb(1, 1, 1) });
+  return doc.save();
+}
+
+/** A page whose CropBox sits inside its MediaBox (2.88 pt in, 2.4 pt up), with one text box. */
+export async function cropBoxForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([618, 796.8]);
+  page.setCropBox(2.88, 2.4, 612, 792);
+  doc.getForm().createTextField('Name').addToPage(page, { x: 12.88, y: 22.4, width: 30, height: 15, borderWidth: 0 });
+  return doc.save();
+}
+
+/**
+ * A checkbox widget whose appearance streams are written inline inside its
+ * /AP dictionary instead of as objects of their own (real forms do this).
+ */
+export async function inlineStreamForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const box = doc.getForm().createCheckBox('Inline');
+  box.addToPage(page, { x: 40, y: 300, width: 12, height: 12 });
+  const widget = box.acroField.getWidgets()[0];
+  const normal = widget.dict.lookup(PDFName.of('AP'), PDFDict).lookup(PDFName.of('N'), PDFDict);
+  for (const state of normal.keys()) {
+    const stream = doc.context.lookup(normal.get(state) as PDFRef);
+    normal.set(state, stream as PDFObject);
+  }
+  return doc.save({ useObjectStreams: false });
 }

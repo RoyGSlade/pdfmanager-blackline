@@ -28,7 +28,15 @@ export interface SourceDocument {
   sourceId: string;
   fileName: string;
   fileSize: number;
+  /** SHA-256 of `bytes`, the working copy every export starts from. */
   sha256: string;
+  /**
+   * SHA-256 of the file as the user opened it. Differs from `sha256` once the
+   * working copy carries box fixes (for example unlinked boxes).
+   */
+  originalSha256?: string;
+  /** Structural box fixes in the working copy (unlinked boxes so far). */
+  boxFixes?: number;
   bytes: Uint8Array;
   pageCount: number;
   encrypted: boolean;

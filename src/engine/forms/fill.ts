@@ -2,11 +2,11 @@
 // font sizes, fresh appearances, and (for flattened copies) burning the boxes
 // into the page. Shared by both export paths.
 import {
-  PDFArray, PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFFont, PDFName, PDFNumber, PDFOptionList,
+  PDFArray, PDFBool, PDFCheckBox, PDFDict, PDFDocument, PDFDropdown, PDFFont, PDFName, PDFNumber, PDFOptionList,
   PDFPage, PDFRadioGroup, PDFRef, PDFStream, PDFString, PDFHexString, PDFTextField, StandardFonts,
   concatTransformationMatrix, drawObject, popGraphicsState, pushGraphicsState, type PDFField,
 } from 'pdf-lib';
-import { sanitizeForms, registerFormFont, emptySanitizeReport, type SanitizeReport } from './sanitize';
+import { sanitizeForms, registerFormFont, emptySanitizeReport, isWidgetAnnotation, type SanitizeReport } from './sanitize';
 import { fitAcrossBoxes, fontSizeFromStyle, withFontSize } from './autoFit';
 
 export interface FillReport {
@@ -18,9 +18,17 @@ export interface FillReport {
   shrunk: number;
   /** Answers too long for their box even at the smallest size. */
   overflowing: string[];
-  /** Fields whose answer could not be drawn. */
+  /** Fields whose new answer could not be written or drawn. Fails the proof. */
   failed: string[];
-  /** Characters the standard font can't show, replaced with "?". */
+  /**
+   * Boxes the user didn't change that could not be redrawn; they keep the
+   * look they had in the file. Doesn't fail the proof.
+   */
+  keptLook: string[];
+  /**
+   * Characters the standard font can't show, drawn as "?" in the boxes. The
+   * stored answers keep the real characters.
+   */
   replacedChars: number;
   sanitize: SanitizeReport;
 }
@@ -72,33 +80,101 @@ function widgetBox(dict: PDFDict) {
   return { width, height };
 }
 
-function setValue(field: PDFField, value: string | boolean, font: PDFFont, report: FillReport) {
+/** Writes one answer. Returns true when the field's value changed. */
+function setValue(field: PDFField, value: string | boolean): boolean {
   if (field instanceof PDFTextField) {
-    if (typeof value !== 'string') return;
+    if (typeof value !== 'string') return false;
     const maxLength = field.getMaxLength();
     const limited = maxLength !== undefined && value.length > maxLength ? value.slice(0, maxLength) : value;
-    const { text, replaced } = encodable(limited, font);
-    if (text === (field.getText() ?? '')) return;
-    report.replacedChars += replaced;
-    field.setText(text);
-    report.changed += 1;
-  } else if (field instanceof PDFCheckBox) {
-    if (typeof value !== 'boolean' || value === field.isChecked()) return;
+    // Compare with what the file holds (what inspection read): an untouched
+    // answer is never rewritten. The real characters are stored; only the
+    // drawing substitutes what the font can't show (see drawField).
+    if (limited === (field.getText() ?? '')) return false;
+    field.setText(limited);
+    return true;
+  }
+  if (field instanceof PDFCheckBox) {
+    if (typeof value !== 'boolean' || value === field.isChecked()) return false;
     if (value) field.check();
     else field.uncheck();
-    report.changed += 1;
-  } else if (field instanceof PDFRadioGroup) {
-    if (typeof value !== 'string' || value === (field.getSelected() ?? '')) return;
+    return true;
+  }
+  if (field instanceof PDFRadioGroup) {
+    if (typeof value !== 'string' || value === (field.getSelected() ?? '')) return false;
     if (!value) field.clear();
     else if (field.getOptions().includes(value)) field.select(value);
-    else return;
-    report.changed += 1;
-  } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
-    if (typeof value !== 'string' || value === (field.getSelected()[0] ?? '')) return;
-    if (!value) field.clear();
-    else field.select(encodable(value, font).text);
-    report.changed += 1;
+    else return false;
+    return true;
   }
+  if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
+    if (typeof value !== 'string' || value === (field.getSelected()[0] ?? '')) return false;
+    if (!value) field.clear();
+    else field.select(value);
+    return true;
+  }
+  return false;
+}
+
+/** The text a text box or choice box shows, or undefined for other kinds. */
+function shownText(field: PDFField): string | undefined {
+  if (field instanceof PDFTextField) return field.getText() ?? '';
+  if (field instanceof PDFDropdown || field instanceof PDFOptionList) return field.getSelected()[0] ?? '';
+  return undefined;
+}
+
+/**
+ * Draws a field's appearance with Helvetica. Characters it can't encode are
+ * drawn as "?", but the stored value (/V) keeps them. Returns how many were
+ * substituted.
+ */
+function drawField(field: PDFField, font: PDFFont): number {
+  const text = shownText(field);
+  const safe = text === undefined ? { text: '', replaced: 0 } : encodable(text, font);
+  if (!safe.replaced) {
+    field.defaultUpdateAppearances(font);
+    return 0;
+  }
+  const dict = field.acroField.dict;
+  const original = dict.get(N('V'));
+  dict.set(N('V'), PDFHexString.fromText(safe.text));
+  try {
+    field.defaultUpdateAppearances(font);
+  } finally {
+    if (original === undefined) dict.delete(N('V'));
+    else dict.set(N('V'), original);
+  }
+  return safe.replaced;
+}
+
+/**
+ * A checkbox or radio button shows the state named by each box's /AS. Tools
+ * that pre-fill forms often set only /V; point /AS at the state /V names so
+ * the box (and its flattened copy) shows the answer the form holds.
+ */
+function syncButtonStates(field: PDFField) {
+  if (!(field instanceof PDFCheckBox) && !(field instanceof PDFRadioGroup)) return;
+  // Only a well-formed value (a name) says which state to show.
+  const current = field.acroField.V();
+  if (!(current instanceof PDFName)) return;
+  for (const widget of field.acroField.getWidgets()) {
+    const onValue = widget.getOnValue();
+    if (!onValue) continue;
+    const state = onValue === current ? onValue : N('Off');
+    if (widget.getAppearanceState() !== state) widget.setAppearanceState(state);
+  }
+}
+
+/**
+ * True when a field's look should be drawn afresh: its answer changed, it has
+ * no appearance, it shows text (a stale appearance from a tool that only set
+ * the value would otherwise be kept, and burned in when flattening), or the
+ * file asks readers to redraw every box.
+ */
+function wantsRedraw(field: PDFField, redrawAll: boolean) {
+  if (field.needsAppearancesUpdate()) return true;
+  const text = shownText(field);
+  if (text === undefined) return false;
+  return redrawAll || text !== '';
 }
 
 /** Fits every text answer into its boxes (smallest size across a field's boxes). */
@@ -136,12 +212,15 @@ function fitAnswers(doc: PDFDocument, fields: PDFField[], font: PDFFont, report:
 
 /**
  * Repairs the form, writes the answers, fits text and draws fresh appearances.
- * Only fields whose answer changed, text fields with an answer and boxes
- * without any appearance are redrawn; everything else keeps its original look.
+ * Fields whose answer changed, text and choice boxes that show an answer, and
+ * boxes without any appearance are redrawn; checkboxes and radio buttons keep
+ * their own look with their state matched to the answer. NeedAppearances is
+ * only dropped when every box that needed it was drawn faithfully.
  */
 export async function fillForm(doc: PDFDocument, values: Record<string, string | boolean>): Promise<FillReport> {
   const report: FillReport = {
-    fieldCount: 0, changed: 0, shrunk: 0, overflowing: [], failed: [], replacedChars: 0, sanitize: emptySanitizeReport(),
+    fieldCount: 0, changed: 0, shrunk: 0, overflowing: [], failed: [], keptLook: [], replacedChars: 0,
+    sanitize: emptySanitizeReport(),
   };
   report.sanitize = sanitizeForms(doc);
   if (!hasAcroForm(doc)) return report;
@@ -154,35 +233,55 @@ export async function fillForm(doc: PDFDocument, values: Record<string, string |
   report.fieldCount = fields.length;
   if (!fields.length) return report;
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  const acroForm = doc.catalog.lookup(N('AcroForm'), PDFDict);
+  const asked = acroForm.lookup(N('NeedAppearances'));
+  const redrawAll = asked instanceof PDFBool && asked.asBoolean();
 
+  const nameOf = (field: PDFField) => {
+    try { return field.getName(); } catch { return 'Unnamed box'; }
+  };
+  const written = new Set<PDFField>();
   for (const field of fields) {
-    let name = '';
+    const name = nameOf(field);
+    if (!(name in values)) continue;
     try {
-      name = field.getName();
-      if (!(name in values)) continue;
-      setValue(field, values[name], font, report);
+      if (setValue(field, values[name])) {
+        written.add(field);
+        report.changed += 1;
+      }
     } catch {
-      report.failed.push(name || 'Unnamed box');
+      if (!report.failed.includes(name)) report.failed.push(name);
     }
   }
   fitAnswers(doc, fields, font, report);
 
+  let faithful = true;
   for (const field of fields) {
+    const name = nameOf(field);
     try {
-      if (field.needsAppearancesUpdate()) field.defaultUpdateAppearances(font);
+      syncButtonStates(field);
+      if (!wantsRedraw(field, redrawAll)) continue;
+      const replaced = drawField(field, font);
+      if (replaced) {
+        report.replacedChars += replaced;
+        faithful = false;
+      }
     } catch {
-      let name = 'Unnamed box';
-      try { name = field.getName(); } catch { /* keep the placeholder */ }
-      if (!report.failed.includes(name)) report.failed.push(name);
+      faithful = false;
+      // Only a new answer that can't be shown fails the copy; a box the user
+      // never touched keeps the look it had in the file.
+      const list = written.has(field) ? report.failed : report.keptLook;
+      if (!list.includes(name) && !report.failed.includes(name)) list.push(name);
     }
   }
   // pdf-lib names the font in each redrawn box's style; list it so readers that
   // redraw boxes find it.
   registerFormFont(doc, font.name, font.ref);
-  const acroForm = doc.catalog.lookup(N('AcroForm'), PDFDict);
-  // Boxes now carry real appearances; only ask readers to redraw if some failed.
-  if (report.failed.length) acroForm.set(N('NeedAppearances'), doc.context.obj(true));
-  else acroForm.delete(N('NeedAppearances'));
+  // Every box now carries a faithful appearance unless some couldn't be drawn
+  // or show "?" for characters the font lacks: then ask readers to redraw them
+  // from the stored answers.
+  if (faithful && !report.failed.length) acroForm.delete(N('NeedAppearances'));
+  else acroForm.set(N('NeedAppearances'), doc.context.obj(true));
   return report;
 }
 
@@ -250,7 +349,7 @@ export function flattenForm(doc: PDFDocument): { flattened: number } {
   for (const page of pages) {
     for (const ref of page.node.Annots()?.asArray() ?? []) {
       const dict = doc.context.lookup(ref);
-      if (dict instanceof PDFDict && dict.get(N('Subtype')) === N('Widget') && !widgetsOnPage.has(dict)) widgetsOnPage.set(dict, page);
+      if (dict instanceof PDFDict && isWidgetAnnotation(dict) && !widgetsOnPage.has(dict)) widgetsOnPage.set(dict, page);
     }
   }
   for (const [widget, page] of widgetsOnPage) {
@@ -271,7 +370,7 @@ export function flattenForm(doc: PDFDocument): { flattened: number } {
     if (!annots) continue;
     const kept = annots.asArray().filter(ref => {
       const dict = doc.context.lookup(ref);
-      return dict instanceof PDFDict && dict.get(N('Subtype')) !== N('Widget');
+      return dict instanceof PDFDict && !isWidgetAnnotation(dict);
     });
     if (kept.length !== annots.size()) page.node.set(N('Annots'), doc.context.obj(kept));
   }

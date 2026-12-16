@@ -278,8 +278,15 @@ describe('export paths', () => {
       expect(result.verification.isValid).toBe(true);
       const page = (await PDFDocument.load(result.pdfBytes)).getPage(0);
       expect(page.getRotation().angle).toBe(90);
+      // Flattened: drawn into the page. Editable: each mark is a Stamp
+      // annotation above the boxes, drawn by the same code in page space.
       const content = page.node.Contents();
-      const streams = content instanceof PDFArray ? content.asArray() : [content];
+      const stamps = (page.node.Annots()?.asArray() ?? [])
+        .map(ref => page.doc.context.lookup(ref))
+        .filter((annot): annot is PDFDict => annot instanceof PDFDict && annot.get(PDFName.of('Subtype')) === PDFName.of('Stamp'))
+        .map(annot => annot.lookup(PDFName.of('AP'), PDFDict).get(PDFName.of('N')));
+      expect(stamps).toHaveLength(flatten ? 0 : 2);
+      const streams = flatten ? (content instanceof PDFArray ? content.asArray() : [content]) : stamps;
       const text = streams.map(ref => {
         const stream = page.doc.context.lookup(ref as PDFRef);
         return stream instanceof PDFRawStream ? new TextDecoder().decode(decodePDFRawStream(stream).decode()) : '';

@@ -2,7 +2,7 @@
 // forms that make pdf-lib crash while drawing answers or saving. Works on a
 // loaded document in place (always a private copy; never the retained source).
 import {
-  PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFObject, PDFPage, PDFRef, PDFString,
+  PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFObject, PDFPage, PDFRef, PDFStream, PDFString,
 } from 'pdf-lib';
 
 export interface SanitizeReport {
@@ -28,6 +28,12 @@ export interface SanitizeReport {
    * box's own size. Not counted as a fix: these boxes weren't broken.
    */
   plainStyles: number;
+  /**
+   * Streams written inline inside another object (the format requires them to
+   * be separate objects), moved out so the saved copy can use object streams.
+   * Not counted as a fix: readers show these boxes fine.
+   */
+  inlineStreams: number;
 }
 
 export const DEFAULT_TEXT_STYLE = '/Helv 0 Tf 0 g';
@@ -38,7 +44,7 @@ const TF = /\/[^\s/]+\s+[\d.]+\s+Tf/;
 export function emptySanitizeReport(): SanitizeReport {
   return {
     droppedAnnots: 0, fixedRects: 0, fixedPages: 0, droppedRefs: 0,
-    defaultStyles: 0, fixedEntries: 0, fixedPageEntries: 0, addedHelvetica: false, plainStyles: 0,
+    defaultStyles: 0, fixedEntries: 0, fixedPageEntries: 0, addedHelvetica: false, plainStyles: 0, inlineStreams: 0,
   };
 }
 
@@ -120,19 +126,129 @@ function fixRect(doc: PDFDocument, dict: PDFDict, report: SanitizeReport) {
   }
 }
 
-function isWidget(dict: PDFDict) {
+/**
+ * True for a form box's annotation. Some generators leave /Subtype off widget
+ * kids; a dictionary with a rectangle that belongs to a field counts too.
+ * Shared by the sanitizer, the flattener and the export proof so they agree.
+ */
+export function isWidgetAnnotation(dict: PDFDict) {
   const subtype = dict.get(N('Subtype'));
-  // Some generators leave the subtype off widget kids.
   return subtype === N('Widget') || (subtype === undefined && (dict.has(N('Parent')) || dict.has(N('FT'))) && dict.has(N('Rect')));
+}
+
+/** Gives a widget that lacks it its /Subtype, so every reader (and pdf-lib) treats it as a box. */
+function fixSubtype(dict: PDFDict, report: SanitizeReport) {
+  if (dict.get(N('Subtype')) !== undefined) return;
+  dict.set(N('Subtype'), N('Widget'));
+  report.fixedEntries += 1;
+}
+
+/**
+ * Drops appearance entries that point at nothing. pdf-lib crashes reading a
+ * box whose /AP /N is a dangling reference; without it the box is simply
+ * drawn afresh.
+ */
+function fixAppearance(doc: PDFDocument, dict: PDFDict, report: SanitizeReport) {
+  const raw = dict.get(N('AP'));
+  if (raw === undefined) return;
+  const ap = resolve(doc, raw);
+  if (!(ap instanceof PDFDict)) {
+    dict.delete(N('AP'));
+    report.droppedRefs += 1;
+    return;
+  }
+  for (const key of ['N', 'R', 'D']) {
+    const value = ap.get(N(key));
+    if (value === undefined) continue;
+    const resolved = resolve(doc, value);
+    if (resolved instanceof PDFStream) continue;
+    if (resolved instanceof PDFDict) {
+      // A state dictionary (checkboxes, radio buttons): keep the states that resolve.
+      for (const state of resolved.keys()) {
+        if (!(resolve(doc, resolved.get(state)) instanceof PDFStream)) {
+          resolved.delete(state);
+          report.droppedRefs += 1;
+        }
+      }
+      if (resolved.keys().length > 0) continue;
+    } else {
+      report.droppedRefs += 1;
+    }
+    ap.delete(N(key));
+  }
+  if (!ap.has(N('N'))) dict.delete(N('AP'));
+}
+
+/**
+ * The annotations and fields whose /Parent points at a field, in object
+ * order: what its /Kids should list when that list is unusable.
+ */
+function kidsPointingAt(doc: PDFDocument, ref: PDFRef, dict: PDFDict): PDFRef[] {
+  const kids: PDFRef[] = [];
+  for (const [kidRef, object] of doc.context.enumerateIndirectObjects()) {
+    if (!(object instanceof PDFDict) || object === dict) continue;
+    const type = object.get(N('Type'));
+    if (type === N('Page') || type === N('Pages')) continue;
+    const parent = object.get(N('Parent'));
+    if (parent === ref || (parent !== undefined && resolve(doc, parent) === dict)) kids.push(kidRef);
+  }
+  return kids.sort((a, b) => a.objectNumber - b.objectNumber || a.generationNumber - b.generationNumber);
+}
+
+/**
+ * Moves streams written inline inside a dictionary or array (some form tools
+ * put checkbox appearances straight into the widget's /AP) out into objects
+ * of their own. The format requires every stream to be an indirect object.
+ * pdf-lib packs ordinary objects into compressed object streams when saving,
+ * and a stream can't live inside one: Poppler (Evince, Okular) then fails to
+ * read the box that held it ("Form field child is not a dictionary").
+ * Returns how many streams were moved.
+ */
+export function hoistInlineStreams(doc: PDFDocument): number {
+  const { context } = doc;
+  let moved = 0;
+  const seen = new Set<PDFObject>();
+  const visit = (value: PDFObject) => {
+    if (seen.has(value)) return;
+    seen.add(value);
+    if (value instanceof PDFDict) {
+      for (const [key, item] of value.entries()) {
+        if (item instanceof PDFStream) {
+          value.set(key, context.register(item));
+          moved += 1;
+        }
+        visit(item);
+      }
+    } else if (value instanceof PDFArray) {
+      for (let index = 0; index < value.size(); index += 1) {
+        const item = value.get(index);
+        if (item instanceof PDFStream) {
+          value.set(index, context.register(item));
+          moved += 1;
+        }
+        visit(item);
+      }
+    } else if (value instanceof PDFStream) {
+      visit(value.dict);
+    }
+  };
+  try {
+    for (const [, object] of context.enumerateIndirectObjects()) visit(object);
+  } catch {
+    // Whatever couldn't be walked stays as it is.
+  }
+  return moved;
 }
 
 /**
  * Mends what makes pdf-lib's updateFieldAppearances(), flatten() or save()
- * crash on malformed forms. Never throws; returns what it fixed.
+ * crash on malformed forms, and what makes its saved copies unreadable in
+ * other readers. Never throws; returns what it fixed.
  */
 export function sanitizeForms(doc: PDFDocument): SanitizeReport {
   const report = emptySanitizeReport();
   const { context } = doc;
+  report.inlineStreams = hoistInlineStreams(doc);
   let pages: PDFPage[] = [];
   try {
     pages = doc.getPages();
@@ -172,7 +288,11 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
         }
         kept.push(ref);
         listedOn.set(dict, [...(listedOn.get(dict) ?? []), page]);
-        if (isWidget(dict)) fixRect(doc, dict, report);
+        if (isWidgetAnnotation(dict)) {
+          fixSubtype(dict, report);
+          fixRect(doc, dict, report);
+          fixAppearance(doc, dict, report);
+        }
       }
       if (changed) replaceContents(annots, kept);
     } catch {
@@ -181,7 +301,7 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
   }
 
   for (const [dict, onPages] of listedOn) {
-    if (!isWidget(dict)) continue;
+    if (!isWidgetAnnotation(dict)) continue;
     const pageRef = dict.get(N('P'));
     if (pageRef instanceof PDFRef && onPages.some(page => page.ref === pageRef)) continue;
     dict.set(N('P'), onPages[0].ref);
@@ -253,7 +373,7 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
           if (parentRef) dict.set(N('Parent'), parentRef);
           else dict.delete(N('Parent'));
           report.droppedRefs += 1;
-        } else if (parent === undefined && parentRef && !dict.has(N('T')) && isWidget(dict)) {
+        } else if (parent === undefined && parentRef && !dict.has(N('T')) && isWidgetAnnotation(dict)) {
           // A widget kid that forgot its field.
           dict.set(N('Parent'), parentRef);
           report.droppedRefs += 1;
@@ -262,9 +382,18 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
         plainStyle(dict, report);
         const ft = dict.get(N('FT')) ?? inherited.ft;
         const kidsRaw = dict.get(N('Kids'));
-        const kids = resolve(doc, kidsRaw);
+        let kids = resolve(doc, kidsRaw);
         if (kidsRaw !== undefined && !(kids instanceof PDFArray)) {
-          dict.delete(N('Kids'));
+          // The field's boxes still point at it through /Parent: list them
+          // again rather than cutting the field off from its boxes.
+          const found = kidsPointingAt(doc, ref, dict);
+          if (found.length) {
+            kids = context.obj(found);
+            dict.set(N('Kids'), kids);
+          } else {
+            dict.delete(N('Kids'));
+            kids = undefined;
+          }
           report.droppedRefs += 1;
         }
         // Widget kids of a field carry no name; only named entries (or top-level
@@ -293,8 +422,10 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
         }
         // A box that knows its page but isn't on that page's list is invisible
         // in other readers, yet we would draw it; list it so both agree.
-        if (isWidget(dict) && !listedOn.has(dict)) {
+        if (isWidgetAnnotation(dict) && !listedOn.has(dict)) {
+          fixSubtype(dict, report);
           fixRect(doc, dict, report);
+          fixAppearance(doc, dict, report);
           const page = pagesByRef.get(dict.get(N('P')) as PDFRef);
           if (page) {
             page.node.addAnnot(ref);
