@@ -282,6 +282,25 @@ describe('coverage', () => {
     expect(report.duplicated.map(item => [item.line.text, item.count])).toEqual([[LONG_1, 2], [LONG_2, 2]]);
   });
 
+  it('catches a line printed twice inside its own block, and words that stand for two lines', () => {
+    const { form, lines } = sample();
+    const doubled = {
+      ...form,
+      sections: form.sections.map(section => ({
+        ...section,
+        blocks: section.blocks.map(block => (block.type === 'paragraph' ? { ...block, text: `${block.text} ${LONG_2}` } : block)),
+      })),
+    };
+    const twice = coverage(doubled, lines);
+    expect(twice.ok).toBe(false);
+    expect(twice.duplicated.map(item => [item.line.text, item.count])).toEqual([[LONG_2, 2]]);
+
+    // Two lines with the same words claimed by one block that prints them once: one of them is not there.
+    const { form: same, lines: pair } = build([page([run('Name of employer', 72, 700), run('Name of employer', 72, 640)])]);
+    const both = { ...same, sections: [{ id: 's', blocks: [{ type: 'paragraph' as const, id: 'p', text: 'Name of employer', sourceIds: pair.map(line => line.id) }] }] };
+    expect(coverage(both, pair).changed.map(line => line.id)).toEqual(['p1-2']);
+  });
+
   it('notices when a line\'s words were edited away', () => {
     const { form, lines } = sample();
     const edited = {

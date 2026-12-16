@@ -65,9 +65,14 @@ and page numbers are left out and listed as left out.
 
 **Coverage** (`coverage.ts`) checks every source line: in no block (missing),
 in more than one (duplicated), or in a block whose text no longer holds its
-words in order (changed). It also lists form fields no block uses. The banner
-shows the result, lists missing lines, and **Put them back** restores them next
-to their neighbours.
+words as one unbroken run in order (changed). Words are used up as lines are
+found in them, so two lines with the same words need the words twice, and a
+block that prints a whole line (three words or more) a second time counts as
+duplicated. Words split by a hyphen at the end of a line match either way
+("employ-" + "ment" and "employ-ment"). It also lists form fields no block
+uses. The banner shows the result, lists missing lines, and **Put them back**
+restores them next to their neighbours. Lines the automatic version already
+could not keep whole are reported as the reader's, not as the person's edits.
 
 **Editor.** Select a block to edit its words, change its type, merge it with
 the next (only when nothing would be lost), split it back into one block per
@@ -96,7 +101,8 @@ form.
 ## Local AI (optional)
 
 A local model can propose a better structure. It never replaces the offline
-version unless its answer keeps every line word for word.
+version unless its answer keeps every line word for word, in order, once, with
+its boxes beside the same words.
 
 **Setup.**
 
@@ -130,13 +136,26 @@ options). Not sent: the PDF, page images, typed answers, tooltips, positions.
 Requests carry no cookies or referrer.
 
 **What is checked.** The answer must be JSON that describes a form. Unknown
-field names are removed and reported. Each original line is matched to the
-block that holds its words (the ids the model wrote are not trusted). The
-answer is refused if any line is missing or reworded, if it adds words that are
-not on the page, or if it prints the same text twice. Then the offline version
-stays, and the panel lists what was dropped, added or repeated. A good answer
-is applied as one step that Undo reverses. The call times out after 10 minutes
-and can be cancelled.
+field names are removed and reported; a section name becomes a heading block
+(or is dropped when it only repeats the heading under it). Lines are matched to
+blocks from the words themselves (the ids the model wrote are not trusted):
+lines and blocks are both taken in reading order, each line has to be one
+unbroken run of a block's words that no other line uses, and every word of
+every block has to belong to a line. The only words a block may add are an
+option name the page does not print, when it is the box's own option value.
+The answer is refused if a line is missing or reworded, if lines are out of
+order (cells of one printed row may be grouped differently, as in
+"Signature  Title  Date"), if it adds words, or if it prints any text twice.
+Boxes are checked too: a field name has to sit on the line whose words name
+it (or on a line with no words next to it), be the same kind of box (a place
+to write, a tick box, a round button), and a round button's option has to keep
+the value the automatic reading found beside that label and be one of the
+field's own options. An answer that leaves out a box the automatic version
+keeps is refused. Then the offline version stays, and the panel lists what was
+dropped, out of order, added, repeated, or wrong with the boxes. A good answer
+is applied as one step that Undo reverses. The call never follows a redirect,
+and an answer from any other address is dropped unread. It times out after 10
+minutes and can be cancelled.
 
 **Address rules.** Only `http://` or `https://` addresses whose host is
 `localhost` or `127.0.0.1` are accepted, checked with the URL parser

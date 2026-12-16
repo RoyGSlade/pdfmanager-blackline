@@ -114,13 +114,21 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
           {message.text}
         </p>
       )}
-      {report && (report.dropped.length > 0 || report.added.length > 0 || report.repeated.length > 0) && (
+      {report && (report.dropped.length + report.moved.length + report.added.length + report.repeated.length + report.fields.length > 0) && (
         <div className="max-h-48 space-y-2 overflow-auto rounded-md border border-amber-300/30 bg-amber-300/5 p-2 text-xs">
           {report.dropped.length > 0 && (
             <div>
               <p className="font-semibold text-amber-200">Dropped or changed ({report.dropped.length})</p>
               <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                 {report.dropped.slice(0, 30).map(line => <li key={line.id}>p.{line.page + 1}: {line.text}</li>)}
+              </ul>
+            </div>
+          )}
+          {report.moved.length > 0 && (
+            <div>
+              <p className="font-semibold text-amber-200">Out of order ({report.moved.length})</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                {report.moved.slice(0, 30).map(line => <li key={line.id}>p.{line.page + 1}: {line.text}</li>)}
               </ul>
             </div>
           )}
@@ -137,6 +145,14 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
               <p className="font-semibold text-amber-200">Repeated ({report.repeated.length})</p>
               <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                 {report.repeated.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
+              </ul>
+            </div>
+          )}
+          {report.fields.length > 0 && (
+            <div>
+              <p className="font-semibold text-amber-200">Boxes ({report.fields.length})</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                {report.fields.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
               </ul>
             </div>
           )}
