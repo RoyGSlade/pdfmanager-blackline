@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FormFieldInfo } from '../../../types';
 import { coverage } from '../coverage';
 import { deleteBlock } from '../edit';
 import { countSlots } from '../model';
@@ -24,6 +25,18 @@ describe('extracting lines', () => {
       ['p1-1a', 'Name'], ['p1-1b', 'City'], ['p1-2a', 'School'], ['p1-2b', 'Major'],
     ]);
     expect(lines[0].items.find(item => item.kind === 'slot')).toMatchObject({ fieldName: 'Name', place: 'on' });
+  });
+
+  it('keeps a box that sits level with every other line on a page with no printed text', () => {
+    const tall: FormFieldInfo = {
+      name: 'Notes', type: 'text', value: '', pageIndex: 0,
+      widgets: [{ pageIndex: 0, rect: { x: 350, y: 440, width: 200, height: 120 } }],
+    };
+    const { lines, blocks } = build([page([])], [textBox('First', 72, 500, 100), textBox('Second', 200, 500, 100), tall]);
+    const names = lines.flatMap(line => line.items.flatMap(item => item.kind === 'slot' ? [item.fieldName] : []));
+    expect(names.sort()).toEqual(['First', 'Notes', 'Second']);
+    expect(new Set(lines.map(line => line.id)).size).toBe(lines.length);
+    expect(blocks.length).toBeGreaterThan(0);
   });
 });
 
