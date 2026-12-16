@@ -47,6 +47,16 @@ describe('ProfileManagerModal', () => {
     expect(onClose).toHaveBeenCalledWith(profile.id);
   });
 
+  it('warns when the profile name looks like an SSN, and never saves it', async () => {
+    const user = userEvent.setup();
+    render(<ProfileManagerModal startWithNew onClose={vi.fn()} />);
+    const dialog = screen.getByRole('dialog', { name: 'Manage profiles' });
+    await user.clear(within(dialog).getByLabelText('Profile name'));
+    await user.type(within(dialog).getByLabelText('Profile name'), 'Robin 123456789');
+    expect(within(dialog).getByText(/looks like a Social Security number/)).toBeInTheDocument();
+    expect(JSON.stringify(stored())).not.toContain('123456789');
+  });
+
   it('adds, reorders and removes jobs', async () => {
     const user = userEvent.setup();
     render(<ProfileManagerModal startWithNew onClose={() => {}} />);

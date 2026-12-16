@@ -6,7 +6,7 @@ import {
   uniqueProfileName, type ImportSummary,
 } from '../../engine/profiles/storage';
 import { ProfileEditor, SECTIONS, SSN_NOTE, type Edit, type Section } from './ProfileEditor';
-import { buttonClass, inputClass, primaryClass } from './inputs';
+import { buttonClass, inputClass, primaryClass, SsnWarning } from './inputs';
 
 /** Backups bigger than this are not profiles (signatures included, they stay well under it). */
 const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
@@ -333,6 +333,7 @@ export function ProfileManagerModal({ startWithNew = false, selectedId = null, o
                       <Trash2 className="size-4" /> Delete
                     </button>
                   </div>
+                  <SsnWarning value={active.name} />
                   {confirmDelete === active.id && (
                     <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-rose-400/40 bg-rose-400/10 px-3 py-2 text-sm">
                       <span className="min-w-0 flex-1 text-rose-100">Delete "{active.name}"? This can't be undone.</span>

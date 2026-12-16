@@ -256,9 +256,31 @@ export function turnedQuestion(normalized: string, allowed = '') {
   return !!history && !history[0].split(' ').every(word => own.has(word));
 }
 
-/** A Social Security number written the usual way: 123-45-6789 or 123 45 6789. */
+/** Folds full-width and other Unicode digits to 0-9 and every dash to "-". */
+function plainDigits(text: string) {
+  return text
+    .normalize('NFKC')
+    .replace(/\p{Nd}/gu, digit => {
+      const code = digit.codePointAt(0)!;
+      // Every Unicode decimal digit block runs 0-9 in order.
+      for (let zero = code; zero > code - 10; zero -= 1) {
+        if (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) continue;
+        return String(code - zero);
+      }
+      return digit;
+    })
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+}
+
+/**
+ * A Social Security number in any of the usual spellings: 123-45-6789,
+ * 123 45 6789, 123.45.6789, 123 - 45 - 6789, with any dash, in full-width
+ * digits, or as a bare run of nine digits.
+ */
 export function looksLikeSsn(text: string) {
-  return /(^|[^\d-])\d{3}[- ]\d{2}[- ]\d{4}(?![\d-])/.test(text);
+  const plain = plainDigits(text);
+  if (/(?<![\d-])\d{3}\s*[-.\s/]\s*\d{2}\s*[-.\s/]\s*\d{4}(?![\d]|-\d)/.test(plain)) return true;
+  return /(?<!\d)\d{9}(?!\d)/.test(plain);
 }
 
 // ---------------------------------------------------------------------------
@@ -399,8 +421,10 @@ function readList<T>(value: unknown, limit: number, path: string[], problems: Pr
   return value.slice(0, limit).map((item, index) => read(item, [...path, String(index)]));
 }
 
+/** Ids keep the shape generateId gives them ("q_lq3x8k2a_ab12c"); anything else gets a fresh one. */
 function readId(value: unknown, prefix: string) {
-  return typeof value === 'string' && /^[\w-]{1,64}$/.test(value) ? value : generateId(prefix);
+  return typeof value === 'string' && new RegExp(`^${prefix}_?[a-z0-9_]{1,48}$`).test(value) && !looksLikeSsn(value)
+    ? value : generateId(prefix);
 }
 
 function readTime(value: unknown, fallback: number) {
@@ -430,6 +454,10 @@ export function parseProfile(input: unknown, now = Date.now()): ParseResult {
   }
 
   let name = typeof value.name === 'string' ? value.name.replace(/\s+/g, ' ').trim() : '';
+  if (looksLikeSsn(name)) {
+    problems.secrets = true;
+    name = 'Imported profile';
+  }
   if (!name) {
     if (value.name !== undefined) problems.add('The profile name was not text, so it was renamed.');
     name = 'Imported profile';
