@@ -12,6 +12,7 @@ import {
   SavedSignature,
   SearchMatch,
   FieldMark,
+  ArmedStamp,
 } from '../types';
 import { inspectPdfDocument, DocumentInspection } from '../engine/pdfEngine';
 import { SAMPLE_PRESETS } from '../fixtures/samplePdfs';
@@ -78,6 +79,15 @@ interface EditorContextType {
     options: { description: string; renamed?: Record<string, string[]> },
   ) => Promise<void>;
   
+  /** Removes one overlay as an undoable step (e.g. an empty text box left behind). */
+  deleteObject: (id: string) => void;
+  /**
+   * The signature or initials chosen in the signature dialog. In Sign mode each
+   * click on the page places it, until Esc or another tool clears it.
+   */
+  armedStamp: ArmedStamp | null;
+  setArmedStamp: (stamp: ArmedStamp | null) => void;
+
   // History
   undo: () => void;
   redo: () => void;
@@ -130,6 +140,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeSearchIndex, setActiveSearchIndex] = useState(0);
   const [fieldMarks, setFieldMarks] = useState<Record<string, FieldMark>>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  const [armedStamp, setArmedStamp] = useState<ArmedStamp | null>(null);
 
   // Push history entry
   const pushHistory = useCallback((pages: PageNode[], objects: OverlayObject[], formValues: Record<string, string | boolean>, desc = 'Edit') => {
@@ -457,6 +468,21 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
+  const deleteObject = useCallback((id: string) => {
+    setState(prev => {
+      if (!prev.objects.some(o => o.id === id)) return prev;
+      const nextObjs = prev.objects.filter(o => o.id !== id);
+      pushHistory(prev.pages, nextObjs, prev.formValues, 'Deleted Object');
+      return {
+        ...prev,
+        objects: nextObjs,
+        selectedObjectIds: prev.selectedObjectIds.filter(selected => selected !== id),
+        isDirty: true,
+        editCount: prev.editCount + 1,
+      };
+    });
+  }, [pushHistory]);
+
   const deleteSelectedObjects = useCallback(() => {
     setState(prev => {
       if (prev.selectedObjectIds.length === 0) return prev;
@@ -748,6 +774,9 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         focusedField,
         setFocusedField,
         replaceSourceBytes,
+        deleteObject,
+        armedStamp,
+        setArmedStamp,
         undo,
         redo,
         canUndo: historyIndex > 0,

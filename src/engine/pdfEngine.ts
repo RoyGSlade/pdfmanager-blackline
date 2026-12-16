@@ -38,6 +38,7 @@ import { computeSha256 } from '../utils/crypto';
 import { sanitizeForms, type SanitizeReport } from './forms/sanitize';
 import { fillForm, flattenForm, encodable, type FillReport } from './forms/fill';
 import { fontSizeFromStyle } from './forms/autoFit';
+import { markSegments, TEXT_LINE_HEIGHT } from './forms/marks';
 
 /** Stable error codes for callers that need to distinguish user/input failures
  * from a broken source file or an exporter regression. */
@@ -611,29 +612,6 @@ export async function drawOverlaysOnPage(page: PDFPage, objects: OverlayObject[]
   } finally {
     page.pushOperators(popGraphicsState());
   }
-}
-
-/** Text overlays: line spacing as a multiple of the font size (screen and export). */
-export const TEXT_LINE_HEIGHT = 1.25;
-
-/**
- * Tick and cross strokes in box coordinates (points, top-left origin). The
- * page view draws the same segments, so what you see is what is exported.
- */
-export function markSegments(type: 'checkmark' | 'crossmark', width: number, height: number) {
-  type P = { x: number; y: number };
-  if (type === 'crossmark') {
-    const inset = Math.min(width, height) * 0.12;
-    return [
-      [{ x: inset, y: inset }, { x: width - inset, y: height - inset }],
-      [{ x: inset, y: height - inset }, { x: width - inset, y: inset }],
-    ] as [P, P][];
-  }
-  const corner = { x: width * 0.38, y: height * 0.88 };
-  return [
-    [{ x: width * 0.06, y: height * 0.55 }, corner],
-    [corner, { x: width * 0.94, y: height * 0.1 }],
-  ] as [P, P][];
 }
 
 /**
