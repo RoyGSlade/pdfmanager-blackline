@@ -7,6 +7,7 @@ import { loadProfiles, rememberLastUsed, type LoadResult } from '../../engine/pr
 import { gatherFields, plainFields, todayForForms } from './autofill/gather';
 import { ProposalList, type PreviewRow } from './autofill/ProposalList';
 import { ProfileManagerModal } from '../profiles/ProfileManagerModal';
+import { SSN_NOTE } from '../profiles/ProfileEditor';
 
 interface Preview {
   rows: PreviewRow[];
@@ -19,8 +20,6 @@ interface Preview {
 
 const button = 'inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/85 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 const primary = 'inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-300 px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
-
-const SSN_NOTE = 'Your Social Security number is never saved. Type it into the form yourself.';
 
 /** Phase 3: local auto-fill profiles mapped onto the open form. */
 export const AutoFillTab: React.FC = () => {
@@ -57,6 +56,11 @@ export const AutoFillTab: React.FC = () => {
     if (previewRef.current) discard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourcesKey, inspections]);
+  // Leaving the tab drops an open preview, so no amber "proposed" boxes are left behind.
+  useEffect(() => () => {
+    if (previewRef.current) discard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const reload = useCallback((pick?: string | null) => {
     const next = loadProfiles();
@@ -249,7 +253,7 @@ export const AutoFillTab: React.FC = () => {
               <label className="min-w-0 flex-1 text-[10px] font-mono uppercase tracking-widest text-white/50">
                 Profile
                 <select
-                  className="mt-1 block w-full rounded-md border border-white/15 bg-black/40 px-2 py-1.5 text-xs normal-case tracking-normal text-white focus:border-amber-300/70 focus:outline-none"
+                  className="mt-1 block w-full rounded-md border border-white/15 bg-black/40 px-2 py-1.5 font-sans text-xs normal-case tracking-normal text-white focus:border-amber-300/70 focus:outline-none"
                   value={selectedId ?? ''}
                   onChange={event => choose(event.target.value)}
                   disabled={busy}

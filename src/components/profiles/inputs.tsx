@@ -98,7 +98,7 @@ export function YesNoField({ label, value, onChange, hint }: {
         {CHOICES.map(choice => (
           <label
             key={choice.value || 'unset'}
-            className={`cursor-pointer px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber-300 ${
+            className={`relative cursor-pointer px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber-300 ${
               value === choice.value
                 ? choice.value ? 'bg-amber-300 font-semibold text-black' : 'bg-white/15 text-white'
                 : 'text-white/60 hover:bg-white/10 hover:text-white'

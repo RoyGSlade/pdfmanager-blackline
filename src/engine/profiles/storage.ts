@@ -364,7 +364,7 @@ export function importBackup(text: string, storage = defaultStorage()): ImportSu
   if (summary.added) parts.push(`added ${count(summary.added, 'profile', 'profiles')}`);
   if (summary.replaced) parts.push(`updated ${count(summary.replaced, 'profile', 'profiles')}`);
   const signatureCount = summary.signaturesAdded + summary.signaturesReplaced;
-  if (signatureCount) parts.push(`restored ${count(signatureCount, 'signature', 'signatures')} (reload the page to see them)`);
+  if (signatureCount) parts.push(`restored ${count(signatureCount, 'signature', 'signatures')} (reload the page before you sign anything)`);
   summary.message = parts.length ? `Imported: ${parts.join(', ')}.` : 'Nothing new was imported.';
   return summary;
 }
