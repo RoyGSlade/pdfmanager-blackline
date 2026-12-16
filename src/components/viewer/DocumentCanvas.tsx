@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { useEditor } from '../../context/EditorContext';
 import { OverlayObject, PageNode, Point } from '../../types';
 import { renderPdfPageToCanvas } from '../../engine/pdfRenderer';
-import { calculateRotatedDimensions } from '../../utils/coordinates';
+import { calculateRotatedDimensions, pdfToDomPoint } from '../../utils/coordinates';
 import { generateId } from '../../utils/crypto';
 import { Check } from 'lucide-react';
 
@@ -370,51 +370,58 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
         </div>
       )}
 
-      {/* 2. Interactive Form Fields */}
-      {pageFormFields.map((field) => {
-        const val = state.formValues[field.name] ?? field.value;
-        const topPercent = 20 + ((field.name.charCodeAt(0) * 7) % 60);
-        const leftPercent = 10 + ((field.name.charCodeAt(1) * 11) % 50);
-
-        if (state.activeMode === 'form' || state.activeMode === 'select') {
-          return (
-            <div
-              key={field.name}
-              className="absolute z-10"
-              style={{
-                top: `${topPercent}%`,
-                left: `${leftPercent}%`,
-              }}
-            >
-              {field.type === 'checkbox' ? (
-                <label className="flex items-center gap-2 p-1.5 bg-white/95 border border-black/20 rounded-md shadow-sm cursor-pointer hover:bg-black/5">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(val)}
-                    onChange={e => setFormFieldValue(field.name, e.target.checked)}
-                    className="w-4 h-4 text-black rounded cursor-pointer"
-                  />
-                  <span className="text-[10px] font-mono text-gray-800 font-medium">{field.name}</span>
-                </label>
-              ) : (
-                <div className="bg-white/95 hover:bg-white border border-black/20 rounded-md p-1.5 shadow-md">
-                  <span className="block text-[8px] font-mono text-gray-500 uppercase tracking-widest font-semibold mb-0.5">
-                    {field.name}
-                  </span>
-                  <input
-                    type="text"
-                    value={typeof val === 'string' ? val : ''}
-                    onChange={e => setFormFieldValue(field.name, e.target.value)}
-                    placeholder="Enter value..."
-                    className="w-44 px-2 py-0.5 text-xs text-black bg-gray-50 border border-gray-200 rounded focus:outline-none focus:border-black font-mono"
-                  />
-                </div>
-              )}
-            </div>
+      {/* 2. Interactive Form Fields, drawn where each box sits on the page */}
+      {(state.activeMode === 'form' || state.activeMode === 'select') && pageFormFields.flatMap(field =>
+        (field.widgets ?? []).filter(widget => widget.pageIndex === page.sourcePageIndex).map((widget, index) => {
+          const val = state.formValues[field.name] ?? field.value;
+          const corners = [
+            pdfToDomPoint(widget.rect.x, page.height - widget.rect.y - widget.rect.height,
+              { zoom, pageWidth: page.width, pageHeight: page.height, rotation: page.rotationDelta }),
+            pdfToDomPoint(widget.rect.x + widget.rect.width, page.height - widget.rect.y,
+              { zoom, pageWidth: page.width, pageHeight: page.height, rotation: page.rotationDelta }),
+          ];
+          const left = Math.min(corners[0].domX, corners[1].domX);
+          const top = Math.min(corners[0].domY, corners[1].domY);
+          const width = Math.abs(corners[1].domX - corners[0].domX);
+          const height = Math.abs(corners[1].domY - corners[0].domY);
+          const box: React.CSSProperties = { left, top, width, height };
+          const stop = (event: React.MouseEvent) => event.stopPropagation();
+          const key = `${field.name}-${index}`;
+          if (field.type === 'checkbox' || field.type === 'radio') {
+            const checked = field.type === 'radio' ? val === widget.option : Boolean(val);
+            return (
+              <input
+                key={key}
+                type={field.type}
+                name={field.type === 'radio' ? `${page.pageId}-${field.name}` : undefined}
+                aria-label={field.type === 'radio' ? `${field.name}: ${widget.option ?? ''}` : field.name}
+                title={field.type === 'radio' ? `${field.name}: ${widget.option ?? ''}` : field.name}
+                checked={checked}
+                disabled={field.readOnly}
+                onMouseDown={stop}
+                onChange={event => setFormFieldValue(field.name, field.type === 'radio'
+                  ? (widget.option ?? '') : event.target.checked)}
+                className={`absolute z-10 m-0 cursor-pointer appearance-none border border-sky-600/60 bg-sky-100/40 checked:border-black checked:bg-black checked:shadow-[inset_0_0_0_2px_white] ${field.type === 'radio' ? 'rounded-full' : 'rounded-[2px]'}`}
+                style={box}
+              />
+            );
+          }
+          const fontSize = Math.max(7, Math.min(height * 0.72, 13 * zoom));
+          const shared = {
+            'aria-label': field.name,
+            title: field.name,
+            value: typeof val === 'string' ? val : '',
+            disabled: field.readOnly,
+            onMouseDown: stop,
+            className: 'absolute z-10 m-0 rounded-[2px] border border-sky-500/40 bg-sky-100/40 px-0.5 text-black outline-none focus:border-sky-600 focus:bg-white/90 font-sans',
+            style: { ...box, fontSize, lineHeight: 1.15 },
+          };
+          return height > 30 ? (
+            <textarea key={key} {...shared} onChange={event => setFormFieldValue(field.name, event.target.value)} />
+          ) : (
+            <input key={key} type="text" {...shared} onChange={event => setFormFieldValue(field.name, event.target.value)} />
           );
-        }
-        return null;
-      })}
+        }))}
 
       {/* 3. SVG Markup Layer */}
       <svg

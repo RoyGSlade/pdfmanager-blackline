@@ -11,12 +11,14 @@ import {
   PDFName,
   PDFDict,
   PDFArray,
+  PDFNumber,
 } from 'pdf-lib';
 import {
   SourceDocument,
   PageNode,
   OverlayObject,
   FormFieldInfo,
+  FormWidgetInfo,
   ExportSettings,
   VerificationReport,
 } from '../types';
@@ -120,6 +122,11 @@ export async function inspectPdfDocument(
   try {
     form = pdfDoc.getForm();
     const fields = form.getFields();
+    const pageRefs = pdfDoc.getPages().map(page => page.ref);
+    const annotPage = new Map<unknown, number>();
+    pdfDoc.getPages().forEach((page, index) => {
+      for (const ref of page.node.Annots()?.asArray() ?? []) annotPage.set(pdfDoc.context.lookup(ref), index);
+    });
     
     for (const field of fields) {
       const name = field.getName();
@@ -144,6 +151,30 @@ export async function inspectPdfDocument(
         value = field.getSelected() || '';
       }
 
+      const widgets: FormWidgetInfo[] = [];
+      const radioOptions = field instanceof PDFRadioGroup ? field.getOptions() : [];
+      for (const [widgetIndex, widget] of field.acroField.getWidgets().entries()) {
+        try {
+          const pageRef = widget.P();
+          const pageIndex = pageRef ? pageRefs.findIndex(ref => ref === pageRef) : -1;
+          const index = pageIndex >= 0 ? pageIndex : annotPage.get(widget.dict) ?? -1;
+          if (index < 0) continue;
+          const numbers = widget.dict.lookup(PDFName.of('Rect'), PDFArray).asArray()
+            .map(value => (pdfDoc.context.lookup(value) as PDFNumber).asNumber());
+          const rect = {
+            x: Math.min(numbers[0], numbers[2]), y: Math.min(numbers[1], numbers[3]),
+            width: Math.abs(numbers[2] - numbers[0]), height: Math.abs(numbers[3] - numbers[1]),
+          };
+          // pdf-lib names buttons "0", "1"… and keeps the real choices in /Opt.
+          const option = field instanceof PDFRadioGroup
+            ? radioOptions[widgetIndex] ?? widget.getOnValue()?.decodeText()
+            : undefined;
+          widgets.push({ pageIndex: index, rect, option });
+        } catch {
+          // A widget with a broken rectangle can't be placed; skip it.
+        }
+      }
+
       formFields.push({
         name,
         type,
@@ -151,7 +182,9 @@ export async function inspectPdfDocument(
         options,
         readOnly: field.isReadOnly(),
         required: field.isRequired(),
-        pageIndex: 0,
+        pageIndex: widgets[0]?.pageIndex ?? 0,
+        rect: widgets[0]?.rect,
+        widgets,
       });
     }
   } catch {
@@ -348,6 +381,24 @@ export async function exportModifiedPdf(
           }
         } catch {
           // field might not exist on this specific source
+        }
+      }
+      // Bake the answers in here: copied pages carry widgets but not the
+      // form, so text typed into a box would otherwise keep its old, empty look.
+      if (Object.keys(formValues).length > 0) {
+        try {
+          srcForm.updateFieldAppearances();
+          srcForm.flatten({ updateFieldAppearances: false });
+          // Flattening deletes widgets but can leave their references in a
+          // page's annotation list; copying those would write broken objects.
+          for (const srcPage of loadedSrc.getPages()) {
+            const annots = srcPage.node.Annots();
+            if (!annots) continue;
+            const live = annots.asArray().filter(ref => loadedSrc.context.lookup(ref) !== undefined);
+            if (live.length !== annots.size()) srcPage.node.set(PDFName.of('Annots'), loadedSrc.context.obj(live));
+          }
+        } catch {
+          // A box pdf-lib can't flatten still has its fresh appearance.
         }
       }
     } catch {

@@ -18,6 +18,14 @@ interoperability are deliberately outside this release.
   stamps, and electronic signature appearances.
 - Fill supported AcroForm text, checkbox, dropdown, and radio fields.
 - Undo/redo; reorder, rotate, duplicate, delete, and insert pages.
+- Use **Fix** to mend a badly built form. *Repair the boxes only* keeps the
+  page as it looks and splits boxes that copy each other, turns yes/no tick
+  pairs into one-answer choices, turns tiny text boxes into tick boxes, adds
+  boxes on blank lines and `[ ]` marks, names each box after its printed label,
+  and fixes tab order. *Rebuild clean pages* also reads each page (OCR for
+  scans) and redraws it with typeset text and straight lines, dropping scan
+  specks. Both download a fillable PDF or open it in the workbench.
+- Form boxes are filled in place, on the page where each one sits.
 - Use **Table** to recover rows from scanned or selectable-text PDFs, adjust
   columns, edit headers and cells, and download CSV or Excel.
 - Export one flattened PDF copy, reopen it in memory, validate its structure and
@@ -31,6 +39,10 @@ interoperability are deliberately outside this release.
 - Export is flattened. Standard editable annotation interchange is not claimed.
 - Encrypted PDFs, XFA, PDF JavaScript, existing certificate signatures,
   secure redaction, and complex form structures are not qualified.
+- Form rebuilding is machine reading: words can be misread or dropped, bold,
+  italics and underlines are not kept, and pictures and logos on rebuilt pages
+  are removed. The result says how many phrases were hard to read; compare it
+  with the original before sending it.
 - Table recovery uses English OCR on scan-only pages and is designed for upright
   printed tables. Check flagged cells and account IDs against the scan. Use Excel
   when leading zeros matter since spreadsheet apps can reinterpret CSV values.

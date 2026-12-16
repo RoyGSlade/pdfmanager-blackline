@@ -27,6 +27,11 @@ Shell -> ContextStrip / DocumentCanvas / PageThumbnailSidebar
 - `engine/pdfEngine.ts` owns inspection, input validation, immutable source
   copies, virtual-page materialization, flattened overlay/form export, typed
   errors, and verification reports.
+- `engine/formDoctor/` owns form repair and page rebuilding. `layout.ts` (pure:
+  line finding from pixels, splitting text into words, blanks and tick boxes),
+  `formRepair.ts` and `pageRebuild.ts` (pdf-lib, no DOM) are unit tested in
+  Node; `reader.ts` is the browser half that renders pages with PDF.js and reads
+  scans with the bundled Tesseract worker.
 - `types/` defines the contracts crossing those layers. `fixtures/` creates
   redistributable PDFs used by the product and tests.
 

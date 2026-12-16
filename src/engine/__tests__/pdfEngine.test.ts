@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from 'pdf-lib';
 import {
   exportModifiedPdf,
   inspectPdfDocument,
@@ -94,5 +94,28 @@ describe('pdf export engine', () => {
     const error = await exportModifiedPdf([source], pages, [badSignature], {}, settings()).catch(value => value);
     expect(error).toBeInstanceOf(PdfEngineError);
     expect(error.code).toBe('UNSUPPORTED_OVERLAY');
+  });
+
+  it('bakes typed form answers into the exported page', async () => {
+    const document = await PDFDocument.create();
+    const page = document.addPage([300, 300]);
+    const form = document.getForm();
+    form.createTextField('Name').addToPage(page, { x: 20, y: 200, width: 200, height: 16 });
+    const group = form.createRadioGroup('Car');
+    group.addOptionToPage('Yes', page, { x: 20, y: 150, width: 12, height: 12 });
+    group.addOptionToPage('No', page, { x: 60, y: 150, width: 12, height: 12 });
+    const { sourceDoc, inspection } = await inspectPdfDocument('form.pdf', await document.save());
+    expect(inspection.formFields.find(field => field.name === 'Car')?.widgets?.map(widget => widget.option)).toEqual(['Yes', 'No']);
+    const name = inspection.formFields.find(field => field.name === 'Name')?.widgets?.[0];
+    expect(name?.pageIndex).toBe(0);
+    expect(Math.abs((name?.rect.x ?? 0) - 20)).toBeLessThanOrEqual(1);
+    expect(Math.abs((name?.rect.y ?? 0) - 200)).toBeLessThanOrEqual(1);
+    const pages = [{ pageId: 'p', sourceId: sourceDoc.sourceId, sourcePageIndex: 0, rotationDelta: 0 as const, width: 300, height: 300 }];
+    const { pdfBytes } = await exportModifiedPdf([sourceDoc], pages, [], { Name: 'Pat Doe', Car: 'No' }, settings());
+    const output = await PDFDocument.load(pdfBytes);
+    const outputPage = output.getPage(0);
+    expect(outputPage.node.Annots()?.size() ?? 0).toBe(0);
+    const xobjects = outputPage.node.Resources()?.lookup(PDFName.of('XObject'));
+    expect(xobjects instanceof PDFDict && xobjects.keys().length).toBeGreaterThan(0);
   });
 });

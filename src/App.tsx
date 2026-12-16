@@ -14,6 +14,8 @@ import { ShortcutsModal } from './components/modals/ShortcutsModal';
 
 const SpreadsheetModal = lazy(() => import('./components/modals/SpreadsheetModal')
   .then(module => ({ default: module.SpreadsheetModal })));
+const FormDoctorModal = lazy(() => import('./components/modals/FormDoctorModal')
+  .then(module => ({ default: module.FormDoctorModal })));
 
 const WorkbenchContent: React.FC = () => {
   const {
@@ -27,6 +29,7 @@ const WorkbenchContent: React.FC = () => {
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSpreadsheetOpen, setIsSpreadsheetOpen] = useState(false);
+  const [isFormDoctorOpen, setIsFormDoctorOpen] = useState(false);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
   const [isDocInfoOpen, setIsDocInfoOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
@@ -124,6 +127,7 @@ const WorkbenchContent: React.FC = () => {
     <Shell
       onOpenExport={() => setIsExportOpen(true)}
       onOpenSpreadsheet={() => setIsSpreadsheetOpen(true)}
+      onOpenFormDoctor={() => setIsFormDoctorOpen(true)}
       onOpenDocInfo={() => setIsDocInfoOpen(true)}
       onOpenPrivacy={() => setIsPrivacyOpen(true)}
       onOpenShortcuts={() => setIsShortcutsOpen(true)}
@@ -161,6 +165,10 @@ const WorkbenchContent: React.FC = () => {
 
       {isSpreadsheetOpen && <Suspense fallback={null}>
         <SpreadsheetModal key={state.sources[0].sourceId} onClose={() => setIsSpreadsheetOpen(false)} />
+      </Suspense>}
+
+      {isFormDoctorOpen && <Suspense fallback={null}>
+        <FormDoctorModal key={state.sources[0].sourceId} onClose={() => setIsFormDoctorOpen(false)} />
       </Suspense>}
 
       <DocInfoModal

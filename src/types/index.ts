@@ -110,6 +110,15 @@ export interface FormFieldInfo {
   required?: boolean;
   pageIndex: number;
   rect?: { x: number; y: number; width: number; height: number };
+  /** Every place the field shows up. Rects are PDF points, bottom-left origin. */
+  widgets?: FormWidgetInfo[];
+}
+
+export interface FormWidgetInfo {
+  pageIndex: number;
+  rect: { x: number; y: number; width: number; height: number };
+  /** For radio buttons: the option this button picks. */
+  option?: string;
 }
 
 export interface ProjectState {

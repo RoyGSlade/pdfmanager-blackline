@@ -10,6 +10,7 @@ import {
   ZoomOut,
   Search,
   Table2,
+  Wand2,
   ChevronDown,
   Download,
   Info,
@@ -25,6 +26,7 @@ interface ShellProps {
   children: React.ReactNode;
   onOpenExport: () => void;
   onOpenSpreadsheet: () => void;
+  onOpenFormDoctor: () => void;
   onOpenDocInfo: () => void;
   onOpenPrivacy: () => void;
   onOpenShortcuts: () => void;
@@ -34,6 +36,7 @@ export const Shell: React.FC<ShellProps> = ({
   children,
   onOpenExport,
   onOpenSpreadsheet,
+  onOpenFormDoctor,
   onOpenDocInfo,
   onOpenPrivacy,
   onOpenShortcuts,
@@ -368,6 +371,16 @@ export const Shell: React.FC<ShellProps> = ({
           >
             <Table2 className="w-4 h-4" />
             <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Table</span>
+          </button>
+
+          <button
+            onClick={onOpenFormDoctor}
+            className="flex h-12 w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-amber-300 transition-colors hover:bg-amber-300/10 cursor-pointer"
+            title="Fix this form: rebuild clean pages or repair its boxes"
+            aria-label="Fix this form"
+          >
+            <Wand2 className="w-4 h-4" />
+            <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Fix</span>
           </button>
 
           {/* Bottom Lock Indicator */}
