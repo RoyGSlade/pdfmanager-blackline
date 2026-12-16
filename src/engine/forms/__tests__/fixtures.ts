@@ -209,3 +209,39 @@ export async function inlineStreamForm(): Promise<Uint8Array> {
   }
   return doc.save({ useObjectStreams: false });
 }
+
+/**
+ * "Sex": one checkbox name with two boxes whose on states differ, so it works
+ * like a radio button (the second box is ticked), and a shown-twice text
+ * field with a format action and a calculate action listed in /CO.
+ */
+export async function radioLikeForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const form = doc.getForm();
+  const total = form.createTextField('Total');
+  total.addToPage(page, { x: 40, y: 300, width: 150, height: 16 });
+  total.addToPage(page, { x: 220, y: 300, width: 150, height: 16 });
+  total.acroField.dict.set(PDFName.of('AA'), doc.context.obj({
+    F: { S: 'JavaScript', JS: PDFString.of('AFNumber_Format(2, 0, 0, 0, "", true);') },
+    C: { S: 'JavaScript', JS: PDFString.of('event.value = 1;') },
+  }));
+  const acroForm = doc.catalog.lookup(PDFName.of('AcroForm'), PDFDict);
+  acroForm.set(PDFName.of('CO'), doc.context.obj([total.ref]));
+  const sex = form.createCheckBox('Sex');
+  sex.addToPage(page, { x: 40, y: 200, width: 12, height: 12 });
+  sex.addToPage(page, { x: 80, y: 200, width: 12, height: 12 });
+  const [first, second] = sex.acroField.getWidgets();
+  for (const kind of ['N', 'D']) {
+    const states = second.dict.lookup(PDFName.of('AP'), PDFDict).lookup(PDFName.of(kind));
+    if (!(states instanceof PDFDict)) continue;
+    const on = states.get(PDFName.of('Yes'));
+    if (!on) continue;
+    states.delete(PDFName.of('Yes'));
+    states.set(PDFName.of('F'), on);
+  }
+  sex.acroField.dict.set(PDFName.of('V'), PDFName.of('F'));
+  first.dict.set(PDFName.of('AS'), PDFName.of('Off'));
+  second.dict.set(PDFName.of('AS'), PDFName.of('F'));
+  return doc.save({ updateFieldAppearances: false });
+}

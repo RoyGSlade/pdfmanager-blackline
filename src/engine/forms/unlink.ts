@@ -112,6 +112,34 @@ function onValueOf(widget: PDFDict): PDFName | undefined {
   return normal.keys().find(key => key !== N('Off'));
 }
 
+/**
+ * The field's own actions (/AA: format, keystroke, validate, calculate) go
+ * with a box that becomes a field of its own, merged with the box's own
+ * annotation actions (enter, exit, focus...). A box that now calculates is
+ * listed in the calculation order (/CO) right after the field it came from.
+ */
+function copyActions(
+  doc: PDFDocument, acroForm: PDFDict, field: PDFField, fieldDict: PDFDict, widget: PDFDict, ref: PDFRef,
+  ordered: Map<PDFField, number>,
+) {
+  const fieldActions = fieldDict.lookup(N('AA'));
+  if (!(fieldActions instanceof PDFDict)) return;
+  const own = widget.lookup(N('AA'));
+  const merged = doc.context.obj({}) as PDFDict;
+  for (const [key, value] of fieldActions.entries()) merged.set(key, value);
+  if (own instanceof PDFDict) for (const [key, value] of own.entries()) merged.set(key, value);
+  widget.set(N('AA'), merged);
+  if (!fieldActions.has(N('C'))) return;
+  const order = acroForm.lookup(N('CO'));
+  if (!(order instanceof PDFArray) || order.indexOf(ref) !== undefined) return;
+  const at = order.indexOf(field.ref);
+  // Boxes split off one field keep their reading order after it.
+  const before = ordered.get(field) ?? 0;
+  if (at === undefined) order.push(ref);
+  else order.insert(at + 1 + before, ref);
+  ordered.set(field, before + 1);
+}
+
 function arrayIn(doc: PDFDocument, dict: PDFDict, key: string): PDFArray {
   const existing = dict.lookup(N(key));
   if (existing instanceof PDFArray) return existing;
@@ -141,6 +169,7 @@ function unlinkInDocument(doc: PDFDocument, name: string, used: Set<string>): st
     return next;
   };
   const keptByField = new Set<PDFField>();
+  const calculated = new Map<PDFField, number>();
   const partials = new Map(ordered.map(item => [item.field, item.field.acroField.getPartialName() ?? name]));
   for (const [index, item] of ordered.entries()) {
     const { field, widget, ref } = item;
@@ -172,6 +201,7 @@ function unlinkInDocument(doc: PDFDocument, name: string, used: Set<string>): st
       const value = fieldDict.get(N(key));
       if (value !== undefined && !widget.has(N(key))) widget.set(N(key), value);
     }
+    copyActions(doc, acroForm, field, fieldDict, widget, ref, calculated);
     if (isCheckBox) {
       const onValue = onValueOf(widget);
       const current = inherited(fieldDict, 'V');

@@ -6,6 +6,7 @@ import {
 } from 'pdf-lib';
 import { hoistInlineStreams, isWidgetAnnotation, sanitizeForms } from '../sanitize';
 import { fillForm, flattenForm } from '../fill';
+import { unlinkAll } from '../unlink';
 import {
   MARK_ANNOTATION_PREFIX, displayFrame, editableExportBlocker, exportModifiedPdf, pageViewBox,
 } from '../../pdfEngine';
@@ -13,7 +14,7 @@ import { widgetDisplayRect } from '../../../utils/coordinates';
 import type { ExportSettings, OverlayObject, SourceDocument } from '../../../types';
 import {
   backgroundBoxForm, brokenUntouchedForm, cropBoxForm, inlineStreamForm, linkedForm, noSubtypeForm, openFixture,
-  staleAppearanceForm, unicodeForm,
+  radioLikeForm, staleAppearanceForm, unicodeForm,
 } from './fixtures';
 
 function settings(flattenForms: boolean): ExportSettings {
@@ -269,6 +270,23 @@ describe('inline appearance streams (finding 14)', () => {
     // Every state is its own object: none is written inside the (compressed) widget.
     expect(outNormal.values().every(value => value instanceof PDFRef)).toBe(true);
     expect(out.getForm().getCheckBox('Inline').isChecked()).toBe(true);
+  });
+});
+
+describe('unlinking keeps actions and calculation order (finding 10)', () => {
+  it('copies /AA to split-off boxes and lists calculating ones in /CO', async () => {
+    const result = await unlinkAll(await radioLikeForm());
+    expect(result.renamed).toEqual({ Total: ['Total (2)'], Sex: ['Sex (2)'] });
+    const doc = await PDFDocument.load(result.bytes);
+    const form = doc.getForm();
+    const split = form.getTextField('Total (2)').acroField.dict.lookup(PDFName.of('AA'), PDFDict);
+    expect(split.has(PDFName.of('F'))).toBe(true);
+    expect(split.has(PDFName.of('C'))).toBe(true);
+    const order = doc.catalog.lookup(PDFName.of('AcroForm'), PDFDict).lookup(PDFName.of('CO'), PDFArray).asArray();
+    expect(order).toEqual([form.getTextField('Total').ref, form.getTextField('Total (2)').ref]);
+    // Each checkbox box keeps its own state: the second one stays ticked.
+    expect(form.getCheckBox('Sex').isChecked()).toBe(false);
+    expect(form.getCheckBox('Sex (2)').isChecked()).toBe(true);
   });
 });
 
