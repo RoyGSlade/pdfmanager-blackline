@@ -75,6 +75,13 @@ export const FieldsTab: React.FC = () => {
   const repairs = state.sources
     .map(source => describeSanitize(inspections.get(source.sourceId)?.repairs))
     .filter(Boolean);
+  const boxFixes = state.sources.reduce((total, source) => total + (source.boxFixes ?? 0), 0);
+  const notes = [
+    ...repairs.map(line => `${line} Your file on disk is never changed.`),
+    ...(boxFixes
+      ? [`Your file on disk is never changed; this copy includes ${boxFixes} box ${boxFixes === 1 ? 'fix' : 'fixes'} (unlinked boxes). Undo puts them back.`]
+      : []),
+  ];
   const hasMarks = Object.keys(fieldMarks).length > 0;
 
   // The page asked for a box: open its section and bring its entry into view.
@@ -211,10 +218,10 @@ export const FieldsTab: React.FC = () => {
             </button>
           )}
         </label>
-        {repairs.map(line => (
+        {notes.map(line => (
           <p key={line} className="flex items-start gap-1.5 text-[10px] leading-snug text-emerald-200/80">
             <ShieldCheck className="mt-px h-3 w-3 shrink-0" />
-            <span>{line} Your original file isn&apos;t changed.</span>
+            <span>{line}</span>
           </p>
         ))}
         {hasMarks && (

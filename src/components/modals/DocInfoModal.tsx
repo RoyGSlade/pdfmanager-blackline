@@ -15,6 +15,8 @@ export const DocInfoModal: React.FC<DocInfoModalProps> = ({ isOpen, onClose }) =
 
   const primarySource = state.sources[0];
   const inspection = primarySource ? inspections.get(primarySource.sourceId) : undefined;
+  const fixes = primarySource?.boxFixes ?? 0;
+  const edited = !!primarySource && (primarySource.originalSha256 ?? primarySource.sha256) !== primarySource.sha256;
   const activePage = state.pages.find(p => p.pageId === state.selectedPageId) || state.pages[0];
 
   return (
@@ -91,18 +93,26 @@ export const DocInfoModal: React.FC<DocInfoModalProps> = ({ isOpen, onClose }) =
             <div className="p-4 bg-white/[0.02] border border-white/10 rounded-2xl space-y-1.5 mt-4">
               <div className="text-white/60 font-semibold flex items-center gap-2">
                 <Hash className="w-3.5 h-3.5 text-white" />
-                <span className="text-[10px] uppercase tracking-wider">Source SHA-256 Checksum:</span>
+                <span className="text-[10px] uppercase tracking-wider">Opened File SHA-256 Checksum:</span>
               </div>
               <div className="text-white/80 text-[10px] break-all select-all font-mono">
-                {primarySource.sha256}
+                {primarySource.originalSha256 ?? primarySource.sha256}
               </div>
+              {edited && (
+                <>
+                  <div className="text-white/60 font-semibold text-[10px] uppercase tracking-wider pt-1">Working Copy SHA-256:</div>
+                  <div className="text-white/80 text-[10px] break-all select-all font-mono">{primarySource.sha256}</div>
+                </>
+              )}
             </div>
           )}
 
           <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 text-emerald-400 flex items-center gap-3">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span className="text-[11px] font-mono leading-relaxed">
-              Immutability Contract: Original binary payload remains completely untouched in RAM.
+              {edited
+                ? `Your file on disk is never changed. The working copy includes ${fixes || 'some'} box ${fixes === 1 ? 'fix' : 'fixes'} (unlinked boxes); every save starts from it.`
+                : 'Your file on disk is never changed, and the working copy still matches it byte for byte.'}
             </span>
           </div>
 

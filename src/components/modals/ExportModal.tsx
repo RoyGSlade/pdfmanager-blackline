@@ -54,8 +54,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
     (total, source) => total + (inspections.get(source.sourceId)?.formFields.length ?? 0), 0);
   const editableBlocker = fieldCount === 0
     ? 'This PDF has no fillable boxes to keep.'
-    : editableExportBlocker(state.pages, settings);
+    : editableExportBlocker(state.pages, settings, state.sources);
   const exportSettings: ExportSettings = { ...settings, flattenForms: settings.flattenForms || !!editableBlocker };
+  const boxFixes = state.sources.reduce((total, source) => total + (source.boxFixes ?? 0), 0);
   const profiles = [
     {
       flatten: true,
@@ -289,7 +290,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
         <div className="h-16 px-8 border-t border-white/10 bg-white/[0.02] flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
             <ShieldCheck className="w-4 h-4" />
-            <span className="text-[10px] uppercase tracking-wider hidden sm:inline">Original source unmodified</span>
+            <span className="text-[10px] uppercase tracking-wider hidden sm:inline">
+              {boxFixes
+                ? `File on disk never changed · copy includes ${boxFixes} box ${boxFixes === 1 ? 'fix' : 'fixes'}`
+                : 'File on disk never changed'}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
