@@ -131,6 +131,11 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     show(next);
   };
 
+  const readImages = () => {
+    if (undoCount && !window.confirm('Reading again starts a new version and drops your changes. Go on?')) return;
+    void read(true);
+  };
+
   const undo = () => {
     const previous = history.current.pop();
     if (!previous) return;
@@ -284,7 +289,8 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <aside className="flex min-h-0 flex-col border-white/10 max-lg:max-h-[45dvh] lg:w-[27rem] lg:shrink-0 lg:border-r">
               <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
-                <CoverageBanner report={report} readerChanged={readerChanged} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))} />
+                <CoverageBanner report={report} readerChanged={readerChanged} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))}
+                  onReadImages={readInfo?.scanned ? undefined : readImages} />
                 {notice && (
                   <p role="status" className={`rounded-lg border p-2.5 text-xs ${notice.tone === 'ok' ? 'border-emerald-300/30 text-emerald-100' : 'border-amber-300/40 bg-amber-300/10 text-amber-100'}`}>
                     {notice.text}
@@ -305,10 +311,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   {extraction.specks > 0 && <p>{extraction.specks} {extraction.specks === 1 ? 'speck' : 'specks'} the reader could not make into words {extraction.specks === 1 ? 'was' : 'were'} left out.</p>}
                   {!readInfo?.scanned && (
                     <button type="button" className="inline-flex items-center gap-1 text-sky-300 underline decoration-dotted underline-offset-2 hover:text-sky-200 cursor-pointer"
-                      onClick={() => {
-                        if (undoCount && !window.confirm('Reading again starts a new version and drops your changes. Go on?')) return;
-                        void read(true);
-                      }}>
+                      onClick={readImages}>
                       <ScanLine className="size-3.5" aria-hidden="true" /> Read the page images instead (slower; for scans with poor text)
                     </button>
                   )}

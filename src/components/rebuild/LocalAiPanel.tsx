@@ -98,9 +98,11 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
             <input className={input} value={settings.model} spellCheck={false} onChange={event => update({ model: event.target.value })} />
           </label>
           <p className="text-xs leading-relaxed text-slate-400">
-            Sends the {sending} lines of text read from this form and its field names to the model at that address, and nothing else.
-            Ollama has to allow this page: start it with <code className="rounded bg-white/10 px-1">OLLAMA_ORIGINS</code> set to this page&apos;s
-            address. The hosted site only lets the page reach localhost and 127.0.0.1. The result is used only if it keeps every line word for word.
+            Sends the model at that address the {sending} lines read from this form (each line&apos;s text, id and page number, the names
+            of the boxes on it, and how many unnamed tick boxes and blanks it has) and the form&apos;s field list (each field&apos;s name, type
+            and options). It does not send the PDF, the page images, typed answers, tooltips or positions. Ollama has to allow this page: start it with <code className="rounded bg-white/10 px-1">OLLAMA_ORIGINS</code> set to this page&apos;s
+            address. The hosted site only lets the page reach localhost and 127.0.0.1. The result is used only if it keeps every line word for word,
+            in order and once, with every box beside the same words.
           </p>
           {running ? (
             <div role="status" className="flex items-center gap-2">

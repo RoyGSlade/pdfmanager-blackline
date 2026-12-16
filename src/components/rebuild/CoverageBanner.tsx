@@ -19,10 +19,12 @@ function LineList({ lines }: { lines: SourceLine[] }) {
  * `readerChanged` holds the ids of lines whose words the automatic version
  * already could not keep whole: those are the reader's doing, not the person's.
  */
-export function CoverageBanner({ report, readerChanged = new Set(), onRestore }: {
+export function CoverageBanner({ report, readerChanged = new Set(), onRestore, onReadImages }: {
   report: CoverageReport;
   readerChanged?: ReadonlySet<string>;
   onRestore: () => void;
+  /** Offered when no text was read; left out when the page images were read already. */
+  onReadImages?: () => void;
 }) {
   const [open, setOpen] = useState<'missing' | 'twice' | 'edited' | 'reader' | 'omitted' | null>(null);
   const toggle = (what: typeof open) => setOpen(current => (current === what ? null : what));
@@ -48,6 +50,18 @@ export function CoverageBanner({ report, readerChanged = new Set(), onRestore }:
           </p>
           {open === 'missing' && <LineList lines={report.missing} />}
           {open === 'twice' && <LineList lines={report.duplicated.map(item => item.line)} />}
+        </div>
+      ) : report.total === 0 ? (
+        <div role="status" className="rounded-lg border border-amber-300/40 bg-amber-300/10 p-2.5 text-amber-100">
+          <p className="flex items-start gap-2 font-medium">
+            <TriangleAlert className="mt-px size-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <span>No text was read from this PDF, so there is nothing to carry over yet.</span>
+          </p>
+          <p className="mt-1 pl-6">
+            {onReadImages ? (
+              <>If it is a scan, or its words are drawn as shapes, <button type="button" className={link} onClick={onReadImages}>read the page images</button> instead.</>
+            ) : 'The page images were read too and gave no words. Compare with the original, or type the text into the new form.'}
+          </p>
         </div>
       ) : report.changed.length ? (
         <p role="status" className="rounded-lg border border-white/10 p-2.5 text-slate-200">

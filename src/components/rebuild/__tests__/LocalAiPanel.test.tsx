@@ -62,4 +62,16 @@ describe('LocalAiPanel', () => {
     await act(async () => ai.reply(answer));
     expect(onResult).not.toHaveBeenCalled();
   });
+
+  it('says exactly what it sends', () => {
+    localStorage.setItem(OLLAMA_STORAGE_KEY, JSON.stringify({ enabled: true, endpoint: 'http://localhost:11434', model: 'test-model' }));
+    render(<LocalAiPanel lines={lines()} fields={[]} onResult={() => {}} />);
+    const copy = screen.getByText(/Sends the model at that address/).textContent!;
+    expect(copy).not.toMatch(/nothing else/);
+    expect(copy).toMatch(/3 lines read from this form/);
+    expect(copy).toMatch(/text, id and page number/);
+    expect(copy).toMatch(/names\s+of the boxes on it/);
+    expect(copy).toMatch(/name, type\s+and options/);
+    expect(copy).toMatch(/does not send the PDF, the page images, typed answers, tooltips or positions/);
+  });
 });

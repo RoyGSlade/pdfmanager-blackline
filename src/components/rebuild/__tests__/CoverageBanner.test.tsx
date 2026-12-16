@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { CoverageReport } from '../../../engine/rebuild/coverage';
 import type { SourceLine } from '../../../engine/rebuild/extract';
 import { CoverageBanner } from '../CoverageBanner';
@@ -26,5 +26,18 @@ describe('CoverageBanner', () => {
     render(<CoverageBanner report={report([shift, title])} readerChanged={new Set(['p1-2'])} onRestore={() => {}} />);
     expect(screen.getByText(/You edited the words of 1 line\./)).toBeTruthy();
     expect(screen.getByText(/The reader could not keep every word of 1 line/)).toBeTruthy();
+  });
+
+  it('says no text was read, instead of "All 0 lines", and offers the page images', () => {
+    const readImages = vi.fn();
+    render(<CoverageBanner report={report([], 0)} onRestore={() => {}} onReadImages={readImages} />);
+    expect(screen.queryByText(/All 0 lines/)).toBeNull();
+    expect(screen.getByText(/No text was read from this PDF/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'read the page images' }));
+    expect(readImages).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    render(<CoverageBanner report={report([], 0)} onRestore={() => {}} />);
+    expect(screen.getByText(/The page images were read too and gave no words/)).toBeTruthy();
   });
 });

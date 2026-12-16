@@ -78,7 +78,12 @@ could not keep whole are reported as the reader's, not as the person's edits.
 the next (only when nothing would be lost), split it back into one block per
 original line, move it, delete it, start a new section there, or join fields
 into a two-column table. Undo and **Start over** are always there. The preview
-is an iframe with `sandbox=""` and `srcdoc`. **Blank / Pre-filled** switches
+is an iframe with `sandbox=""` and `srcdoc`: no scripts, no access to the
+page. A hidden copy of it is measured so the preview can be as tall as the
+form and scroll to the selected block; that copy has
+`sandbox="allow-same-origin"` (still no scripts), because the page has to read
+its height and positions. If no text at all was read, the banner says so and
+offers to read the page images. **Blank / Pre-filled** switches
 between an empty template and one showing the values typed into the original
 form.
 
@@ -89,7 +94,9 @@ form.
   headings kept with what follows, system fonts, underline slots, CSS tick
   boxes, signature lines.
 - Word-friendly `.doc`: the same HTML with Office markup and tick characters.
-- Print / Save as PDF: the HTML printed from a hidden frame.
+- Print / Save as PDF: the HTML printed from a hidden frame with
+  `sandbox="allow-same-origin allow-modals"` (no scripts), so the page can open
+  the print dialog for it.
 - Fillable PDF (`renderPdf.ts`, pdf-lib): letter, Helvetica, wrapped text, a
   block or table row never split across pages, table headers repeated, a real
   form field for every place to write or tick (text fields, check boxes, radio
@@ -169,7 +176,8 @@ this computer; allow it for the call to work.
 
 - The PDF, the page images, the scan reader and every output stay in the
   browser tab. Downloads are made locally (`Blob` URLs).
-- The preview and print frames run no scripts.
+- The preview, measuring and print frames run no scripts (none of their
+  sandboxes has `allow-scripts`).
 - The only network call is the local AI, only after the user presses the
   button, only to localhost or 127.0.0.1, with the content listed above.
 
