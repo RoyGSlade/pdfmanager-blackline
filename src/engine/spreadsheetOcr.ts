@@ -1,9 +1,9 @@
 import { createWorker, OEM, PSM } from 'tesseract.js';
-// @ts-expect-error Vite emits these worker assets as same-origin files.
+// Vite emits these worker assets as same-origin files.
 import workerPath from 'tesseract.js/dist/worker.min.js?url';
-// @ts-expect-error This core includes its WASM and works on browsers without SIMD.
+// This core includes its WASM and works on browsers without SIMD.
 import corePath from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url';
-// @ts-expect-error Vite emits the English language model as a static asset.
+// Vite emits the English language model as a static asset.
 import modelPath from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url';
 import type { TableToken } from './spreadsheetLayout';
 import { baselineAt, type OcrWord } from './formDoctor/layout';

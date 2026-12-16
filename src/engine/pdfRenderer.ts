@@ -2,7 +2,6 @@
 import * as pdfjsLib from 'pdfjs-dist';
 // Vite emits the worker as a local static asset. Never fall back to a CDN:
 // PDFs can contain sensitive documents and rendering must work offline.
-// @ts-expect-error Vite resolves `?url` asset imports; pdfjs-dist does not ship a declaration for it.
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import type { TextRun } from './formDoctor/layout';
 
@@ -30,6 +29,17 @@ export interface PageTextContent {
   }[];
 }
 
+/**
+ * Where PDF.js finds its image decoders (JBIG2, JPEG 2000) and standard fonts.
+ * The build serves them from this app's own origin (scripts/pdfjs-assets.ts).
+ * The worker fetches them, so the URLs must be absolute.
+ */
+export function pdfJsAssetOptions(): { wasmUrl?: string; standardFontDataUrl?: string } {
+  if (typeof window === 'undefined') return {};
+  const root = new URL(`${import.meta.env.BASE_URL}pdfjs/`, window.location.href).href;
+  return { wasmUrl: `${root}wasm/`, standardFontDataUrl: `${root}standard_fonts/` };
+}
+
 // In-memory document cache to avoid re-parsing during single session
 const docCache = new Map<string, pdfjsLib.PDFDocumentProxy>();
 
@@ -46,6 +56,7 @@ export async function getPdfJsDocument(
   const loadingTask = pdfjsLib.getDocument({
     data: dataCopy,
     useSystemFonts: true,
+    ...pdfJsAssetOptions(),
   } as any);
   
   const doc = await loadingTask.promise;

@@ -25,6 +25,7 @@ const primary = 'inline-flex items-center justify-center gap-1.5 rounded-full bg
 export const AutoFillTab: React.FC = () => {
   const {
     state, inspections, setFormValues, fieldMarks, setFieldMarks, focusedField, setFocusedField,
+    reloadSavedSignatures,
   } = useEditor();
   const [store, setStore] = useState<LoadResult>(() => loadProfiles());
   const [selectedId, setSelectedId] = useState<string | null>(() => store.lastUsedId ?? store.profiles[0]?.id ?? null);
@@ -219,6 +220,8 @@ export const AutoFillTab: React.FC = () => {
       onClose={pick => {
         setManager(null);
         reload(pick);
+        // A backup import may have restored saved signatures.
+        reloadSavedSignatures();
       }}
     />
   );

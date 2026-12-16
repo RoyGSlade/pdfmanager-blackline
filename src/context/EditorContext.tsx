@@ -97,6 +97,8 @@ interface EditorContextType {
   // Signatures Vault
   saveSignatureToVault: (sig: Omit<SavedSignature, 'id' | 'createdAt'>) => void;
   deleteSavedSignature: (id: string) => void;
+  /** Re-reads saved signatures from this device, e.g. after a backup import. */
+  reloadSavedSignatures: () => void;
   
   // Search
   setSearchQuery: (query: string) => void;
@@ -665,6 +667,15 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
+  const reloadSavedSignatures = useCallback(() => {
+    try {
+      const json = localStorage.getItem(STORAGE_KEY_SIGNATURES);
+      setSavedSignatures(json ? JSON.parse(json) : []);
+    } catch (e) {
+      console.warn('Signature reload note:', e);
+    }
+  }, []);
+
   const deleteSavedSignature = useCallback((id: string) => {
     setSavedSignatures(prev => {
       const next = prev.filter(s => s.id !== id);
@@ -783,6 +794,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         canRedo: historyIndex < history.length - 1,
         saveSignatureToVault,
         deleteSavedSignature,
+        reloadSavedSignatures,
         setSearchQuery,
         goToNextMatch,
         goToPrevMatch,

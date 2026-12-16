@@ -1,7 +1,7 @@
 // Browser side of Form Doctor: renders each page, finds its lines, and reads
 // its words (from the PDF's own text, or from the image for scans).
 import type { PDFPageProxy } from 'pdfjs-dist';
-import { getPdfJsDocument } from '../pdfRenderer';
+import { getPdfJsDocument, pdfJsAssetOptions } from '../pdfRenderer';
 import { findRules, wordsToRuns, type PageLayout, type TextRun } from './layout';
 import type { SourceDocument } from '../../types';
 
@@ -103,7 +103,7 @@ async function hasPageImage(page: PDFPageProxy) {
 /** Opens a finished PDF for the preview; call close() when done. */
 export async function openPreview(bytes: Uint8Array) {
   const { getDocument } = await import('pdfjs-dist');
-  const task = getDocument({ data: bytes.slice() });
+  const task = getDocument({ data: bytes.slice(), ...pdfJsAssetOptions() });
   const doc = await task.promise;
   return {
     pages: doc.numPages,

@@ -2,11 +2,12 @@ import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import {defineConfig} from 'vite';
+import { pdfjsAssets } from './scripts/pdfjs-assets';
 
 export default defineConfig(() => {
   return {
     base: process.env.BASE_PATH || '/',
-    plugins: [sites(), react(), tailwindcss()],
+    plugins: [sites(), react(), tailwindcss(), pdfjsAssets(import.meta.dirname)],
     resolve: {
       alias: {
         '@': import.meta.dirname,
