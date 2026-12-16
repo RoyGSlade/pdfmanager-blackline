@@ -7,7 +7,7 @@ import { unlinkAll, unlinkField } from '../../engine/forms/unlink';
 import { FieldEntry, MARK_STYLES } from './fields/FieldEntry';
 import { announceFieldFocus, onFieldFocus, scrollToBox, scrollToEntry } from './fields/focusSync';
 import { fieldFit } from './fields/fit';
-import { requestSignTool } from './fields/signTool';
+import { requestSignBox, requestSignTool } from './fields/signTool';
 
 interface Section {
   key: string;
@@ -144,11 +144,19 @@ export const FieldsTab: React.FC = () => {
     }
   });
 
+  // "Sign here": the page view puts the signature in this box, asking for one first if none is ready.
   const sign = (entry: InventoryEntry, section: Section) => {
     focusEntry(entry, section);
+    if (section.pageId && entry.widgetIndex >= 0) {
+      requestSignBox({ pageId: section.pageId, name: entry.name, widgetIndex: entry.widgetIndex });
+      return;
+    }
+    // A box with no place on a page: just pick the signature tool.
     setMode('form');
-    requestSignTool('signature');
-    setTool('signature');
+    if (state.activeTool !== 'signature') {
+      requestSignTool('signature');
+      setTool('signature');
+    }
   };
 
   if (total === 0) {
@@ -212,7 +220,7 @@ export const FieldsTab: React.FC = () => {
         {hasMarks && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-white/50" aria-label="Legend">
             <span className="inline-flex items-center gap-1.5">
-              <span className={`h-2.5 w-2.5 rounded-sm border ${MARK_STYLES.autofilled.chip}`} /> Auto-filled: check it
+              <span className={`h-2.5 w-2.5 rounded-sm border ${MARK_STYLES.autofilled.chip}`} /> Suggested or auto-filled: check it
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-sm border ${MARK_STYLES.na.chip}`} /> N/A

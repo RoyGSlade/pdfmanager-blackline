@@ -123,6 +123,18 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
     setUploadError('');
   }, [isOpen]);
 
+  // Esc closes the dialog and nothing else (it doesn't also put the tool away).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   // The canvas is stretched by CSS; map the pointer into its own pixels.

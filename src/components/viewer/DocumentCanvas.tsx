@@ -1,13 +1,14 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useEditor } from '../../context/EditorContext';
-import { FormFieldInfo, OverlayObject, PageNode, Point } from '../../types';
+import { ArmedStamp, FormFieldInfo, FormWidgetInfo, OverlayObject, PageNode, Point } from '../../types';
 import { renderPdfPageToCanvas } from '../../engine/pdfRenderer';
 import { calculateRotatedDimensions, pdfToDomPoint } from '../../utils/coordinates';
 import { generateId } from '../../utils/crypto';
 import { markSegments, overlayTextWidth, TEXT_LINE_HEIGHT, todayStamp } from '../../engine/forms/marks';
 import { announceFieldFocus, boxKey, onFieldFocus } from '../forms/fields/focusSync';
 import { fieldFit } from '../forms/fields/fit';
-import { requestSignTool } from '../forms/fields/signTool';
+import { fieldLabel } from '../../engine/forms/inventory';
+import { onSignBoxRequest, requestSignBox, requestSignTool, type SignBoxRequest } from '../forms/fields/signTool';
 import { SignatureModal } from '../modals/SignatureModal';
 import { PenLine } from 'lucide-react';
 
@@ -20,6 +21,13 @@ const MARK_SIZE = 14;
 const STAMP_WIDTH = { signature: 160, initials: 60 } as const;
 const STAMP_MAX_HEIGHT = { signature: 70, initials: 36 } as const;
 
+type StampKind = 'signature' | 'initials';
+interface Rect { x: number; y: number; width: number; height: number }
+
+function stampAspect(stamp: { pixelWidth: number; pixelHeight: number } | null) {
+  return stamp && stamp.pixelWidth > 0 && stamp.pixelHeight > 0 ? stamp.pixelHeight / stamp.pixelWidth : 0.35;
+}
+
 /** The size an item will have when placed, in points. */
 function placementSize(tool: PlacingTool, stamp: { pixelWidth: number; pixelHeight: number } | null) {
   if (tool === 'checkmark' || tool === 'crossmark') return { width: MARK_SIZE, height: MARK_SIZE };
@@ -28,7 +36,7 @@ function placementSize(tool: PlacingTool, stamp: { pixelWidth: number; pixelHeig
     return { width: Math.max(40, overlayTextWidth(text, SIGN_TEXT_SIZE) + 4), height: SIGN_TEXT_SIZE * TEXT_LINE_HEIGHT };
   }
   const kind = tool;
-  const aspect = stamp && stamp.pixelWidth > 0 ? stamp.pixelHeight / stamp.pixelWidth : 0.35;
+  const aspect = stampAspect(stamp);
   let width: number = STAMP_WIDTH[kind];
   let height = width * aspect;
   if (height > STAMP_MAX_HEIGHT[kind]) {
@@ -48,6 +56,32 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
+/** A signature or initials inside a signature box: as large as fits (up to its usual size), centred. */
+function stampInBox(kind: StampKind, stamp: { pixelWidth: number; pixelHeight: number } | null, box: Rect): Rect {
+  const aspect = stampAspect(stamp);
+  let width = Math.min(box.width, STAMP_WIDTH[kind]);
+  let height = width * aspect;
+  const maxHeight = Math.min(box.height, STAMP_MAX_HEIGHT[kind]);
+  if (height > maxHeight) {
+    height = maxHeight;
+    width = height / aspect;
+  }
+  return { x: box.x + (box.width - width) / 2, y: box.y + (box.height - height) / 2, width, height };
+}
+
+/** A box's place on the page as displayed, in points from the top-left (before zoom). */
+function widgetDisplayRect(rect: FormWidgetInfo['rect'], page: PageNode, rotation: number): Rect {
+  const transform = { zoom: 1, pageWidth: page.width, pageHeight: page.height, rotation };
+  const a = pdfToDomPoint(rect.x, page.height - rect.y - rect.height, transform);
+  const b = pdfToDomPoint(rect.x + rect.width, page.height - rect.y, transform);
+  return {
+    x: Math.min(a.domX, b.domX),
+    y: Math.min(a.domY, b.domY),
+    width: Math.abs(b.domX - a.domX),
+    height: Math.abs(b.domY - a.domY),
+  };
+}
+
 /** Page rotation as displayed: the page's own /Rotate plus any rotation added here. */
 function displayRotation(page: PageNode, ownRotation: number | undefined) {
   return ((((ownRotation ?? 0) + page.rotationDelta) % 360) + 360) % 360;
@@ -62,6 +96,9 @@ export const DocumentCanvas: React.FC = () => {
     addObject,
     updateObject,
     armedStamp,
+    setArmedStamp,
+    setMode,
+    setTool,
   } = useEditor();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -76,7 +113,8 @@ export const DocumentCanvas: React.FC = () => {
   const [resizeInitial, setResizeInitial] = useState<{ x: number; y: number; w: number; h: number; mouseX: number; mouseY: number } | null>(null);
   const [focusTextId, setFocusTextId] = useState<string | null>(null);
   const [signatureOpen, setSignatureOpen] = useState(false);
-  const [pendingStamp, setPendingStamp] = useState<{ pageId: string; click: Point; kind: 'signature' | 'initials' } | null>(null);
+  // A click (or a signature box) waiting for the signature dialog to finish.
+  const [pendingStamp, setPendingStamp] = useState<{ pageId: string; click: Point; kind: StampKind; box?: Rect } | null>(null);
 
   const selectedObject = state.objects.find(o => state.selectedObjectIds.includes(o.id));
   const placingTool = state.activeMode === 'form' && (PLACING_TOOLS as readonly string[]).includes(state.activeTool)
@@ -86,19 +124,44 @@ export const DocumentCanvas: React.FC = () => {
     ? armedStamp?.kind === placingTool ? armedStamp : null
     : null;
 
-  const displaySize = (page: PageNode) => {
-    const inspection = inspections.get(page.sourceId);
-    const rotation = displayRotation(page, page.isBlank ? 0 : inspection?.pages[page.sourcePageIndex]?.rotation);
-    return calculateRotatedDimensions(page.width, page.height, rotation);
+  const pageRotation = (page: PageNode) =>
+    displayRotation(page, page.isBlank ? 0 : inspections.get(page.sourceId)?.pages[page.sourcePageIndex]?.rotation);
+
+  const displaySize = (page: PageNode) => calculateRotatedDimensions(page.width, page.height, pageRotation(page));
+
+  /** The page's signature boxes, as displayed. */
+  const signatureBoxes = (page: PageNode) => {
+    if (page.isBlank) return [];
+    const rotation = pageRotation(page);
+    return (inspections.get(page.sourceId)?.formFields ?? [])
+      .filter(field => field.type === 'signature')
+      .flatMap(field => (field.widgets ?? []).flatMap((widget, widgetIndex) => (
+        widget.pageIndex === page.sourcePageIndex && widget.rect.width > 0 && widget.rect.height > 0
+          ? [{ name: field.name, widgetIndex, rect: widgetDisplayRect(widget.rect, page, rotation) }]
+          : []
+      )));
   };
 
-  const place = (tool: PlacingTool, page: PageNode, click: Point) => {
+  const signatureBoxAt = (page: PageNode, click: Point) => signatureBoxes(page).find(({ rect }) =>
+    click.x >= rect.x && click.x <= rect.x + rect.width && click.y >= rect.y && click.y <= rect.y + rect.height)?.rect;
+
+  /** Where a placed item goes: marks and text by the click; stamps snap into a signature box under it. */
+  const placementRect = (tool: PlacingTool, page: PageNode, click: Point, stamp: ArmedStamp | null, box?: Rect): Rect => {
+    if ((tool === 'signature' || tool === 'initials') && box) return stampInBox(tool, stamp, box);
     const bounds = displaySize(page);
-    const stamp = tool === 'signature' || tool === 'initials' ? (armedStamp?.kind === tool ? armedStamp : null) : null;
     const size = placementSize(tool, stamp);
     const origin = placementOrigin(tool, click, size);
-    const x = clamp(origin.x, 0, bounds.width - size.width);
-    const y = clamp(origin.y, 0, bounds.height - size.height);
+    return {
+      x: clamp(origin.x, 0, bounds.width - size.width),
+      y: clamp(origin.y, 0, bounds.height - size.height),
+      ...size,
+    };
+  };
+
+  const place = (tool: PlacingTool, page: PageNode, click: Point, box?: Rect) => {
+    const stamp = tool === 'signature' || tool === 'initials' ? (armedStamp?.kind === tool ? armedStamp : null) : null;
+    const target = box ?? (tool === 'signature' || tool === 'initials' ? signatureBoxAt(page, click) : undefined);
+    const { x, y, ...size } = placementRect(tool, page, click, stamp, target);
     if (tool === 'text' || tool === 'date') {
       const id = addObject({
         pageId: page.pageId,
@@ -138,14 +201,41 @@ export const DocumentCanvas: React.FC = () => {
     }
   };
 
-  // A signature made after clicking the page lands where that click was.
+  // A signature made after clicking the page lands where that click (or box) was.
+  // Closing the dialog without making one forgets the click.
   useEffect(() => {
-    if (!pendingStamp || armedStamp?.kind !== pendingStamp.kind) return;
-    const page = state.pages.find(item => item.pageId === pendingStamp.pageId);
-    if (page) place(pendingStamp.kind, page, pendingStamp.click);
-    setPendingStamp(null);
+    if (!pendingStamp) return;
+    if (armedStamp?.kind === pendingStamp.kind) {
+      const page = state.pages.find(item => item.pageId === pendingStamp.pageId);
+      if (page) place(pendingStamp.kind, page, pendingStamp.click, pendingStamp.box);
+      setPendingStamp(null);
+    } else if (!signatureOpen) {
+      setPendingStamp(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [armedStamp, pendingStamp]);
+  }, [armedStamp, pendingStamp, signatureOpen]);
+
+  // "Sign here" on a signature box (page or form panel): sign that box.
+  const signBox = (request: SignBoxRequest) => {
+    const page = state.pages.find(item => item.pageId === request.pageId);
+    const box = page && signatureBoxes(page).find(item => item.name === request.name && item.widgetIndex === request.widgetIndex)?.rect;
+    if (!page || !box) return;
+    if (state.activeMode !== 'form') setMode('form');
+    if (state.activeTool !== 'signature') {
+      requestSignTool('signature');
+      setTool('signature');
+    }
+    if (armedStamp?.kind === 'signature') {
+      place('signature', page, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, box);
+      return;
+    }
+    if (armedStamp) setArmedStamp(null);
+    setPendingStamp({ pageId: page.pageId, click: { x: box.x + box.width / 2, y: box.y + box.height / 2 }, kind: 'signature', box });
+    setSignatureOpen(true);
+  };
+  const signBoxRef = useRef(signBox);
+  signBoxRef.current = signBox;
+  useEffect(() => onSignBoxRequest(request => signBoxRef.current(request)), []);
 
   // Handle pointer down on a page
   const handlePageMouseDown = (
@@ -174,7 +264,8 @@ export const DocumentCanvas: React.FC = () => {
       e.preventDefault();
       setSelectedObjects([]);
       if ((placingTool === 'signature' || placingTool === 'initials') && !stampReady) {
-        setPendingStamp({ pageId: page.pageId, click: { x: clickX, y: clickY }, kind: placingTool });
+        const click = { x: clickX, y: clickY };
+        setPendingStamp({ pageId: page.pageId, click, kind: placingTool, box: signatureBoxAt(page, click) });
         setSignatureOpen(true);
         return;
       }
@@ -242,14 +333,11 @@ export const DocumentCanvas: React.FC = () => {
     const rect = pageEl.getBoundingClientRect();
     const zoom = state.zoom;
     const click = { x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom };
-    const size = placementSize(placingTool, stampReady);
-    const origin = placementOrigin(placingTool, click, size);
-    const bounds = displaySize(page);
-    const x = clamp(origin.x, 0, bounds.width - size.width);
-    const y = clamp(origin.y, 0, bounds.height - size.height);
+    const box = placingTool === 'signature' || placingTool === 'initials' ? signatureBoxAt(page, click) : undefined;
+    const { x, y, width, height } = placementRect(placingTool, page, click, stampReady, box);
     ghost.style.display = 'block';
-    ghost.style.width = `${size.width * zoom}px`;
-    ghost.style.height = `${size.height * zoom}px`;
+    ghost.style.width = `${width * zoom}px`;
+    ghost.style.height = `${height * zoom}px`;
     ghost.style.transform = `translate(${rect.left + x * zoom}px, ${rect.top + y * zoom}px)`;
   };
 
@@ -447,13 +535,7 @@ export const DocumentCanvas: React.FC = () => {
         {placingTool && <PlacementPreview tool={placingTool} zoom={state.zoom} stamp={stampReady} />}
       </div>
 
-      <SignatureModal
-        isOpen={signatureOpen}
-        onClose={() => {
-          setSignatureOpen(false);
-          setPendingStamp(prev => (prev && armedStamp?.kind === prev.kind ? prev : null));
-        }}
-      />
+      <SignatureModal isOpen={signatureOpen} onClose={() => setSignatureOpen(false)} />
     </main>
   );
 };
@@ -534,11 +616,13 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
     fieldMarks,
     focusedField,
     setFocusedField,
-    setMode,
-    setTool,
   } = useEditor();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  // Renders of this page's canvas run one after another: pdf.js can't draw on
+  // one canvas twice at once, and a stale render (old zoom or rotation) would
+  // otherwise land on top of the new one and no longer line up with the boxes.
+  const renderQueue = useRef<Promise<unknown>>(Promise.resolve());
   const [flashBox, setFlashBox] = useState<string | null>(null);
 
   const sourceDoc = state.sources.find(s => s.sourceId === page.sourceId);
@@ -559,17 +643,22 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
     if (page.isBlank || !sourceDoc || !canvasRef.current) return;
 
     let isCancelled = false;
-    renderPdfPageToCanvas(
-      sourceDoc.sourceId,
-      sourceDoc.bytes,
-      page.sourcePageIndex,
-      canvasRef.current,
-      zoom,
-      page.rotationDelta
-    ).catch(err => {
-      if (!isCancelled) {
-        console.warn('PDF render fallback:', err);
-      }
+    const canvas = canvasRef.current;
+    renderQueue.current = renderQueue.current.then(() => {
+      // A newer zoom, rotation or file replaced this one before its turn came.
+      if (isCancelled) return;
+      return renderPdfPageToCanvas(
+        sourceDoc.sourceId,
+        sourceDoc.bytes,
+        page.sourcePageIndex,
+        canvas,
+        zoom,
+        page.rotationDelta
+      ).catch(err => {
+        if (!isCancelled) {
+          console.warn('PDF render fallback:', err);
+        }
+      });
     });
 
     return () => { isCancelled = true; };
@@ -593,20 +682,19 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
     if (widget.pageIndex !== page.sourcePageIndex || field.type === 'button') return null;
     if (widget.rect.width <= 0 || widget.rect.height <= 0) return null;
     const val = state.formValues[field.name] ?? field.value;
-    const transform = { zoom, pageWidth: page.width, pageHeight: page.height, rotation };
-    const corners = [
-      pdfToDomPoint(widget.rect.x, page.height - widget.rect.y - widget.rect.height, transform),
-      pdfToDomPoint(widget.rect.x + widget.rect.width, page.height - widget.rect.y, transform),
-    ];
-    const left = Math.min(corners[0].domX, corners[1].domX);
-    const top = Math.min(corners[0].domY, corners[1].domY);
-    const width = Math.abs(corners[1].domX - corners[0].domX);
-    const height = Math.abs(corners[1].domY - corners[0].domY);
+    // The box keeps its own width and height and turns with the page, so typed
+    // text reads the way the saved PDF shows it.
+    const shown = widgetDisplayRect(widget.rect, page, rotation);
+    const width = widget.rect.width * zoom;
+    const height = widget.rect.height * zoom;
+    const left = (shown.x + shown.width / 2) * zoom - width / 2;
+    const top = (shown.y + shown.height / 2) * zoom - height / 2;
     const key = boxKey(field.name, widgetIndex);
     const focused = focusedField === field.name;
     const mark = fieldMarks[field.name];
     const box: React.CSSProperties = {
       left, top, width, height,
+      transform: rotation ? `rotate(${rotation}deg)` : undefined,
       pointerEvents: placing ? 'none' : undefined,
       outline: focused ? `${flashBox === key ? 3 : 2}px solid #0ea5e9` : undefined,
       outlineOffset: focused ? 1 : undefined,
@@ -617,7 +705,7 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
       setSelectedPage(page.pageId);
       announceFieldFocus({ name: field.name, widgetIndex, origin: 'page' });
     };
-    const title = field.tooltip || field.name;
+    const title = fieldLabel(field);
     const markClass = mark ? MARK_BOX_CLASSES[mark] : '';
     if (field.type === 'checkbox' || field.type === 'radio') {
       const checked = field.type === 'radio' ? val === widget.option : Boolean(val);
@@ -641,23 +729,27 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
       );
     }
     if (field.type === 'signature') {
+      // Once a signature sits in the box, only its outline stays, and clicks
+      // reach the signature (to move or delete it).
+      const signed = pageObjects.some(obj => obj.type === 'signature'
+        && obj.x < shown.x + shown.width && obj.x + obj.width > shown.x
+        && obj.y < shown.y + shown.height && obj.y + obj.height > shown.y);
       return (
         <button
           key={key}
           type="button"
           data-field-box={key}
-          title={`${title}: click to sign here`}
+          aria-label={signed ? `${title}: signed` : `${title}: click to sign here`}
+          title={signed ? `${title}: signed` : `${title}: click to sign here`}
           onMouseDown={stop}
           onFocus={onFocus}
-          onClick={() => {
-            setMode('form');
-            requestSignTool('signature');
-            setTool('signature');
-          }}
-          className="absolute z-10 m-0 flex items-center justify-center gap-1 rounded-[2px] border border-dashed border-sky-600/70 bg-sky-100/30 text-sky-900 hover:bg-sky-100/60 cursor-pointer"
-          style={{ ...box, fontSize: Math.max(8, Math.min(11, height * 0.4)) }}
+          onClick={() => requestSignBox({ pageId: page.pageId, name: field.name, widgetIndex })}
+          className={`absolute z-10 m-0 flex items-center justify-center gap-1 rounded-[2px] border border-dashed border-sky-600/70 text-sky-900 cursor-pointer ${
+            signed ? 'bg-transparent' : 'bg-sky-100/30 hover:bg-sky-100/60'
+          }`}
+          style={{ ...box, pointerEvents: signed ? 'none' : box.pointerEvents, fontSize: Math.max(8, Math.min(11, height * 0.4)) }}
         >
-          <PenLine style={{ width: '1em', height: '1em' }} /> Sign here
+          {!signed && <><PenLine style={{ width: '1em', height: '1em' }} /> Sign here</>}
         </button>
       );
     }

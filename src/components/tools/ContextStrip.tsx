@@ -69,7 +69,11 @@ export const ContextStrip: React.FC<ContextStripProps> = ({ onOpenSignatureModal
     const toolChanged = previousTool.current !== state.activeTool;
     previousMode.current = state.activeMode;
     previousTool.current = state.activeTool;
-    if (state.activeMode !== 'form') return;
+    if (state.activeMode !== 'form') {
+      // Leaving Sign mode puts the stamp away too.
+      if (armedStamp) setArmedStamp(null);
+      return;
+    }
 
     const tool = state.activeTool;
     const isStamp = tool === 'signature' || tool === 'initials';
@@ -107,7 +111,7 @@ export const ContextStrip: React.FC<ContextStripProps> = ({ onOpenSignatureModal
     const isStamp = tool === 'signature' || tool === 'initials';
     // A different tool puts the armed stamp away.
     if (armedStamp && armedStamp.kind !== tool) setArmedStamp(null);
-    if (isStamp) requestSignTool(tool);
+    if (isStamp && state.activeTool !== tool) requestSignTool(tool);
     setTool(tool as FormTool | MarkupTool);
     // Choosing a stamp tool with nothing ready (or choosing it again) opens the signature dialog.
     if (isStamp && (armedStamp?.kind !== tool || state.activeTool === tool)) onOpenSignatureModal();
