@@ -335,7 +335,7 @@ function layoutBlock(block: Block, ctx: Context, make: Makers): Laid {
     case 'kvTable':
       return { after: 6, units: kvUnits(block.rows, block.columns, ctx, make) };
     case 'choice':
-      return { after: 8, units: [choiceUnit(block, ctx, make), ...(block.details?.length ? kvUnits(block.details, 1, ctx, make) : [])] };
+      return { after: 8, units: [...choiceUnits(block, ctx, make), ...(block.details?.length ? kvUnits(block.details, 1, ctx, make) : [])] };
     case 'signature':
       return { after: 8, units: [signatureUnit(block, ctx, make)] };
     case 'table':
@@ -383,7 +383,12 @@ function kvUnits(rows: KvRow[], columns: 1 | 2, ctx: Context, make: Makers): Uni
   return units;
 }
 
-function choiceUnit(block: ChoiceBlock, ctx: Context, make: Makers): Unit {
+/**
+ * A choice as page-sized pieces: the question's lines, then one piece per row of
+ * options, the last question line kept with the first row. A choice that fits on a
+ * page still moves whole; a longer one breaks between rows instead of running off the page.
+ */
+function choiceUnits(block: ChoiceBlock, ctx: Context, make: Makers): Unit[] {
   const { regular, encoder } = ctx;
   const box = 9;
   const question = block.question ? wrap(encoder.safe(block.question), regular, BODY, WIDTH) : [];
@@ -406,40 +411,59 @@ function choiceUnit(block: ChoiceBlock, ctx: Context, make: Makers): Unit {
     x += width + 18;
   });
   if (!block.options.length) lineHeights = [];
-  const optionsHeight = lineHeights.reduce((sum, value) => sum + value + 3, 0);
-  const height = 2 + question.length * LEADING + (question.length ? 3 : 0) + optionsHeight;
-  return {
-    height,
-    draw: (page, top) => {
-      drawLines(page, question, MARGIN, top - 2, BODY, LEADING, regular);
-      const group = !block.multiple && block.options.length ? make.radioGroup(block.fieldName, block.question || block.options[0]?.label || 'Choice') : undefined;
-      const used = new Set<string>();
-      let lineTop = top - 2 - question.length * LEADING - (question.length ? 3 : 0);
-      const tops = lineHeights.map(value => {
-        const at = lineTop;
-        lineTop -= value + 3;
-        return at;
-      });
-      for (const item of placed) {
-        const option = block.options[item.index];
-        const rowTop = tops[item.line];
-        const bx = MARGIN + item.x;
-        const by = rowTop - BODY + 0.5;
-        drawLines(page, item.label, bx + box + 5, rowTop, BODY, LEADING, regular);
-        const rect = { x: bx, y: by - 1, width: box, height: box };
-        const on = make.isChecked(block, item.index);
-        if (group) {
-          let value = encoder.safe(option.value || option.label || `Option ${item.index + 1}`).trim() || `Option ${item.index + 1}`;
-          for (let n = 2; used.has(value); n += 1) value = `${option.value || option.label} ${n}`;
-          used.add(value);
-          group.addOptionToPage(value, page, { ...rect, borderWidth: 1, borderColor: RULE, backgroundColor: undefined, textColor: INK });
-          if (on) group.select(value);
-        } else {
-          make.checkBox(page, option.fieldName, option.label || block.question, rect, on);
-        }
-      }
-    },
+
+  // One radio group for every row, made when the first row is drawn.
+  let group: PDFRadioGroup | undefined;
+  let grouped = false;
+  const radioGroup = () => {
+    if (!grouped) {
+      grouped = true;
+      group = !block.multiple && block.options.length ? make.radioGroup(block.fieldName, block.question || block.options[0]?.label || 'Choice') : undefined;
+    }
+    return group;
   };
+  const used = new Set<string>();
+  const drawRow = (page: PDFPage, rowTop: number, row: number) => {
+    const radios = radioGroup();
+    for (const item of placed) {
+      if (item.line !== row) continue;
+      const option = block.options[item.index];
+      const bx = MARGIN + item.x;
+      const by = rowTop - BODY + 0.5;
+      drawLines(page, item.label, bx + box + 5, rowTop, BODY, LEADING, regular);
+      const rect = { x: bx, y: by - 1, width: box, height: box };
+      const on = make.isChecked(block, item.index);
+      if (radios) {
+        let value = encoder.safe(option.value || option.label || `Option ${item.index + 1}`).trim() || `Option ${item.index + 1}`;
+        for (let n = 2; used.has(value); n += 1) value = `${option.value || option.label} ${n}`;
+        used.add(value);
+        radios.addOptionToPage(value, page, { ...rect, borderWidth: 1, borderColor: RULE, backgroundColor: undefined, textColor: INK });
+        if (on) radios.select(value);
+      } else {
+        make.checkBox(page, option.fieldName, option.label || block.question, rect, on);
+      }
+    }
+  };
+
+  const units: Unit[] = [];
+  question.forEach((text, index) => {
+    const before = index === 0 ? 2 : 0;
+    const last = index === question.length - 1;
+    const firstRow = last && lineHeights.length ? lineHeights[0] + 3 : 0;
+    units.push({
+      height: before + LEADING + (last ? 3 : 0) + firstRow,
+      draw: (page, top) => {
+        drawLines(page, [text], MARGIN, top - before, BODY, LEADING, regular);
+        if (firstRow) drawRow(page, top - before - LEADING - 3, 0);
+      },
+    });
+  });
+  lineHeights.forEach((height, row) => {
+    if (row === 0 && question.length) return;
+    const before = row === 0 ? 2 : 0;
+    units.push({ height: before + height + 3, draw: (page, top) => drawRow(page, top - before, row) });
+  });
+  return units;
 }
 
 function signatureUnit(block: SignatureBlock, ctx: Context, make: Makers): Unit {

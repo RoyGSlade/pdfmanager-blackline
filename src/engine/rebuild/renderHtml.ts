@@ -45,7 +45,7 @@ table.fields td:last-child { padding-right: 0; }
 .slot { display: block; border-bottom: 1px solid #222; min-height: 19pt; padding: 3pt 2pt 1pt; white-space: pre-wrap; overflow-wrap: anywhere; }
 .slot.multi { min-height: 56pt; background: repeating-linear-gradient(to bottom, transparent 0, transparent 18pt, #c4c8cc 18pt, #c4c8cc 19pt); }
 .choice { margin: 2pt 0 10pt; }
-.choice .q { margin-bottom: 4pt; }
+.choice .q { margin-bottom: 4pt; break-after: avoid; page-break-after: avoid; }
 .opts { display: flex; flex-wrap: wrap; gap: 4pt 18pt; }
 .opt { display: inline-flex; align-items: center; gap: 6pt; }
 .box { position: relative; display: inline-block; flex: none; width: 10pt; height: 10pt; border: 1.2px solid #222; border-radius: 2px; }
