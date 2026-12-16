@@ -61,16 +61,23 @@ export function coverage(form: RebuiltForm, lines: SourceLine[]): CoverageReport
  * a word left out or changed is not.
  */
 export function containsLine(blockText: string, lineText: string) {
-  const needle = normalizeText(lineText).split(' ').filter(Boolean);
-  if (!needle.length) return true;
-  const hay = normalizeText(blockText).split(' ').filter(Boolean);
-  let at = 0;
+  return matchWords(wordsOf(blockText), wordsOf(lineText)) >= 0;
+}
+
+export const wordsOf = (text: string) => normalizeText(text).split(' ').filter(Boolean);
+
+/**
+ * Finds the line's words, in order, in the block's words from `start` on.
+ * Returns the index just past the last matched word, or -1.
+ */
+export function matchWords(hay: string[], needle: string[], start = 0) {
+  let at = start;
   for (const word of needle) {
     while (at < hay.length && !sameWord(hay[at], word)) at += 1;
-    if (at >= hay.length) return false;
+    if (at >= hay.length) return -1;
     at += 1;
   }
-  return true;
+  return at;
 }
 
 /** Equal, or one half of a word hyphenated across two lines ("employ-" + "ment"). */

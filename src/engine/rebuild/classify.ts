@@ -1,6 +1,6 @@
 // Deterministic, offline structure finding: turns source lines into headings,
 // paragraphs, fields, field tables, choices, signatures and tables. Pure.
-import type { LineItem, SlotItem, SourceLine, TickItem } from './extract';
+import { labelsBeforeBoxes, type LineItem, type SlotItem, type SourceLine, type TickItem } from './extract';
 import {
   kindFor, normalizeText, type Block, type ChoiceBlock, type ChoiceOption, type KvRow,
   type RebuiltForm, type Section, type TableCell,
@@ -20,6 +20,8 @@ type Proto =
 interface Context {
   body: number;
   bounds: Map<number, { left: number; right: number }>;
+  /** Where each printed line starts, by "page:row". */
+  rowStarts: Map<string, number>;
   nextId: () => string;
 }
 
@@ -33,10 +35,13 @@ export function classify(lines: SourceLine[], options: ClassifyOptions = {}): Re
   const context: Context = {
     body: bodySize(lines),
     bounds: pageBounds(lines),
+    rowStarts: rowStarts(lines),
     nextId: () => `b${(count += 1)}`,
   };
   const protos = absorbCaptions(lines.filter(line => !line.repeat).map(protoFor));
   const blocks = buildBlocks(protos, context);
+  // One title: large type further down becomes a section heading.
+  for (const block of blocks) if (block.type === 'heading' && block.level === 1) block.level = 2;
   return { title: pickTitle(blocks, options.fallbackTitle), sections: toSections(blocks) };
 }
 
@@ -46,6 +51,7 @@ export function classifyLine(line: SourceLine, lines: SourceLine[] = [line]): Bl
   const context: Context = {
     body: bodySize(lines),
     bounds: pageBounds(lines),
+    rowStarts: rowStarts(lines),
     nextId: () => `${line.id}-${(count += 1)}-${Date.now().toString(36)}`,
   };
   return buildBlocks([protoFor(line)], context);
@@ -67,6 +73,15 @@ function pageBounds(lines: SourceLine[]) {
       : { left: line.x, right: line.right });
   }
   return bounds;
+}
+
+function rowStarts(lines: SourceLine[]) {
+  const starts = new Map<string, number>();
+  for (const line of lines) {
+    const key = `${line.page}:${line.row}`;
+    starts.set(key, Math.min(starts.get(key) ?? Infinity, line.x));
+  }
+  return starts;
 }
 
 const textOf = (items: LineItem[]) => items.filter(item => item.kind === 'text').map(item => (item as { text: string }).text).join(' ');
@@ -118,9 +133,8 @@ function protoFor(line: SourceLine): Proto {
 }
 
 function choiceProto(line: SourceLine, items: LineItem[]): Proto {
-  const onLine = items.filter(item => item.kind === 'text' || item.place === 'on');
   // "Yes [ ] No [ ]": each option is printed before its box.
-  const labelFirst = onLine.at(-1)?.kind === 'tick' && onLine[0]?.kind === 'text';
+  const labelFirst = labelsBeforeBoxes(items);
   const question: string[] = [];
   const options: { tick: TickItem; parts: string[] }[] = [];
   const details: KvRow[] = [];
@@ -165,7 +179,7 @@ function choiceProto(line: SourceLine, items: LineItem[]): Proto {
   return { kind: 'choice', line, question: question.join(' '), options: built, multiple, fieldName: radio, details };
 }
 
-/** "What prompted your application? Own accord" -> question and first option. */
+/** "How did you hear about us? Friend" -> question and first option. */
 function splitLabel(text: string, option?: string): [string, string] | undefined {
   if (option && text.length > option.length && text.toLowerCase().endsWith(option.toLowerCase())) {
     const head = text.slice(0, text.length - option.length).trim();
@@ -224,13 +238,16 @@ function continuesParagraph(group: SourceLine[], next: SourceLine, context: Cont
   const bounds = context.bounds.get(prev.page) ?? { left: 0, right: 612 };
   const width = Math.max(1, bounds.right - bounds.left);
   if (prev.cols > 1) {
-    // The end of a printed line after a question: "[ ] no (An offer of employment,"
-    // runs on to the next line at the margin.
+    // The end of a printed line after a question: "[ ] no (A note that runs on"
+    // runs on to the next line where that printed line started.
+    const start = context.rowStarts.get(`${prev.page}:${prev.row}`) ?? bounds.left;
     return prev.col === prev.cols - 1 && group.length === 1 && !endsSentence(prev.text) &&
-      prev.right >= bounds.right - width * 0.12 && next.x <= bounds.left + 15;
+      prev.right >= bounds.right - width * 0.12 && (next.x <= bounds.left + 15 || Math.abs(next.x - start) <= 15);
   }
   const tolerance = Math.max(6, prev.size * 0.8);
-  const aligned = Math.abs(next.x - group[0].x) <= tolerance ||
+  // "3. A numbered rule ..." wraps to a line indented past its number.
+  const hanging = group.length === 1 && LIST_MARK.test(prev.text) && next.x - prev.x > 0 && next.x - prev.x <= 40;
+  const aligned = Math.abs(next.x - group[0].x) <= tolerance || hanging ||
     (group.length === 1 && prev.x - next.x > 0 && prev.x - next.x <= 40) ||
     (group.length > 1 && Math.abs(next.x - group[1].x) <= tolerance);
   if (!aligned) return false;
@@ -258,9 +275,15 @@ function fieldRows(proto: Proto & { kind: 'field' }): KvRow[] {
 function buildBlocks(protos: Proto[], context: Context): Block[] {
   const blocks: Block[] = [];
   let pendingDate: (Proto & { kind: 'field' | 'text' }) | undefined;
+  // Lines a block further up already took.
+  const consumed = new Set<Proto>();
   let i = 0;
   while (i < protos.length) {
     const proto = protos[i];
+    if (consumed.has(proto)) {
+      i += 1;
+      continue;
+    }
 
     const table = detectTable(protos, i, context);
     if (table) {
@@ -294,7 +317,10 @@ function buildBlocks(protos: Proto[], context: Context): Block[] {
         drop(group.at(-1)!, next.line) <= next.line.size * 2.6) {
         const own = next.kind === 'choice' ? next.question : next.label;
         const asks = next.kind === 'choice' && !own && /[?:]$/.test(lead) && group.length <= 8;
-        if (asks || (group.length <= 3 && (!own || (!endsSentence(lead) && Math.abs(next.line.x - group[0].x) <= 12)))) {
+        // A label printed over two lines: "List any other names you" / "have used: ____".
+        const runsInto = !endsSentence(lead) && Math.abs(next.line.x - group[0].x) <= 12 &&
+          (/^\p{Ll}/u.test(own) || words(lead).length <= 3);
+        if (asks || (group.length <= 3 && (!own || runsInto))) {
           if (next.kind === 'choice') next.question = joinLines([lead, own].filter(Boolean));
           else next.label = joinLines([lead, own].filter(Boolean));
           setLead(next, group.map(line => line.id));
@@ -369,12 +395,18 @@ function buildBlocks(protos: Proto[], context: Context): Block[] {
       const before = protos[i - 1];
       const after = protos[i + 1];
       let next = i + 1;
+      // "Signature   Title   Date" captions under one ruled line: the date further along the row.
+      const along = protos.slice(i + 2, i + 4).find((other, offset) => isDateLike(other) && sameRow(other.line, proto.line) &&
+        protos.slice(i + 1, i + 2 + offset).every(between => between.kind === 'text' && sameRow(between.line, proto.line)));
       if (before && pendingDate === before) {
         takeDate(pendingDate);
         pendingDate = undefined;
       } else if (isDateLike(after) && (sameRow(after.line, proto.line) || drop(proto.line, after.line) <= proto.line.size * 3)) {
         takeDate(after);
         next = i + 2;
+      } else if (along && !proto.slot) {
+        takeDate(along as Proto & { kind: 'field' | 'text' });
+        consumed.add(along);
       }
       blocks.push({
         type: 'signature', id: context.nextId(), label: proto.label, dateLabel,
@@ -463,7 +495,11 @@ function absorbCaptions(protos: Proto[]): Proto[] {
   return protos.filter(proto => !absorbed.has(proto));
 }
 
-/** Rows of items lined up under a row of short column headings. */
+/**
+ * Rows of items lined up under a row of short column headings: places to
+ * write, boxes to tick, and printed text. Words printed left of the first
+ * heading ("1. Punctuality") make a first column of row names.
+ */
 function detectTable(protos: Proto[], start: number, context: Context): { block: Block; next: number } | undefined {
   const rowAt = (index: number) => {
     const first = protos[index];
@@ -481,19 +517,23 @@ function detectTable(protos: Proto[], start: number, context: Context): { block:
   if (!isHeader) return undefined;
   const columns = headerItems.map(item => ({ x: item.x, right: item.x + item.width, center: item.x + item.width / 2, text: (item as { text: string }).text }));
 
-  const bodyRows: { protos: Proto[]; cells: TableCell[] }[] = [];
+  const bodyRows: { protos: Proto[]; name: string; cells: TableCell[] }[] = [];
   let previous = header.protos[0].line;
   let index = header.end + 1;
   while (index < protos.length) {
     const row = rowAt(index)!;
     const line = row.protos[0].line;
     if (drop(previous, line) > Math.max(line.size, previous.size) * 3.2) break;
-    if (row.protos.some(proto => proto.kind === 'choice' || proto.kind === 'signature')) break;
-    const items = row.protos.flatMap(proto => proto.line.items).filter(item => item.kind === 'text' || item.place === 'on');
-    if (items.length < 2 || items.length !== row.protos.flatMap(proto => proto.line.items).length) break;
+    // A row of radio buttons is a question of its own; a signature never sits in a table.
+    if (row.protos.some(proto => proto.kind === 'signature' || (proto.kind === 'choice' && proto.fieldName))) break;
+    const all = row.protos.flatMap(proto => proto.line.items);
+    const items = all.filter(item => item.kind === 'text' || item.place === 'on');
+    if (items.length < 2 || items.length !== all.length) break;
+    const named = items.filter(item => item.kind === 'text' && item.x + item.width <= columns[0].x - 6);
     const cells: (TableCell | undefined)[] = columns.map(() => undefined);
     let fits = true;
     for (const item of items) {
+      if (named.includes(item)) continue;
       const center = item.x + item.width / 2;
       const column = columns
         .map((col, position) => ({ position, distance: center < col.x ? col.x - center : center > col.right ? center - col.right : 0 }))
@@ -503,21 +543,26 @@ function detectTable(protos: Proto[], start: number, context: Context): { block:
         break;
       }
       cells[column.position] = item.kind === 'text' ? { text: item.text }
-        : item.kind === 'slot' ? { fieldName: item.fieldName, kind: item.fieldKind } : { fieldName: item.fieldName };
+        : item.kind === 'slot' ? { fieldName: item.fieldName, kind: item.fieldKind } : { fieldName: item.fieldName, tick: true };
     }
-    const slotCount = items.filter(item => item.kind === 'slot').length;
-    if (!fits || slotCount === 0 || items.some(item => item.kind === 'tick')) break;
-    bodyRows.push({ protos: row.protos, cells: cells.map(cell => cell ?? { text: '' }) });
+    const answers = items.filter(item => item.kind !== 'text').length;
+    if (!fits || answers === 0) break;
+    bodyRows.push({
+      protos: row.protos,
+      name: named.map(item => (item as { text: string }).text).join(' '),
+      cells: cells.map(cell => cell ?? { text: '' }),
+    });
     previous = line;
     index = row.end + 1;
   }
   if (!bodyRows.length) return undefined;
+  const withNames = bodyRows.some(row => row.name);
   return {
     block: {
       type: 'table',
       id: context.nextId(),
-      headers: columns.map(column => column.text),
-      rows: bodyRows.map(row => row.cells),
+      headers: [...(withNames ? [''] : []), ...columns.map(column => column.text)],
+      rows: bodyRows.map(row => [...(withNames ? [{ text: row.name }] : []), ...row.cells]),
       sourceIds: [...header.protos, ...bodyRows.flatMap(row => row.protos)].map(proto => proto.line.id),
     },
     next: index,

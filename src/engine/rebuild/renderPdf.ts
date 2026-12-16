@@ -170,6 +170,7 @@ export async function renderPdf(form: RebuiltForm, options: PdfOptions = {}): Pr
           return group;
         },
         isChecked: (choice, index) => checked(choice, index, filled, values),
+        isTicked: fieldName => filled && !!fieldName && values[fieldName] === true,
       });
       layouts.set(block, laid);
     }
@@ -204,11 +205,14 @@ export async function renderPdf(form: RebuiltForm, options: PdfOptions = {}): Pr
     // Headings keep company with the start of what follows.
     let needed = total;
     if (blocks[index].type === 'heading') {
+      // The space after each heading counts too, or the heading is left alone at the foot of the page.
+      needed += laid.after;
       for (let next = index + 1; next < blocks.length; next += 1) {
         const following = lay(blocks[next]);
         needed += following.units.slice(0, following.breakable ? 2 : following.units.length)
           .reduce((sum, unit) => sum + unit.height, 0);
         if (blocks[next].type !== 'heading') break;
+        needed += following.after;
       }
       needed = Math.min(needed, fullHeight);
     } else if (laid.breakable) {
@@ -252,6 +256,7 @@ interface Makers {
   checkBox: (page: PDFPage, fieldName: string | undefined, label: string, rect: Rect, checked: boolean) => void;
   radioGroup: (fieldName: string | undefined, label: string) => PDFRadioGroup;
   isChecked: (choice: ChoiceBlock, index: number) => boolean;
+  isTicked: (fieldName?: string) => boolean;
 }
 
 function checked(choice: ChoiceBlock, index: number, filled: boolean, values: FormValues) {
@@ -501,6 +506,10 @@ function tableLayout(block: TableBlock, ctx: Context, make: Makers): Laid {
           const x = MARGIN + index * width;
           if (cell.text !== undefined) {
             drawLines(page, lines[index], x + pad, top - pad, size, leading, regular);
+          } else if (cell.tick) {
+            const side = 9;
+            const rect = { x: x + pad, y: top - height / 2 - side / 2, width: side, height: side };
+            make.checkBox(page, cell.fieldName, block.headers[index] || 'Tick', rect, make.isTicked(cell.fieldName));
           } else {
             make.textField(page, cell.fieldName, block.headers[index] ?? '', { x: x + 1.5, y: top - height + 1.5, width: width - 3, height: height - 3 },
               cell.kind === 'multiline' || height > 30, size);

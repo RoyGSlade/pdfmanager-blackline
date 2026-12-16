@@ -134,13 +134,77 @@ async function shownText(bytes: Uint8Array) {
   return out.join(' ');
 }
 
+/** The text shown on each page, one string per page. */
+async function pageTexts(bytes: Uint8Array) {
+  const doc = await PDFDocument.load(bytes);
+  const pages: string[] = [];
+  for (let index = 0; index < doc.getPageCount(); index += 1) {
+    const one = await PDFDocument.create();
+    const [copy] = await one.copyPages(doc, [index]);
+    one.addPage(copy);
+    pages.push(await shownText(await one.save({ useObjectStreams: false })));
+  }
+  return pages;
+}
+
+const ratingTable = (): RebuiltForm => ({
+  title: 'Rating',
+  sections: [{
+    id: 's1',
+    blocks: [{
+      type: 'table', id: 't', headers: ['', 'Good', 'Poor'], sourceIds: [],
+      rows: [
+        [{ text: 'Quality' }, { tick: true, fieldName: 'Quality good' }, { tick: true }],
+        [{ text: 'Speed' }, { tick: true }, { tick: true, fieldName: 'Speed poor' }],
+      ],
+    }],
+  }],
+});
+
+describe('tick boxes in tables', () => {
+  it('draws them as boxes in the HTML, ticked when pre-filled', () => {
+    const html = renderHtml(ratingTable(), { mode: 'filled', values: { 'Quality good': true } });
+    expect(html.match(/<td class="tick">/g)).toHaveLength(4);
+    expect(html.match(/class="box on"/g)).toHaveLength(1);
+    expect(renderHtml(ratingTable(), { flavor: 'word' })).toContain('&#9744;');
+  });
+
+  it('makes them real check boxes in the PDF', async () => {
+    const result = await renderPdf(ratingTable(), { mode: 'filled', values: { 'Speed poor': true } });
+    const form = (await PDFDocument.load(result.bytes)).getForm();
+    expect(countSlots(ratingTable())).toBe(4);
+    expect(form.getFields().map(field => field.constructor.name)).toEqual(Array(4).fill('PDFCheckBox'));
+    expect(form.getCheckBox('Speed poor').isChecked()).toBe(true);
+    expect(form.getCheckBox('Quality good').isChecked()).toBe(false);
+  });
+});
+
 describe('renderPdf', () => {
+  it('never leaves a heading alone at the foot of a page', async () => {
+    for (let filler = 26; filler <= 40; filler += 1) {
+      const form: RebuiltForm = {
+        title: 'Keep',
+        sections: [{
+          id: 's1',
+          blocks: [
+            ...Array.from({ length: filler }, (_, index) => ({ type: 'paragraph' as const, id: `p${index}`, text: `Filler ${index}`, sourceIds: [] })),
+            { type: 'heading', id: 'h', text: 'Kept heading', level: 2, sourceIds: [] },
+            { type: 'paragraph', id: 'after', text: 'Comes right after', sourceIds: [] },
+          ],
+        }],
+      };
+      const pages = await pageTexts((await renderPdf(form)).bytes);
+      const headingPage = pages.findIndex(text => text.includes('Kept heading'));
+      expect(pages[headingPage], `with ${filler} filler lines`).toContain('Comes right after');
+    }
+  });
+
   it('makes one real form field per place to write or tick', async () => {
     const form = sampleForm();
     const result = await renderPdf(form);
     const reopened = await PDFDocument.load(result.bytes);
     const fields = reopened.getForm().getFields();
-    expect(countSlots(form)).toBe(15);
+    expect(countSlots(form)).toBe(16);
     expect(fields).toHaveLength(countSlots(form));
     expect(result.fieldCount).toBe(countSlots(form));
     const kinds = fields.map(field => field.constructor.name);

@@ -1,9 +1,10 @@
 // Pure edits on a rebuilt form for the editor. Every function returns a new
 // form and keeps each block's source line ids, so coverage stays honest.
 import { classifyLine } from './classify';
+import { containsLine } from './coverage';
 import type { SourceLine } from './extract';
 import {
-  blockSlots, blockTexts, newId, type Block, type BlockType, type ChoiceBlock, type KvRow, type RebuiltForm, type Section,
+  blockFieldNames, blockSlots, blockTexts, newId, type Block, type BlockType, type ChoiceBlock, type KvRow, type RebuiltForm, type Section,
 } from './model';
 
 export interface BlockPosition {
@@ -73,7 +74,8 @@ function rowsOf(block: Block): KvRow[] {
     case 'table':
       return block.rows.flatMap(row => row.map((cell, index) => (cell.text !== undefined
         ? { label: cell.text, kind: 'text' as const }
-        : { label: block.headers[index] ?? '', fieldName: cell.fieldName, kind: cell.kind ?? 'text' })));
+        // A tick box can't become a writing line: its box is left out (coverage lists it).
+        : { label: block.headers[index] ?? '', fieldName: cell.tick ? undefined : cell.fieldName, kind: cell.kind ?? 'text' })));
     default:
       return blockTexts(block).filter(Boolean).map(label => ({ label, kind: 'text' as const }));
   }
@@ -163,13 +165,33 @@ function combine(first: Block, second: Block): Block {
   }
 }
 
-/** Merges a block with the one after it in its section. */
+/**
+ * True when the two blocks can become one without losing a word or a place to
+ * write or tick (a field table can't hold a question's options, for example).
+ */
+export function canMerge(first: Block, second: Block) {
+  const merged = combine(first, second);
+  const names = new Set(blockFieldNames(merged));
+  if (![...blockFieldNames(first), ...blockFieldNames(second)].every(name => names.has(name))) return false;
+  if (places(merged) < places(first) + places(second)) return false;
+  const text = blockTexts(merged).join(' ');
+  return [...blockTexts(first), ...blockTexts(second)].every(part => containsLine(text, part));
+}
+
+/** Places to write or tick a block draws (a signature's date line counts once it has a box). */
+function places(block: Block) {
+  if (block.type === 'choice') return block.options.length + (block.details?.length ?? 0);
+  if (block.type === 'signature') return 1 + (block.dateFieldName ? 1 : 0);
+  return blockSlots(block).length;
+}
+
+/** Merges a block with the one after it in its section, when nothing would be lost. */
 export function mergeWithNext(form: RebuiltForm, id: string): RebuiltForm {
   const at = findBlock(form, id);
   if (!at) return form;
   const blocks = form.sections[at.section].blocks;
   const next = blocks[at.index + 1];
-  if (!next) return form;
+  if (!next || !canMerge(blocks[at.index], next)) return form;
   const merged = combine(blocks[at.index], next);
   const sections = form.sections.map((section, index) => (index === at.section
     ? { ...section, blocks: [...blocks.slice(0, at.index), merged, ...blocks.slice(at.index + 2)] }

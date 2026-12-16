@@ -63,6 +63,7 @@ table.grid thead { display: table-header-group; }
 table.grid th, table.grid td { border: 1px solid #555; padding: 4pt 6pt; text-align: left; vertical-align: top; }
 table.grid th { background: #f1f3f5; font-weight: 600; }
 table.grid td.write { height: 22pt; white-space: pre-wrap; }
+table.grid td.tick { vertical-align: middle; }
 .hl { outline: 2px solid #0ea5e9; outline-offset: 4px; border-radius: 2px; }`;
 
 const WORD_CSS = `
@@ -213,6 +214,11 @@ function renderTable(block: TableBlock, options: HtmlOptions) {
   const rows = block.rows.map(row => `<tr>${Array.from({ length: width }, (_, index) => {
     const cell = row[index] ?? { text: '' };
     if (cell.text !== undefined) return `<td>${escapeHtml(cell.text)}</td>`;
+    if (cell.tick) {
+      const on = options.mode === 'filled' && !!cell.fieldName && options.values?.[cell.fieldName] === true;
+      const mark = options.flavor === 'word' ? `<span class="mark">${on ? '&#9746;' : '&#9744;'}</span>` : `<span class="box${on ? ' on' : ''}"></span>`;
+      return `<td class="tick">${mark}</td>`;
+    }
     return `<td class="write">${escapeHtml(valueOf(options, cell.fieldName))}</td>`;
   }).join('')}</tr>`).join('');
   return `<table ${attrs(block, options, 'grid')}>${headers}<tbody>${rows}</tbody></table>`;

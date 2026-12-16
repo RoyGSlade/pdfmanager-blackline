@@ -1,0 +1,228 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { coverage } from '../coverage';
+import { allBlocks } from '../model';
+import {
+  DEFAULT_OLLAMA_SETTINGS, OLLAMA_STORAGE_KEY, REBUILT_FORM_SCHEMA, SYSTEM_PROMPT, buildChatRequest, checkEndpoint, contextSize,
+  loadOllamaSettings, restructureWithOllama, saveOllamaSettings, verbatimCheck, type OllamaSettings,
+} from '../ollama';
+import { LONG_1, LONG_2, build, page, run, textBox } from './helpers';
+
+const settings: OllamaSettings = { enabled: true, endpoint: 'http://localhost:11434', model: 'test-model' };
+
+function sample() {
+  return build([page([
+    run('SAMPLE FORM', 72, 740, 16),
+    run(LONG_1, 72, 700),
+    run(LONG_2, 72, 688),
+    run('Full name', 72, 640),
+    run('Do you hold a license? [ ] Yes [ ] No', 72, 600),
+  ])], [textBox('Name', 150, 640, 300, { value: 'Private Person', tooltip: 'Private hint' })]);
+}
+
+/** What a well-behaved model answers for the sample: same words, its own block ids. */
+function goodAnswer() {
+  return {
+    title: 'SAMPLE FORM',
+    sections: [{
+      blocks: [
+        { type: 'heading', text: 'SAMPLE FORM', level: 1, sourceIds: ['p1-1'] },
+        { type: 'paragraph', text: `${LONG_1} ${LONG_2}`, sourceIds: ['made-up'] },
+        { type: 'field', label: 'Full name', fieldName: 'Name', kind: 'text', sourceIds: [] },
+        {
+          type: 'choice', question: 'Do you hold a license?', multiple: false, fieldName: 'Invented',
+          options: [{ label: 'Yes' }, { label: 'No' }], sourceIds: [],
+        },
+      ],
+    }],
+  };
+}
+
+function answer(content: unknown, init: ResponseInit = {}) {
+  const body = JSON.stringify({ model: 'test-model', message: { role: 'assistant', content: JSON.stringify(content) }, done: true });
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' }, ...init });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('local AI endpoint', () => {
+  it.each([
+    'http://example.com',
+    'http://192.168.1.5',
+    'http://192.168.1.5:11434',
+    'file:///etc/passwd',
+    'http://localhost.evil.com',
+    'http://localhost.evil.com:11434',
+    'http://localhost@evil.com:11434',
+    'ftp://localhost:11434',
+    'javascript:alert(1)',
+    'localhost:11434',
+    'not a url',
+  ])('refuses %s', endpoint => {
+    expect(checkEndpoint(endpoint).ok).toBe(false);
+  });
+
+  it.each([
+    ['http://localhost:11434', 'http://localhost:11434'],
+    ['http://127.0.0.1:11434', 'http://127.0.0.1:11434'],
+    ['  http://LOCALHOST:11434/  ', 'http://localhost:11434'],
+    ['https://localhost:8443/ollama/', 'https://localhost:8443/ollama'],
+  ])('accepts %s', (endpoint, base) => {
+    expect(checkEndpoint(endpoint)).toEqual({ ok: true, base });
+  });
+
+  it('never calls a refused address', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { lines } = sample();
+    for (const endpoint of ['http://example.com', 'http://192.168.1.5:11434', 'http://localhost.evil.com']) {
+      const outcome = await restructureWithOllama(lines, [], { ...settings, endpoint });
+      expect(outcome.ok).toBe(false);
+    }
+    expect(() => buildChatRequest(lines, [], { ...settings, endpoint: 'http://example.com' })).toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('is off by default and keeps its settings under its own key', () => {
+    const data = new Map<string, string>();
+    const store = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+    expect(loadOllamaSettings(store)).toEqual(DEFAULT_OLLAMA_SETTINGS);
+    expect(DEFAULT_OLLAMA_SETTINGS).toEqual({ enabled: false, endpoint: 'http://localhost:11434', model: expect.any(String) });
+    saveOllamaSettings({ enabled: true, endpoint: ' http://127.0.0.1:11434 ', model: ' qwen2.5 ' }, store);
+    expect([...data.keys()]).toEqual([OLLAMA_STORAGE_KEY]);
+    expect(OLLAMA_STORAGE_KEY).toBe('pdfmanager_ollama_v1');
+    expect(loadOllamaSettings(store)).toEqual({ enabled: true, endpoint: 'http://127.0.0.1:11434', model: 'qwen2.5' });
+    data.set(OLLAMA_STORAGE_KEY, '{not json');
+    expect(loadOllamaSettings(store).enabled).toBe(false);
+  });
+});
+
+describe('local AI request', () => {
+  it('posts one non-streaming chat with the schema, temperature 0 and only the lines and field names', async () => {
+    const fetch = vi.fn().mockResolvedValue(answer(goodAnswer()));
+    vi.stubGlobal('fetch', fetch);
+    const { lines } = sample();
+    const formFields = [
+      { name: 'Name', type: 'text' as const, value: 'Private Person', tooltip: 'Private hint', pageIndex: 0 },
+      { name: 'License', type: 'radio' as const, value: 'Yes', options: ['Yes', 'No'], pageIndex: 0 },
+    ];
+    await restructureWithOllama(lines, formFields, settings);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('http://localhost:11434/api/chat');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const body = JSON.parse(init.body as string);
+    expect(Object.keys(body).sort()).toEqual(['format', 'messages', 'model', 'options', 'stream']);
+    expect(body).toMatchObject({ model: 'test-model', stream: false, options: { temperature: 0, num_ctx: 8192 } });
+    expect(Object.keys(body.options).sort()).toEqual(['num_ctx', 'temperature']);
+    expect(body.format).toEqual(REBUILT_FORM_SCHEMA);
+    expect(body.messages).toHaveLength(2);
+    expect(body.messages[0]).toEqual({ role: 'system', content: SYSTEM_PROMPT });
+    expect(SYSTEM_PROMPT).toMatch(/exactly as given, character for character/);
+    expect(body.messages[1].role).toBe('user');
+    const sent = JSON.parse(body.messages[1].content);
+    expect(sent).toEqual({
+      lines: [
+        { id: 'p1-1', page: 1, text: 'SAMPLE FORM' },
+        { id: 'p1-2', page: 1, text: LONG_1 },
+        { id: 'p1-3', page: 1, text: LONG_2 },
+        { id: 'p1-4', page: 1, text: 'Full name', fields: ['Name'] },
+        { id: 'p1-5', page: 1, text: 'Do you hold a license? Yes No', boxes: 2 },
+      ],
+      fields: [{ name: 'Name', type: 'text' }, { name: 'License', type: 'radio', options: ['Yes', 'No'] }],
+    });
+    // Typed answers, tooltips and positions stay on this computer.
+    expect(init.body).not.toMatch(/Private Person|Private hint|"x"|"y"|"width"/);
+  });
+
+  it('asks for a context window big enough for the form, within limits', () => {
+    expect(contextSize(1000)).toBe(8192);
+    expect(contextSize(30_000)).toBe(32_768);
+    expect(contextSize(10_000_000)).toBe(65_536);
+  });
+
+  it('uses an answer that keeps every line word for word, and takes line ids from the words', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(goodAnswer())));
+    const { lines } = sample();
+    const outcome = await restructureWithOllama(lines, [{ name: 'Name', type: 'text', value: '', pageIndex: 0 }], settings);
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok !== true) return;
+    const blocks = allBlocks(outcome.form);
+    expect(blocks.map(block => [block.type, block.sourceIds])).toEqual([
+      ['heading', ['p1-1']], ['paragraph', ['p1-2', 'p1-3']], ['field', ['p1-4']], ['choice', ['p1-5']],
+    ]);
+    // A field name the original form does not have is removed and reported.
+    expect(outcome.report.unknownFields).toEqual(['Invented']);
+    expect(blocks[3]).toMatchObject({ type: 'choice', fieldName: undefined });
+    expect(coverage(outcome.form, lines).ok).toBe(true);
+  });
+
+  it('refuses an answer that rewords, drops or adds text, and says what changed', async () => {
+    const bad = goodAnswer();
+    bad.sections[0].blocks[1].text = `${LONG_1} ${LONG_2}`.replace('true and complete', 'correct');
+    bad.sections[0].blocks.splice(2, 1);
+    bad.sections[0].blocks.push({ type: 'paragraph', text: 'Thank you for applying.', sourceIds: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(bad)));
+    const { lines } = sample();
+    const outcome = await restructureWithOllama(lines, [], settings);
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok !== false) return;
+    expect(outcome.reason).toMatch(/not used/);
+    expect(outcome.report!.dropped.map(line => line.id)).toEqual(['p1-2', 'p1-4']);
+    expect(outcome.report!.added).toEqual(expect.arrayContaining(['correct', 'Thank you for applying.']));
+  });
+
+  it('refuses an answer that prints the same text twice', async () => {
+    const twice = goodAnswer();
+    twice.sections[0].blocks.push({ type: 'paragraph', text: `${LONG_1} ${LONG_2}`, sourceIds: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(twice)));
+    const outcome = await restructureWithOllama(sample().lines, [], settings);
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok !== false) return;
+    expect(outcome.report!.repeated).toEqual([`${LONG_1} ${LONG_2}`]);
+  });
+
+  it('gives each of two identical captions its own line', () => {
+    const { lines } = build([page([run('Applicant signature', 72, 400), run('Date', 400, 400), run('Applicant signature', 72, 200), run('Date', 400, 200)])]);
+    const signature = { type: 'signature' as const, label: 'Applicant signature', dateLabel: 'Date', sourceIds: [] };
+    const form = { title: '', sections: [{ id: 's', blocks: [{ ...signature, id: 'a' }, { ...signature, id: 'b' }] }] };
+    expect(verbatimCheck(form, lines)).toMatchObject({ ok: true, dropped: [], added: [], repeated: [] });
+  });
+
+  it.each([
+    ['an error status', () => Promise.resolve(new Response('forbidden', { status: 403 })), /403.*OLLAMA_ORIGINS/],
+    ['a missing model', () => Promise.resolve(new Response('not found', { status: 404 })), /404.*test-model/],
+    ['text that is not JSON', () => Promise.resolve(new Response(JSON.stringify({ message: { content: 'Sure! Here is' } }))), /valid JSON/],
+    ['JSON that is not a form', () => Promise.resolve(answer({ hello: 'world' })), /does not describe a form/],
+    ['no answer at all', () => Promise.reject(new TypeError('Failed to fetch')), /Could not reach.*OLLAMA_ORIGINS/],
+  ])('falls back on %s', async (_, reply, reason) => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(reply));
+    const outcome = await restructureWithOllama(sample().lines, [], settings);
+    expect(outcome).toMatchObject({ ok: false, reason: expect.stringMatching(reason) });
+  });
+
+  /** A fetch that only ends when its request is aborted. */
+  const hanging = () => vi.fn().mockImplementation((_url: string, init: RequestInit) => new Promise((_resolve, reject) => {
+    init.signal!.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+  }));
+
+  it('can be cancelled', async () => {
+    const fetch = hanging();
+    vi.stubGlobal('fetch', fetch);
+    const controller = new AbortController();
+    const pending = restructureWithOllama(sample().lines, [], settings, { signal: controller.signal });
+    controller.abort();
+    expect(await pending).toEqual({ ok: false, reason: 'Stopped.' });
+    expect((fetch.mock.calls[0][1] as RequestInit).signal!.aborted).toBe(true);
+  });
+
+  it('gives up after the time limit', async () => {
+    vi.stubGlobal('fetch', hanging());
+    const outcome = await restructureWithOllama(sample().lines, [], settings, { timeoutMs: 20 });
+    expect(outcome).toMatchObject({ ok: false, reason: expect.stringMatching(/did not answer within/) });
+  });
+});

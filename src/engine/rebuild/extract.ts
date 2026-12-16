@@ -3,7 +3,7 @@
 // places to write or tick that belong to it. Pure: no DOM, no PDF parsing.
 import type { FormFieldInfo } from '../../types';
 import { blankLines } from '../formDoctor/formRepair';
-import { groupLines, median, phrases, splitRun, type PageLayout, type Piece } from '../formDoctor/layout';
+import { groupLines, median, phrases, splitRun, type PageLayout, type Piece, type TextRun } from '../formDoctor/layout';
 import { measureText } from '../formDoctor/measure';
 import { kindFor, normalizeText, type FieldKind } from './model';
 
@@ -109,7 +109,7 @@ function extractPage(layout: PageLayout, pageIndex: number, fields: FormFieldInf
   const repairPieces: { piece: Piece; y: number; size: number }[] = [];
   const typical = median(kept.map(run => run.size)) || 10;
   const rows: Row[] = groupLines(kept).map(group => {
-    const runs = phrases(group);
+    const runs = phrases(joinBoxHalves(group));
     const y = median(group.map(run => run.y));
     const size = median(group.map(run => run.size)) || 10;
     const items: LineItem[] = [];
@@ -122,11 +122,18 @@ function extractPage(layout: PageLayout, pageIndex: number, fields: FormFieldInf
           items.push({ kind: 'text', text: piece.text, x: piece.x, width: piece.width, confidence: run.confidence });
         } else if (piece.kind === 'box') {
           items.push({ kind: 'tick', x: piece.x, width: piece.width, group: 'printed', place: 'on' });
-        } else if (inferred && piece.width >= 12) {
-          items.push({
-            kind: 'slot', x: piece.x, width: piece.width, y: y - 2, height: Math.max(10, size * 1.2),
-            fieldKind: 'text', place: 'on', from: 'blank',
-          });
+        } else {
+          // A printed blank. On a fillable form it only counts where no box covers it.
+          const last = items.at(-1);
+          if (last?.kind === 'slot' && piece.x - (last.x + last.width) < size * 1.5) {
+            // "_______ __": one blank with a gap in it.
+            last.width = piece.x + piece.width - last.x;
+          } else if (piece.width >= 12) {
+            items.push({
+              kind: 'slot', x: piece.x, width: piece.width, y: y - 2, height: Math.max(10, size * 1.2),
+              fieldKind: 'text', place: 'on', from: 'blank',
+            });
+          }
         }
       }
     }
@@ -177,6 +184,15 @@ function extractPage(layout: PageLayout, pageIndex: number, fields: FormFieldInf
           });
         }
       }
+    }
+  }
+
+  // On a fillable form, a printed blank under one of its boxes is that box.
+  if (!inferred) {
+    const widgets = placeables.map(placeable => placeable.rect);
+    for (const row of rows) {
+      row.items = row.items.filter(item => item.kind !== 'slot' || item.from !== 'blank' || !widgets.some(rect =>
+        overlapsX(item, rect, 0.2) && rect.y < item.y + item.height + row.size * 0.5 && rect.y + rect.height > item.y - row.size * 0.5));
     }
   }
 
@@ -287,6 +303,29 @@ function makeLine(page: number, row: number, col: number, cols: number, source: 
   };
 }
 
+/**
+ * A tick box the text layer split in two, "YES [" and "]" a few points to the
+ * right, becomes one run again ("YES [ ]") so the box is found.
+ */
+function joinBoxHalves(runs: TextRun[]): TextRun[] {
+  const out: TextRun[] = [];
+  for (const run of runs) {
+    const last = out.at(-1);
+    const gap = last ? run.x - (last.x + last.width) : Infinity;
+    if (last && /[[(]\s*$/.test(last.text) && /^\s*[\])]/.test(run.text) && gap > -2 && gap <= Math.max(last.size, run.size) * 1.6) {
+      const confidence = last.confidence === undefined && run.confidence === undefined ? undefined
+        : Math.min(last.confidence ?? 100, run.confidence ?? 100);
+      out[out.length - 1] = {
+        ...last, text: `${last.text.trimEnd()} ${run.text.trimStart()}`, width: run.x + run.width - last.x,
+        size: Math.max(last.size, run.size), ...(confidence === undefined ? {} : { confidence }),
+      };
+    } else {
+      out.push(run);
+    }
+  }
+  return out;
+}
+
 /** The printed line a box sits on, if any. */
 function rowFor(rows: Row[], rect: { y: number; height: number }) {
   let best: Row | undefined;
@@ -322,7 +361,7 @@ function splitCells(items: LineItem[], size: number): LineItem[][] {
       else if (item.kind === 'text' && last.kind === 'text' && gap > Math.max(size * 2.5, 30)) split = true;
       else if (item.kind === 'text' && last.kind === 'tick' && gap > Math.max(size * 5, 60)) split = true;
       else if (item.kind === 'tick' && item.group === 'radio' && group && item.fieldName !== group) {
-        // A second question on the same line: "Graduated? yes no  GED? yes no".
+        // A second question on the same line: "Married? yes no  Children? yes no".
         const lastTick = current.map(other => other.kind).lastIndexOf('tick');
         const parts = optionAndRest(current.slice(lastTick + 1));
         cells.push([...current.slice(0, lastTick + 1), ...parts.option]);
@@ -364,14 +403,15 @@ function optionAndRest(after: LineItem[]): { option: LineItem[]; rest: LineItem[
 
 /**
  * Words after the last option that are not part of it start a cell of their
- * own: "[ ] Yes [ ] No If yes, when ____" or "[ ] no (An offer of employment...".
+ * own: "[ ] Yes [ ] No If yes, when ____" or "[ ] no (A note that runs on...".
  */
 function splitTrailingText(cell: LineItem[]): LineItem[][] {
   const lastTick = cell.map(item => item.kind).lastIndexOf('tick');
   if (lastTick < 0) return [cell];
   const after = cell.slice(lastTick + 1);
-  // Options printed before their boxes ("Yes [ ] No [ ]") have nothing after the last box.
   if (!after.length || after[0].kind !== 'text') return [cell];
+  // Options printed before their boxes ("YES [ ] NO [ ] Please explain."): all that follows is new.
+  if (labelsBeforeBoxes(cell)) return [cell.slice(0, lastTick + 1), after];
   const { option, rest } = optionAndRest(after);
   if (!rest.length) return [cell];
   const text = rest.filter((item): item is TextItem => item.kind === 'text').map(item => item.text).join(' ');
@@ -380,6 +420,28 @@ function splitTrailingText(cell: LineItem[]): LineItem[][] {
   const startsNew = /^[([]/.test(text) || (/^[A-Z"\u201C]/.test(text) && count >= 3) || count >= 8;
   if (!leadsToSlot && !startsNew) return [cell];
   return [[...cell.slice(0, lastTick + 1), ...option], rest];
+}
+
+/**
+ * True when each option is printed before its box ("Yes [ ] No [ ]") rather
+ * than after it ("[ ] Yes [ ] No"): the box ends the line, or the words sit
+ * clearly closer to the box after them than to the box before them.
+ */
+export function labelsBeforeBoxes(items: LineItem[]) {
+  const onLine = items.filter(item => item.kind === 'text' || item.place === 'on');
+  if (onLine.at(-1)?.kind === 'tick' && onLine[0]?.kind === 'text') return true;
+  let before = 0;
+  let after = 0;
+  onLine.forEach((item, index) => {
+    const prev = onLine[index - 1];
+    const next = onLine[index + 1];
+    if (item.kind !== 'tick' || prev?.kind !== 'text' || next?.kind !== 'text') return;
+    const gapBefore = item.x - (prev.x + prev.width);
+    const gapAfter = next.x - (item.x + item.width);
+    if (gapAfter - gapBefore > 1.5) before += 1;
+    else if (gapBefore - gapAfter > 1.5) after += 1;
+  });
+  return before > after;
 }
 
 /** Drops bracket marks a scanner reads around tick boxes: "] Yes ." becomes "Yes". */
@@ -483,6 +545,12 @@ function markRepeats(lines: SourceLine[], pages: PageLayout[]) {
   }
   const needed = pages.length <= 3 ? 2 : 3;
   const kept = new Set<string>();
+  // "Page 3" can sit a little lower, under a block of letterhead lines.
+  for (const line of lines) {
+    const height = pages[line.page]?.height ?? 792;
+    if (/^page#(of#)?$/.test(key(line)) && (line.y > height * 0.75 || line.y < height * 0.15) &&
+      line.items.every(item => item.kind === 'text')) line.repeat = true;
+  }
   for (const line of candidates) {
     const id = key(line);
     if (/^(page)?#(of#)?$/.test(id) || /^-#-$/.test(id)) {

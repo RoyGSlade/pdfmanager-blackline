@@ -3,7 +3,7 @@
 // when the user asks, and its answer is only used if it keeps every line of
 // the original text word for word.
 import type { FormFieldInfo } from '../../types';
-import { containsLine } from './coverage';
+import { containsLine, matchWords, wordsOf } from './coverage';
 import type { SourceLine } from './extract';
 import {
   BLOCK_TYPES, FIELD_KINDS, allBlocks, blockTexts, normalizeText, type Block, type ChoiceOption, type FieldKind,
@@ -90,7 +90,8 @@ export const SYSTEM_PROMPT = [
   '4. Do not add any words that are not in the input lines. Headings must be copied from input lines.',
   '5. Block types: heading (short title line), paragraph (instructions and legal text), field (one label and one answer),',
   'kvTable (several label/answer rows; columns 2 when pairs share a line), choice (a question with options; multiple true when any number may be ticked),',
-  'signature (signature line with its date), table (column headers and rows of cells).',
+  'signature (signature line with its date), table (column headers and rows of cells; a cell is printed text, a place to write, or tick true for a box to tick).',
+  'A line\'s "fields" are the form fields printed on it, "boxes" counts its tick boxes, "blanks" its places to write that have no field.',
   '6. Output JSON only, matching the schema. No commentary.',
 ].join('\n');
 
@@ -129,7 +130,10 @@ export const REBUILT_FORM_SCHEMA = {
                   items: {
                     anyOf: [
                       KV_ROW_SCHEMA,
-                      { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, fieldName: { type: 'string' } } } },
+                      {
+                        type: 'array',
+                        items: { type: 'object', properties: { text: { type: 'string' }, fieldName: { type: 'string' }, tick: { type: 'boolean' } } },
+                      },
                     ],
                   },
                 },
@@ -165,17 +169,26 @@ export interface ChatRequest {
     model: string;
     stream: false;
     format: typeof REBUILT_FORM_SCHEMA;
-    options: { temperature: 0 };
+    /** num_ctx: room for the lines sent and the whole form coming back, so neither is cut off. */
+    options: { temperature: 0; num_ctx: number };
     messages: { role: 'system' | 'user'; content: string }[];
   };
 }
 
-/** The lines the AI sees: printed text and which fields sit on each line. Nothing else. */
+/**
+ * The lines the AI sees: printed text, which fields sit on each line, and how
+ * many tick boxes and unnamed blanks it has. Nothing else.
+ */
 export function aiLines(lines: SourceLine[]) {
   return lines.filter(line => !line.repeat).flatMap(line => {
     const fields = [...new Set(line.items.flatMap(item => (item.kind !== 'text' && item.fieldName ? [item.fieldName] : [])))];
-    if (!line.text && !fields.length) return [];
-    return [{ id: line.id, page: line.page + 1, text: line.text, ...(fields.length ? { fields } : {}) }];
+    const boxes = line.items.filter(item => item.kind === 'tick' && !item.fieldName).length;
+    const blanks = line.items.filter(item => item.kind === 'slot' && !item.fieldName).length;
+    if (!line.text && !fields.length && !blanks) return [];
+    return [{
+      id: line.id, page: line.page + 1, text: line.text,
+      ...(fields.length ? { fields } : {}), ...(boxes ? { boxes } : {}), ...(blanks ? { blanks } : {}),
+    }];
   });
 }
 
@@ -187,19 +200,31 @@ export function buildChatRequest(lines: SourceLine[], fields: FormFieldInfo[], s
     type: field.type,
     ...(field.options?.length ? { options: field.options } : {}),
   }));
+  const content = JSON.stringify({ lines: aiLines(lines), fields: fieldList });
   return {
     url: `${check.base}/api/chat`,
     body: {
       model: settings.model.trim() || DEFAULT_OLLAMA_SETTINGS.model,
       stream: false,
       format: REBUILT_FORM_SCHEMA,
-      options: { temperature: 0 },
+      options: { temperature: 0, num_ctx: contextSize(SYSTEM_PROMPT.length + content.length) },
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: JSON.stringify({ lines: aiLines(lines), fields: fieldList }) },
+        { role: 'user', content },
       ],
     },
   };
+}
+
+/**
+ * Tokens to ask for: about one per three characters sent, and twice that again
+ * for the form that comes back (it repeats every line with its structure).
+ * Ollama's default window is far smaller and would silently cut the form off.
+ */
+export function contextSize(characters: number) {
+  const sent = Math.ceil(characters / 3);
+  const needed = sent * 3 + 1024;
+  return Math.min(65_536, Math.max(8192, Math.ceil(needed / 2048) * 2048));
 }
 
 export interface VerbatimReport {
@@ -208,6 +233,8 @@ export interface VerbatimReport {
   dropped: SourceLine[];
   /** Text in the result that is not in the original. */
   added: string[];
+  /** Blocks whose text is already in another block: the same words twice. */
+  repeated: string[];
   /** Field names that were not in the original form (removed from the result). */
   unknownFields: string[];
 }
@@ -226,7 +253,8 @@ export async function restructureWithOllama(
   if (check.ok === false) return { ok: false, reason: check.reason };
   const request = buildChatRequest(lines, fields, settings);
   const controller = new AbortController();
-  const timeoutMs = options.timeoutMs ?? 180_000;
+  // A whole form takes a while to write out, more so without a graphics card.
+  const timeoutMs = options.timeoutMs ?? 600_000;
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
@@ -271,7 +299,7 @@ export async function restructureWithOllama(
     assignSourceIds(parsed.form, lines);
     const report = verbatimCheck(parsed.form, lines, fields);
     report.unknownFields = parsed.unknownFields;
-    if (!report.ok) return { ok: false, reason: 'The local AI dropped or changed text, so its version was not used.', report };
+    if (!report.ok) return { ok: false, reason: 'The local AI dropped, changed or repeated text, so its version was not used.', report };
     return { ok: true, form: parsed.form, report };
   } finally {
     clearTimeout(timer);
@@ -350,9 +378,10 @@ export function parseRebuiltForm(json: unknown, knownFields: Set<string>): { for
           const headers = (Array.isArray(item.headers) ? item.headers : []).map(str);
           const rows: TableCell[][] = (Array.isArray(item.rows) ? item.rows : []).filter(Array.isArray).map(row => row
             .filter((cell: unknown) => cell && typeof cell === 'object')
-            .map((cell: Record<string, unknown>) => (typeof cell.text === 'string' && cell.text
+            .map((cell: Record<string, unknown>): TableCell => (typeof cell.text === 'string' && cell.text
               ? { text: cell.text }
-              : { fieldName: field(cell.fieldName), kind: 'text' as FieldKind })));
+              : cell.tick === true ? { fieldName: field(cell.fieldName), tick: true }
+                : { fieldName: field(cell.fieldName), kind: 'text' })));
           return [{ type: 'table', id, headers, rows, sourceIds }];
         }
         default:
@@ -366,34 +395,54 @@ export function parseRebuiltForm(json: unknown, knownFields: Set<string>): { for
 }
 
 /**
- * Matches each original line to the block that holds its words, in reading
- * order, rather than trusting the ids the AI wrote.
+ * Which blocks hold which original lines, found from the words themselves
+ * rather than the ids the AI wrote. Lines are taken in reading order, and
+ * each block's words are used up as lines are matched, so two blocks with
+ * the same words ("Signature", "Date") each get their own lines.
  */
-export function assignSourceIds(form: RebuiltForm, lines: SourceLine[]) {
-  const blocks = allBlocks(form);
-  const texts = blocks.map(block => normalizeText(blockTexts(block).join(' ')));
-  for (const block of blocks) block.sourceIds = [];
+function matchLines(blocks: Block[], lines: SourceLine[]): Map<Block, string[]> {
+  const hays = blocks.map(block => wordsOf(blockTexts(block).join(' ')));
+  const cursors = blocks.map(() => 0);
+  const owned = new Map<Block, string[]>(blocks.map(block => [block, []]));
+  const ring = (from: number) => [...blocks.keys()].slice(from).concat([...blocks.keys()].slice(0, from));
   let from = 0;
   for (const line of lines) {
     if (line.repeat || !line.text.trim()) continue;
-    const order = [...blocks.keys()].slice(from).concat([...blocks.keys()].slice(0, from));
-    const hit = order.find(index => containsLine(texts[index], line.text));
-    if (hit === undefined) continue;
-    blocks[hit].sourceIds.push(line.id);
+    const needle = wordsOf(line.text);
+    let hit = ring(from).find(index => matchWords(hays[index], needle, cursors[index]) >= 0);
+    if (hit !== undefined) {
+      cursors[hit] = matchWords(hays[hit], needle, cursors[hit]);
+    } else {
+      // The block has the words in another order than the page ("Date" before "Signature").
+      hit = ring(from).find(index => matchWords(hays[index], needle) >= 0);
+      if (hit === undefined) continue;
+    }
+    owned.get(blocks[hit])!.push(line.id);
     from = hit;
   }
+  return owned;
+}
+
+/** Sets every block's source line ids from its words (see matchLines). */
+export function assignSourceIds(form: RebuiltForm, lines: SourceLine[]) {
+  for (const [block, ids] of matchLines(allBlocks(form), lines)) block.sourceIds = ids;
 }
 
 /**
  * The AI result must keep every original line word for word and may not add
  * words of its own: each piece of its text has to be found in the original
- * (a whole line, or a run of at least three words).
+ * (a whole line, or a run of at least three words), and no block may only
+ * repeat text that another block already holds.
  */
 export function verbatimCheck(form: RebuiltForm, lines: SourceLine[], fields: FormFieldInfo[] = []): VerbatimReport {
   const blocks = allBlocks(form);
   const texts = blocks.map(block => normalizeText(blockTexts(block).join(' ')));
   const kept = lines.filter(line => !line.repeat && line.text.trim());
   const dropped = kept.filter(line => !texts.some(text => containsLine(text, line.text)));
+  const owned = matchLines(blocks, lines);
+  // A block that holds no line of its own although its words are on the page.
+  const repeated = blocks.flatMap((block, index) => (texts[index] && !owned.get(block)!.length &&
+    kept.some(line => containsLine(texts[index], line.text)) ? [texts[index]] : []));
 
   const sourceTexts = lines.filter(line => line.text.trim()).map(line => normalizeText(line.text));
   const joined = ` ${sourceTexts.join(' ')} `;
@@ -428,5 +477,5 @@ export function verbatimCheck(form: RebuiltForm, lines: SourceLine[], fields: Fo
     }
     flush();
   }
-  return { ok: !dropped.length && !added.length, dropped, added, unknownFields: [] };
+  return { ok: !dropped.length && !added.length && !repeated.length, dropped, added, repeated, unknownFields: [] };
 }

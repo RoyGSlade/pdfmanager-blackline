@@ -76,11 +76,15 @@ export interface SignatureBlock extends BlockBase {
   dateFieldName?: string;
 }
 
-/** A table cell holds printed text, or a place to write (then text is unset). */
+/**
+ * A table cell holds printed text, or a place to write (then text is unset),
+ * or a box to tick (tick is true).
+ */
 export interface TableCell {
   text?: string;
   fieldName?: string;
   kind?: FieldKind;
+  tick?: boolean;
 }
 
 export interface TableBlock extends BlockBase {
@@ -175,8 +179,8 @@ export function blockSlots(block: Block): SlotRef[] {
         { kind: 'date', fieldName: block.dateFieldName, label: block.dateLabel || 'Date' },
       ];
     case 'table':
-      return block.rows.flatMap(row => row.flatMap((cell, index) => (cell.text === undefined
-        ? [{ kind: cell.kind ?? 'text', fieldName: cell.fieldName, label: block.headers[index] ?? '' }]
+      return block.rows.flatMap(row => row.flatMap((cell, index): SlotRef[] => (cell.text === undefined
+        ? [{ kind: cell.tick ? 'checkbox' : cell.kind ?? 'text', fieldName: cell.fieldName, label: block.headers[index] ?? '' }]
         : [])));
   }
 }
