@@ -22,6 +22,12 @@ export interface SanitizeReport {
   fixedPageEntries: number;
   /** A Helvetica font was added to the form's resources. Not counted as a fix. */
   addedHelvetica: boolean;
+  /**
+   * Text styles written with escape codes (such as "\057Helv" for "/Helv"),
+   * rewritten plainly because pdf-lib reads them raw and then ignores the
+   * box's own size. Not counted as a fix: these boxes weren't broken.
+   */
+  plainStyles: number;
 }
 
 export const DEFAULT_TEXT_STYLE = '/Helv 0 Tf 0 g';
@@ -32,7 +38,7 @@ const TF = /\/[^\s/]+\s+[\d.]+\s+Tf/;
 export function emptySanitizeReport(): SanitizeReport {
   return {
     droppedAnnots: 0, fixedRects: 0, fixedPages: 0, droppedRefs: 0,
-    defaultStyles: 0, fixedEntries: 0, fixedPageEntries: 0, addedHelvetica: false,
+    defaultStyles: 0, fixedEntries: 0, fixedPageEntries: 0, addedHelvetica: false, plainStyles: 0,
   };
 }
 
@@ -57,6 +63,22 @@ function resolve(doc: PDFDocument, value: PDFObject | undefined): PDFObject | un
 function textOf(value: PDFObject | undefined): string | undefined {
   if (value instanceof PDFString || value instanceof PDFHexString) return value.decodeText();
   return undefined;
+}
+
+/**
+ * pdf-lib reads a literal text style without decoding its escape codes, so a
+ * style such as "\057Helv 10 Tf 0 g" loses its font and size. Rewrite it as
+ * the plain text it stands for, when that text can be written back as is.
+ */
+function plainStyle(dict: PDFDict, report: SanitizeReport) {
+  const value = dict.get(N('DA'));
+  if (!(value instanceof PDFString)) return;
+  const raw = value.asString();
+  if (!raw.includes('\\')) return;
+  const text = value.decodeText();
+  if (text === raw || /[\\()]/.test(text)) return;
+  dict.set(N('DA'), PDFString.of(text));
+  report.plainStyles += 1;
 }
 
 function replaceContents(array: PDFArray, items: PDFObject[]) {
@@ -237,6 +259,7 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
           report.droppedRefs += 1;
         }
         fixEntries(dict);
+        plainStyle(dict, report);
         const ft = dict.get(N('FT')) ?? inherited.ft;
         const kidsRaw = dict.get(N('Kids'));
         const kids = resolve(doc, kidsRaw);
@@ -293,6 +316,7 @@ export function sanitizeForms(doc: PDFDocument): SanitizeReport {
       acroForm.set(N('Fields'), context.obj([]));
       if (fieldsRaw !== undefined) report.droppedRefs += 1;
     } else {
+      plainStyle(acroForm, report);
       const formDa = textOf(resolve(doc, acroForm.get(N('DA'))));
       walk(fields, undefined, new Set(), { da: formDa && TF.test(formDa) ? formDa : undefined });
     }

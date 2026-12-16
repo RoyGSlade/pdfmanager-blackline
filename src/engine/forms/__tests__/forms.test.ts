@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRawStream, PDFRef, StandardFonts, decodePDFRawStream, degrees } from 'pdf-lib';
 import { describeSanitize, sanitizeCount, sanitizeForms } from '../sanitize';
-import { buildInventory, humanizeFieldName, readingOrder } from '../inventory';
+import { buildInventory, fieldLabel, humanizeFieldName, readingOrder } from '../inventory';
 import { unlinkAll, unlinkField } from '../unlink';
 import { fitFontSize, withFontSize, fontSizeFromStyle } from '../autoFit';
 import { exportModifiedPdf, inspectPdfDocument, editableExportBlocker, displayFrame } from '../../pdfEngine';
 import type { ExportSettings, FormFieldInfo, OverlayObject } from '../../../types';
-import { linkedForm, malformedForm, openFixture } from './fixtures';
+import { escapedStyleForm, linkedForm, malformedForm, openFixture } from './fixtures';
 
 function settings(flattenForms: boolean): ExportSettings {
   return { format: 'final', quality: 'balanced', flattenForms, pageRange: 'all', fileName: 'copy' };
@@ -41,6 +41,21 @@ describe('sanitizeForms', () => {
     city.setText('Springfield');
     form.updateFieldAppearances();
     expect((await doc.save()).byteLength).toBeGreaterThan(100);
+  });
+
+  it('rewrites text styles written with escape codes, without calling them broken', async () => {
+    const doc = await PDFDocument.load(await escapedStyleForm());
+    const report = sanitizeForms(doc);
+    expect(report.plainStyles).toBe(1);
+    expect(sanitizeCount(report)).toBe(0);
+    expect(doc.getForm().getTextField('Phone').acroField.getDefaultAppearance()).toBe('/Helv 9 Tf 0 g');
+
+    // The export keeps the box's own 9 pt instead of pdf-lib's own guess.
+    const { source, pages, inspection } = await openFixture(await escapedStyleForm());
+    expect(inspection.textSizes!.Phone).toBe(9);
+    const result = await exportModifiedPdf([source], pages, [], { Phone: '555-0100' }, settings(false));
+    const field = (await PDFDocument.load(result.pdfBytes)).getForm().getTextField('Phone');
+    expect(fontSizeFromStyle(field.acroField.getDefaultAppearance())).toBe(9);
   });
 
   it('reports nothing for a healthy form', async () => {
@@ -121,6 +136,13 @@ describe('inventory', () => {
   it('makes readable labels from raw names', () => {
     expect(humanizeFieldName('topmostSubform[0].Page1[0].home_phone[0]')).toBe('Home phone');
     expect(humanizeFieldName('applicantName')).toBe('Applicant name');
+  });
+
+  it('ignores tooltips that only say "undefined"', async () => {
+    expect(fieldLabel({ name: 'home_phone', tooltip: 'undefined' })).toBe('Home phone');
+    expect(fieldLabel({ name: 'home_phone', tooltip: ' Home phone number ' })).toBe('Home phone number');
+    const { inspection } = await openFixture(await escapedStyleForm());
+    expect(inspection.formFields.find(item => item.name === 'Phone')?.tooltip).toBeUndefined();
   });
 });
 

@@ -1,5 +1,5 @@
 // Generated form fixtures for the forms tests. Nothing here is a real document.
-import { PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFArray, PDFDict } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFArray, PDFDict, PDFString } from 'pdf-lib';
 import { inspectPdfDocument } from '../../pdfEngine';
 import type { PageNode, SourceDocument } from '../../../types';
 
@@ -80,4 +80,18 @@ export async function linkedForm(): Promise<Uint8Array> {
   pick.addOptionToPage('A', pageOne, { x: 40, y: 150, width: 12, height: 12 });
   pick.addOptionToPage('B', pageOne, { x: 80, y: 150, width: 12, height: 12 });
   return doc.save();
+}
+
+/**
+ * A text field whose style is written with an escape code ("\057" for "/"),
+ * the way some form tools save it, and whose tooltip just says "undefined".
+ */
+export async function escapedStyleForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([400, 400]);
+  const phone = doc.getForm().createTextField('Phone');
+  phone.addToPage(page, { x: 40, y: 300, width: 160, height: 14 });
+  phone.acroField.dict.set(PDFName.of('DA'), PDFString.of('\\057Helv 9 Tf 0 g'));
+  phone.acroField.dict.set(PDFName.of('TU'), PDFString.of('undefined'));
+  return doc.save({ updateFieldAppearances: false });
 }

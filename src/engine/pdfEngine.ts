@@ -38,6 +38,7 @@ import { computeSha256 } from '../utils/crypto';
 import { sanitizeForms, type SanitizeReport } from './forms/sanitize';
 import { fillForm, flattenForm, encodable, type FillReport } from './forms/fill';
 import { fontSizeFromStyle } from './forms/autoFit';
+import { usefulTooltip } from './forms/inventory';
 import { markSegments, TEXT_LINE_HEIGHT } from './forms/marks';
 
 /** Stable error codes for callers that need to distinguish user/input failures
@@ -224,8 +225,7 @@ export async function inspectPdfDocument(
         let tooltip: string | undefined;
         try {
           const tu = field.acroField.dict.lookup(PDFName.of('TU'));
-          const text = tu && 'decodeText' in tu ? (tu as { decodeText(): string }).decodeText().trim() : '';
-          if (text) tooltip = text;
+          tooltip = usefulTooltip(tu && 'decodeText' in tu ? (tu as { decodeText(): string }).decodeText() : undefined);
         } catch {
           // An unreadable tooltip is just left out.
         }

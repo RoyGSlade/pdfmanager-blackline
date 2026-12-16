@@ -122,6 +122,15 @@ export function humanizeFieldName(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/**
+ * The tooltip as a label, or undefined when it says nothing. Some form tools
+ * write the text "undefined" or "null" into every box's tooltip.
+ */
+export function usefulTooltip(tooltip: string | undefined): string | undefined {
+  const text = tooltip?.trim();
+  return text && !/^(undefined|null|none)$/i.test(text) ? text : undefined;
+}
+
 export function fieldLabel(field: Pick<FormFieldInfo, 'name' | 'tooltip'>) {
-  return field.tooltip?.trim() || humanizeFieldName(field.name);
+  return usefulTooltip(field.tooltip) || humanizeFieldName(field.name);
 }
