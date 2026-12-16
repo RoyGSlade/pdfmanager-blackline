@@ -10,6 +10,8 @@ import type { MapperField } from '../../../engine/profiles/mapper';
 
 const pageCache = new WeakMap<Uint8Array, Map<number, Promise<TextRun[]>>>();
 
+export type ReadRuns = (source: SourceDocument, pageIndex: number) => Promise<TextRun[]>;
+
 function runsFor(source: SourceDocument, pageIndex: number) {
   let pages = pageCache.get(source.bytes);
   if (!pages) {
@@ -34,16 +36,14 @@ export function formFieldsOf(sources: SourceDocument[], inspections: Map<string,
   return sources.map(source => ({ source, fields: inspections.get(source.sourceId)?.formFields ?? [] as FormFieldInfo[] }));
 }
 
-/** Plain descriptions without page text: fast, for "Fill blanks with N/A". */
-export function plainFields(
-  sources: SourceDocument[], inspections: Map<string, DocumentInspection>, values: Record<string, string | boolean>,
-): MapperField[] {
-  return formFieldsOf(sources, inspections).flatMap(({ fields }) => describeFields(fields, new Map(), values));
-}
-
-/** Descriptions with labels read from the page text (only pages that hold boxes are read). */
+/**
+ * Descriptions with labels read from the page text (only pages that hold
+ * boxes are read). Both the preview and "Fill blanks with N/A" use it: a box
+ * named "Text1" is only known to be a signature or a date by its printed words.
+ */
 export async function gatherFields(
   sources: SourceDocument[], inspections: Map<string, DocumentInspection>, values: Record<string, string | boolean>,
+  readRuns: ReadRuns = runsFor,
 ): Promise<GatheredFields> {
   const out: MapperField[] = [];
   let total = 0;
@@ -56,7 +56,7 @@ export async function gatherFields(
     }
     const runsByPage = new Map<number, TextRun[]>();
     await Promise.all([...pages].map(async pageIndex => {
-      const runs = await runsFor(source, pageIndex);
+      const runs = await readRuns(source, pageIndex);
       if (runs.length) runsByPage.set(pageIndex, runs);
     }));
     out.push(...describeFields(fields, runsByPage, values));

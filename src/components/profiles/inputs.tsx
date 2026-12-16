@@ -6,7 +6,7 @@ export const buttonClass = 'inline-flex min-h-9 items-center justify-center gap-
 export const primaryClass = 'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-300 px-3 text-sm font-semibold text-black hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
 export const iconButtonClass = 'grid size-8 place-items-center rounded-md text-white/60 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer';
 
-function SsnWarning({ value }: { value: string }) {
+export function SsnWarning({ value }: { value: string }) {
   if (!looksLikeSsn(value)) return null;
   return <p className="mt-1 text-xs text-rose-300">That looks like a Social Security number. It will not be saved.</p>;
 }

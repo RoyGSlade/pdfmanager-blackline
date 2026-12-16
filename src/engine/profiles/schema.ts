@@ -162,13 +162,19 @@ export interface YesNoQuestion {
   onlyNo?: string[];
   /** Single tick boxes (no yes/no pair) are ticked for a "yes" answer. */
   tickBox?: boolean;
+  /**
+   * A question where "yes" is the answer people avoid ("Ever convicted?"). The
+   * others ask about willingness or ability, so a question that turns them
+   * around ("Have you ever failed...", "Do you need...") is a different one.
+   */
+  negative?: boolean;
 }
 
 /** Common yes/no questions on job applications. */
 export const YES_NO_QUESTIONS: YesNoQuestion[] = [
   { id: 'workEligible', label: 'Legally allowed to work in the U.S.', phrases: ['eligib', 'legally work', 'legally authorized', 'lawful employment', 'authorized to work', 'work authorization', 'right to work', 'employment authorization', 'verify eligibility'], unless: ['sponsor', 'visa', 'rehire', 're hire'] },
   { id: 'over18', label: 'At least 18 (or can prove age)', phrases: ['over 18', 'at least 18', '18 years', '18 or older', 'proof of age', 'prove age', 'prove your age'], unless: ['under', 'younger', 'less than'] },
-  { id: 'drugTest', label: 'Willing to take a drug test', phrases: ['drug', 'urine', 'substance screen'], unless: ['convicted', 'conviction', 'dui', 'influence', 'illegal', 'abuse', 'you use', 'you used', 'currently using', 'failed', 'refused', 'positive', 'possession'] },
+  { id: 'drugTest', label: 'Willing to take a drug test', phrases: ['drug test', 'drug testing', 'drug screen', 'drugs test', 'drugs screen', 'urine', 'substance screen', 'substance test'], unless: ['convicted', 'conviction', 'dui', 'influence', 'illegal', 'abuse', 'you use', 'you used', 'currently using', 'failed', 'refused', 'positive', 'possession'] },
   { id: 'backgroundCheck', label: 'Agree to a background check', phrases: ['background check', 'background investigation', 'background screen', 'exclusion list', 'criminal record check'], unless: ['excluded', 'debarred', 'sanctioned', 'ever been'] },
   { id: 'overtime', label: 'Can work overtime', phrases: ['overtime'] },
   { id: 'english', label: 'Speak, read and write English', phrases: ['english'], unless: ['other than', 'besides', 'second language', 'first language', 'native', 'other languages'] },
@@ -177,7 +183,7 @@ export const YES_NO_QUESTIONS: YesNoQuestion[] = [
   { id: 'travel', label: 'Willing to travel', phrases: ['travel'] },
   { id: 'relocate', label: 'Willing to relocate', phrases: ['relocat'] },
   { id: 'convicted', label: 'Ever convicted of a crime', phrases: ['convicted', 'conviction', 'felony'], unless: ['explain', 'describe', 'date', 'charge'],
-    onlyNo: ['felony', 'misdemeanor', 'dui', 'dwi', 'influence', 'years', 'within', 'last', 'past'] },
+    onlyNo: ['felony', 'misdemeanor', 'dui', 'dwi', 'influence', 'years', 'within', 'last', 'past'], negative: true },
   { id: 'availableDays', label: 'Available days', phrases: ['days', 'day shift'], unless: ['how many', 'absent', 'missed', 'sick', 'notice', 'per week', 'within', 'start', 'evening', 'nights', 'weekend'], tickBox: true },
   { id: 'availableEvenings', label: 'Available evenings', phrases: ['evening'], unless: ['how many', 'per week'], tickBox: true },
   { id: 'availableNights', label: 'Available nights', phrases: ['nights', 'night shift'], unless: ['how many', 'per week'], tickBox: true },
@@ -226,9 +232,55 @@ export function emptyProfile(name = 'My profile', now = Date.now()): Profile {
   };
 }
 
-/** A Social Security number written the usual way: 123-45-6789 or 123 45 6789. */
+/**
+ * Words that turn a willingness or ability question around, or ask about the
+ * past: a "yes" to "Willing to take a drug test" says nothing about "Have you
+ * ever failed a drug test?" or "Do you need transportation assistance?".
+ */
+const TURNED = /\b(ever|fail|failed|fails|failing|failure|refus\w*|rehab\w*|treatment|violat\w*|restrict\w*|need|needs|interpret\w*|assist|assistance|denied|deny|dismiss\w*|terminat\w*|fired|discharged|convict\w*|disciplin\w*|suspen\w*|revok\w*|questioned|positive|unable|cannot|object|objection|accommodat\w*|limitation\w*|problem\w*|difficult\w*|prevent\w*)\b/;
+/** Questions about the past or about what someone lacks, not about what they will or can do. */
+const HISTORY = /\b(have|has|had|were|was|did) (you|your|anyone)\b|\b(do|will|would) you (need|require)\b|\b(do|does) you have any\b|\b(is|are) there any\b/;
+
+/**
+ * True when a (normalized) question is not the plain "are you willing / able"
+ * kind: it asks about the past, a need, a restriction or a failure. `allowed`
+ * holds the words of the person's own phrase, which may use those words.
+ */
+export function turnedQuestion(normalized: string, allowed = '') {
+  const text = normalized.replace(/\bwithout (any )?restrictions?\b/g, ' ');
+  const own = new Set(allowed.split(' ').filter(Boolean));
+  for (const match of text.matchAll(new RegExp(TURNED.source, 'g'))) {
+    if (!own.has(match[1])) return true;
+  }
+  const history = HISTORY.exec(text);
+  return !!history && !history[0].split(' ').every(word => own.has(word));
+}
+
+/** Folds full-width and other Unicode digits to 0-9 and every dash to "-". */
+function plainDigits(text: string) {
+  return text
+    .normalize('NFKC')
+    .replace(/\p{Nd}/gu, digit => {
+      const code = digit.codePointAt(0)!;
+      // Every Unicode decimal digit block runs 0-9 in order.
+      for (let zero = code; zero > code - 10; zero -= 1) {
+        if (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) continue;
+        return String(code - zero);
+      }
+      return digit;
+    })
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-');
+}
+
+/**
+ * A Social Security number in any of the usual spellings: 123-45-6789,
+ * 123 45 6789, 123.45.6789, 123 - 45 - 6789, with any dash, in full-width
+ * digits, or as a bare run of nine digits.
+ */
 export function looksLikeSsn(text: string) {
-  return /(^|[^\d-])\d{3}[- ]\d{2}[- ]\d{4}(?![\d-])/.test(text);
+  const plain = plainDigits(text);
+  if (/(?<![\d-])\d{3}\s*[-.\s/]\s*\d{2}\s*[-.\s/]\s*\d{4}(?![\d]|-\d)/.test(plain)) return true;
+  return /(?<!\d)\d{9}(?!\d)/.test(plain);
 }
 
 // ---------------------------------------------------------------------------
@@ -369,8 +421,10 @@ function readList<T>(value: unknown, limit: number, path: string[], problems: Pr
   return value.slice(0, limit).map((item, index) => read(item, [...path, String(index)]));
 }
 
+/** Ids keep the shape generateId gives them ("q_lq3x8k2a_ab12c"); anything else gets a fresh one. */
 function readId(value: unknown, prefix: string) {
-  return typeof value === 'string' && /^[\w-]{1,64}$/.test(value) ? value : generateId(prefix);
+  return typeof value === 'string' && new RegExp(`^${prefix}_?[a-z0-9_]{1,48}$`).test(value) && !looksLikeSsn(value)
+    ? value : generateId(prefix);
 }
 
 function readTime(value: unknown, fallback: number) {
@@ -400,6 +454,10 @@ export function parseProfile(input: unknown, now = Date.now()): ParseResult {
   }
 
   let name = typeof value.name === 'string' ? value.name.replace(/\s+/g, ' ').trim() : '';
+  if (looksLikeSsn(name)) {
+    problems.secrets = true;
+    name = 'Imported profile';
+  }
   if (!name) {
     if (value.name !== undefined) problems.add('The profile name was not text, so it was renamed.');
     name = 'Imported profile';

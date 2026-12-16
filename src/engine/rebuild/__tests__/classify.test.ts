@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FormFieldInfo } from '../../../types';
 import { coverage } from '../coverage';
 import { deleteBlock } from '../edit';
 import { countSlots } from '../model';
@@ -24,6 +25,18 @@ describe('extracting lines', () => {
       ['p1-1a', 'Name'], ['p1-1b', 'City'], ['p1-2a', 'School'], ['p1-2b', 'Major'],
     ]);
     expect(lines[0].items.find(item => item.kind === 'slot')).toMatchObject({ fieldName: 'Name', place: 'on' });
+  });
+
+  it('keeps a box that sits level with every other line on a page with no printed text', () => {
+    const tall: FormFieldInfo = {
+      name: 'Notes', type: 'text', value: '', pageIndex: 0,
+      widgets: [{ pageIndex: 0, rect: { x: 350, y: 440, width: 200, height: 120 } }],
+    };
+    const { lines, blocks } = build([page([])], [textBox('First', 72, 500, 100), textBox('Second', 200, 500, 100), tall]);
+    const names = lines.flatMap(line => line.items.flatMap(item => item.kind === 'slot' ? [item.fieldName] : []));
+    expect(names.sort()).toEqual(['First', 'Notes', 'Second']);
+    expect(new Set(lines.map(line => line.id)).size).toBe(lines.length);
+    expect(blocks.length).toBeGreaterThan(0);
   });
 });
 
@@ -167,6 +180,19 @@ describe('classifying', () => {
     expect(only(blocks, 'paragraph')[0].text).toBe('Note any corrections.');
   });
 
+  it('keeps a printed option whose box is missing with the next option, not dropping it', () => {
+    const nights = run('Nights', 175, 600);
+    const weekends = run('Weekends', 175 + nights.width + 18, 600);
+    const { blocks, lines, form } = build([page([run('Shift: Days', 72, 600), nights, weekends])],
+      [checkbox('Days', 140, 600), checkbox('Weekends', weekends.x + weekends.width + 4, 600)]);
+    expect(only(blocks, 'choice')[0]).toMatchObject({
+      question: 'Shift:', options: [{ label: 'Days', fieldName: 'Days' }, { label: 'Nights Weekends', fieldName: 'Weekends' }],
+    });
+    const report = coverage(form, lines);
+    expect(report.changed).toEqual([]);
+    expect(report.ok).toBe(true);
+  });
+
   it('keeps printed blanks that no box covers on a fillable form, and no others', () => {
     const { blocks, inferred } = build([page([
       run('Full name: ______________________', 72, 600),
@@ -254,6 +280,25 @@ describe('coverage', () => {
     const report = coverage(twice, lines);
     expect(report.ok).toBe(false);
     expect(report.duplicated.map(item => [item.line.text, item.count])).toEqual([[LONG_1, 2], [LONG_2, 2]]);
+  });
+
+  it('catches a line printed twice inside its own block, and words that stand for two lines', () => {
+    const { form, lines } = sample();
+    const doubled = {
+      ...form,
+      sections: form.sections.map(section => ({
+        ...section,
+        blocks: section.blocks.map(block => (block.type === 'paragraph' ? { ...block, text: `${block.text} ${LONG_2}` } : block)),
+      })),
+    };
+    const twice = coverage(doubled, lines);
+    expect(twice.ok).toBe(false);
+    expect(twice.duplicated.map(item => [item.line.text, item.count])).toEqual([[LONG_2, 2]]);
+
+    // Two lines with the same words claimed by one block that prints them once: one of them is not there.
+    const { form: same, lines: pair } = build([page([run('Name of employer', 72, 700), run('Name of employer', 72, 640)])]);
+    const both = { ...same, sections: [{ id: 's', blocks: [{ type: 'paragraph' as const, id: 'p', text: 'Name of employer', sourceIds: pair.map(line => line.id) }] }] };
+    expect(coverage(both, pair).changed.map(line => line.id)).toEqual(['p1-2']);
   });
 
   it('notices when a line\'s words were edited away', () => {

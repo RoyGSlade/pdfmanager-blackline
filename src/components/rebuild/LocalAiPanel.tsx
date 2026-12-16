@@ -25,8 +25,15 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
   const [elapsed, setElapsed] = useState(0);
   const controller = useRef<AbortController | null>(null);
   const check = checkEndpoint(settings.endpoint);
+  // The answer arrives renders later: hand it to the latest onResult, which applies it to the form as it is then.
+  const deliver = useRef(onResult);
+  useEffect(() => {
+    deliver.current = onResult;
+  }, [onResult]);
 
   useEffect(() => () => controller.current?.abort(), []);
+  // An answer about lines that were read again would not fit them.
+  useEffect(() => () => controller.current?.abort(), [lines]);
   useEffect(() => {
     if (!running) return;
     const started = Date.now();
@@ -52,11 +59,11 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
       const outcome = await restructureWithOllama(lines, fields, settings, { signal: abort.signal });
       if (abort.signal.aborted) return;
       if (outcome.ok === true) {
-        onResult(outcome.form);
+        deliver.current(outcome.form);
         const removed = outcome.report.unknownFields.length;
         setMessage({
           tone: 'ok',
-          text: `Applied. Every line of the original is still there, word for word.${removed ? ` ${removed} made-up field ${removed === 1 ? 'name was' : 'names were'} removed.` : ''} Use Undo to go back.`,
+          text: `Applied. Every line of the original is still there, word for word.${removed ? ` ${removed} made-up field ${removed === 1 ? 'name was' : 'names were'} removed.` : ''} Undo goes back to the version just before, with any changes you made while waiting.`,
         });
       } else if ('reason' in outcome) {
         setMessage({ tone: 'warn', text: `${outcome.reason} The automatic version is kept.` });
@@ -91,9 +98,11 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
             <input className={input} value={settings.model} spellCheck={false} onChange={event => update({ model: event.target.value })} />
           </label>
           <p className="text-xs leading-relaxed text-slate-400">
-            Sends the {sending} lines of text read from this form and its field names to the model at that address, and nothing else.
-            Ollama has to allow this page: start it with <code className="rounded bg-white/10 px-1">OLLAMA_ORIGINS</code> set to this page&apos;s
-            address. The hosted site only lets the page reach localhost and 127.0.0.1. The result is used only if it keeps every line word for word.
+            Sends the model at that address the {sending} lines read from this form (each line&apos;s text, id and page number, the names
+            of the boxes on it, and how many unnamed tick boxes and blanks it has) and the form&apos;s field list (each field&apos;s name, type
+            and options). It does not send the PDF, the page images, typed answers, tooltips or positions. Ollama has to allow this page: start it with <code className="rounded bg-white/10 px-1">OLLAMA_ORIGINS</code> set to this page&apos;s
+            address. The hosted site only lets the page reach localhost and 127.0.0.1. The result is used only if it keeps every line word for word,
+            in order and once, with every box beside the same words.
           </p>
           {running ? (
             <div role="status" className="flex items-center gap-2">
@@ -114,13 +123,21 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
           {message.text}
         </p>
       )}
-      {report && (report.dropped.length > 0 || report.added.length > 0 || report.repeated.length > 0) && (
+      {report && (report.dropped.length + report.moved.length + report.added.length + report.repeated.length + report.fields.length > 0) && (
         <div className="max-h-48 space-y-2 overflow-auto rounded-md border border-amber-300/30 bg-amber-300/5 p-2 text-xs">
           {report.dropped.length > 0 && (
             <div>
               <p className="font-semibold text-amber-200">Dropped or changed ({report.dropped.length})</p>
               <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                 {report.dropped.slice(0, 30).map(line => <li key={line.id}>p.{line.page + 1}: {line.text}</li>)}
+              </ul>
+            </div>
+          )}
+          {report.moved.length > 0 && (
+            <div>
+              <p className="font-semibold text-amber-200">Out of order ({report.moved.length})</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                {report.moved.slice(0, 30).map(line => <li key={line.id}>p.{line.page + 1}: {line.text}</li>)}
               </ul>
             </div>
           )}
@@ -137,6 +154,14 @@ export function LocalAiPanel({ lines, fields, onResult }: Props) {
               <p className="font-semibold text-amber-200">Repeated ({report.repeated.length})</p>
               <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                 {report.repeated.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
+              </ul>
+            </div>
+          )}
+          {report.fields.length > 0 && (
+            <div>
+              <p className="font-semibold text-amber-200">Boxes ({report.fields.length})</p>
+              <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                {report.fields.slice(0, 30).map((text, index) => <li key={index}>{text}</li>)}
               </ul>
             </div>
           )}

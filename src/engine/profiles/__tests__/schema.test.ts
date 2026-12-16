@@ -99,6 +99,26 @@ describe('parseProfile', () => {
   it('makes fresh ids for bad ones and keeps good ones', () => {
     expect(parseProfile({ id: 'prof_abc' }).profile?.id).toBe('prof_abc');
     expect(parseProfile({ id: '<script>' }).profile?.id).toMatch(/^prof_/);
+    // Ids keep the shape the app gives them, so nothing else can be stored in one.
+    const { profile } = parseProfile({ id: 'Robin-123-45-6789', defaults: { custom: [
+      { id: '123-45-6789', question: 'relocate', answer: 'yes' },
+      { id: 'q_123456789', question: 'travel', answer: 'yes' },
+      { id: 'q_lq3x8k2a_ab12c', question: 'nights', answer: 'no' },
+    ] } });
+    expect(profile?.id).toMatch(/^prof_[a-z0-9]+_[a-z0-9]+$/);
+    const ids = profile!.defaults.custom.map(item => item.id);
+    expect(ids[0]).toMatch(/^q_[a-z0-9]+_[a-z0-9]+$/);
+    expect(ids[1]).not.toBe('q_123456789');
+    expect(ids[2]).toBe('q_lq3x8k2a_ab12c');
+    expect(JSON.stringify(profile)).not.toMatch(/6789/);
+  });
+
+  it('never keeps an SSN in the profile name', () => {
+    const { profile, problems } = parseProfile({ name: 'Robin 123-45-6789' });
+    expect(profile?.name).toBe('Imported profile');
+    expect(problems.join(' ')).toMatch(/Social Security number/);
+    expect(parseProfile({ name: 'Robin 123456789' }).profile?.name).toBe('Imported profile');
+    expect(parseProfile({ name: 'Hospital jobs 2026' }).profile?.name).toBe('Hospital jobs 2026');
   });
 });
 
@@ -109,6 +129,16 @@ describe('looksLikeSsn', () => {
     expect(looksLikeSsn('555-123-4567')).toBe(false);
     expect(looksLikeSsn('48178-1234')).toBe(false);
     expect(looksLikeSsn('1-800-555-1234')).toBe(false);
+  });
+
+  it('spots the other ways people write one', () => {
+    for (const text of ['123456789', 'SSN:123456789', '123.45.6789', '123\u201345\u20136789', '123 - 45 - 6789', '123\u221245\u22126789',
+      '\uFF11\uFF12\uFF13-\uFF14\uFF15-\uFF16\uFF17\uFF18\uFF19', '\u0661\u0662\u0663-\u0664\u0665-\u0666\u0667\u0668\u0669', '123-45-6789x']) {
+      expect(looksLikeSsn(text), text).toBe(true);
+    }
+    for (const text of ['5551234567', '(555) 123-4567', '555.123.4567', '48178', '12/31/2026', 'xxx-xx-6789', '+1 555 123 4567']) {
+      expect(looksLikeSsn(text), text).toBe(false);
+    }
   });
 
   it('an empty profile has nothing in it', () => {

@@ -16,8 +16,33 @@ const CHIP: Record<Confidence, { text: string; className: string; title: string 
   low: { text: 'Unsure', className: 'border-rose-400/50 bg-rose-400/10 text-rose-200', title: 'A guess; check it' },
 };
 
-/** What to call a box: its name when that means something, else the printed label. */
+/** A long printed question cut to its end, where the actual question is. */
+function shortQuestion(text: string | undefined, limit = 160) {
+  const question = text?.replace(/\s+/g, ' ').trim() ?? '';
+  if (question.length <= limit) return question;
+  const sentences = question.split(/(?<=[.?!])\s+/);
+  let out = '';
+  for (let index = sentences.length - 1; index >= 0; index -= 1) {
+    const next = out ? `${sentences[index]} ${out}` : sentences[index];
+    if (next.length > limit) break;
+    out = next;
+  }
+  return `…${out || question.slice(-(limit - 1)).trimStart()}`;
+}
+
+/**
+ * What to call a box. Radios and tick boxes show the printed question (and
+ * the word beside a tick box), so a yes/no answer is checked against what the
+ * form actually asks, not a name like "Group12". Other boxes: their name when
+ * that means something, else the printed label.
+ */
 export function fieldTitle(field: MapperField) {
+  if (field.type === 'radio' || field.type === 'checkbox') {
+    const question = shortQuestion(field.question);
+    const label = field.type === 'checkbox' ? field.label?.trim() : '';
+    if (question) return label && !question.toLowerCase().endsWith(label.toLowerCase()) ? `${question} — ${label}` : question;
+    if (label && isGenericName(normalize(field.name))) return label;
+  }
   if (!isGenericName(normalize(field.name))) return field.name;
   return field.label || field.caption || field.tooltip || field.name;
 }
@@ -71,7 +96,12 @@ export const ProposalList: React.FC<{
                   className="group flex min-w-0 flex-1 items-start gap-1 text-left text-xs text-white/85 hover:text-white cursor-pointer"
                   title={`Show this box: ${proposal.fieldName}`}
                 >
-                  <span className="min-w-0 flex-1 break-words">{title}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {title}
+                    {title !== field.name && !isGenericName(normalize(field.name)) && (
+                      <span className="block text-[10px] text-white/40">{field.name}</span>
+                    )}
+                  </span>
                   <Crosshair className="mt-0.5 h-3 w-3 shrink-0 text-white/30 group-hover:text-amber-200" aria-hidden="true" />
                 </button>
                 <span

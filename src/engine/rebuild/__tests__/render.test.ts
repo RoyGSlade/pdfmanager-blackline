@@ -87,6 +87,8 @@ describe('renderHtml', () => {
     expect(html).toContain('@page { size: letter; margin: 0.6in; }');
     expect(html).toMatch(/break-inside: avoid/);
     expect(html).toMatch(/h1, h2, h3 \{ break-after: avoid/);
+    // A choice longer than a page breaks between options, never between its question and the first one.
+    expect(html).toMatch(/\.choice \.q \{[^}]*break-after: avoid/);
     expect(html).not.toMatch(/<script|<link|src=|https?:\/\//);
     // Headings are kept with what follows.
     expect(html).toMatch(/<div class="keep"><h1[^>]*>Volunteer sign-up<\/h1><p /);
@@ -242,6 +244,41 @@ describe('renderPdf', () => {
     expect(shown).toContain('Read <script>alert("x")</script> & \'quotes\' before you sign.');
     expect(shown).toContain('Volunteer sign-up');
     expect(shown).toContain('Availability');
+  });
+
+  it('breaks a choice taller than a page between rows of options, keeping every box on a page', async () => {
+    const many = (multiple: boolean, count: number) => Array.from({ length: count }, (_, index) => ({
+      label: `Made-up condition number ${index + 1} from the sample list`,
+      ...(multiple ? { fieldName: `c${index}` } : { value: `v${index}` }),
+    }));
+    const form: RebuiltForm = {
+      title: 'Long choice',
+      sections: [{
+        id: 's1',
+        blocks: [
+          { type: 'paragraph', id: 'p', text: 'Some text first.', sourceIds: [] },
+          { type: 'choice', id: 'c', question: 'Tick all that apply', multiple: true, options: many(true, 220), sourceIds: [] },
+          { type: 'choice', id: 'r', question: 'Pick one', multiple: false, fieldName: 'One', options: many(false, 90), sourceIds: [] },
+          { type: 'choice', id: 's', question: 'Short question', multiple: false, fieldName: 'Short', options: [{ label: 'Yes' }, { label: 'No' }], sourceIds: [] },
+        ],
+      }],
+    };
+    const result = await renderPdf(form);
+    const doc = await PDFDocument.load(result.bytes);
+    const widgets = doc.getForm().getFields().flatMap(field => field.acroField.getWidgets());
+    expect(widgets).toHaveLength(312);
+    expect(result.pageCount).toBeGreaterThanOrEqual(4);
+    for (const widget of widgets) {
+      const rect = widget.getRectangle();
+      expect(rect.y).toBeGreaterThanOrEqual(43.2 - 1);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(792 - 43.2);
+    }
+    // One radio group, whatever page its buttons land on.
+    expect(doc.getForm().getRadioGroup('One').getOptions()).toHaveLength(90);
+    const pages = await pageTexts(result.bytes);
+    // The question stays with its first row of options.
+    const asked = pages.findIndex(text => text.includes('Pick one'));
+    expect(pages[asked]).toMatch(/Pick one[\s\S]*Made-up condition number 1 /);
   });
 
   it('never splits a block across pages and repeats table headers', async () => {

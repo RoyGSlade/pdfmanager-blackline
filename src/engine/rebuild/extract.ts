@@ -275,7 +275,7 @@ function extractPage(layout: PageLayout, pageIndex: number, fields: FormFieldInf
       placeable.item.place = target.place;
       target.line.items.push(placeable.item);
     } else {
-      // Nothing printed on the page: the boxes still need a home.
+      // Nothing printed near enough to hang the box on: it still needs a home.
       const row: Row = { y: placeable.rect.y + 2, size: 10, items: [placeable.item] };
       pageLines.push(makeLine(pageIndex, rows.length + pageLines.length, 0, 1, row, row.items));
     }
@@ -497,6 +497,9 @@ function attachTarget(lines: SourceLine[], rect: { x: number; y: number; width: 
   const nearestBelow = [...rowsBelow.values()].sort((a, b) => b[0].y - a[0].y)[0];
   const aboveGap = nearestAbove ? nearestAbove[0].y - nearestAbove[0].size * 0.3 - top : Infinity;
   const belowGap = nearestBelow ? rect.y - (nearestBelow[0].y + nearestBelow[0].size * 0.8) : Infinity;
+  // Every line on the page sits level with the box (say, a tall box beside a row of
+  // other boxes): there is nothing above or below it to hang it on, so it gets a line of its own.
+  if (!nearestAbove && !nearestBelow) return undefined;
   const size = (nearestAbove ?? nearestBelow)![0].size;
 
   // 1. A second or third writing line right under another one.
@@ -523,7 +526,7 @@ function attachTarget(lines: SourceLine[], rect: { x: number; y: number; width: 
   // 4. Whatever printed line is closest.
   if (aboveGap <= belowGap && nearestAbove) return { line: byX(nearestAbove), place: 'below' };
   if (nearestBelow) return { line: byX(nearestBelow), place: 'above' };
-  return { line: byX(nearestAbove!), place: 'below' };
+  return nearestAbove && { line: byX(nearestAbove), place: 'below' };
 }
 
 /**

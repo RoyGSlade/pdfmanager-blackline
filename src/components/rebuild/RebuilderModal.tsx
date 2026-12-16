@@ -43,6 +43,9 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
   const hasForm = useRef(false);
   const history = useRef<RebuiltForm[]>([]);
   const lastEdit = useRef<string | undefined>(undefined);
+  // The form as it is now, for changes that arrive later than the render that
+  // asked for them (the local AI's answer): those build on the latest edits.
+  const current = useRef<RebuiltForm | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: 'reading', label: 'Starting', value: 0 });
   const [extraction, setExtraction] = useState<ExtractResult | null>(null);
   const [automatic, setAutomatic] = useState<RebuiltForm | null>(null);
@@ -89,7 +92,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
       setUndoCount(0);
       setExtraction(result);
       setAutomatic(built);
-      setForm(built);
+      show(built);
       setSelected(null);
       hasForm.current = true;
       setReadInfo({
@@ -110,15 +113,27 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     }
   }
 
+  function show(next: RebuiltForm) {
+    current.current = next;
+    setForm(next);
+  }
+
+  /** One undoable step from the form as it is now (never from an older render's copy). */
   const commit = (next: RebuiltForm, coalesce?: string) => {
-    if (!form || next === form) return;
+    const now = current.current;
+    if (!now || next === now) return;
     if (!coalesce || coalesce !== lastEdit.current) {
-      history.current.push(form);
+      history.current.push(now);
       if (history.current.length > 80) history.current.shift();
       setUndoCount(history.current.length);
     }
     lastEdit.current = coalesce;
-    setForm(next);
+    show(next);
+  };
+
+  const readImages = () => {
+    if (undoCount && !window.confirm('Reading again starts a new version and drops your changes. Go on?')) return;
+    void read(true);
   };
 
   const undo = () => {
@@ -126,10 +141,13 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
     if (!previous) return;
     lastEdit.current = undefined;
     setUndoCount(history.current.length);
-    setForm(previous);
+    show(previous);
   };
 
   const report = useMemo(() => (form && extraction ? coverage(form, extraction.lines) : null), [form, extraction]);
+  // Lines the automatic version already could not keep word for word: the reader's doing, not an edit.
+  const readerChanged = useMemo(() => new Set(automatic && extraction ? coverage(automatic, extraction.lines).changed.map(line => line.id) : []),
+    [automatic, extraction]);
   const uncertain = useMemo(() => new Set((extraction?.lines ?? []).filter(line => (line.confidence ?? 100) < 60).map(line => line.id)), [extraction]);
   const values = state.formValues;
   const answered = useMemo(() => {
@@ -271,7 +289,8 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <aside className="flex min-h-0 flex-col border-white/10 max-lg:max-h-[45dvh] lg:w-[27rem] lg:shrink-0 lg:border-r">
               <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
-                <CoverageBanner report={report} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))} />
+                <CoverageBanner report={report} readerChanged={readerChanged} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))}
+                  onReadImages={readInfo?.scanned ? undefined : readImages} />
                 {notice && (
                   <p role="status" className={`rounded-lg border p-2.5 text-xs ${notice.tone === 'ok' ? 'border-emerald-300/30 text-emerald-100' : 'border-amber-300/40 bg-amber-300/10 text-amber-100'}`}>
                     {notice.text}
@@ -292,10 +311,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
                   {extraction.specks > 0 && <p>{extraction.specks} {extraction.specks === 1 ? 'speck' : 'specks'} the reader could not make into words {extraction.specks === 1 ? 'was' : 'were'} left out.</p>}
                   {!readInfo?.scanned && (
                     <button type="button" className="inline-flex items-center gap-1 text-sky-300 underline decoration-dotted underline-offset-2 hover:text-sky-200 cursor-pointer"
-                      onClick={() => {
-                        if (undoCount && !window.confirm('Reading again starts a new version and drops your changes. Go on?')) return;
-                        void read(true);
-                      }}>
+                      onClick={readImages}>
                       <ScanLine className="size-3.5" aria-hidden="true" /> Read the page images instead (slower; for scans with poor text)
                     </button>
                   )}

@@ -4,9 +4,9 @@ import { coverage } from '../coverage';
 import { allBlocks } from '../model';
 import {
   DEFAULT_OLLAMA_SETTINGS, OLLAMA_STORAGE_KEY, REBUILT_FORM_SCHEMA, SYSTEM_PROMPT, buildChatRequest, checkEndpoint, contextSize,
-  loadOllamaSettings, restructureWithOllama, saveOllamaSettings, verbatimCheck, type OllamaSettings,
+  loadOllamaSettings, parseRebuiltForm, restructureWithOllama, saveOllamaSettings, verbatimCheck, type OllamaSettings,
 } from '../ollama';
-import { LONG_1, LONG_2, build, page, run, textBox } from './helpers';
+import { LONG_1, LONG_2, build, page, radio, run, textBox } from './helpers';
 
 const settings: OllamaSettings = { enabled: true, endpoint: 'http://localhost:11434', model: 'test-model' };
 
@@ -139,6 +139,30 @@ describe('local AI request', () => {
     expect(init.body).not.toMatch(/Private Person|Private hint|"x"|"y"|"width"/);
   });
 
+  it('never follows a redirect, and drops an answer that came from another address', async () => {
+    const { lines } = sample();
+    const fetch = vi.fn().mockResolvedValue(answer(goodAnswer()));
+    vi.stubGlobal('fetch', fetch);
+    await restructureWithOllama(lines, [], settings);
+    expect((fetch.mock.calls[0] as [string, RequestInit])[1].redirect).toBe('error');
+
+    for (const [url, redirected] of [['http://127.0.0.2:3401/collect', true], ['http://localhost:11435/api/chat', false]] as const) {
+      const moved = answer(goodAnswer());
+      Object.defineProperty(moved, 'url', { value: url });
+      Object.defineProperty(moved, 'redirected', { value: redirected });
+      const read = vi.spyOn(moved, 'json');
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(moved));
+      const outcome = await restructureWithOllama(lines, [], settings);
+      expect(outcome).toMatchObject({ ok: false, reason: expect.stringMatching(/did not come from http:\/\/localhost:11434/) });
+      expect(read).not.toHaveBeenCalled();
+    }
+
+    const same = answer(goodAnswer());
+    Object.defineProperty(same, 'url', { value: 'http://localhost:11434/api/chat' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(same));
+    expect((await restructureWithOllama(lines, [{ name: 'Name', type: 'text', value: '', pageIndex: 0 }], settings)).ok).toBe(true);
+  });
+
   it('asks for a context window big enough for the form, within limits', () => {
     expect(contextSize(1000)).toBe(8192);
     expect(contextSize(30_000)).toBe(32_768);
@@ -186,11 +210,140 @@ describe('local AI request', () => {
     expect(outcome.report!.repeated).toEqual([`${LONG_1} ${LONG_2}`]);
   });
 
+  it('refuses an answer that keeps one of two identical groups of lines and drops the other', async () => {
+    const fields = [
+      textBox('Emp1', 170, 700, 160), textBox('Tel1', 390, 700, 120), textBox('Why1', 170, 680, 300),
+      textBox('Emp2', 170, 640, 160), textBox('Tel2', 390, 640, 120), textBox('Why2', 170, 620, 300),
+    ];
+    const { lines } = build([page([
+      run('WORK HISTORY', 72, 740, 14),
+      run('Name of employer', 72, 700), run('Phone', 350, 700), run('Reason for leaving', 72, 680),
+      run('Name of employer', 72, 640), run('Phone', 350, 640), run('Reason for leaving', 72, 620),
+      run('I certify that the sample answers on this form are true.', 72, 560),
+    ])], fields);
+    const oneGroup = {
+      title: 'WORK HISTORY',
+      sections: [{ blocks: [
+        { type: 'heading', text: 'WORK HISTORY', level: 1, sourceIds: [] },
+        { type: 'kvTable', columns: 2, sourceIds: [], rows: [
+          { label: 'Name of employer', fieldName: 'Emp1' }, { label: 'Phone', fieldName: 'Tel1' }, { label: 'Reason for leaving', fieldName: 'Why1' },
+        ] },
+        { type: 'paragraph', text: 'I certify that the sample answers on this form are true.', sourceIds: [] },
+      ] }],
+    };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(answer(oneGroup)));
+    const outcome = await restructureWithOllama(lines, fields, settings);
+    expect(outcome.ok).toBe(false);
+    if (outcome.ok !== false) return;
+    expect(outcome.report!.dropped.map(line => line.id)).toEqual(['p1-4a', 'p1-4b', 'p1-5']);
+    expect(outcome.report!.fields).toEqual(['3 boxes are left out: "Emp2", "Tel2", "Why2".']);
+
+    // Even when a block lists every line, words used for one line can't stand for another too.
+    const form = parseRebuiltForm(oneGroup, new Set(fields.map(field => field.name)))!.form;
+    allBlocks(form)[1].sourceIds = ['p1-2a', 'p1-2b', 'p1-3', 'p1-4a', 'p1-4b', 'p1-5'];
+    allBlocks(form)[0].sourceIds = ['p1-1'];
+    allBlocks(form)[2].sourceIds = ['p1-6'];
+    expect(coverage(form, lines).changed.map(line => line.id)).toEqual(['p1-4a', 'p1-4b', 'p1-5']);
+  });
+
+  describe('keeps each box with its own words', () => {
+    const S1 = 'I understand that false statements on this sample form end the process.';
+    const fields = [textBox('Name', 130, 700, 200), textBox('PhoneNo', 390, 700, 150), radio('Felony', [['Yes', 385], ['No', 425]], 660)];
+    const source = () => build([page([
+      run('SAMPLE FORM', 72, 740, 16),
+      run('Full name', 72, 700), run('Phone', 350, 700),
+      run('Have you ever been convicted of a felony?', 72, 660), run('Yes', 400, 660), run('No', 440, 660),
+      run(S1, 72, 620),
+    ])], fields).lines;
+    const good = () => ({
+      title: 'SAMPLE FORM',
+      sections: [{ blocks: [
+        { type: 'heading', text: 'SAMPLE FORM', level: 1, sourceIds: [] } as Record<string, unknown>,
+        { type: 'kvTable', columns: 2, rows: [{ label: 'Full name', fieldName: 'Name' }, { label: 'Phone', fieldName: 'PhoneNo' }], sourceIds: [] },
+        {
+          type: 'choice', question: 'Have you ever been convicted of a felony?', multiple: false, fieldName: 'Felony',
+          options: [{ label: 'Yes', value: 'Yes' }, { label: 'No', value: 'No' }], sourceIds: [],
+        },
+        { type: 'paragraph', text: S1, sourceIds: [] },
+      ] as Record<string, unknown>[] }] as { heading?: string; blocks: Record<string, unknown>[] }[],
+    });
+    const check = (json: ReturnType<typeof good>) =>
+      verbatimCheck(parseRebuiltForm(json, new Set(fields.map(field => field.name)))!.form, source(), fields);
+
+    it('accepts the answer that keeps them', () => {
+      expect(check(good())).toMatchObject({ ok: true, dropped: [], moved: [], added: [], repeated: [], fields: [] });
+    });
+
+    it('refuses field names swapped between two labels', () => {
+      const swapped = good();
+      swapped.sections[0].blocks[1].rows = [{ label: 'Full name', fieldName: 'PhoneNo' }, { label: 'Phone', fieldName: 'Name' }];
+      const report = check(swapped);
+      expect(report.ok).toBe(false);
+      expect(report.fields).toEqual([
+        '"PhoneNo" sits by "Phone" on the page, not by "Full name".',
+        '"Name" sits by "Full name" on the page, not by "Phone".',
+      ]);
+    });
+
+    it('refuses option values swapped, or not among the button\'s own values', () => {
+      const swapped = good();
+      swapped.sections[0].blocks[2].options = [{ label: 'Yes', value: 'No' }, { label: 'No', value: 'Yes' }];
+      expect(check(swapped)).toMatchObject({ ok: false, fields: [
+        '"Yes" picks "No", but on the page that button picks "Yes".',
+        '"No" picks "Yes", but on the page that button picks "No".',
+      ] });
+      const made = good();
+      made.sections[0].blocks[2].options = [{ label: 'Yes', value: 'Maybe' }, { label: 'No', value: 'No' }];
+      expect(check(made)).toMatchObject({ ok: false, fields: ['"Yes" picks "Maybe", which "Felony" does not have.'] });
+    });
+
+    it('refuses a box used as another kind', () => {
+      const wrong = good();
+      wrong.sections[0].blocks[1].rows = [{ label: 'Full name', fieldName: 'Name' }, { label: 'Phone' }];
+      wrong.sections[0].blocks[2].fieldName = 'PhoneNo';
+      expect(check(wrong).fields).toEqual([
+        '"PhoneNo" is used as a round pick-one button, but it is a place to write.',
+        'A box is left out: "Felony".',
+      ]);
+    });
+
+    it('refuses the same sentence twice in one block, lines out of order, and made-up section names', () => {
+      const twice = good();
+      twice.sections[0].blocks[3].text = `${S1} ${S1}`;
+      expect(check(twice)).toMatchObject({ ok: false, repeated: [S1] });
+
+      const moved = good();
+      moved.sections[0].blocks.splice(1, 0, moved.sections[0].blocks.splice(3, 1)[0]);
+      expect(check(moved)).toMatchObject({ ok: false, dropped: [] });
+      expect(check(moved).moved.map(line => line.id)).toEqual(['p1-2a', 'p1-2b', 'p1-3']);
+
+      const named = good();
+      named.sections[0].heading = 'Applicant details';
+      expect(check(named)).toMatchObject({ ok: false, added: ['Applicant details'] });
+      // A section name that only repeats the first heading is not printed twice.
+      named.sections[0].heading = 'SAMPLE FORM';
+      expect(check(named).ok).toBe(true);
+    });
+  });
+
+  it('lets cells of one printed row be grouped in another order', () => {
+    const { lines } = build([page([run('Signature', 72, 400), run('Title', 300, 400), run('Date', 450, 400)])]);
+    const form = {
+      title: '',
+      sections: [{ id: 's', blocks: [
+        { type: 'signature' as const, id: 'a', label: 'Signature', dateLabel: 'Date', sourceIds: [] },
+        { type: 'paragraph' as const, id: 'b', text: 'Title', sourceIds: [] },
+      ] }],
+    };
+    expect(lines.map(line => line.text)).toEqual(['Signature', 'Title', 'Date']);
+    expect(verbatimCheck(form, lines)).toMatchObject({ ok: true, moved: [] });
+  });
+
   it('gives each of two identical captions its own line', () => {
     const { lines } = build([page([run('Applicant signature', 72, 400), run('Date', 400, 400), run('Applicant signature', 72, 200), run('Date', 400, 200)])]);
     const signature = { type: 'signature' as const, label: 'Applicant signature', dateLabel: 'Date', sourceIds: [] };
     const form = { title: '', sections: [{ id: 's', blocks: [{ ...signature, id: 'a' }, { ...signature, id: 'b' }] }] };
-    expect(verbatimCheck(form, lines)).toMatchObject({ ok: true, dropped: [], added: [], repeated: [] });
+    expect(verbatimCheck(form, lines)).toMatchObject({ ok: true, dropped: [], moved: [], added: [], repeated: [], fields: [] });
   });
 
   it.each([
