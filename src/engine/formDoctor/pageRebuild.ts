@@ -1,7 +1,7 @@
 // Page rebuild: replaces a scanned page with clean, typeset text and crisp
 // lines at the same positions, then repairs the form on top of it. The result
 // prints sharply and stays fillable.
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { BLANK_PATTERN, cleanText, groupLines, median, phrases, splitRun, type PageLayout, type Rule, type TextRun } from './layout';
 import { repairDocument, type RepairOptions, type RepairReport } from './formRepair';
 
@@ -38,13 +38,33 @@ export async function rebuildPdf(
     report.pagesRebuilt += 1;
   });
 
-  // Drop the old scan images and content no page uses any more.
-  const stillUsed = new Set<PDFRef>();
-  pages.forEach((page, index) => { if (!layouts[index]?.text.length) collectOldContent(page, stillUsed); });
-  for (const ref of dropped) if (!stillUsed.has(ref)) doc.context.delete(ref);
+  // Drop the old scan images, fonts and content nothing points to any more.
+  if (dropped.size) removeUnreachable(doc);
 
   doc.setProducer('PDFManager Form Doctor');
   return { bytes: await doc.save({ useObjectStreams: true }), report };
+}
+
+/** Deletes every object that can't be reached from the catalog or info. */
+function removeUnreachable(doc: PDFDocument) {
+  const { context } = doc;
+  const seen = new Set<PDFRef>();
+  const stack: unknown[] = [context.trailerInfo.Root, context.trailerInfo.Info];
+  while (stack.length) {
+    const value = stack.pop();
+    if (value instanceof PDFRef) {
+      if (seen.has(value)) continue;
+      seen.add(value);
+      stack.push(context.lookup(value));
+    } else if (value instanceof PDFDict) {
+      stack.push(...value.values());
+    } else if (value instanceof PDFArray) {
+      stack.push(...value.asArray());
+    } else if (value instanceof PDFStream) {
+      stack.push(value.dict);
+    }
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) if (!seen.has(ref)) context.delete(ref);
 }
 
 function collectOldContent(page: PDFPage, into: Set<PDFRef>) {
