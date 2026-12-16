@@ -176,6 +176,13 @@ function sameRow(a: Info, b: Info) {
   return a.page === b.page && Math.abs(a.top - b.top) <= Math.max(6, Math.min(a.top - a.bottom, b.top - b.bottom) * 0.8);
 }
 
+/** Yes/no questions that a profile detail answers, read from the printed question of a radio or tick box. */
+const DETAIL_QUESTIONS: { attr: Attr; pattern: RegExp }[] = [
+  { attr: 'ged', pattern: /\bged\b/ },
+  { attr: 'mayContact', pattern: /\bmay (we )?contact\b|\b(can|ok to|okay to) (we )?contact\b/ },
+  { attr: 'graduated', pattern: /\bdid you graduate\b|\bgraduated?\b(?! (year|date))/ },
+];
+
 function classify(info: Info) {
   let best: Info['match'] = null;
   // A question is prose ("...before starting work?"); it answers yes/no but names no detail.
@@ -184,6 +191,12 @@ function classify(info: Info) {
     if (!found) continue;
     const score = found.score * source.weight;
     if (!best || score > best.score * best.source.weight) best = { ...found, source };
+  }
+  // ...except "Did you graduate?" beside a radio named "Group7": that one a profile detail answers.
+  const question = info.sources.find(source => source.kind === 'question');
+  if (!best && question && (info.field.type === 'radio' || info.field.type === 'checkbox')) {
+    const detail = DETAIL_QUESTIONS.find(item => item.pattern.test(question.text));
+    if (detail) best = { attrs: [detail.attr], score: 0.85, matched: question.text, source: question };
   }
   info.match = best;
 }
@@ -245,14 +258,16 @@ function assignSections(infos: Info[]) {
     if (keyword) {
       info.section = keyword;
       info.sectionHow = 'keyword';
+    } else if (previous && previous.page === info.page && REPEATED.concat('education').includes(previous.section) &&
+      previous.sectionHow !== 'default' && previous.bottom - info.top < 40 &&
+      (!heading || heading === headingSection(previous.field.section))) {
+      // A plain "Address" or "Phone" right under an employer's boxes belongs to that employer,
+      // even when the heading read for the page is a section that ended earlier.
+      info.section = previous.section;
+      info.sectionHow = 'nearby';
     } else if (heading && heading !== 'other' && heading !== 'personal') {
       info.section = heading;
       info.sectionHow = 'heading';
-    } else if (previous && previous.page === info.page && REPEATED.concat('education').includes(previous.section) &&
-      previous.bottom - info.top < 40 && (!heading || heading === headingSection(previous.field.section))) {
-      // A plain "Address" or "Phone" right under an employer's boxes belongs to that employer.
-      info.section = previous.section;
-      info.sectionHow = 'nearby';
     } else if (heading) {
       info.section = heading;
       info.sectionHow = 'heading';
@@ -338,38 +353,61 @@ function assignBlocks(infos: Info[]) {
   }
 }
 
-function walkBlocks(members: Info[]) {
-  // Side-by-side columns: the same kind of box repeated across one row.
-  const columnPages = new Set<number>();
-  for (const info of members) {
-    if (info.blockHow === 'number') continue;
-    const twins = members.filter(other => other !== info && other.blockHow !== 'number' && kindOf(other) === kindOf(info) && sameRow(other, info));
-    if (twins.length) columnPages.add(info.page);
+/**
+ * Side-by-side columns: the same kinds of box repeated across one row, each
+ * kind on one row only. A kind stacked down the page means blocks follow each
+ * other downward, even if one row happens to hold two boxes of a kind.
+ */
+function columnPagesOf(members: Info[]) {
+  const pages = new Set<number>();
+  for (const page of new Set(members.map(info => info.page))) {
+    const onPage = members.filter(info => info.page === page && info.blockHow !== 'number');
+    let across = 0;
+    let down = 0;
+    for (const kind of new Set(onPage.map(kindOf))) {
+      const boxes = onPage.filter(info => kindOf(info) === kind);
+      const rows: Info[][] = [];
+      for (const info of boxes) {
+        const row = rows.find(list => sameRow(list[0], info));
+        if (row) row.push(info);
+        else rows.push([info]);
+      }
+      const widest = Math.max(...rows.map(row => row.length));
+      if (widest >= 2 && rows.length <= widest) across += 1;
+      else if (rows.length >= 2) down += 1;
+    }
+    if (across > down) pages.add(page);
   }
+  return pages;
+}
+
+function walkBlocks(members: Info[]) {
+  const columnPages = columnPagesOf(members);
 
   let current = -1;
   let highest = -1;
-  let seen = new Set<string>();
-  const seenBy = new Map<number, Set<string>>();
+  let seen = new Map<string, Info>();
+  const seenBy = new Map<number, Map<string, Info>>();
   for (const info of members) {
     const kind = kindOf(info);
     if (info.blockHow === 'number') {
       if (info.block !== current) {
         current = info.block;
-        seen = seenBy.get(current) ?? new Set();
+        seen = seenBy.get(current) ?? new Map();
       }
     } else if (columnPages.has(info.page)) {
       continue;
     } else {
       if (current < 0) current = 0;
-      else if (seen.has(kind)) {
+      else if (seen.has(kind) && !sameRow(seen.get(kind)!, info)) {
+        // A kind seen again further down starts the next block; two on one row are one block's.
         current = Math.max(highest, current) + 1;
-        seen = seenBy.get(current) ?? new Set();
+        seen = seenBy.get(current) ?? new Map();
       }
       info.block = current;
       info.blockHow = 'position';
     }
-    seen.add(kind);
+    if (!seen.has(kind)) seen.set(kind, info);
     seenBy.set(current, seen);
     highest = Math.max(highest, current);
   }
@@ -744,6 +782,8 @@ function matchDefault(question: string, profile: Profile, tickBox: boolean): Que
     if (answer !== 'yes' && answer !== 'no') continue;
     if (tickBox && !item.tickBox && answer === 'no') continue;
     if (item.unless?.some(phrase => hasPhrase(question, phrase))) continue;
+    // "No" to "ever convicted of a crime" also means no DUI; "yes" says nothing about one.
+    if (answer === 'yes' && item.onlyNo?.some(phrase => hasPhrase(question, phrase))) continue;
     for (const phrase of item.phrases) {
       if (!hasPhrase(question, phrase)) continue;
       const weight = phraseLength(phrase);
@@ -940,6 +980,8 @@ export function proposeFill(fields: MapperField[], profile: Profile, options: Pr
 
   const ctx: Context = { profile, infos, placeBoxes: new Set(), line2Boxes: new Set(), phoneBoxes: new Set() };
   for (const info of infos) {
+    // Boxes never filled from the profile ("Location of conviction: city, county, state") don't shape the others.
+    if (info.blocked || info.forbidden || info.continues !== null) continue;
     const attrs = info.match?.attrs ?? [];
     if (attrs.includes('city') || attrs.includes('zip')) ctx.placeBoxes.add(groupKey(info));
     if (attrs.length === 1 && attrs[0] === 'line2') ctx.line2Boxes.add(groupKey(info));

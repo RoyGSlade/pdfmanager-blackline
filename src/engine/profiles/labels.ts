@@ -75,8 +75,22 @@ function captionBelow(pieces: Pieces, rect: Rect) {
     .trim();
 }
 
+/**
+ * The printed words left of a box, but not past another box on the same row:
+ * in "Position [____] Reason for leaving [____]", "Position" belongs to the
+ * first box even when the second box's own words sit on another line.
+ */
+function labelLeftOf(pieces: Pieces, rect: Rect, others: Rect[]) {
+  const middle = rect.y + rect.height / 2;
+  const floor = Math.max(-Infinity, ...others
+    .filter(other => other !== rect && other.x + other.width <= rect.x + 2 &&
+      Math.abs(other.y + other.height / 2 - middle) < Math.max(rect.height, other.height) * 0.6)
+    .map(other => other.x + other.width));
+  return textLeftOf(Number.isFinite(floor) ? pieces.filter(item => item.piece.x + item.piece.width / 2 >= floor) : pieces, rect);
+}
+
 function tidy(text: string) {
-  const out = text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/[\s:.,_-]+$/u, '').trim();
+  const out = text.replace(/\s+/g, ' ').replace(/^[^\p{L}\p{N}(]+/u, '').replace(/[\s:.,_[(-]+$/u, '').trim();
   return out.length > 400 ? `${out.slice(0, 397)}...` : out;
 }
 
@@ -108,6 +122,14 @@ export function describeFields(
     return undefined;
   };
 
+  // Every box's rectangle by page, so a label is never read past a neighbouring box.
+  const boxes = new Map<number, Rect[]>();
+  for (const field of fields) {
+    for (const widget of field.widgets?.length ? field.widgets : field.rect ? [{ pageIndex: field.pageIndex, rect: field.rect }] : []) {
+      boxes.set(widget.pageIndex, [...(boxes.get(widget.pageIndex) ?? []), widget.rect]);
+    }
+  }
+
   return fields.map(field => {
     const widgets = field.widgets?.length ? field.widgets : field.rect ? [{ pageIndex: field.pageIndex, rect: field.rect }] : [];
     const first = widgets[0];
@@ -128,8 +150,9 @@ export function describeFields(
     if (!first || !runsByPage.has(first.pageIndex)) return out;
     const { pieces } = page(first.pageIndex);
     const rect = first.rect;
+    const others = boxes.get(first.pageIndex) ?? [];
     if (field.type === 'checkbox') {
-      out.label = tidy(textRightOf(pieces, rect) || textLeftOf(pieces, rect));
+      out.label = tidy(textRightOf(pieces, rect) || labelLeftOf(pieces, rect, others));
       out.question = questionFor(page(first.pageIndex), rect);
     } else if (field.type === 'radio') {
       const leftmost = [...widgets].sort((a, b) => a.rect.x - b.rect.x)[0];
@@ -139,7 +162,7 @@ export function describeFields(
         label: runsByPage.has(widget.pageIndex) ? tidy(textRightOf(page(widget.pageIndex).pieces, widget.rect)) : undefined,
       }));
     } else {
-      out.label = tidy(textLeftOf(pieces, rect));
+      out.label = tidy(labelLeftOf(pieces, rect, others));
       out.caption = tidy(captionBelow(pieces, rect));
     }
     for (const key of ['label', 'caption', 'question'] as const) if (!out[key]) delete out[key];

@@ -251,3 +251,93 @@ describe('fillBlanks', () => {
     expect(blanks).toEqual({ Notes: 'N/A' });
   });
 });
+
+// Cases found while trying the mapper on a real hospital application (the
+// boxes and wording here are made up; nothing is copied from that form).
+describe('proposeFill on real-form layouts', () => {
+  const yesNo = (name: string, y: number, extra: Partial<MapperField> = {}) =>
+    radio(name, 0, y, [{ option: 'Yes', x: 400 }, { option: 'No', x: 440 }], extra);
+
+  it('keeps the whole home address when a box that is never filled mentions a city', () => {
+    const proposals = proposeFill([
+      text('Address', 0, 60, 700, 400),
+      text('Text9', 0, 60, 500, 300, { label: 'Where were you convicted (city, county and state)' }),
+    ], sampleProfile());
+    expect(valueOf(proposals, 'Address')).toBe('42 Test Lane, Unit 7, Sampletown, MI 48000');
+    expect(byName(proposals).has('Text9')).toBe(false);
+  });
+
+  it('lets a "no" to convictions answer narrower questions, but not a "yes"', () => {
+    const form = [
+      yesNo('Ever convicted of a crime', 700),
+      yesNo('Convicted of a DUI', 680),
+      yesNo('Felony conviction in the last 7 years', 660),
+    ];
+    const no = sampleProfile();
+    expect(proposeFill(form, no).map(proposal => proposal.value)).toEqual(['No', 'No', 'No']);
+    const yes = sampleProfile();
+    yes.defaults.answers.convicted = 'yes';
+    expect(proposeFill(form, yes).map(proposal => [proposal.fieldName, proposal.value])).toEqual([['Ever convicted of a crime', 'Yes']]);
+  });
+
+  it('leaves questions about drug use, licence suspensions, sponsorship and other languages alone', () => {
+    const profile = sampleProfile();
+    Object.assign(profile.defaults.answers, { drugTest: 'yes', driversLicense: 'yes', workEligible: 'yes', english: 'yes' });
+    const proposals = proposeFill([
+      yesNo('Have you used illegal drugs in the past year', 700),
+      yesNo('Has your drivers license ever been suspended', 680),
+      yesNo('Are you authorized to work in the U.S. without visa sponsorship', 660),
+      yesNo('Do you speak languages other than English', 640),
+      yesNo('Willing to take a drug test', 620),
+    ], profile);
+    expect(proposals.map(proposal => [proposal.fieldName, proposal.value])).toEqual([['Willing to take a drug test', 'Yes']]);
+  });
+
+  it('keeps employer blocks apart when one row holds two boxes read as the same thing', () => {
+    // "From [ ] To [ ] Position [ ] Reason for leaving [ ]", where the last box's own words did not come through.
+    const form: MapperField[] = [];
+    let n = 1;
+    for (let block = 0; block < 3; block += 1) {
+      const y = 700 - block * 80;
+      const box = (label: string, x: number, dy: number, width: number) =>
+        form.push(text(`Text${n++}`, 0, x, y - dy, width, { label, section: 'WORK HISTORY' }));
+      box('Name of employer', 60, 0, 250);
+      box('Address', 60, 20, 400);
+      box('Name of supervisor', 60, 40, 250);
+      box('From', 60, 60, 50);
+      box('To', 130, 60, 50);
+      box('Position', 200, 60, 90);
+      box('Position', 320, 60, 120);
+    }
+    const proposals = proposeFill(form, sampleProfile());
+    const at = (index: number) => byName(proposals).get(form[index].name);
+    expect(at(0)).toMatchObject({ value: 'Alpha Clinic', path: 'employment[0].employer' });
+    expect(at(7)).toMatchObject({ value: 'Beta Store', path: 'employment[1].employer' });
+    expect(at(8)).toMatchObject({ value: '20 Second St, Sampletown, MI 48002', path: 'employment[1].address' });
+    expect(at(16)).toMatchObject({ value: 'Cal Gamma', path: 'employment[2].supervisor' });
+    expect(at(17)).toMatchObject({ value: '06/2014', path: 'employment[2].from' });
+  });
+
+  it('keeps plain boxes under an employer with that employer when the page heading was missed', () => {
+    // The heading carried over from the page before says education; the boxes say otherwise.
+    const section = 'EDUCATION';
+    const proposals = proposeFill([
+      text('Name of employer', 1, 60, 700, 250, { section }),
+      text('Address', 1, 60, 680, 400, { section }),
+      text('From', 1, 60, 660, 50, { section }),
+      text('To', 1, 130, 660, 50, { section }),
+    ], sampleProfile());
+    expect(byName(proposals).get('Address')).toMatchObject({ value: '10 First St, Sampletown, MI 48001', path: 'employment[0].address' });
+    expect(byName(proposals).get('From')?.path).toBe('employment[0].from');
+    expect(byName(proposals).get('To')?.path).toBe('employment[0].to');
+  });
+
+  it('answers "Did you graduate?" beside a radio with a meaningless name', () => {
+    const proposals = proposeFill([
+      text('Text1', 0, 60, 700, 250, { label: 'Name of high school', section: 'EDUCATION' }),
+      radio('Group2', 0, 680, [{ option: '0', label: 'yes', x: 300 }, { option: '1', label: 'no', x: 340 }],
+        { question: 'Did you graduate?', section: 'EDUCATION' }),
+    ], sampleProfile());
+    expect(byName(proposals).get('Group2')).toMatchObject({ value: '0', path: 'education.highSchool.graduated' });
+  });
+});

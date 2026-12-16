@@ -3,6 +3,7 @@ import type { FormFieldInfo } from '../../../types';
 import type { TextRun } from '../../formDoctor/layout';
 import { measureText } from '../../formDoctor/measure';
 import { describeFields } from '../labels';
+import { looksLikeHeading } from '../rules';
 import { proposeFill } from '../mapper';
 import { sampleProfile } from './fixtures';
 
@@ -61,5 +62,21 @@ describe('describeFields', () => {
     const plain = describeFields(fields, new Map());
     expect(plain[0]).not.toHaveProperty('label');
     expect(plain[0].section).toBeUndefined();
+  });
+});
+
+describe('labels on a crowded row', () => {
+  it('never reads a label past the box next to it', () => {
+    // "Position [____]   Reason for [____]" with "leaving" lost from the text layer.
+    const runs = [run('Position', 60, 700), run('Reason for', 190, 712, 8)];
+    const fields = [box('Text1', 105, 697, 80), box('Text2', 230, 697, 120)];
+    const described = describeFields(fields, new Map([[0, runs]]));
+    expect(described[0].label).toBe('Position');
+    expect(described[1].label).toBeUndefined();
+  });
+
+  it('treats a heading with a note in brackets as a heading', () => {
+    expect(looksLikeHeading('EMPLOYMENT HISTORY (ATTACH MORE PAGES IF YOU NEED THEM)')).toBe(true);
+    expect(looksLikeHeading('Employment history: list every job you have held in the last ten years')).toBe(false);
   });
 });

@@ -251,7 +251,8 @@ export function headingSection(heading: string | undefined): Section | null {
 /** Is this printed line a section heading? Short, no blanks, a known heading word. */
 export function looksLikeHeading(text: string) {
   if (/_{2,}|\.{4,}|:\s*$/.test(text)) return false;
-  const words = normalize(text).split(' ').filter(Boolean);
+  // "WORK HISTORY (LIST YOUR LAST FIVE JOBS)": the words in brackets are a note.
+  const words = normalize(text.replace(/\([^)]*\)?/g, ' ')).split(' ').filter(Boolean);
   if (!words.length || words.length > 6) return false;
   if (/\bapplication\b/.test(words.join(' '))) return false;
   return /^(employment|work|previous|prior|professional|experience|employers?|education|educational|schooling|schools?|training|references?|personal|professional|applicant|contact information|emergency|signature|certification|certifications|licenses?|agreement|affidavit|authorization|acknowledg|applicant s|general|position|availability|military|skills|veteran|voluntary)/.test(words.join(' '));

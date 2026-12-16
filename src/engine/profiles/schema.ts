@@ -158,23 +158,26 @@ export interface YesNoQuestion {
   phrases: string[];
   /** A question that has any of these is a different question. */
   unless?: string[];
+  /** A question that also has any of these is narrower ("...of a felony?"): a "no" still answers it, a "yes" does not. */
+  onlyNo?: string[];
   /** Single tick boxes (no yes/no pair) are ticked for a "yes" answer. */
   tickBox?: boolean;
 }
 
 /** Common yes/no questions on job applications. */
 export const YES_NO_QUESTIONS: YesNoQuestion[] = [
-  { id: 'workEligible', label: 'Legally allowed to work in the U.S.', phrases: ['eligib', 'legally work', 'legally authorized', 'lawful employment', 'authorized to work', 'work authorization', 'right to work', 'employment authorization', 'verify eligibility'] },
+  { id: 'workEligible', label: 'Legally allowed to work in the U.S.', phrases: ['eligib', 'legally work', 'legally authorized', 'lawful employment', 'authorized to work', 'work authorization', 'right to work', 'employment authorization', 'verify eligibility'], unless: ['sponsor', 'visa', 'rehire', 're hire'] },
   { id: 'over18', label: 'At least 18 (or can prove age)', phrases: ['over 18', 'at least 18', '18 years', '18 or older', 'proof of age', 'prove age', 'prove your age'], unless: ['under', 'younger', 'less than'] },
-  { id: 'drugTest', label: 'Willing to take a drug test', phrases: ['drug', 'urine', 'substance screen'], unless: ['convicted', 'conviction', 'dui', 'influence'] },
-  { id: 'backgroundCheck', label: 'Agree to a background check', phrases: ['background check', 'background investigation', 'background screen', 'exclusion list', 'criminal record check'] },
+  { id: 'drugTest', label: 'Willing to take a drug test', phrases: ['drug', 'urine', 'substance screen'], unless: ['convicted', 'conviction', 'dui', 'influence', 'illegal', 'abuse', 'you use', 'you used', 'currently using', 'failed', 'refused', 'positive', 'possession'] },
+  { id: 'backgroundCheck', label: 'Agree to a background check', phrases: ['background check', 'background investigation', 'background screen', 'exclusion list', 'criminal record check'], unless: ['excluded', 'debarred', 'sanctioned', 'ever been'] },
   { id: 'overtime', label: 'Can work overtime', phrases: ['overtime'] },
-  { id: 'english', label: 'Speak, read and write English', phrases: ['english'] },
-  { id: 'driversLicense', label: "Have a valid driver's license", phrases: ['driver license', 'drivers license', 'driving license', 'valid license'], unless: ['number', 'expiration', 'state of'] },
+  { id: 'english', label: 'Speak, read and write English', phrases: ['english'], unless: ['other than', 'besides', 'second language', 'first language', 'native', 'other languages'] },
+  { id: 'driversLicense', label: "Have a valid driver's license", phrases: ['driver license', 'drivers license', 'driving license', 'valid license'], unless: ['number', 'expiration', 'state of', 'suspend', 'revoke', 'violation', 'accident', 'points'] },
   { id: 'transportation', label: 'Have reliable transportation', phrases: ['transportation'] },
   { id: 'travel', label: 'Willing to travel', phrases: ['travel'] },
   { id: 'relocate', label: 'Willing to relocate', phrases: ['relocat'] },
-  { id: 'convicted', label: 'Ever convicted of a crime', phrases: ['convicted', 'conviction', 'felony'], unless: ['explain', 'describe', 'date', 'charge'] },
+  { id: 'convicted', label: 'Ever convicted of a crime', phrases: ['convicted', 'conviction', 'felony'], unless: ['explain', 'describe', 'date', 'charge'],
+    onlyNo: ['felony', 'misdemeanor', 'dui', 'dwi', 'influence', 'years', 'within', 'last', 'past'] },
   { id: 'availableDays', label: 'Available days', phrases: ['days', 'day shift'], unless: ['how many', 'absent', 'missed', 'sick', 'notice', 'per week', 'within', 'start', 'evening', 'nights', 'weekend'], tickBox: true },
   { id: 'availableEvenings', label: 'Available evenings', phrases: ['evening'], unless: ['how many', 'per week'], tickBox: true },
   { id: 'availableNights', label: 'Available nights', phrases: ['nights', 'night shift'], unless: ['how many', 'per week'], tickBox: true },
