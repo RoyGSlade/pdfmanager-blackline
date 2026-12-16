@@ -274,12 +274,17 @@ export async function restructureWithOllama(
         signal: controller.signal,
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
+        // A redirect would carry the form's text to another address: never follow one.
+        redirect: 'error',
       });
     } catch (error) {
       if (timedOut) return { ok: false, reason: `The local AI did not answer within ${Math.round(timeoutMs / 1000)} seconds.` };
       if (options.signal?.aborted) return { ok: false, reason: 'Stopped.' };
       void error;
-      return { ok: false, reason: `Could not reach a local AI at ${check.base}. Check that Ollama is running and that OLLAMA_ORIGINS allows this page.` };
+      return { ok: false, reason: `Could not reach a local AI at ${check.base}, or it tried to send the request elsewhere. Check that Ollama is running and that OLLAMA_ORIGINS allows this page.` };
+    }
+    if (response.redirected || !sameAddress(response.url, request.url)) {
+      return { ok: false, reason: `The answer did not come from ${check.base}, so it was not used.` };
     }
     if (!response.ok) {
       const hint = response.status === 403 ? ' Ollama refused this page: set OLLAMA_ORIGINS to allow it.'
@@ -304,6 +309,16 @@ export async function restructureWithOllama(
   } finally {
     clearTimeout(timer);
     options.signal?.removeEventListener('abort', forward);
+  }
+}
+
+/** Whether an answer came from the address it was asked at (test doubles leave `url` empty). */
+function sameAddress(answered: string, asked: string) {
+  if (!answered) return true;
+  try {
+    return new URL(answered).href === new URL(asked).href;
+  } catch {
+    return false;
   }
 }
 

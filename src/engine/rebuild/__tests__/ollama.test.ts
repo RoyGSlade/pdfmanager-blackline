@@ -139,6 +139,30 @@ describe('local AI request', () => {
     expect(init.body).not.toMatch(/Private Person|Private hint|"x"|"y"|"width"/);
   });
 
+  it('never follows a redirect, and drops an answer that came from another address', async () => {
+    const { lines } = sample();
+    const fetch = vi.fn().mockResolvedValue(answer(goodAnswer()));
+    vi.stubGlobal('fetch', fetch);
+    await restructureWithOllama(lines, [], settings);
+    expect((fetch.mock.calls[0] as [string, RequestInit])[1].redirect).toBe('error');
+
+    for (const [url, redirected] of [['http://127.0.0.2:3401/collect', true], ['http://localhost:11435/api/chat', false]] as const) {
+      const moved = answer(goodAnswer());
+      Object.defineProperty(moved, 'url', { value: url });
+      Object.defineProperty(moved, 'redirected', { value: redirected });
+      const read = vi.spyOn(moved, 'json');
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(moved));
+      const outcome = await restructureWithOllama(lines, [], settings);
+      expect(outcome).toMatchObject({ ok: false, reason: expect.stringMatching(/did not come from http:\/\/localhost:11434/) });
+      expect(read).not.toHaveBeenCalled();
+    }
+
+    const same = answer(goodAnswer());
+    Object.defineProperty(same, 'url', { value: 'http://localhost:11434/api/chat' });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(same));
+    expect((await restructureWithOllama(lines, [{ name: 'Name', type: 'text', value: '', pageIndex: 0 }], settings)).ok).toBe(true);
+  });
+
   it('asks for a context window big enough for the form, within limits', () => {
     expect(contextSize(1000)).toBe(8192);
     expect(contextSize(30_000)).toBe(32_768);
