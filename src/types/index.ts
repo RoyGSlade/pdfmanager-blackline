@@ -57,7 +57,8 @@ export type OverlayType =
   | 'rectangle'
   | 'line'
   | 'arrow'
-  | 'checkmark';
+  | 'checkmark'
+  | 'crossmark';
 
 export interface Point {
   x: number;
@@ -68,7 +69,9 @@ export interface OverlayObject {
   id: string;
   pageId: string;
   type: OverlayType;
-  // Normalized PDF coordinates (points from top-left of page)
+  // Points from the top-left of the page as displayed (after its own /Rotate
+  // and any added rotation), so marks land where they were placed and read
+  // upright. The exporter maps them back onto the page.
   x: number;
   y: number;
   width: number;
@@ -164,7 +167,12 @@ export interface HistoryEntry {
 export interface ExportSettings {
   format: 'final';
   quality: 'balanced';
-  flattenForms: true;
+  /**
+   * true: answers are burned into the page and no boxes remain (the default).
+   * false: boxes stay fillable; only possible when the pages are exactly one
+   * source's pages in order (see editableExportBlocker).
+   */
+  flattenForms: boolean;
   pageRange: 'all' | 'current' | 'custom';
   customPages?: number[];
   fileName: string;
@@ -181,6 +189,17 @@ export interface VerificationReport {
     passed: boolean;
     detail: string;
   }[];
+}
+
+/** A signature or initials picked in the signature dialog, placed on each click in Sign mode. */
+export interface ArmedStamp {
+  kind: 'signature' | 'initials';
+  dataUrl: string;
+  /** Natural size of the image in pixels, for keeping its aspect ratio. */
+  pixelWidth: number;
+  pixelHeight: number;
+  signatureType: 'drawn' | 'typed' | 'imported';
+  signerName?: string;
 }
 
 export interface SavedSignature {

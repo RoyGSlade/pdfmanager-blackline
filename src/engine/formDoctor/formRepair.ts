@@ -7,6 +7,7 @@ import {
 } from 'pdf-lib';
 import { groupLines, labelToName, phrases, splitRun, type PageLayout, type Piece } from './layout';
 import { measureText } from './measure';
+import { sanitizeForms } from '../forms/sanitize';
 
 export interface RepairOptions {
   /** Rename boxes after the label printed next to them. */
@@ -53,7 +54,9 @@ export async function repairDocument(
     acro.delete(PDFName.of('XFA'));
     report.notes.push('Removed the XFA copy of the form so every reader shows the same boxes.');
   }
-  normalizeRects(doc);
+  // Broken boxes (indirect or reversed rectangles, missing pages, dangling
+  // references, text boxes without a style) trip pdf-lib; mend them first.
+  sanitizeForms(doc);
   const form = doc.getForm();
   const pages = doc.getPages();
   const pageOf = widgetPages(pages);
@@ -263,26 +266,6 @@ function center(rect: Rect) {
 
 function overlap(a1: number, a2: number, b1: number, b2: number) {
   return Math.max(0, Math.min(a2, b2) - Math.max(a1, b1));
-}
-
-/** Rect entries stored as indirect numbers trip pdf-lib; make them plain. */
-function normalizeRects(doc: PDFDocument) {
-  for (const page of doc.getPages()) {
-    const annots = page.node.Annots();
-    if (!annots) continue;
-    for (const ref of annots.asArray()) {
-      const dict = doc.context.lookup(ref);
-      if (!(dict instanceof PDFDict)) continue;
-      const rect = dict.lookup(PDFName.of('Rect'));
-      if (!(rect instanceof PDFArray)) continue;
-      const numbers = rect.asArray().map(value => doc.context.lookup(value));
-      if (numbers.every(value => value instanceof PDFNumber)) {
-        dict.set(PDFName.of('Rect'), doc.context.obj(numbers.map(value => (value as PDFNumber).asNumber())));
-      }
-      // Widgets that forgot which page they are on.
-      if (!dict.has(PDFName.of('P')) && ref instanceof PDFRef) dict.set(PDFName.of('P'), page.ref);
-    }
-  }
 }
 
 function widgetPages(pages: PDFPage[]) {
