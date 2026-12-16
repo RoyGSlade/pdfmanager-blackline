@@ -341,3 +341,88 @@ describe('proposeFill on real-form layouts', () => {
     expect(byName(proposals).get('Group2')).toMatchObject({ value: '0', path: 'education.highSchool.graduated' });
   });
 });
+
+// A wrong "Yes" on a legal question is the worst outcome: these boxes stand
+// for one answer each, and questions that turn a willingness question around
+// are a different question. All wording is made up.
+describe('yes/no boxes that stand for one answer', () => {
+  const values = (proposals: Proposal[]) => proposals.map(proposal => [proposal.fieldName, proposal.value]);
+
+  it('pairs Yes / No tick boxes stacked in one column, and ticks only the right one', () => {
+    const form = [
+      check('Check Box 1', 0, 60, 500, { label: 'Yes', question: 'Are you 18 years of age or older?' }),
+      check('Check Box 2', 0, 60, 485, { label: 'No' }),
+    ];
+    expect(values(proposeFill(form, sampleProfile()))).toEqual([['Check Box 1', true]]);
+    const no = sampleProfile();
+    no.defaults.answers.over18 = 'no';
+    expect(values(proposeFill(form, no))).toEqual([['Check Box 2', true]]);
+  });
+
+  it('never ticks a "No - explain below" box or a far-off "No" box for a yes', () => {
+    const explain = [
+      check('Check Box 3', 0, 300, 400, { label: 'Yes', question: 'Are you legally authorized to work in the United States?' }),
+      check('Check Box 4', 0, 340, 400, { label: 'No - explain below', question: 'Are you legally authorized to work in the United States?' }),
+    ];
+    expect(values(proposeFill(explain, sampleProfile()))).toEqual([['Check Box 3', true]]);
+    const far = [
+      check('Check Box 5', 0, 100, 300, { label: 'Yes', question: 'Are you willing to work overtime?' }),
+      check('Check Box 6', 0, 520, 300, { label: 'No', question: 'Are you willing to work overtime?' }),
+    ];
+    expect(values(proposeFill(far, sampleProfile()))).toEqual([['Check Box 5', true]]);
+  });
+
+  it('leaves a lone box alone when its own words are the other answer', () => {
+    const lone = (extra: Partial<MapperField>) => proposeFill([check('Check Box 9', 0, 60, 500, { question: 'Are you willing to work overtime?', ...extra })], sampleProfile());
+    expect(lone({ label: 'No' })).toEqual([]);
+    expect(lone({ label: 'No, explain' })).toEqual([]);
+    expect(lone({ name: 'Overtime No' })).toEqual([]);
+    expect(values(lone({ label: 'Yes' }))).toEqual([['Check Box 9', true]]);
+    const no = sampleProfile();
+    no.defaults.answers.overtime = 'no';
+    expect(values(proposeFill([check('Overtime No', 0, 60, 500)], no))).toEqual([['Overtime No', true]]);
+    expect(proposeFill([check('Overtime Yes', 0, 60, 500)], no)).toEqual([]);
+  });
+
+  it('never answers a box named for a question left on "Not set" from a neighbouring word', () => {
+    const profile = sampleProfile();
+    profile.defaults.answers.availableDays = 'yes';
+    const form = [
+      check('Available days', 0, 160, 141, { label: 'days', question: 'Are you available to work: (check all that apply)' }),
+      check('Available evenings', 0, 264, 141, { label: 'evenings', question: 'Are you available to work: (check all that apply) days' }),
+      check('Check Box 7', 0, 160, 116, { label: 'evenings', question: 'days' }),
+    ];
+    expect(values(proposeFill(form, profile))).toEqual([['Available days', true]]);
+  });
+
+  it('leaves questions that turn a willingness question around unanswered', () => {
+    const profile = sampleProfile();
+    Object.assign(profile.defaults.answers, { backgroundCheck: 'yes', travel: 'yes', english: 'yes', transportation: 'yes', drugTest: 'yes', overtime: 'yes' });
+    profile.defaults.custom = [{ id: 'q_1', question: 'relocate', answer: 'yes' }];
+    const questions = [
+      'Have you ever failed a background check?',
+      'Have you ever been in a drug or alcohol rehabilitation program?',
+      'Have you ever been disciplined for violating a drug testing policy?',
+      'Do you have any travel restrictions?',
+      'Do you need an English language interpreter?',
+      'Do you need transportation assistance to attend the interview?',
+      'Has your English proficiency ever been questioned?',
+      'Have you ever been dismissed for refusing overtime?',
+      'Are you currently taking any drugs?',
+      'Have you ever refused to relocate?',
+      'Are you willing to take a drug test?',
+      'Are you willing to relocate?',
+      'Are you able to travel without restrictions?',
+    ];
+    const form = questions.map((question, index) => radio(`Group${index + 1}`, 0, 700 - index * 30,
+      [{ option: 'Choice1', label: 'Yes', x: 400 }, { option: 'Choice2', label: 'No', x: 440 }], { question }));
+    expect(values(proposeFill(form, profile))).toEqual([['Group11', 'Choice1'], ['Group12', 'Choice1'], ['Group13', 'Choice1']]);
+  });
+
+  it('still answers "no" to conviction questions however they are asked', () => {
+    const form = [radio('Group1', 0, 700, [{ option: 'Choice1', label: 'Yes', x: 400 }, { option: 'Choice2', label: 'No', x: 440 }],
+      { question: 'Have you ever been convicted of a crime, excluding minor traffic violations?' })];
+    expect(values(proposeFill(form, sampleProfile()))).toEqual([['Group1', 'Choice2']]);
+  });
+});
+

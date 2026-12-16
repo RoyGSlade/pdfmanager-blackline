@@ -3,7 +3,7 @@
 // printed next to the box, position) and a profile, and returns proposals the
 // person reviews before anything is written.
 import type { Address, Profile, YesNo } from './schema';
-import { YES_NO_QUESTIONS } from './schema';
+import { YES_NO_QUESTIONS, turnedQuestion } from './schema';
 import {
   bestAttr, headingSection, isBlocked, isForbidden, keywordSection, readAttrs,
   type Attr, type Section,
@@ -775,50 +775,64 @@ function resolve(info: Info, ctx: Context): Resolved | null {
 
 interface QuestionMatch { answer: 'yes' | 'no'; path: string; label: string }
 
-function matchDefault(question: string, profile: Profile, tickBox: boolean): QuestionMatch | null {
-  let best: (QuestionMatch & { weight: number }) | null = null;
-  for (const item of YES_NO_QUESTIONS) {
-    const answer = profile.defaults.answers[item.id];
-    if (answer !== 'yes' && answer !== 'no') continue;
-    if (tickBox && !item.tickBox && answer === 'no') continue;
-    if (item.unless?.some(phrase => hasPhrase(question, phrase))) continue;
-    // "No" to "ever convicted of a crime" also means no DUI; "yes" says nothing about one.
-    if (answer === 'yes' && item.onlyNo?.some(phrase => hasPhrase(question, phrase))) continue;
-    for (const phrase of item.phrases) {
-      if (!hasPhrase(question, phrase)) continue;
-      const weight = phraseLength(phrase);
-      if (!best || weight > best.weight) best = { answer, path: `defaults.answers.${item.id}`, label: item.label, weight };
-    }
-  }
-  profile.defaults.custom.forEach((item, index) => {
-    if (item.answer !== 'yes' && item.answer !== 'no') return;
-    for (const phrase of item.question.split(/[,;]/)) {
-      if (!normalize(phrase) || !hasPhrase(question, phrase)) continue;
-      // The person's own questions win over the built-in ones.
-      const weight = phraseLength(phrase) + 0.5;
-      if (!best || weight > best.weight) best = { answer: item.answer, path: `defaults.custom[${index}]`, label: item.question.trim(), weight };
-    }
-  });
-  return best && { answer: best.answer, path: best.path, label: best.label };
+const CONSENT = /\b(certify|attest|acknowledge|agree|authorize|authorise|consent|understand|i have read)\b/;
+
+/** A question one text names, and whether the profile can answer it there. */
+interface QuestionHit {
+  /** '' when the question is not answered, or this wording is a different question ("ever failed..."). */
+  answer: YesNo;
+  path: string;
+  label: string;
 }
 
-const CONSENT = /\b(certify|attest|acknowledge|agree|authorize|authorise|consent|understand|i have read)\b/;
+/**
+ * Every known question a text names, answered or not. A wording that turns a
+ * willingness question around ("Have you ever failed a background check?",
+ * "Do you need an interpreter?") or that the question rules out still names
+ * it, but gets no answer: the box is left for the person.
+ */
+function questionHits(question: string, profile: Profile): QuestionHit[] {
+  const hits: QuestionHit[] = [];
+  const turned = turnedQuestion(question);
+  for (const item of YES_NO_QUESTIONS) {
+    if (!item.phrases.some(phrase => hasPhrase(question, phrase))) continue;
+    const saved = profile.defaults.answers[item.id];
+    let answer: YesNo = saved === 'yes' || saved === 'no' ? saved : '';
+    if (item.unless?.some(phrase => hasPhrase(question, phrase))) answer = '';
+    if (!item.negative && turned) answer = '';
+    // "No" to "ever convicted of a crime" also means no DUI; "yes" says nothing about one.
+    if (answer === 'yes' && item.onlyNo?.some(phrase => hasPhrase(question, phrase))) answer = '';
+    hits.push({ answer, path: `defaults.answers.${item.id}`, label: item.label });
+  }
+  profile.defaults.custom.forEach((item, index) => {
+    const phrases = item.question.split(/[,;]/).filter(phrase => normalize(phrase) && hasPhrase(question, phrase));
+    if (!phrases.length) return;
+    // The person's own words may say "ever" or "need"; other turning words make it another question.
+    const own = phrases.map(phrase => normalize(phrase)).join(' ');
+    const answer: YesNo = (item.answer === 'yes' || item.answer === 'no') && !turnedQuestion(question, own) ? item.answer : '';
+    hits.push({ answer, path: `defaults.custom[${index}]`, label: item.question.trim() });
+  });
+  return hits;
+}
 
 /** The texts that may hold the question, best first: names, printed labels and questions, tooltips. */
 function questionTexts(infos: Info[]) {
   const rank: Record<SourceKind, number> = { name: 0, label: 1, question: 2, caption: 3, tooltip: 4 };
   return infos
-    .flatMap(info => info.sources.map(source => ({
-      rank: rank[source.kind],
-      text: source.kind === 'name' ? source.text.replace(/\b(yes|no|y|n)$/, '').trim() : source.text,
-    })))
+    .flatMap(info => info.sources
+      // "No - explain below" beside a box says which answer the box is, not what is asked.
+      .filter(source => source.kind !== 'label' || !leadingAnswer(source.text))
+      .map(source => ({
+        rank: rank[source.kind],
+        text: source.kind === 'name' ? source.text.replace(/^(yes|no) |\b(yes|no|y|n)$/g, '').trim() : source.text,
+      })))
     .filter(item => item.text && !yesNoWord(item.text))
     .sort((a, b) => a.rank - b.rank)
     .map(item => item.text);
 }
 
 /** The answer the profile gives for a yes/no box: from a detail (graduated, may we contact) or the default answers. */
-function yesNoAnswer(infos: Info[], ctx: Context, tickBox: boolean): { answer: 'yes' | 'no'; path: string; reason: string; score: number } | null {
+function yesNoAnswer(infos: Info[], ctx: Context): { answer: 'yes' | 'no'; path: string; reason: string; score: number } | null {
   const main = infos[0];
   const attr = main.match?.attrs.find(item => item === 'mayContact' || item === 'graduated' || item === 'ged');
   if (attr && !main.blocked) {
@@ -829,14 +843,22 @@ function yesNoAnswer(infos: Info[], ctx: Context, tickBox: boolean): { answer: '
     }
     return null;
   }
-  // The first text that matches a question wins, so a clear box name beats a stray neighbouring word.
-  let found: QuestionMatch | null = null;
+  // The first text that names a known question decides, answered or not: a box
+  // named "Available evenings" left on "Not set" is never filled from the
+  // "Available days" answer its neighbouring words mention.
   for (const text of questionTexts(infos)) {
-    found = matchDefault(text, ctx.profile, tickBox);
-    if (found) break;
+    const all = questionHits(text, ctx.profile);
+    if (!all.length) continue;
+    // The person's own questions win over the built-in ones.
+    const own = all.filter(hit => hit.path.startsWith('defaults.custom'));
+    const hits = own.length ? own : all;
+    const first = hits[0];
+    // Two questions in one text must agree, and every one must be answered.
+    if (hits.some(hit => !hit.answer || hit.answer !== first.answer)) return null;
+    const found: QuestionMatch = { answer: first.answer as 'yes' | 'no', path: first.path, label: first.label };
+    return { answer: found.answer, path: found.path, reason: `Your answer to "${found.label}"`, score: 0.8 };
   }
-  if (!found) return null;
-  return { answer: found.answer, path: found.path, reason: `Your answer to "${found.label}"`, score: 0.8 };
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -928,33 +950,70 @@ function yesNoOptions(field: MapperField): { yes?: string; no?: string } {
   return out;
 }
 
-function checkboxAnswerWord(info: Info): 'yes' | 'no' | null {
-  const label = yesNoWord(info.field.label);
-  if (label) return label;
-  const name = normalize(info.field.name).split(' ');
-  if (name.length >= 2) {
-    const last = name[name.length - 1];
-    if (last === 'yes' || last === 'no') return last;
-  }
-  return null;
+/** "No - explain below", "Yes, I agree": the answer word a label starts with. */
+function leadingAnswer(normalized: string): 'yes' | 'no' | null {
+  const first = normalized.split(' ')[0];
+  return first === 'yes' || first === 'no' ? first : null;
 }
 
-/** Yes/no tick-box pairs on one row: "[ ] Yes [ ] No". */
+/**
+ * Which answer a tick box stands for. `sure` is a plain "Yes" / "No" beside
+ * the box or at the end of its name; `any` also counts labels that start with
+ * the word ("No - explain below") and names that start with it. A box whose
+ * words say both is neither.
+ */
+function polarity(info: Info): { sure: 'yes' | 'no' | null; any: Set<'yes' | 'no'> } {
+  const label = normalize(info.field.label, false);
+  const name = normalize(info.field.name).split(' ').filter(Boolean);
+  const any = new Set<'yes' | 'no'>();
+  let sure = yesNoWord(info.field.label);
+  if (!sure && name.length >= 2 && (name[name.length - 1] === 'yes' || name[name.length - 1] === 'no')) sure = name[name.length - 1] as 'yes' | 'no';
+  if (sure) any.add(sure);
+  const leading = label ? leadingAnswer(label) : null;
+  if (leading) any.add(leading);
+  if (name.length >= 2 && (name[0] === 'yes' || name[0] === 'no')) any.add(name[0]);
+  if (any.size > 1) return { sure: null, any };
+  return { sure, any };
+}
+
+/** The one answer a box stands for, or null when it says none or both. */
+function boxWord(info: Info): 'yes' | 'no' | null {
+  const { any } = polarity(info);
+  return any.size === 1 ? [...any][0] : null;
+}
+
+/**
+ * Yes/no tick-box pairs: "[ ] Yes [ ] No" on one row, or stacked in one
+ * column about a line apart. No other tick box may sit between the two.
+ */
 function checkboxPairs(infos: Info[]) {
-  const boxes = infos.filter(info => info.field.type === 'checkbox').map(info => ({ info, word: checkboxAnswerWord(info) }));
+  const all = infos.filter(info => info.field.type === 'checkbox');
+  const boxes = all.map(info => ({ info, word: boxWord(info) }));
+  const middle = (info: Info) => (info.top + info.bottom) / 2;
+  const height = (info: Info) => Math.max(info.top - info.bottom, 8);
+  const between = (a: Info, b: Info, row: boolean) => all.some(other => other !== a && other !== b && other.page === a.page && (row
+    ? sameRow(other, a) && other.left > Math.min(a.left, b.left) && other.left < Math.max(a.left, b.left)
+    : Math.abs(other.left - a.left) < Math.max(12, a.right - a.left) && middle(other) < Math.max(middle(a), middle(b)) &&
+      middle(other) > Math.min(middle(a), middle(b))));
+  const onRow = (a: Info, b: Info) => Math.abs(middle(a) - middle(b)) < Math.max(height(a), height(b)) * 0.9;
+  const inColumn = (a: Info, b: Info) => Math.abs(a.left - b.left) < Math.max(12, (a.right - a.left) * 1.5) &&
+    Math.abs(middle(a) - middle(b)) <= Math.max(30, Math.max(height(a), height(b)) * 2.6);
   const pairs: { yes: Info; no: Info }[] = [];
   const taken = new Set<Info>();
-  for (const yes of boxes.filter(box => box.word === 'yes')) {
-    const partner = boxes
-      .filter(box => box.word === 'no' && !taken.has(box.info) && box.info.page === yes.info.page &&
-        Math.abs((box.info.top + box.info.bottom) / 2 - (yes.info.top + yes.info.bottom) / 2) <
-          Math.max(box.info.top - box.info.bottom, yes.info.top - yes.info.bottom, 8) * 0.9 &&
-        Math.abs(box.info.left - yes.info.left) < 240)
-      .sort((a, b) => Math.abs(a.info.left - yes.info.left) - Math.abs(b.info.left - yes.info.left))[0];
-    if (!partner || taken.has(yes.info)) continue;
-    taken.add(yes.info);
-    taken.add(partner.info);
-    pairs.push({ yes: yes.info, no: partner.info });
+  for (const pass of ['row', 'column'] as const) {
+    for (const yes of boxes.filter(box => box.word === 'yes' && !taken.has(box.info))) {
+      const partner = boxes
+        .filter(box => box.word === 'no' && !taken.has(box.info) && box.info.page === yes.info.page && (pass === 'row'
+          ? onRow(box.info, yes.info) && (Math.abs(box.info.left - yes.info.left) < 240 || !between(yes.info, box.info, true))
+          : !onRow(box.info, yes.info) && inColumn(box.info, yes.info) && !between(yes.info, box.info, false)))
+        .sort((a, b) => (pass === 'row'
+          ? Math.abs(a.info.left - yes.info.left) - Math.abs(b.info.left - yes.info.left)
+          : Math.abs(middle(a.info) - middle(yes.info)) - Math.abs(middle(b.info) - middle(yes.info))))[0];
+      if (!partner) continue;
+      taken.add(yes.info);
+      taken.add(partner.info);
+      pairs.push({ yes: yes.info, no: partner.info });
+    }
   }
   return pairs;
 }
@@ -1000,8 +1059,8 @@ export function proposeFill(fields: MapperField[], profile: Profile, options: Pr
   for (const pair of pairs) {
     if (pair.yes.forbidden || pair.no.forbidden || pair.yes.field.readOnly || pair.no.field.readOnly) continue;
     if (!options.overwrite && (pair.yes.field.value === true || pair.no.field.value === true)) continue;
-    const [first, second] = pair.yes.left <= pair.no.left ? [pair.yes, pair.no] : [pair.no, pair.yes];
-    const answer = yesNoAnswer([first, second], ctx, false);
+    const [first, second] = readingOrder(pair.yes, pair.no) <= 0 ? [pair.yes, pair.no] : [pair.no, pair.yes];
+    const answer = yesNoAnswer([first, second], ctx);
     if (!answer) continue;
     const tick = answer.answer === 'yes' ? pair.yes : pair.no;
     const clear = tick === pair.yes ? pair.no : pair.yes;
@@ -1016,7 +1075,7 @@ export function proposeFill(fields: MapperField[], profile: Profile, options: Pr
     if (field.type === 'radio') {
       const choices = yesNoOptions(field);
       if (!choices.yes || !choices.no) continue;
-      const answer = yesNoAnswer([info], ctx, false);
+      const answer = yesNoAnswer([info], ctx);
       if (!answer) continue;
       add(info, answer.answer === 'yes' ? choices.yes : choices.no, answer.path, answer.score, `${answer.reason} (${answer.answer})`);
       continue;
@@ -1024,8 +1083,13 @@ export function proposeFill(fields: MapperField[], profile: Profile, options: Pr
 
     if (field.type === 'checkbox') {
       if (CONSENT.test(info.printed)) continue;
-      const answer = yesNoAnswer([info], ctx, true);
-      if (answer?.answer === 'yes') add(info, true, answer.path, answer.score, answer.reason);
+      const answer = yesNoAnswer([info], ctx);
+      if (!answer) continue;
+      // A lone box is ticked only when it stands for the answer given: never a
+      // "No" box (or "No - explain below") for a yes, never a "Yes" box for a no.
+      const { sure, any } = polarity(info);
+      if (answer.answer === 'yes' && !any.has('no')) add(info, true, answer.path, answer.score, answer.reason);
+      else if (answer.answer === 'no' && sure === 'no' && !any.has('yes')) add(info, true, answer.path, answer.score, `${answer.reason} (no)`);
       continue;
     }
 
@@ -1034,7 +1098,7 @@ export function proposeFill(fields: MapperField[], profile: Profile, options: Pr
       // A small box after a yes/no question: "Are you 18 or older? (Y/N) ____".
       const small = (field.maxLength ?? 99) <= 3 || info.right - info.left < 50 || /\b(y n|yes no|yes or no)\b/.test(info.printed);
       if (small) {
-        const answer = yesNoAnswer([info], ctx, false);
+        const answer = yesNoAnswer([info], ctx);
         if (answer) add(info, answer.answer === 'yes' ? 'Yes' : 'No', answer.path, answer.score, `${answer.reason} (${answer.answer})`);
       }
       continue;

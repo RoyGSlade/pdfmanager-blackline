@@ -75,6 +75,28 @@ describe('labels on a crowded row', () => {
     expect(described[1].label).toBeUndefined();
   });
 
+  it('gives a tick box beside another box that box\'s question, not its label', () => {
+    // "Are you available to work:" over "[ ] days [ ] evenings" and "[ ] nights [ ] weekends".
+    const runs = [
+      run('Are you available to work: (check all that apply)', 107, 169),
+      run('] days', 172, 147), run('] evenings', 276, 147),
+      run('] nights', 172, 124), run('] weekends', 276, 124),
+    ];
+    const tick = (name: string, x: number, y: number) => box(name, x, y, 18, 'checkbox');
+    const fields = [tick('Check Box 1', 159, 141), tick('Check Box 2', 264, 141), tick('Check Box 3', 159, 116), tick('Check Box 4', 264, 116)];
+    const described = describeFields(fields.map(field => ({ ...field, widgets: [{ pageIndex: 0, rect: { ...field.rect!, height: 18 } }], rect: { ...field.rect!, height: 18 } })), new Map([[0, runs]]));
+    expect(described.map(field => field.label)).toEqual(['days', 'evenings', 'nights', 'weekends']);
+    expect(described[0].question).toBe('Are you available to work: (check all that apply)');
+    expect(described[1].question).toBe('Are you available to work: (check all that apply)');
+    // The row above holds other boxes: it is their row, not part of a question.
+    expect(described[2].question).toBeUndefined();
+    expect(described[3].question).toBeUndefined();
+    const profile = sampleProfile();
+    profile.defaults.answers.availableDays = 'yes';
+    profile.defaults.answers.availableWeekends = '';
+    expect(proposeFill(described, profile).map(proposal => proposal.fieldName)).toEqual(['Check Box 1']);
+  });
+
   it('treats a heading with a note in brackets as a heading', () => {
     expect(looksLikeHeading('EMPLOYMENT HISTORY (ATTACH MORE PAGES IF YOU NEED THEM)')).toBe(true);
     expect(looksLikeHeading('Employment history: list every job you have held in the last ten years')).toBe(false);
