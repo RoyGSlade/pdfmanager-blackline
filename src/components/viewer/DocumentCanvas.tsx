@@ -7,6 +7,7 @@ import { generateId } from '../../utils/crypto';
 import { markSegments, overlayTextWidth, TEXT_LINE_HEIGHT, todayStamp } from '../../engine/forms/marks';
 import { announceFieldFocus, boxKey, onFieldFocus } from '../forms/fields/focusSync';
 import { fieldFit } from '../forms/fields/fit';
+import { requestSignTool } from '../forms/fields/signTool';
 import { SignatureModal } from '../modals/SignatureModal';
 import { PenLine } from 'lucide-react';
 
@@ -399,7 +400,7 @@ export const DocumentCanvas: React.FC = () => {
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={() => { if (ghostRef.current) ghostRef.current.style.display = 'none'; }}
-      className={`flex-1 overflow-auto bg-[#0a0a0c] sophisticated-grid flex flex-col items-center p-8 lg:p-12 relative select-none ${
+      className={`flex-1 overflow-auto bg-[#0a0a0c] sophisticated-grid flex flex-col items-center-safe p-8 lg:p-12 relative select-none ${
         placingTool ? 'cursor-crosshair' : ''
       }`}
     >
@@ -416,7 +417,7 @@ export const DocumentCanvas: React.FC = () => {
       )}
 
       {/* Pages Container */}
-      <div className="space-y-10 flex flex-col items-center">
+      <div className="space-y-10 flex flex-col items-center-safe">
         {state.pages.map((page, pageIndex) => (
           <PageCanvasItem
             key={page.pageId}
@@ -650,6 +651,7 @@ const PageCanvasItem: React.FC<PageCanvasItemProps> = ({
           onFocus={onFocus}
           onClick={() => {
             setMode('form');
+            requestSignTool('signature');
             setTool('signature');
           }}
           className="absolute z-10 m-0 flex items-center justify-center gap-1 rounded-[2px] border border-dashed border-sky-600/70 bg-sky-100/30 text-sky-900 hover:bg-sky-100/60 cursor-pointer"

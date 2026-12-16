@@ -33,10 +33,28 @@ function findByAttribute(attribute: string, value: string): HTMLElement | null {
   return null;
 }
 
-function scrollIntoView(element: HTMLElement | null) {
-  if (element && typeof element.scrollIntoView === 'function') {
-    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+function scrollParent(element: HTMLElement): HTMLElement | null {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    const { overflowY, overflowX } = getComputedStyle(parent);
+    if (/(auto|scroll)/.test(overflowY + overflowX)) return parent;
   }
+  return null;
+}
+
+// Element.scrollIntoView also scrolls overflow-hidden ancestors, which shifts
+// the whole workbench. Scroll only the nearest scrolling container instead.
+function scrollIntoView(element: HTMLElement | null) {
+  if (!element) return;
+  const container = scrollParent(element);
+  if (!container || typeof container.scrollTo !== 'function') return;
+  const box = element.getBoundingClientRect();
+  const view = container.getBoundingClientRect();
+  const top = container.scrollTop + (box.top - view.top) - (view.height - box.height) / 2;
+  const fitsAcross = box.left >= view.left && box.right <= view.right;
+  const left = fitsAcross
+    ? container.scrollLeft
+    : container.scrollLeft + (box.left - view.left) - (view.width - box.width) / 2;
+  container.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
 }
 
 /** Scrolls the page view to one box. Returns false when the box isn't on screen anywhere. */

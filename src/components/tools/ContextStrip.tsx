@@ -18,6 +18,7 @@ import {
   TextCursorInput,
   CaseSensitive,
 } from 'lucide-react';
+import { requestSignTool, takeSignToolRequest } from '../forms/fields/signTool';
 import { useEditor } from '../../context/EditorContext';
 import type { FormTool, MarkupTool } from '../../types';
 
@@ -58,15 +59,28 @@ export const ContextStrip: React.FC<ContextStripProps> = ({ onOpenSignatureModal
   const signTools = SIGN_TOOLS.filter(tool => tool.id !== 'interact' || fieldCount > 0);
   const activeSignTool = signTools.some(tool => tool.id === state.activeTool) ? state.activeTool as SignTool : null;
 
-  // Entering Sign mode starts on typing into boxes, or on text when the PDF has none.
+  // Entering Sign mode starts on typing into boxes, or on text when the PDF has
+  // none. The rail's Sign button also picks the signature tool by itself, so a
+  // switch to a stamp tool only sticks when someone asked to sign or a stamp is ready.
   const previousMode = useRef<string | null>(null);
+  const previousTool = useRef(state.activeTool);
   useEffect(() => {
-    if (state.activeMode === 'form' && (previousMode.current !== 'form' || !activeSignTool)) {
+    const entered = state.activeMode === 'form' && previousMode.current !== 'form';
+    const toolChanged = previousTool.current !== state.activeTool;
+    previousMode.current = state.activeMode;
+    previousTool.current = state.activeTool;
+    if (state.activeMode !== 'form') return;
+
+    const tool = state.activeTool;
+    const isStamp = tool === 'signature' || tool === 'initials';
+    const ready = isStamp && armedStamp?.kind === tool;
+    const asked = isStamp && (entered || toolChanged) && takeSignToolRequest(tool);
+    if (ready || asked) return;
+    if (entered || !activeSignTool || (isStamp && toolChanged)) {
       setTool(defaultSignTool as FormTool | MarkupTool);
       setArmedStamp(null);
     }
-    previousMode.current = state.activeMode;
-  }, [state.activeMode, activeSignTool, defaultSignTool, setTool, setArmedStamp]);
+  }, [state.activeMode, state.activeTool, activeSignTool, armedStamp, defaultSignTool, setTool, setArmedStamp]);
 
   // Esc puts the stamp away and goes back to the default tool.
   useEffect(() => {
@@ -93,6 +107,7 @@ export const ContextStrip: React.FC<ContextStripProps> = ({ onOpenSignatureModal
     const isStamp = tool === 'signature' || tool === 'initials';
     // A different tool puts the armed stamp away.
     if (armedStamp && armedStamp.kind !== tool) setArmedStamp(null);
+    if (isStamp) requestSignTool(tool);
     setTool(tool as FormTool | MarkupTool);
     // Choosing a stamp tool with nothing ready (or choosing it again) opens the signature dialog.
     if (isStamp && (armedStamp?.kind !== tool || state.activeTool === tool)) onOpenSignatureModal();

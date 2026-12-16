@@ -7,6 +7,7 @@ import { unlinkAll, unlinkField } from '../../engine/forms/unlink';
 import { FieldEntry, MARK_STYLES } from './fields/FieldEntry';
 import { announceFieldFocus, onFieldFocus, scrollToBox, scrollToEntry } from './fields/focusSync';
 import { fieldFit } from './fields/fit';
+import { requestSignTool } from './fields/signTool';
 
 interface Section {
   key: string;
@@ -146,6 +147,7 @@ export const FieldsTab: React.FC = () => {
   const sign = (entry: InventoryEntry, section: Section) => {
     focusEntry(entry, section);
     setMode('form');
+    requestSignTool('signature');
     setTool('signature');
   };
 
