@@ -26,17 +26,48 @@ interoperability are deliberately outside this release.
   scans) and redraws it with typeset text and straight lines, dropping scan
   specks. Both download a fillable PDF or open it in the workbench.
 - Form boxes are filled in place, on the page where each one sits.
+- **Sign** mode opens a form panel beside the page:
+  - *Fields* lists every box by page in reading order, with the right control
+    for each kind of box, a filter and a filled count. Clicking an entry jumps
+    to its box and back. Boxes that share one name (typing in one fills all)
+    are flagged and can be unlinked into separate boxes. Long answers shrink to
+    fit their box (down to 6 pt) instead of being cut off.
+  - *Auto-fill* keeps reusable profiles (personal details, education, up to
+    five employers, references and usual yes/no answers) in this browser, with
+    JSON backup and restore. It proposes values for empty boxes, marks them
+    amber for review and applies them as one undoable step. *Fill blanks with
+    N/A* covers strict forms. Social Security numbers are never saved.
+  - Click-to-place text, ticks, crosses, today's date, signatures and initials
+    anywhere on the page, for flat PDFs or lines that have no box.
+- Old and broken forms are mended quietly on open and on save: broken box
+  rectangles, dangling references, missing text styles and boxes without a type
+  no longer stop a save.
+- Use **Modern** to turn an old or scanned form into a clean, print-ready form:
+  an editable outline of headings, text, fields, tables, choices and signature
+  lines, a live preview, and HTML, Word-friendly and fillable PDF downloads,
+  blank or pre-filled. Every line of the original text must have a place in the
+  new form; anything missing is listed. An optional local AI (Ollama on this
+  computer) can restructure it; it may only talk to `localhost`, and its answer
+  is refused if it drops, repeats or changes any text. See
+  [docs/REBUILDER.md](docs/REBUILDER.md).
 - Use **Table** to recover rows from scanned or selectable-text PDFs, adjust
   columns, edit headers and cells, and download CSV or Excel.
-- Export one flattened PDF copy, reopen it in memory, validate its structure and
-  page count, and confirm the retained source bytes still match their original
-  SHA-256 before enabling download.
+- Export a flattened copy (answers burned in) or an editable copy (boxes stay
+  fillable, offered when the pages are the original file's pages in order),
+  reopen it in memory, validate its structure, page count and form, and confirm
+  the retained source bytes still match their SHA-256 before enabling download.
 - Use generated W-9, medical intake, and architecture fixtures without checking
   customer documents into the repository.
 
 ## Honest limitations
 
-- Export is flattened. Standard editable annotation interchange is not claimed.
+- Editable copies keep form boxes; placed marks and signatures go in as print
+  stamps on top. Other editable annotation interchange is not claimed.
+- Auto-fill is keyword matching on box names, tooltips and printed labels. It
+  only proposes; check every amber box. Scans without a text layer give it
+  names and tooltips only.
+- Undoing an unlink restores the shared box, but the file you opened on disk is
+  never changed either way.
 - Encrypted PDFs, XFA, PDF JavaScript, existing certificate signatures,
   secure redaction, and complex form structures are not qualified.
 - Form rebuilding is machine reading: words can be misread or dropped, bold,
@@ -52,7 +83,9 @@ interoperability are deliberately outside this release.
 - Saved signatures are an explicit opt-in convenience stored unencrypted in the
   browser profile. Do not save sensitive signatures on a shared device.
 - The app code has no document-upload or telemetry endpoint, and the PDF.js
-  worker and fonts are bundled locally. Browser extensions, the hosting layer,
+  worker, image decoders and fonts are bundled locally. The only network call
+  the app can make is the optional local-AI request, to `localhost` or
+  `127.0.0.1` only, after you click for it. Browser extensions, the hosting layer,
   and the user's device remain outside the app's trust boundary.
 - Browser memory and canvas limits still apply. This is not a signed desktop
   application.
