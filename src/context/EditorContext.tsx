@@ -11,6 +11,7 @@ import {
   HistoryEntry,
   SavedSignature,
   SearchMatch,
+  FieldMark,
 } from '../types';
 import { inspectPdfDocument, DocumentInspection } from '../engine/pdfEngine';
 import { SAMPLE_PRESETS } from '../fixtures/samplePdfs';
@@ -57,6 +58,25 @@ interface EditorContextType {
   
   // Form Field Operations
   setFormFieldValue: (name: string, value: string | boolean) => void;
+  /** Sets many fields as one undoable step (auto-fill, "fill blanks with N/A"). */
+  setFormValues: (values: Record<string, string | boolean>, description: string) => void;
+  /** Why a field has its value (auto-filled, N/A filler...). Cleared when the user edits the field. */
+  fieldMarks: Record<string, FieldMark>;
+  setFieldMarks: (next: Record<string, FieldMark> | ((prev: Record<string, FieldMark>) => Record<string, FieldMark>)) => void;
+  /** The field the user is working on, shared by the form panel and the page. */
+  focusedField: string | null;
+  setFocusedField: (name: string | null) => void;
+  /**
+   * Swaps a source's bytes for a structurally edited copy (for example after
+   * unlinking a shared field), keeping pages, overlays and typed values.
+   * `renamed` maps an old field name to the names that replaced it; each new
+   * name inherits the old value. The page count must not change.
+   */
+  replaceSourceBytes: (
+    sourceId: string,
+    bytes: Uint8Array,
+    options: { description: string; renamed?: Record<string, string[]> },
+  ) => Promise<void>;
   
   // History
   undo: () => void;
@@ -108,6 +128,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchMatch[]>([]);
   const [activeSearchIndex, setActiveSearchIndex] = useState(0);
+  const [fieldMarks, setFieldMarks] = useState<Record<string, FieldMark>>({});
+  const [focusedField, setFocusedField] = useState<string | null>(null);
 
   // Push history entry
   const pushHistory = useCallback((pages: PageNode[], objects: OverlayObject[], formValues: Record<string, string | boolean>, desc = 'Edit') => {
@@ -185,6 +207,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setHistoryIndex(0);
       setSearchQuery('');
       setSearchResults([]);
+      setFieldMarks({});
+      setFocusedField(null);
     } catch (err) {
       console.error('Failed to open PDF:', err);
       throw err instanceof Error
@@ -272,6 +296,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setInspections(new Map());
     setSearchQuery('');
     setSearchResults([]);
+    setFieldMarks({});
+    setFocusedField(null);
   }, []);
 
   // Page Operations
@@ -493,6 +519,12 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Form Fields
   const setFormFieldValue = useCallback((name: string, value: string | boolean) => {
+    setFieldMarks(prev => {
+      if (!(name in prev)) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
     setState(prev => {
       const nextFormValues = { ...prev.formValues, [name]: value };
       pushHistory(prev.pages, prev.objects, nextFormValues, `Updated ${name}`);
@@ -504,6 +536,65 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     });
   }, [pushHistory]);
+
+  const setFormValues = useCallback((values: Record<string, string | boolean>, description: string) => {
+    if (Object.keys(values).length === 0) return;
+    setState(prev => {
+      const nextFormValues = { ...prev.formValues, ...values };
+      pushHistory(prev.pages, prev.objects, nextFormValues, description);
+      return {
+        ...prev,
+        formValues: nextFormValues,
+        isDirty: true,
+        editCount: prev.editCount + 1,
+      };
+    });
+  }, [pushHistory]);
+
+  const replaceSourceBytes = useCallback(async (
+    sourceId: string,
+    bytes: Uint8Array,
+    options: { description: string; renamed?: Record<string, string[]> },
+  ) => {
+    const current = state.sources.find(source => source.sourceId === sourceId);
+    if (!current) throw new Error('That document is no longer open.');
+    const { sourceDoc, inspection } = await inspectPdfDocument(current.fileName, bytes);
+    if (inspection.pageCount !== current.pageCount) {
+      throw new Error('The edited copy has a different number of pages, so it was not swapped in.');
+    }
+    const replacement = { ...sourceDoc, sourceId, uploadedAt: current.uploadedAt };
+    clearPdfJsCache(sourceId);
+    setInspections(prev => {
+      const next = new Map(prev);
+      next.set(sourceId, inspection);
+      return next;
+    });
+    setState(prev => {
+      const names = new Set(inspection.formFields.map(field => field.name));
+      const nextFormValues: Record<string, string | boolean> = {};
+      for (const field of inspection.formFields) nextFormValues[field.name] = field.value;
+      for (const [name, value] of Object.entries(prev.formValues)) {
+        if (names.has(name)) nextFormValues[name] = value;
+      }
+      for (const [oldName, newNames] of Object.entries(options.renamed ?? {})) {
+        if (!(oldName in prev.formValues)) continue;
+        for (const name of newNames) if (names.has(name)) nextFormValues[name] = prev.formValues[oldName];
+      }
+      pushHistory(prev.pages, prev.objects, nextFormValues, options.description);
+      return {
+        ...prev,
+        sources: prev.sources.map(source => (source.sourceId === sourceId ? replacement : source)),
+        formValues: nextFormValues,
+        isDirty: true,
+        editCount: prev.editCount + 1,
+      };
+    });
+    setFieldMarks(prev => {
+      const next = { ...prev };
+      for (const oldName of Object.keys(options.renamed ?? {})) delete next[oldName];
+      return next;
+    });
+  }, [state.sources, pushHistory]);
 
   // Undo / Redo
   const undo = useCallback(() => {
@@ -651,6 +742,12 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         bringToFront,
         sendToBack,
         setFormFieldValue,
+        setFormValues,
+        fieldMarks,
+        setFieldMarks,
+        focusedField,
+        setFocusedField,
+        replaceSourceBytes,
         undo,
         redo,
         canUndo: historyIndex > 0,

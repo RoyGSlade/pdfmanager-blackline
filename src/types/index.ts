@@ -112,7 +112,21 @@ export interface FormFieldInfo {
   rect?: { x: number; y: number; width: number; height: number };
   /** Every place the field shows up. Rects are PDF points, bottom-left origin. */
   widgets?: FormWidgetInfo[];
+  /** The field's tooltip (/TU), often the clearest description of the box. */
+  tooltip?: string;
+  /** Text fields only: the multiline flag is set. */
+  multiline?: boolean;
+  /** Text fields only: /MaxLen, when set. */
+  maxLength?: number;
+  /** One name owns several non-radio boxes, so typing in one fills them all. */
+  linked?: boolean;
 }
+
+/** How a field's current value came to be, for highlighting in the form panel and on the page. */
+export type FieldMark =
+  | 'proposed'  // auto-fill suggested this value; not applied yet
+  | 'autofilled' // auto-fill applied this value; worth a second look
+  | 'na';        // "Fill blanks with N/A" put this value here
 
 export interface FormWidgetInfo {
   pageIndex: number;

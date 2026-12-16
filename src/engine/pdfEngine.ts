@@ -175,6 +175,15 @@ export async function inspectPdfDocument(
         }
       }
 
+      let tooltip: string | undefined;
+      try {
+        const tu = field.acroField.dict.lookup(PDFName.of('TU'));
+        const text = tu && 'decodeText' in tu ? (tu as { decodeText(): string }).decodeText().trim() : '';
+        if (text) tooltip = text;
+      } catch {
+        // An unreadable tooltip is just left out.
+      }
+
       formFields.push({
         name,
         type,
@@ -185,6 +194,10 @@ export async function inspectPdfDocument(
         pageIndex: widgets[0]?.pageIndex ?? 0,
         rect: widgets[0]?.rect,
         widgets,
+        tooltip,
+        multiline: field instanceof PDFTextField ? field.isMultiline() : undefined,
+        maxLength: field instanceof PDFTextField ? field.getMaxLength() : undefined,
+        linked: type !== 'radio' && widgets.length > 1,
       });
     }
   } catch {
