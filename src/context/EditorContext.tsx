@@ -16,8 +16,9 @@ import {
 } from '../types';
 import { inspectPdfDocument, DocumentInspection } from '../engine/pdfEngine';
 import { SAMPLE_PRESETS } from '../fixtures/samplePdfs';
-import { generateId, computeSha256 } from '../utils/crypto';
+import { generateId } from '../utils/crypto';
 import { extractPageText, clearPdfJsCache } from '../engine/pdfRenderer';
+import { calculateRotatedDimensions, displayRotation, rotateOverlay } from '../utils/coordinates';
 
 interface EditorContextType {
   state: ProjectState;
@@ -70,13 +71,16 @@ interface EditorContextType {
   /**
    * Swaps a source's bytes for a structurally edited copy (for example after
    * unlinking a shared field), keeping pages, overlays and typed values.
-   * `renamed` maps an old field name to the names that replaced it; each new
-   * name inherits the old value. The page count must not change.
+   * `renamed` maps an old field name to the names that replaced it: text and
+   * choice boxes inherit the old value; checkboxes keep the state each box
+   * has in the new copy unless the user changed the old value. `fixes` counts
+   * the box fixes (default: the number of new names). The page count must not
+   * change. One undo step, which also brings the old bytes back.
    */
   replaceSourceBytes: (
     sourceId: string,
     bytes: Uint8Array,
-    options: { description: string; renamed?: Record<string, string[]> },
+    options: { description: string; renamed?: Record<string, string[]>; fixes?: number },
   ) => Promise<void>;
   
   /** Removes one overlay as an undoable step (e.g. an empty text box left behind). */
@@ -131,11 +135,19 @@ const initialProjectState: ProjectState = {
 
 const EditorContext = createContext<EditorContextType | null>(null);
 
+const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
 export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<ProjectState>(initialProjectState);
-  const [inspections, setInspections] = useState<Map<string, DocumentInspection>>(new Map());
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [historyIndex, setHistoryIndex] = useState<number>(-1);
+  // The project state lives in a ref, the single source of truth: callers that
+  // resume after an await (unlinking, inserting a PDF) always build on the
+  // latest state, and no history step is recorded inside a React updater
+  // (StrictMode runs those twice). React state mirrors it for rendering.
+  const [state, setStateMirror] = useState<ProjectState>(initialProjectState);
+  const stateRef = useRef<ProjectState>(initialProjectState);
+  const [inspections, setInspectionsMirror] = useState<Map<string, DocumentInspection>>(new Map());
+  const inspectionsRef = useRef<Map<string, DocumentInspection>>(new Map());
+  const historyRef = useRef<{ entries: HistoryEntry[]; index: number }>({ entries: [], index: -1 });
+  const [historyView, setHistoryView] = useState({ canUndo: false, canRedo: false });
   const [savedSignatures, setSavedSignatures] = useState<SavedSignature[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchMatch[]>([]);
@@ -144,27 +156,65 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [armedStamp, setArmedStamp] = useState<ArmedStamp | null>(null);
 
-  // Push history entry
-  const pushHistory = useCallback((pages: PageNode[], objects: OverlayObject[], formValues: Record<string, string | boolean>, desc = 'Edit') => {
-    const entry: HistoryEntry = {
-      pages: JSON.parse(JSON.stringify(pages)),
-      objects: JSON.parse(JSON.stringify(objects)),
-      formValues: { ...formValues },
-      description: desc,
-      timestamp: Date.now(),
-    };
+  const commit = useCallback((next: ProjectState) => {
+    stateRef.current = next;
+    setStateMirror(next);
+  }, []);
 
-    setHistory(prev => {
-      const current = prev.slice(0, historyIndex + 1);
-      const updated = [...current, entry];
-      if (updated.length > MAX_HISTORY) {
-        return updated.slice(updated.length - MAX_HISTORY);
-      }
-      return updated;
-    });
+  /** A change that isn't an undo step (selection, zoom, dragging). */
+  const update = useCallback((recipe: (prev: ProjectState) => ProjectState) => {
+    const prev = stateRef.current;
+    const next = recipe(prev);
+    if (next !== prev) commit(next);
+  }, [commit]);
 
-    setHistoryIndex(prev => Math.min(prev + 1, MAX_HISTORY - 1));
-  }, [historyIndex]);
+  const commitInspections = useCallback((next: Map<string, DocumentInspection>) => {
+    inspectionsRef.current = next;
+    setInspectionsMirror(next);
+  }, []);
+
+  const syncHistoryView = useCallback(() => {
+    const { entries, index } = historyRef.current;
+    const canUndo = index > 0;
+    const canRedo = index < entries.length - 1;
+    setHistoryView(prev => (prev.canUndo === canUndo && prev.canRedo === canRedo ? prev : { canUndo, canRedo }));
+  }, []);
+
+  /** A history entry for the project as it is now (sources and inspections are shared, never mutated). */
+  const snapshot = useCallback((project: ProjectState, description: string): HistoryEntry => ({
+    pages: clone(project.pages),
+    objects: clone(project.objects),
+    formValues: { ...project.formValues },
+    sources: project.sources,
+    inspections: new Map(inspectionsRef.current),
+    description,
+    timestamp: Date.now(),
+  }), []);
+
+  const pushHistory = useCallback((project: ProjectState, description: string) => {
+    const { entries, index } = historyRef.current;
+    const updated = [...entries.slice(0, index + 1), snapshot(project, description)];
+    const kept = updated.length > MAX_HISTORY ? updated.slice(updated.length - MAX_HISTORY) : updated;
+    historyRef.current = { entries: kept, index: kept.length - 1 };
+    syncHistoryView();
+  }, [snapshot, syncHistoryView]);
+
+  const resetHistory = useCallback((project: ProjectState | null, description = 'Document Opened') => {
+    historyRef.current = project ? { entries: [snapshot(project, description)], index: 0 } : { entries: [], index: -1 };
+    syncHistoryView();
+  }, [snapshot, syncHistoryView]);
+
+  /**
+   * An undoable edit: builds the next state from the latest one and records
+   * it as one history step. Returning null (or the same state) changes nothing.
+   */
+  const edit = useCallback((recipe: (prev: ProjectState) => ProjectState | null, description: string) => {
+    const prev = stateRef.current;
+    const next = recipe(prev);
+    if (!next || next === prev) return;
+    commit(next);
+    pushHistory(next, description);
+  }, [commit, pushHistory]);
 
   // Open Document from raw bytes
   const openDocumentFromBytes = useCallback(async (fileName: string, bytes: Uint8Array) => {
@@ -187,9 +237,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         initialFormValues[f.name] = f.value;
       });
 
-      const newInspMap = new Map();
-      newInspMap.set(sourceDoc.sourceId, inspection);
-      setInspections(newInspMap);
+      commitInspections(new Map([[sourceDoc.sourceId, inspection]]));
 
       const newState: ProjectState = {
         version: 1,
@@ -209,15 +257,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         editCount: 0,
       };
 
-      setState(newState);
-      setHistory([{
-        pages: initialPages,
-        objects: [],
-        formValues: initialFormValues,
-        description: 'Document Opened',
-        timestamp: Date.now(),
-      }]);
-      setHistoryIndex(0);
+      commit(newState);
+      resetHistory(newState);
       setSearchQuery('');
       setSearchResults([]);
       setFieldMarks({});
@@ -228,7 +269,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         ? err
         : new Error('The PDF could not be opened because it is damaged or unsupported.');
     }
-  }, []);
+  }, [commit, commitInspections, resetHistory]);
 
   const openDocumentFromFile = useCallback(async (file: File) => {
     if (file.size === 0) {
@@ -266,12 +307,10 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const arrayBuffer = await file.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const { sourceDoc, inspection } = await inspectPdfDocument(file.name, bytes);
+      // Nothing to insert into if the document was closed meanwhile.
+      if (!stateRef.current.sources.length) return;
 
-      setInspections(prev => {
-        const next = new Map(prev);
-        next.set(sourceDoc.sourceId, inspection);
-        return next;
-      });
+      commitInspections(new Map(inspectionsRef.current).set(sourceDoc.sourceId, inspection));
 
       const newPages: PageNode[] = inspection.pages.map((p, idx) => ({
         pageId: generateId('pg'),
@@ -283,98 +322,85 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         customTitle: `${file.name} (P${idx + 1})`,
       }));
 
-      setState(prev => {
-        const updatedSources = [...prev.sources, sourceDoc];
-        const updatedPages = [...prev.pages, ...newPages];
-        pushHistory(updatedPages, prev.objects, prev.formValues, `Inserted ${file.name}`);
-        return {
-          ...prev,
-          sources: updatedSources,
-          pages: updatedPages,
-          isDirty: true,
-          editCount: prev.editCount + 1,
-        };
-      });
+      edit(prev => ({
+        ...prev,
+        sources: [...prev.sources, sourceDoc],
+        pages: [...prev.pages, ...newPages],
+        isDirty: true,
+        editCount: prev.editCount + 1,
+      }), `Inserted ${file.name}`);
     } catch (err) {
       console.error('Failed to insert external PDF:', err);
       alert('Could not insert the selected PDF.');
     }
-  }, [pushHistory]);
+  }, [commitInspections, edit]);
 
   const closeDocument = useCallback(() => {
     clearPdfJsCache();
-    setState(initialProjectState);
-    setHistory([]);
-    setHistoryIndex(-1);
-    setInspections(new Map());
+    commit(initialProjectState);
+    resetHistory(null);
+    commitInspections(new Map());
     setSearchQuery('');
     setSearchResults([]);
     setFieldMarks({});
     setFocusedField(null);
+  }, [commit, commitInspections, resetHistory]);
+
+  /** The page's size as displayed (after its own /Rotate and any added rotation). */
+  const displayedSize = useCallback((page: PageNode) => {
+    const own = page.isBlank ? 0 : inspectionsRef.current.get(page.sourceId)?.pages[page.sourcePageIndex]?.rotation;
+    return calculateRotatedDimensions(page.width, page.height, displayRotation(own, page.rotationDelta));
   }, []);
+
+  /** Turns the given pages, keeping each overlay on the same spot of the content. */
+  const turnPages = useCallback((prev: ProjectState, pageIds: Set<string>, angleDelta: 90 | 180 | 270) => {
+    const before = new Map(prev.pages.filter(page => pageIds.has(page.pageId)).map(page => [page.pageId, displayedSize(page)]));
+    if (!before.size) return null;
+    const pages = prev.pages.map(page => (pageIds.has(page.pageId)
+      ? { ...page, rotationDelta: ((page.rotationDelta + angleDelta) % 360) as 0 | 90 | 180 | 270 }
+      : page));
+    const objects = prev.objects.map(obj => {
+      const size = before.get(obj.pageId);
+      return size ? rotateOverlay(obj, angleDelta, size) : obj;
+    });
+    return { ...prev, pages, objects, isDirty: true, editCount: prev.editCount + 1 };
+  }, [displayedSize]);
 
   // Page Operations
   const reorderPage = useCallback((fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
-    setState(prev => {
+    edit(prev => {
       const nextPages = [...prev.pages];
       const [moved] = nextPages.splice(fromIndex, 1);
+      if (!moved) return null;
       nextPages.splice(toIndex, 0, moved);
-      pushHistory(nextPages, prev.objects, prev.formValues, 'Reordered Pages');
       return {
         ...prev,
         pages: nextPages,
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Reordered Pages');
+  }, [edit]);
 
   const rotatePage = useCallback((pageId: string, angleDelta: 90 | 180 | 270 = 90) => {
-    setState(prev => {
-      const nextPages = prev.pages.map(p => {
-        if (p.pageId === pageId) {
-          const newRot = ((p.rotationDelta + angleDelta) % 360) as 0 | 90 | 180 | 270;
-          return { ...p, rotationDelta: newRot };
-        }
-        return p;
-      });
-      pushHistory(nextPages, prev.objects, prev.formValues, 'Rotated Page');
-      return {
-        ...prev,
-        pages: nextPages,
-        isDirty: true,
-        editCount: prev.editCount + 1,
-      };
-    });
-  }, [pushHistory]);
+    edit(prev => turnPages(prev, new Set([pageId]), angleDelta), 'Rotated Page');
+  }, [edit, turnPages]);
 
   const rotateAllPages = useCallback((angleDelta: 90 | 180 | 270) => {
-    setState(prev => {
-      const nextPages = prev.pages.map(p => ({
-        ...p,
-        rotationDelta: ((p.rotationDelta + angleDelta) % 360) as 0 | 90 | 180 | 270,
-      }));
-      pushHistory(nextPages, prev.objects, prev.formValues, 'Rotated All Pages');
-      return {
-        ...prev,
-        pages: nextPages,
-        isDirty: true,
-        editCount: prev.editCount + 1,
-      };
-    });
-  }, [pushHistory]);
+    edit(prev => turnPages(prev, new Set(prev.pages.map(page => page.pageId)), angleDelta), 'Rotated All Pages');
+  }, [edit, turnPages]);
 
   const deletePage = useCallback((pageId: string) => {
-    setState(prev => {
-      if (prev.pages.length <= 1) {
-        alert('Cannot delete the last remaining page.');
-        return prev;
-      }
+    if (stateRef.current.pages.length <= 1) {
+      alert('Cannot delete the last remaining page.');
+      return;
+    }
+    edit(prev => {
       const nextPages = prev.pages.filter(p => p.pageId !== pageId);
+      if (nextPages.length === prev.pages.length || !nextPages.length) return null;
       const nextObjects = prev.objects.filter(o => o.pageId !== pageId);
       const nextSelected = prev.selectedPageId === pageId ? (nextPages[0]?.pageId || null) : prev.selectedPageId;
-      pushHistory(nextPages, nextObjects, prev.formValues, 'Deleted Page');
       return {
         ...prev,
         pages: nextPages,
@@ -383,13 +409,13 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Deleted Page');
+  }, [edit]);
 
   const duplicatePage = useCallback((pageId: string) => {
-    setState(prev => {
+    edit(prev => {
       const idx = prev.pages.findIndex(p => p.pageId === pageId);
-      if (idx === -1) return prev;
+      if (idx === -1) return null;
       const target = prev.pages[idx];
       const newPage: PageNode = {
         ...target,
@@ -398,18 +424,17 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
       const nextPages = [...prev.pages];
       nextPages.splice(idx + 1, 0, newPage);
-      pushHistory(nextPages, prev.objects, prev.formValues, 'Duplicated Page');
       return {
         ...prev,
         pages: nextPages,
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Duplicated Page');
+  }, [edit]);
 
   const insertBlankPage = useCallback((afterIndex: number) => {
-    setState(prev => {
+    edit(prev => {
       const refPage = prev.pages[afterIndex] || prev.pages[0];
       const newPage: PageNode = {
         pageId: generateId('pg'),
@@ -423,7 +448,6 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
       const nextPages = [...prev.pages];
       nextPages.splice(afterIndex + 1, 0, newPage);
-      pushHistory(nextPages, prev.objects, prev.formValues, 'Inserted Blank Page');
       return {
         ...prev,
         pages: nextPages,
@@ -431,13 +455,13 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Inserted Blank Page');
+  }, [edit]);
 
   // Object Operations
   const addObject = useCallback((obj: Omit<OverlayObject, 'id' | 'zIndex'> & { id?: string; zIndex?: number }) => {
     const id = obj.id || generateId('obj');
-    setState(prev => {
+    edit(prev => {
       const pageObjs = prev.objects.filter(o => o.pageId === obj.pageId);
       const maxZ = pageObjs.length > 0 ? Math.max(...pageObjs.map(o => o.zIndex)) : 0;
       const newObj: OverlayObject = {
@@ -445,64 +469,55 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         id,
         zIndex: obj.zIndex ?? (maxZ + 1),
       };
-      const nextObjs = [...prev.objects, newObj];
-      pushHistory(prev.pages, nextObjs, prev.formValues, `Added ${obj.type}`);
       return {
         ...prev,
-        objects: nextObjs,
+        objects: [...prev.objects, newObj],
         selectedObjectIds: [id],
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
+    }, `Added ${obj.type}`);
     return id;
-  }, [pushHistory]);
+  }, [edit]);
 
   const updateObject = useCallback((id: string, patch: Partial<OverlayObject>) => {
-    setState(prev => {
-      const nextObjs = prev.objects.map(o => (o.id === id ? { ...o, ...patch } : o));
-      return {
-        ...prev,
-        objects: nextObjs,
-        isDirty: true,
-        editCount: prev.editCount + 1,
-      };
-    });
-  }, []);
+    update(prev => ({
+      ...prev,
+      objects: prev.objects.map(o => (o.id === id ? { ...o, ...patch } : o)),
+      isDirty: true,
+      editCount: prev.editCount + 1,
+    }));
+  }, [update]);
 
   const deleteObject = useCallback((id: string) => {
-    setState(prev => {
-      if (!prev.objects.some(o => o.id === id)) return prev;
-      const nextObjs = prev.objects.filter(o => o.id !== id);
-      pushHistory(prev.pages, nextObjs, prev.formValues, 'Deleted Object');
+    edit(prev => {
+      if (!prev.objects.some(o => o.id === id)) return null;
       return {
         ...prev,
-        objects: nextObjs,
+        objects: prev.objects.filter(o => o.id !== id),
         selectedObjectIds: prev.selectedObjectIds.filter(selected => selected !== id),
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Deleted Object');
+  }, [edit]);
 
   const deleteSelectedObjects = useCallback(() => {
-    setState(prev => {
-      if (prev.selectedObjectIds.length === 0) return prev;
-      const nextObjs = prev.objects.filter(o => !prev.selectedObjectIds.includes(o.id));
-      pushHistory(prev.pages, nextObjs, prev.formValues, 'Deleted Objects');
+    edit(prev => {
+      if (prev.selectedObjectIds.length === 0) return null;
       return {
         ...prev,
-        objects: nextObjs,
+        objects: prev.objects.filter(o => !prev.selectedObjectIds.includes(o.id)),
         selectedObjectIds: [],
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Deleted Objects');
+  }, [edit]);
 
   const duplicateSelectedObjects = useCallback(() => {
-    setState(prev => {
-      if (prev.selectedObjectIds.length === 0) return prev;
+    edit(prev => {
+      if (prev.selectedObjectIds.length === 0) return null;
       const selected = prev.objects.filter(o => prev.selectedObjectIds.includes(o.id));
       const duplicates: OverlayObject[] = selected.map(o => ({
         ...o,
@@ -511,20 +526,18 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         y: o.y + 15,
         zIndex: o.zIndex + 1,
       }));
-      const nextObjs = [...prev.objects, ...duplicates];
-      pushHistory(prev.pages, nextObjs, prev.formValues, 'Duplicated Objects');
       return {
         ...prev,
-        objects: nextObjs,
+        objects: [...prev.objects, ...duplicates],
         selectedObjectIds: duplicates.map(d => d.id),
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
-  }, [pushHistory]);
+    }, 'Duplicated Objects');
+  }, [edit]);
 
   const bringToFront = useCallback((id: string) => {
-    setState(prev => {
+    update(prev => {
       const target = prev.objects.find(o => o.id === id);
       if (!target) return prev;
       const pageObjs = prev.objects.filter(o => o.pageId === target.pageId);
@@ -532,10 +545,10 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const nextObjs = prev.objects.map(o => (o.id === id ? { ...o, zIndex: maxZ + 1 } : o));
       return { ...prev, objects: nextObjs, isDirty: true };
     });
-  }, []);
+  }, [update]);
 
   const sendToBack = useCallback((id: string) => {
-    setState(prev => {
+    update(prev => {
       const target = prev.objects.find(o => o.id === id);
       if (!target) return prev;
       const pageObjs = prev.objects.filter(o => o.pageId === target.pageId);
@@ -543,7 +556,7 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const nextObjs = prev.objects.map(o => (o.id === id ? { ...o, zIndex: Math.max(0, minZ - 1) } : o));
       return { ...prev, objects: nextObjs, isDirty: true };
     });
-  }, []);
+  }, [update]);
 
   // Form Fields
   const setFormFieldValue = useCallback((name: string, value: string | boolean) => {
@@ -553,62 +566,77 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       delete next[name];
       return next;
     });
-    setState(prev => {
-      const nextFormValues = { ...prev.formValues, [name]: value };
-      pushHistory(prev.pages, prev.objects, nextFormValues, `Updated ${name}`);
-      return {
-        ...prev,
-        formValues: nextFormValues,
-        isDirty: true,
-        editCount: prev.editCount + 1,
-      };
-    });
-  }, [pushHistory]);
+    edit(prev => ({
+      ...prev,
+      formValues: { ...prev.formValues, [name]: value },
+      isDirty: true,
+      editCount: prev.editCount + 1,
+    }), `Updated ${name}`);
+  }, [edit]);
 
   const setFormValues = useCallback((values: Record<string, string | boolean>, description: string) => {
     if (Object.keys(values).length === 0) return;
-    setState(prev => {
-      const nextFormValues = { ...prev.formValues, ...values };
-      pushHistory(prev.pages, prev.objects, nextFormValues, description);
-      return {
-        ...prev,
-        formValues: nextFormValues,
-        isDirty: true,
-        editCount: prev.editCount + 1,
-      };
-    });
-  }, [pushHistory]);
+    edit(prev => ({
+      ...prev,
+      formValues: { ...prev.formValues, ...values },
+      isDirty: true,
+      editCount: prev.editCount + 1,
+    }), description);
+  }, [edit]);
 
   const replaceSourceBytes = useCallback(async (
     sourceId: string,
     bytes: Uint8Array,
-    options: { description: string; renamed?: Record<string, string[]> },
+    options: { description: string; renamed?: Record<string, string[]>; fixes?: number },
   ) => {
-    const current = state.sources.find(source => source.sourceId === sourceId);
+    const current = stateRef.current.sources.find(source => source.sourceId === sourceId);
     if (!current) throw new Error('That document is no longer open.');
+    const before = inspectionsRef.current.get(sourceId);
     const { sourceDoc, inspection } = await inspectPdfDocument(current.fileName, bytes);
     if (inspection.pageCount !== current.pageCount) {
       throw new Error('The edited copy has a different number of pages, so it was not swapped in.');
     }
-    const replacement = { ...sourceDoc, sourceId, uploadedAt: current.uploadedAt };
+    // The document was closed (or another opened) while the copy was read: leave it alone.
+    const latest = stateRef.current.sources.find(source => source.sourceId === sourceId);
+    if (!latest) return;
+    if (latest !== current) throw new Error('The document changed while it was being updated, so nothing was swapped in.');
+
+    const renamed = options.renamed ?? {};
+    const fixes = options.fixes ?? Object.values(renamed).reduce((total, names) => total + names.length, 0);
+    const replacement: SourceDocument = {
+      ...sourceDoc,
+      sourceId,
+      uploadedAt: current.uploadedAt,
+      originalSha256: current.originalSha256 ?? current.sha256,
+      boxFixes: (current.boxFixes ?? 0) + fixes,
+    };
     clearPdfJsCache(sourceId);
-    setInspections(prev => {
-      const next = new Map(prev);
-      next.set(sourceId, inspection);
-      return next;
-    });
-    setState(prev => {
-      const names = new Set(inspection.formFields.map(field => field.name));
-      const nextFormValues: Record<string, string | boolean> = {};
-      for (const field of inspection.formFields) nextFormValues[field.name] = field.value;
-      for (const [name, value] of Object.entries(prev.formValues)) {
-        if (names.has(name)) nextFormValues[name] = value;
+    commitInspections(new Map(inspectionsRef.current).set(sourceId, inspection));
+    edit(prev => {
+      // Values typed into every open document stay; new boxes start with what the file holds.
+      const nextFormValues: Record<string, string | boolean> = { ...prev.formValues };
+      const fieldsByName = new Map(inspection.formFields.map(field => [field.name, field]));
+      for (const field of inspection.formFields) {
+        if (!(field.name in nextFormValues)) nextFormValues[field.name] = field.value;
       }
-      for (const [oldName, newNames] of Object.entries(options.renamed ?? {})) {
+      for (const [oldName, newNames] of Object.entries(renamed)) {
         if (!(oldName in prev.formValues)) continue;
-        for (const name of newNames) if (names.has(name)) nextFormValues[name] = prev.formValues[oldName];
+        const typed = prev.formValues[oldName];
+        const fromFile = before?.formFields.find(field => field.name === oldName)?.value;
+        const userChanged = fromFile === undefined || typed !== fromFile;
+        for (const name of [oldName, ...newNames]) {
+          const field = fieldsByName.get(name);
+          if (!field) continue;
+          if (field.type === 'checkbox') {
+            // Each box now holds its own state, read back from the file; a box
+            // pair that worked like a radio button keeps the one that was
+            // ticked. Only a value the user set applies to every box.
+            nextFormValues[name] = userChanged ? typed : field.value;
+          } else if (name !== oldName) {
+            nextFormValues[name] = typed;
+          }
+        }
       }
-      pushHistory(prev.pages, prev.objects, nextFormValues, options.description);
       return {
         ...prev,
         sources: prev.sources.map(source => (source.sourceId === sourceId ? replacement : source)),
@@ -616,42 +644,47 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isDirty: true,
         editCount: prev.editCount + 1,
       };
-    });
+    }, options.description);
     setFieldMarks(prev => {
       const next = { ...prev };
-      for (const oldName of Object.keys(options.renamed ?? {})) delete next[oldName];
+      for (const oldName of Object.keys(renamed)) delete next[oldName];
       return next;
     });
-  }, [state.sources, pushHistory]);
+  }, [commitInspections, edit]);
 
-  // Undo / Redo
-  const undo = useCallback(() => {
-    if (historyIndex > 0) {
-      const target = history[historyIndex - 1];
-      setState(prev => ({
-        ...prev,
-        pages: JSON.parse(JSON.stringify(target.pages)),
-        objects: JSON.parse(JSON.stringify(target.objects)),
-        formValues: { ...target.formValues },
-        isDirty: true,
-      }));
-      setHistoryIndex(prev => prev - 1);
+  // Undo / Redo: restore pages, overlays, answers and the working copies with their inspections.
+  const restore = useCallback((target: HistoryEntry) => {
+    const prev = stateRef.current;
+    for (const source of target.sources) {
+      const shown = prev.sources.find(item => item.sourceId === source.sourceId);
+      if (shown && shown !== source) clearPdfJsCache(source.sourceId);
     }
-  }, [historyIndex, history]);
+    commitInspections(new Map(target.inspections));
+    commit({
+      ...prev,
+      pages: clone(target.pages),
+      objects: clone(target.objects),
+      formValues: { ...target.formValues },
+      sources: target.sources,
+      isDirty: true,
+    });
+  }, [commit, commitInspections]);
+
+  const undo = useCallback(() => {
+    const { entries, index } = historyRef.current;
+    if (index <= 0) return;
+    restore(entries[index - 1]);
+    historyRef.current = { entries, index: index - 1 };
+    syncHistoryView();
+  }, [restore, syncHistoryView]);
 
   const redo = useCallback(() => {
-    if (historyIndex < history.length - 1) {
-      const target = history[historyIndex + 1];
-      setState(prev => ({
-        ...prev,
-        pages: JSON.parse(JSON.stringify(target.pages)),
-        objects: JSON.parse(JSON.stringify(target.objects)),
-        formValues: { ...target.formValues },
-        isDirty: true,
-      }));
-      setHistoryIndex(prev => prev + 1);
-    }
-  }, [historyIndex, history]);
+    const { entries, index } = historyRef.current;
+    if (index >= entries.length - 1) return;
+    restore(entries[index + 1]);
+    historyRef.current = { entries, index: index + 1 };
+    syncHistoryView();
+  }, [restore, syncHistoryView]);
 
   // Signatures Vault
   const saveSignatureToVault = useCallback((sig: Omit<SavedSignature, 'id' | 'createdAt'>) => {
@@ -721,28 +754,28 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setSearchResults(matches);
         setActiveSearchIndex(0);
         if (matches.length > 0) {
-          setState(prev => ({ ...prev, selectedPageId: matches[0].pageId }));
+          update(prev => ({ ...prev, selectedPageId: matches[0].pageId }));
         }
       }
     }
 
     runSearch();
     return () => { isMounted = false; };
-  }, [searchQuery, state.pages, state.sources]);
+  }, [searchQuery, state.pages, state.sources, update]);
 
   const goToNextMatch = useCallback(() => {
     if (searchResults.length === 0) return;
     const nextIdx = (activeSearchIndex + 1) % searchResults.length;
     setActiveSearchIndex(nextIdx);
-    setState(prev => ({ ...prev, selectedPageId: searchResults[nextIdx].pageId }));
-  }, [activeSearchIndex, searchResults]);
+    update(prev => ({ ...prev, selectedPageId: searchResults[nextIdx].pageId }));
+  }, [activeSearchIndex, searchResults, update]);
 
   const goToPrevMatch = useCallback(() => {
     if (searchResults.length === 0) return;
     const prevIdx = (activeSearchIndex - 1 + searchResults.length) % searchResults.length;
     setActiveSearchIndex(prevIdx);
-    setState(prev => ({ ...prev, selectedPageId: searchResults[prevIdx].pageId }));
-  }, [activeSearchIndex, searchResults]);
+    update(prev => ({ ...prev, selectedPageId: searchResults[prevIdx].pageId }));
+  }, [activeSearchIndex, searchResults, update]);
 
   return (
     <EditorContext.Provider
@@ -753,11 +786,11 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         searchQuery,
         searchResults,
         activeSearchIndex,
-        setMode: mode => setState(prev => ({ ...prev, activeMode: mode })),
-        setTool: tool => setState(prev => ({ ...prev, activeTool: tool })),
-        setSelectedPage: id => setState(prev => ({ ...prev, selectedPageId: id })),
-        setSelectedObjects: ids => setState(prev => ({ ...prev, selectedObjectIds: ids })),
-        setZoom: z => setState(prev => ({
+        setMode: mode => update(prev => ({ ...prev, activeMode: mode })),
+        setTool: tool => update(prev => ({ ...prev, activeTool: tool })),
+        setSelectedPage: id => update(prev => ({ ...prev, selectedPageId: id })),
+        setSelectedObjects: ids => update(prev => ({ ...prev, selectedObjectIds: ids })),
+        setZoom: z => update(prev => ({
           ...prev,
           zoom: typeof z === 'function' ? z(prev.zoom) : z,
         })),
@@ -790,8 +823,8 @@ export const EditorProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setArmedStamp,
         undo,
         redo,
-        canUndo: historyIndex > 0,
-        canRedo: historyIndex < history.length - 1,
+        canUndo: historyView.canUndo,
+        canRedo: historyView.canRedo,
         saveSignatureToVault,
         deleteSavedSignature,
         reloadSavedSignatures,

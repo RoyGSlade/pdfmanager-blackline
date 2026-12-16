@@ -1,4 +1,5 @@
 // PDFManager (Blackline Workbench) - Core Type Definitions
+import type { DocumentInspection } from '../engine/pdfEngine';
 
 export type WorkbenchMode = 'select' | 'form' | 'markup' | 'pages';
 
@@ -168,6 +169,13 @@ export interface HistoryEntry {
   pages: PageNode[];
   objects: OverlayObject[];
   formValues: Record<string, string | boolean>;
+  /**
+   * The working copies at this step. Sources are never mutated (a structural
+   * edit such as unlinking swaps in a new SourceDocument), so entries share them.
+   */
+  sources: SourceDocument[];
+  /** The inspection of each source at this step, so undoing an unlink relinks the boxes. */
+  inspections: Map<string, DocumentInspection>;
   description: string;
   timestamp: number;
 }
