@@ -143,16 +143,20 @@ function choiceProto(line: SourceLine, items: LineItem[]): Proto {
     if (item.kind === 'tick') {
       const parts: string[] = [];
       if (labelFirst && pending.length) {
-        let label = pending.pop()!;
-        if (!options.length) {
+        if (options.length) {
+          // Every word since the last box goes with this one, even a word whose own box
+          // is missing ("Days [ ] Nights Weekends [ ]"), so no printed word is lost.
+          parts.push(...pending);
+        } else {
+          let label = pending.pop()!;
           const head = splitLabel(label, item.option);
           if (head) {
             pending.push(head[0]);
             label = head[1];
           }
           question.push(...pending);
+          parts.push(label);
         }
-        parts.push(label);
         pending = [];
       }
       options.push({ tick: item, parts });

@@ -130,6 +130,9 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
   };
 
   const report = useMemo(() => (form && extraction ? coverage(form, extraction.lines) : null), [form, extraction]);
+  // Lines the automatic version already could not keep word for word: the reader's doing, not an edit.
+  const readerChanged = useMemo(() => new Set(automatic && extraction ? coverage(automatic, extraction.lines).changed.map(line => line.id) : []),
+    [automatic, extraction]);
   const uncertain = useMemo(() => new Set((extraction?.lines ?? []).filter(line => (line.confidence ?? 100) < 60).map(line => line.id)), [extraction]);
   const values = state.formValues;
   const answered = useMemo(() => {
@@ -271,7 +274,7 @@ export const RebuilderModal: React.FC<{ onClose: () => void }> = ({ onClose }) =
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             <aside className="flex min-h-0 flex-col border-white/10 max-lg:max-h-[45dvh] lg:w-[27rem] lg:shrink-0 lg:border-r">
               <div className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
-                <CoverageBanner report={report} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))} />
+                <CoverageBanner report={report} readerChanged={readerChanged} onRestore={() => commit(restoreLines(form, report.missing, extraction.lines))} />
                 {notice && (
                   <p role="status" className={`rounded-lg border p-2.5 text-xs ${notice.tone === 'ok' ? 'border-emerald-300/30 text-emerald-100' : 'border-amber-300/40 bg-amber-300/10 text-amber-100'}`}>
                     {notice.text}

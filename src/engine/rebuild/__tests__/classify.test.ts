@@ -180,6 +180,19 @@ describe('classifying', () => {
     expect(only(blocks, 'paragraph')[0].text).toBe('Note any corrections.');
   });
 
+  it('keeps a printed option whose box is missing with the next option, not dropping it', () => {
+    const nights = run('Nights', 175, 600);
+    const weekends = run('Weekends', 175 + nights.width + 18, 600);
+    const { blocks, lines, form } = build([page([run('Shift: Days', 72, 600), nights, weekends])],
+      [checkbox('Days', 140, 600), checkbox('Weekends', weekends.x + weekends.width + 4, 600)]);
+    expect(only(blocks, 'choice')[0]).toMatchObject({
+      question: 'Shift:', options: [{ label: 'Days', fieldName: 'Days' }, { label: 'Nights Weekends', fieldName: 'Weekends' }],
+    });
+    const report = coverage(form, lines);
+    expect(report.changed).toEqual([]);
+    expect(report.ok).toBe(true);
+  });
+
   it('keeps printed blanks that no box covers on a fillable form, and no others', () => {
     const { blocks, inferred } = build([page([
       run('Full name: ______________________', 72, 600),
