@@ -673,9 +673,12 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     if (notes.length) {
       const top = Math.min(...notes.map(c => c.box.y));
       const span = unionBox(notes.map(n => n.box));
+      const flowText = cands.filter(c => c.type === 'body' && c.lines.length >= 3 && c.box.y < top);
+      const textSpan = flowText.length ? unionBox(flowText.map(c => c.box)) : undefined;
       for (const c of cands) {
         if (c.type !== 'body' || c.box.y < top - bodyHeight * 0.3 || c.h / bodyHeight > 1.15 || c.lines.length > 6) continue;
-        if (xOverlap(c.box, span) <= 0) continue;
+        // notes sit side by side on one row: a small block beside a note, inside the text's own width, is a note too
+        if (xOverlap(c.box, span) <= 0 && !(textSpan && c.box.x >= textSpan.x - bodyHeight && right(c.box) <= right(textSpan) + bodyHeight && c.box.y >= top - bodyHeight * 0.3 && c.words <= 40)) continue;
         c.type = 'footnote';
       }
     }
