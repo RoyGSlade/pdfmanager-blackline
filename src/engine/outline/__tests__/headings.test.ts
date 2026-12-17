@@ -38,9 +38,9 @@ describe('heading detection on small scanned pages', () => {
   });
 
   it('drops ornament noise at the ends of a heading line', () => {
-    const ws = [word('Cl', 75, 90, 12, { conf: 30 }), ...lineWords('LIST OF GRADUATES.', 90, 90, 12), word('OY,', 235, 90, 12, { conf: 20 })];
+    const ws = [word('Cl', 75, 90, 12, { conf: 30 }), ...lineWords('LIST OF MEMBERS.', 90, 90, 12), word('OY,', 235, 90, 12, { conf: 20 })];
     const [line] = buildLines(scan(1, ws));
-    expect(trimNoise(line).text).toBe('LIST OF GRADUATES.');
+    expect(trimNoise(line).text).toBe('LIST OF MEMBERS.');
   });
 
   it('keeps an introduction at the same level as the other plain sub-headings', () => {
@@ -63,43 +63,55 @@ const centredLine = (text: string, cx: number, y: number, h: number) => {
 describe('round 4 heading rules', () => {
   it('stacks a cover title across specks and ornament noise between its lines', () => {
     const words = [
-      ...centredLine('GRADUATION', 250, 60, 20),
-      word('Gu', 250, 112, 8, { conf: 55 }),
-      ...centredLine('HENRY WILSON SCHOOL,', 250, 130, 12),
-      word('Fue', 250, 160, 6, { conf: 37 }),
-      ...centredLine('NATICK,', 250, 175, 8),
+      ...centredLine('ANNIVERSARY', 250, 60, 20),
+      word('Qx', 250, 112, 8, { conf: 55 }),
+      ...centredLine('NORTHERN ACADEMY,', 250, 130, 12),
+      word('Zv', 250, 160, 6, { conf: 37 }),
+      ...centredLine('WESTBROOK,', 250, 175, 8),
       ...body(58, 300, 6),
     ];
     const found = detectHeadings([scan(1, words), scan(2, body(58, 60, 30))]);
-    expect(found.some(h => /GRADUATION HENRY WILSON SCHOOL, NATICK,/.test(h.text))).toBe(true);
+    expect(found.some(h => /ANNIVERSARY NORTHERN ACADEMY, WESTBROOK,/.test(h.text))).toBe(true);
   });
+
+  const heading = (n: number, text: string, conf: number, h = 12) => scan(n, [...lineWords(text, 80, 130 + n * 40, h).map(w => ({ ...w, confidence: conf })), ...body(58, 40, 8), ...body(58, 150 + n * 40 + 30, 10)]);
+  const found = (pages: StructurePage[], page: number) => detectHeadings(pages).filter(h => h.page === page).map(h => h.text);
 
   it('takes a display line badly read on one page from the same heading read well on another', () => {
-    const ornate = [word('PROGRATTIE.', 100, 30, 19, { conf: 33 }), word('[5+', 200, 30, 17, { conf: 20 })];
-    const pages = [
-      scan(1, [...ornate, ...body(58, 100, 20)]),
-      scan(2, [...lineWords('PROGRAMME.', 100, 30, 12), ...body(58, 100, 20)]),
-    ];
-    const found = detectHeadings(pages).filter(h => h.text === 'PROGRAMME.');
-    expect(found.map(h => h.page).sort()).toEqual([1, 2]);
+    const pages = [heading(1, 'ANNUAL SUMMAEY', 40), heading(2, 'ANNUAL SUMMARY', 95)];
+    expect(found(pages, 1)).toEqual(['ANNUAL SUMMARY']);
   });
 
-  it('does not rewrite an unrelated low-confidence line', () => {
-    const pages = [
-      scan(1, [word('QZXKWVJPL', 100, 30, 12, { conf: 33 }), ...body(58, 100, 20)]),
-      scan(2, [...lineWords('PROGRAMME.', 100, 30, 12), ...body(58, 100, 20)]),
-    ];
-    expect(detectHeadings(pages).some(h => h.page === 1 && /PROGRAMME/.test(h.text))).toBe(false);
+  it('does not rewrite a different heading that shares a word', () => {
+    const pages = [heading(1, 'ANNUAL SHIPPING', 40), heading(2, 'ANNUAL SUMMARY', 95)];
+    expect(found(pages, 1).some(t => /SUMMARY/.test(t))).toBe(false);
+  });
+
+  it('never turns one heading of a numbered series into its neighbour (roman numerals)', () => {
+    const pages = [heading(1, 'CHAPTER VII', 95), heading(2, 'CHAPTER VIII', 45), heading(3, 'APPENDIX II', 95), heading(4, 'APPENDIX III', 45)];
+    expect(found(pages, 2).some(t => /^CHAPTER VII(\s|$)/.test(t))).toBe(false);
+    expect(found(pages, 4).some(t => /^APPENDIX II(\s|$)/.test(t))).toBe(false);
   });
 
   it('joins a centred line ending in a comma with the heading directly under it', () => {
     const words = [
-      ...centredLine('United States Department of Agriculture,', 250, 60, 14),
-      ...centredLine('BUREAU OF ENTOMOLOGY.', 250, 82, 8),
+      ...centredLine('Regional Council of Commerce,', 250, 60, 14),
+      ...centredLine('TRADE OFFICE.', 250, 82, 8),
       ...body(58, 200, 20),
     ];
     const found = detectHeadings([scan(1, words), scan(2, body(58, 60, 30))]);
-    expect(found.some(h => h.text.startsWith('United States Department of Agriculture, BUREAU OF ENTOMOLOGY'))).toBe(true);
+    expect(found.some(h => h.text.startsWith('Regional Council of Commerce, TRADE OFFICE'))).toBe(true);
+  });
+});
+
+describe('run-in numbered headings', () => {
+  it('finds "5. The supply section.-- Text ..." as a level-2 heading and leaves ordinary sentences alone', () => {
+    const run = (text: string, y: number) => lineWords(text, 58, y, 6.6);
+    const words = [...body(58, 60, 4), ...run('5. The supply section.\u2014This branch handles all of the stores', 100), ...body(58, 110, 6), ...run('In 1860 the committee met. It rose at noon and went home', 170)];
+    const found = detectHeadings([scan(1, words), scan(2, body(58, 60, 30))]);
+    const run5 = found.find(h => h.text === '5. The supply section.');
+    expect(run5?.level).toBe(2);
+    expect(found.some(h => /1860/.test(h.text))).toBe(false);
   });
 });
 

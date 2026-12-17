@@ -4,7 +4,7 @@
  * the HeadingSource interface so layout blocks from WP2 can replace it:
  * `blocksHeadingSource` already reads 'headline' blocks when a page has them.
  */
-import { capsRatio, buildLines, findGutter, letters, median, normKey, similarity, type StructLine } from './lines';
+import { capsRatio, buildLines, findGutter, letters, median, normKey, type StructLine } from './lines';
 import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
@@ -138,9 +138,32 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
 }
 
 /**
- * A heading set in the same display type on several pages ("PROGRAMME." over each programme page) is one text. When OCR read one
- * copy badly (ornate letters) and another copy well, the badly read line takes the well-read text. Needs a close match in letter
- * bigrams, the same size and capitals, so unrelated lines are never rewritten.
+ * Lowest letter similarity (1 - edit distance / longer length) at which a badly read display line may take the text of a well-read
+ * one. 0.7 means at most 30 % of the letters differ. Chosen from the one case this was built on (an ornate letter read as three,
+ * similarity 0.70) and kept as high as that case allows; to be checked on held-out books before it is lowered.
+ */
+export const REPEATED_DISPLAY_MIN_SIMILARITY = 0.7;
+
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** A digit or roman-numeral token: part of a numbered series ("CHAPTER VII"), never to be "corrected" toward a neighbour. */
+function hasNumeral(text: string): boolean {
+  return text.split(/\s+/).some(t => { const w = t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); return /\d/.test(w) || (w.length > 0 && isRoman(w.toLowerCase()) && /^[IVXLCDM]+$/.test(w)); });
+}
+
+/**
+ * A heading set in the same display type on several pages is one text. When OCR read one copy badly (ornate letters) and another
+ * copy well, the badly read line takes the well-read text. Needs a close match in letters, the same size and capitals. Never
+ * applied when either text holds a digit or a roman numeral: "CHAPTER VII" and "CHAPTER VIII" are different headings.
+ * Applied after furniture detection (identical lines on several pages would otherwise be treated as a running head).
  */
 export function reconcileRepeatedDisplay(pages: readonly StructurePage[], pageLines: StructLine[][]): Map<StructLine, StructLine> {
   const swaps = new Map<StructLine, StructLine>();
@@ -150,22 +173,22 @@ export function reconcileRepeatedDisplay(pages: readonly StructurePage[], pageLi
     if (p.kind !== 'scan') return;
     for (const raw of pageLines[i]) {
       const l = trimNoise(raw);
-      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6) refs.push({ line: l, key: normKey(l.text) });
+      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6 && !hasNumeral(l.text)) refs.push({ line: l, key: normKey(l.text) });
     }
   });
   if (!refs.length) return swaps;
   pageLines.forEach((ls, i) => { if (pages[i].kind === 'scan') for (const raw of ls) {
     const l = trimNoise(raw);
-    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6) continue;
+    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6 || hasNumeral(l.text)) continue;
     const key = normKey(l.text);
     let best: Ref | undefined;
     let bestSim = 0;
     for (const r of refs) {
-      if (r.key === key || Math.abs(r.line.size - l.size) > Math.max(r.line.size, l.size) * 0.5 || Math.abs(r.key.length - key.length) > 3) continue;
-      const sim = similarity(r.key, key);
+      if (r.key === key || Math.abs(r.line.size - l.size) > Math.max(r.line.size, l.size) * 0.5) continue;
+      const sim = 1 - editDistance(r.key, key) / Math.max(r.key.length, key.length);
       if (sim > bestSim) { bestSim = sim; best = r; }
     }
-    if (!best || bestSim < 0.55) continue;
+    if (!best || bestSim < REPEATED_DISPLAY_MIN_SIMILARITY) continue;
     swaps.set(raw, { ...l, words: best.line.words, text: best.line.text, confidence: Math.min(best.line.confidence, 85) });
   } });
   return swaps;

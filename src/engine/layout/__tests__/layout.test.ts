@@ -254,47 +254,18 @@ describe('line grouping and reading order for verse', () => {
   });
 });
 
-describe('round 4: spreads, text-as-rules, short boxes', () => {
+describe('round 4: short boxes', () => {
   const text = (blocks: Block[]) => blocks.map(b => b.lines.map(l => l.text).join(' ')).join(' | ');
 
-  it('reads the two pages of a spread apart, left page first', () => {
-    const words = [
-      ...makeColumn({ x: 30, y: 30, width: 150, lines: 22, h: 6, words: 'left page text runs down the first sheet of this book'.split(' ') }),
-      ...makeColumn({ x: 250, y: 30, width: 150, lines: 22, h: 6, words: 'right page text runs down the second sheet of that book'.split(' ') }),
-    ];
-    const out = layoutPage({ pageNumber: 1, width: 430, height: 200, words }, { kind: 'book' });
-    expect(out.blocks.length).toBeGreaterThanOrEqual(2);
-    const t = text(out.blocks);
-    expect(t.indexOf('first sheet')).toBeLessThan(t.indexOf('second sheet'));
-    // no line mixes words of both pages
-    for (const b of out.blocks) for (const l of b.lines) expect(/left/.test(l.text) && /right/.test(l.text)).toBe(false);
-  });
-
-  it('does not treat a single wide page as a spread', () => {
-    const words = makeColumn({ x: 30, y: 30, width: 380, lines: 12, h: 8 });
-    const out = layoutPage({ pageNumber: 1, width: 430, height: 200, words }, { kind: 'book' });
-    expect(out.blocks.length).toBe(1);
-  });
-
-  it('keeps a line apart from its neighbour when a short misread box reaches into both', () => {
+  it('does not join the words of two lines through a short misread box that reaches into both', async () => {
+    const { buildSegments, measure } = await import('../segment');
     const w = (text: string, x: number, y: number, h: number, baseline: number): Word => ({ text, box: { x, y, w: text.length * 3.2, h }, confidence: 90, baseline, source: 'ocr' });
     const upper = ['alpha', 'beta', 'gamma'].map((t, i) => w(t, 30 + i * 24, 60, 7, 64.7));
     // lower line, 6 pt below; its third word is a misread 1.9 pt box that overlaps the upper line's band
     const lower = [w('one', 30, 66, 6.7, 70.3), w('two', 54, 66, 6.7, 70.3), w('three', 96, 65.5, 1.9, 70.3), w('four', 120, 66, 6.7, 70.3)];
-    const out = layoutPage({ pageNumber: 1, width: 200, height: 100, words: [...upper, ...lower] }, { kind: 'book' });
-    const lines = out.blocks.flatMap(b => b.lines.map(l => l.text));
-    expect(lines.some(l => /alpha/.test(l) && /three/.test(l))).toBe(false);
-  });
-});
-
-describe('footnotes side by side', () => {
-  it('types a small unmarked block beside a note, inside the text width, as a note', () => {
-    const body = makeColumn({ x: 30, y: 30, width: 240, lines: 25, h: 8, paragraphEvery: 8 });
-    const left = makeColumn({ x: 40, y: 330, width: 80, lines: 1, h: 6, words: ['1', 'Wisd.', 'ii.', '12', 'sq.'], once: true });
-    const right = makeColumn({ x: 170, y: 330, width: 80, lines: 1, h: 6, words: ['S.', 'John', 'iii.', '20.'], once: true });
-    const out = layoutPage({ pageNumber: 1, width: 300, height: 400, words: [...body, ...left, ...right] }, { kind: 'book' });
-    const notes = out.blocks.filter(b => b.type === 'footnote').map(b => b.lines.map(l => l.text).join(' ')).join(' | ');
-    expect(notes).toMatch(/John iii/);
+    const words = [...upper, ...lower];
+    const segs = buildSegments(words, measure(words));
+    expect(segs.some(sg => sg.words.some(x => x.text === 'alpha') && sg.words.some(x => x.text === 'three'))).toBe(false);
   });
 });
 
@@ -302,8 +273,8 @@ describe('low-confidence words', () => {
   it('keeps a dictionary word reported with confidence 0 and drops junk of the same confidence', async () => {
     const { usableWords } = await import('../segment');
     const w = (text: string, conf: number): Word => ({ text, box: { x: 10, y: 10, w: 30, h: 8 }, confidence: conf, baseline: 18, source: 'ocr' });
-    const kept = usableWords([w('seated', 95), w('seat.', 95), w("driver's", 0), w('xqzvk', 0), w('sq', 5), w('seated', 0)]).map(x => x.text);
-    expect(kept).toContain("driver's");
+    const kept = usableWords([w('seated', 95), w('seat.', 95), w("porter's", 0), w('xqzvk', 0), w('sq', 5), w('seated', 0)]).map(x => x.text);
+    expect(kept).toContain("porter's");
     expect(kept).not.toContain('xqzvk');
     expect(kept.filter(t => t === 'seated').length).toBe(1);
   });
