@@ -9,6 +9,7 @@ import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
 import { isKnownWord } from '../textclean/lexicon';
 import { isBoilerplate } from './boilerplate';
+import { bodyReason } from './body';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
 
 const KEYWORD_NUMBERED = /^(chapter|part|book|section|article|lesson|appendix|volume|title|canto|act|scene|plate|table of)\b\.?\s*([ivxlcdm]+\b|\d+\b|[a-z]\b|[a-z]-\d+\b)?/i;
@@ -51,13 +52,21 @@ export interface HeadingOptions {
    * events. When on, only display-size lines whose own text holds no dictionary word are changed.
    */
   reconcileRepeated?: boolean;
+  /**
+   * Body-versus-heading decision from structure (row sharing, paragraph continuation, full-width lines, contents lists, running-head
+   * echoes, one-word lines without a series; see body.ts). Default: BODY_MODEL_DEFAULT.
+   */
+  bodyModel?: boolean;
 }
+
+/** Off until an independent check on files nobody tuned on (FIXROUND rule); the env switch is for harness measurement only. */
+export const BODY_MODEL_DEFAULT = process.env.PDFMANAGER_BODY_MODEL === '1';
 
 /** Lines that are never headings: imprints, publisher and printer lines, library and scanner notices, archive stamps. */
 /** A caption lead-in: a short line that stops on a dash and has no sentence in it ("Posture of rest\u2014" over an italic caption text). */
 const CAPTION_LEAD_IN = /^[^.]{3,50}[\u2013\u2014]\s*$/;
 
-interface Scored { line: StructLine; page: number; score: number; signals: string[]; hint: number | undefined; rel: number }
+interface Scored { line: StructLine; page: number; score: number; signals: string[]; hint: number | undefined; rel: number; body?: string }
 
 const SMALL = new Set(['of', 'and', 'the', 'in', 'on', 'to', 'for', 'a', 'an', 'or', 'at', 'by', 'with', 'from', 'as', 'its', 'is']);
 /** Most significant words start with a capital: "Computer Hardware", "Fluid Flow and Heat". */
@@ -241,6 +250,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
       const bodyPer = pageLines.map((ls, i) => median(ls.filter(l => l.words.length >= 5 && !furniture.skip[i].has(l)).map(l => l.size)));
       const docBody = median(bodyPer.filter(b => b > 0));
       const scored: Scored[] = [];
+      const rejected: number[] = [];
       pages.forEach((page, pi) => {
         if (ignoreDigital && page.kind === 'digital') return;
         // Garbage pages (rotated plates, photographs): OCR finds a few noisy words, no real text.
@@ -301,13 +311,14 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           const kw = KEYWORD_NUMBERED.exec(text);
           const numbered0 = !!kw?.[2] || ROMAN_HEAD.test(text) || NUM_HEAD.test(text) || ALPHA_HEAD.test(text) || KEYWORD_STRUCT.test(text);
           // not headings: imprints and notices, captions, contents entries, one- and two-letter fragments, running heads with their page number
-          if (isBoilerplate(text) || CAPTION_LEAD_IN.test(text)) return;
+          if (isBoilerplate(text) || CAPTION_LEAD_IN.test(text)) { rejected.push(pi); return; }
           if (!numbered0 && wordsN <= 2 && line.words.every(w => letters(w.text).length <= 3)) return;
           // a number on the same row: beside a line at the top edge it is a running head with its page number; on a page where several rows end in a
           // number (a contents page) it is a contents entry
           const numberBeside = pageLines[pi].some(o => o !== line && o.row === line.row && /^\W*\d{1,3}\W*$/.test(o.text));
           if (numberBeside && (line.box.y + line.box.h / 2 < page.height * 0.12 || contentsRows.has(line.row))) return;
           const structKw = KEYWORD_STRUCT.test(text) && wordsN <= 6;
+          const useBody = options.bodyModel ?? BODY_MODEL_DEFAULT;
           const hint = levelHint(text, false);
           if (kw && kw[2] && wordsN <= 10) { score += 3; signals.push('keyword+number'); }
           else if (structKw) { score += 2; signals.push('structural-word'); }
@@ -334,6 +345,10 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           }
           if (gapAbove >= 1.0) { score += 1; signals.push('space-above'); }
           if (gapBelow >= 0.8 && gapAbove >= 1.0) { score += 0.5; signals.push('space-below'); }
+          // A short centred capital line alone on its row between left-aligned paragraph lines, though the paragraph above ends just before it (small type, tight leading).
+          if (useBody && caps >= 0.85 && wordsN >= 2 && wordsN <= 8 && line.confidence >= 85 && line.box.w < blockW * 0.55 && !isStack && gapAbove < 1.0
+            && Math.abs(line.box.x + line.box.w / 2 - (blockL + blockW / 2)) < blockW * 0.06 && ls.every(o => o === line || o.row !== line.row)
+            && prev && prev.box.w < blockW * 0.8 && next && ls.filter(o => o.row === next.row).reduce((a, o) => a + o.words.length, 0) >= 4 && gapBelow >= 0.5) { score += 1.5; signals.push('centred-caps-alone'); }
           const cx = line.box.x + line.box.w / 2;
           if (Math.abs(cx - (blockL + blockW / 2)) < blockW * 0.06 && line.box.w < blockW * 0.8) { score += 0.5; signals.push('centred'); }
           if (wordsN <= (isStack ? 10 : 7) && isTitleCase(text) && !/[.,;:!?]$/.test(text) && !/[:\d]/.test(text) && gapAbove >= 1.0 && gapBelow >= 0.35 && next && next.words.length >= 4 && next.box.x <= blockL + blockW * 0.12) { score += 2; signals.push('title-case-isolated'); }
@@ -349,10 +364,14 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           // A heading with no keyword and no numbering must also be read cleanly.
           const plain = !signals.includes('keyword+number') && !signals.includes('numbered') && !signals.includes('structural-word');
           if (plain && page.kind === 'scan' && line.confidence < 78) return;
+          if (useBody && score >= threshold + (plain ? 0.5 : 0)) {
+            const reason = bodyReason(line, { ls, anchored: !plain, col, sameCol, blockW, gapAbove, gapBelow, prev, next, all: trimmed, stacked: isStack, signals });
+            if (reason) { if (process.env.PDFMANAGER_BODY_DEBUG) console.error(`body-veto p${page.pageNumber} ${reason} | ${text}`); scored.push({ line, page: pi, score, signals, hint, rel, body: reason }); return; }
+          }
           if (score >= threshold + (plain ? 0.5 : 0)) scored.push({ line, page: pi, score, signals, hint, rel });
         });
       });
-      return finish(pages, scored, pageLines, furniture.skip);
+      return finish(pages, scored, pageLines, furniture.skip, rejected);
     },
   };
 }
@@ -376,7 +395,7 @@ export function findTocPages(pages: readonly StructurePage[], pageLines: StructL
 }
 
 /** Joins stacked heading lines, assigns levels, cleans text. */
-function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: StructLine[][], skip: Set<StructLine>[]): HeadingCandidate[] {
+function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: StructLine[][], skip: Set<StructLine>[], rejected: readonly number[] = []): HeadingCandidate[] {
   // Merge consecutive scored lines on the same page into one heading ("CHAPTER II" + "THE SETTLEMENT").
   const groups: Scored[][] = [];
   for (const s of scored) {
@@ -417,9 +436,16 @@ function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: St
   // A page with five or more candidates is a table, a target card or a list, not a run of headings: keep only the numbered/keyword ones.
   const perPage = new Map<number, number>();
   for (const g of groups) perPage.set(g[0].page, (perPage.get(g[0].page) ?? 0) + 1);
+  // Imprint and notice lines the filters threw out were still candidates: a page full of them is a title page or a target card.
+  for (const pg of rejected) perPage.set(pg, (perPage.get(pg) ?? 0) + 1);
   for (let i = groups.length - 1; i >= 0; i--) {
     const g = groups[i];
     if ((perPage.get(g[0].page) ?? 0) >= 5 && !g.some(s => s.signals.includes('keyword+number') || s.signals.includes('numbered') || s.signals.includes('structural-word'))) groups.splice(i, 1);
+  }
+  // Lines the body model rejected counted for the five-per-page rule above; now they go.
+  for (let i = groups.length - 1; i >= 0; i--) {
+    groups[i] = groups[i].filter(s => !s.body);
+    if (!groups[i].length) groups.splice(i, 1);
   }
   const raw = groups.map(g => {
     const text = clean(g.map(s => textOf(s.line)).join(' '));

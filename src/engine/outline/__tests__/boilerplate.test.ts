@@ -11,6 +11,10 @@ describe('boilerplate list', () => {
     'library-slip': 'DATE DUE',
     'archive-notice': 'Historic, Archive Document',
     'microfilm-target': 'INTENTIONAL SECOND EXPOSURE',
+    'imprint-company': 'ACME CORPORATION',
+    'street-address': '17 SUMMER STREET',
+    'postal-zone': 'WASHINGTON 25, D. C.',
+    'library-stamp': 'THE NEW YORK PUBLIC LIBRARY',
   };
   it('every entry has an example here and a comment saying where it appears', () => {
     for (const e of BOILERPLATE) {
@@ -27,5 +31,14 @@ describe('boilerplate list', () => {
     expect(isBoilerplate('Advance Copy')).toBe(false);
     useBoilerplate(BOILERPLATE);
     expect(isBoilerplate('Advance Copy')).toBe(true);
+  });
+});
+
+describe('round 5 imprint entries', () => {
+  it('a company name ending the line, a street address, a postal zone and a library stamp are boilerplate', () => {
+    for (const t of ['HAWN CORPORATION', 'C. B. FILLEBROWN 17 SUMMER STREET, BOSTON', 'WASHINGTON 25, D. C.', 'THE NEW YORK PUBLIC LIBRARY', 'WASHINGTON PRINTING OFFICE']) expect(isBoilerplate(t)).toBe(true);
+  });
+  it('headings that merely mention a company or a street are not', () => {
+    for (const t of ['COMPANY ORGANIZATION', 'THE CORPORATION AND ITS OFFICERS', 'STREET RAILWAYS', 'CHAPTER II. THE COMPANY OF THE GUARD']) expect(isBoilerplate(t)).toBe(false);
   });
 });
