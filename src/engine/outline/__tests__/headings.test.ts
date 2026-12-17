@@ -161,6 +161,9 @@ describe('round 4 precision rules', () => {
   it('a numbered caption is not a heading', () => {
     expect(has(page('GESTURES OF DIRECTION-NUMBER 27'), /GESTURES/)).toBe(false);
   });
+  it('a short line ending in a dash (a caption lead-in) is not a heading', () => {
+    expect(has(page('Posture of Rest\u2014'), /Posture/)).toBe(false);
+  });
   it('a contents entry with dot leaders is not a heading', () => {
     expect(has(scan(1, [...lineWords('ACME FOUNDRY WORKS', 120, 150, 12), ...lineWords('45', 400, 150, 12), ...lineWords('ACME TOOL WORKS', 120, 180, 12), ...lineWords('46', 400, 180, 12), ...lineWords('ACME MILL WORKS', 120, 210, 12), ...lineWords('48', 400, 210, 12), ...body(58, 300, 12)]), /ACME FOUNDRY/)).toBe(false);
   });

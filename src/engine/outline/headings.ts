@@ -56,10 +56,10 @@ export interface HeadingOptions {
 const CITY = '(?:new york|boston|london|chicago|philadelphia|cambridge|washington|edinburgh|paris)';
 export const NOT_HEADING = new RegExp(
   `\\b(?:copyright|all rights reserved|printed (?:in|by|at)|published by|government printing office|digitized|digitised|internet archive|archive\\.org|date due|` +
-  `university libraries|historic[,.]?\\s+archive[d]?|archived document|advance copy|master negative|bibliographic irregularities|intentional second exposure|` +
+  `university libraries|historic[,.]?\\s+archive[d]?|archived document|advance copy|master negative|bibliographic irregularities|intentional second exposure|do not assume content|` +
   `\\d+\\s*cents?)\\b|\\b(?:publishers?|press|printers?|company|co\\.)\\b[ ,.]*\\b${CITY}\\b|\\b${CITY}\\b[ ,.:]*(?:.{0,40}\\b(?:publishers?|press|printers?)\\b|d\\.?\\s?c\\b)`, 'i');
 /** Captions and plate labels. */
-const CAPTION_LINE = /^(?:fig(?:ure)?s?\.?|plate|illustration|photo(?:graph)?|view of)\b|[-\u2013\u2014]\s*(?:number|no\.?)\s*\d+\s*$/i;
+const CAPTION_LINE = /^(?:fig(?:ure)?s?\.?|plate|illustration|photo(?:graph)?|view of)\b|[-\u2013\u2014]\s*(?:number|no\.?)\s*\d+\s*$|^[^.]{3,50}[\u2013\u2014]\s*$/i;
 /** A contents entry: leader dots or a trailing page number after a title. */
 const LEADER_ENTRY = /(?:\.\s?){3,}\s*\d{1,4}\s*$|[._\u2026]{3,}\s*[ivxlc\d]{1,6}\s*$/i;
 
