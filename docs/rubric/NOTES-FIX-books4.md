@@ -101,3 +101,25 @@ Input: the one newspaper page (GT 100 blocks: body 44, headline 42, ad 6, header
 - Why was the fix needed? A one-pixel change in an unrelated imaging commit flipped BOOK-06 because the structure reader depended on a single OCR pass that is a coin flip on ornamental covers; and BOOK-02/01/MAN-01 each lost one item to a small layout defect (text-like "rules", a short misread box joining two lines, a confidence-0 word dropped, a spread read as one page, a footnote beside a footnote).
 - Why could it not have been right the first time? The defects only show on 5-6 pt type, two-page scans and ornate covers, and the metric hides them; the round 2/3 tuning was done on the page images the then-current OCR happened to read. Bisecting needs the harness run per commit (25 s for BOOK-06) which was not done when the score dropped in round 3.
 - What makes the next attempt a large step better? (1) Dump the words of the failing page and compare with the page image first (a 20-line tsx script reading `--cache` JSON, shown in this log) - every fix above took minutes once that was done. (2) Gate expensive OCR passes on confident-word counts, never on all words. (3) Treat any goal with n < 20 as +-1 band and look at the item list before tuning. (4) The remaining caps are OCR (`8` for `s`, dropped dashes, headline fragments on news type) and two harness items; the next real step is the OCR group's.
+
+
+## Review round (Fable): fixes after the first report
+
+1. `reconcileRepeatedDisplay` hardened. Similarity is now edit-distance based (1 - distance / longer length) with the named constant
+   `REPEATED_DISPLAY_MIN_SIMILARITY = 0.7` (at most 30 % of letters differ); the old bigram floor 0.55 and the length-difference allowance are gone.
+   How 0.7 was chosen: the only known positive (an ornate letter read as three, "PROGRATTIE" for "PROGRAMME") has distance 3 of 10 = exactly 0.70, so
+   0.7 is the highest floor that keeps it; that is a single-case choice and is **fragile** (any lower-quality read of that heading drops it). The held-out
+   check on other books should move this constant; do not lower it without that evidence. Guards: no swap when either text has a digit or a roman-numeral token
+   (references with numerals are not even collected), so "CHAPTER VII" can never become "CHAPTER VIII" or the reverse. (Digit-only differences cannot be swapped by
+   construction anyway: the comparison key is letters only, so "SECTION 17" and "SECTION 18" are identical keys; that digit test was deleted because it passed without the guard.)
+2. The two-page-spread code in `layoutPage` was removed: re-running the spread page with and without it changes only a few words; the BOOK-02 gain came from the
+   text-like-rules, row-join and hyphen fixes. Removing it takes away an untested heuristic.
+3. Regression tests, each checked by switching its fix off (fails-without-fix):
+   - headings: stacked title across specks: yes; centred comma continuation: yes; run-in numbered heading (new generic test): yes;
+     repeated display swap (positive): yes; numbered series CHAPTER/APPENDIX roman (must not rewrite): yes (fails with the numeral guard off);
+     different heading sharing a word (must not rewrite): yes (fails with the floor set to 0).
+   - layout: short misread box (rewritten at segment level, generic words): yes; usableWords apostrophe word at confidence 0: yes; dropTextRules: yes.
+   - reflow/tts: dropMarkAfterHyphen/merge: yes; stray marks (generic string): yes.
+   - Deleted: spread test and single-wide-page control (feature removed), footnote-beside-footnote test (passed without the fix, because another path already typed the
+     synthetic block a note; the fix is evidenced by the real BOOK-01 continuity item 0.917 -> 0.958), the digit-series test (see 1).
+   - Fixtures now use generic strings; corpus names appear only in comments of this file.
