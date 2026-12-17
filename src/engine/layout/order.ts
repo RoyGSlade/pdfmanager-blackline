@@ -22,7 +22,7 @@ export interface OrderOptions {
 function before(a: Box, b: Box, eps: number): boolean {
   const xo = xOverlap(a, b);
   const minW = Math.min(a.w, b.w);
-  if (xo >= 0.5 * minW && xo > 1) {
+  if (xo >= 0.2 * minW && xo > 1) {
     // same horizontal span: the upper one first
     if (bottom(a) <= b.y + eps) return true;
     return false;

@@ -117,6 +117,7 @@ export function findRivers(words: readonly Word[], pageWidth: number, pageHeight
   const minRun = Math.max(80, Math.round(stats.wordHeight * 16));
   const minWidth = Math.max(2, Math.round(stats.wordGap * 0.9));
   const half = minRun >> 1;
+  const cand = new Uint8Array(W * H);
   const free = new Uint8Array(W * H);
   const prefix = new Int32Array(H + 1);
   const boxes: Box[] = [];
@@ -133,7 +134,7 @@ export function findRivers(words: readonly Word[], pageWidth: number, pageHeight
         const lo = Math.max(0, y - half);
         const hi = Math.min(H, y + half);
         isFree = hi - lo >= minRun * 0.6 && prefix[hi] - prefix[lo] <= (hi - lo) * 0.07 && covered[y * W + x] === 0;
-        if (isFree) free[x * H + y] = 1;
+        if (isFree) cand[x * H + y] = 1;
       }
       if (isFree && start < 0) start = y;
       if (!isFree && start >= 0) {
@@ -151,7 +152,28 @@ export function findRivers(words: readonly Word[], pageWidth: number, pageHeight
   }
   done.push(...open);
   for (const o of done) {
-    if (o.x1 - o.x0 + 1 >= minWidth && o.x0 > 0 && o.x1 < W - 1) boxes.push({ x: o.x0, y: o.y0, w: o.x1 - o.x0 + 1, h: o.y1 - o.y0 });
+    const w = o.x1 - o.x0 + 1;
+    const len = o.y1 - o.y0;
+    let ok = w >= minWidth && o.x0 > 0 && o.x1 < W - 1;
+    if (ok) {
+      // a river has text on both sides along most of its length; a bare margin or a lone line gap does not
+      const look = Math.max(3, Math.round(stats.wordHeight * 0.8));
+      let both = 0;
+      for (let y = Math.floor(o.y0); y < Math.min(H, Math.ceil(o.y1)); y++) {
+        let l = false;
+        let r = false;
+        for (let d = 1; d <= look && !(l && r); d++) {
+          if (o.x0 - d >= 0 && covered[y * W + o.x0 - d]) l = true;
+          if (o.x1 + d < W && covered[y * W + o.x1 + d]) r = true;
+        }
+        if (l && r) both++;
+      }
+      ok = both >= len * 0.45;
+    }
+    if (ok) {
+      boxes.push({ x: o.x0, y: o.y0, w, h: len });
+      for (let x = o.x0; x <= o.x1; x++) for (let y = Math.floor(o.y0); y < Math.min(H, Math.ceil(o.y1)); y++) free[x * H + y] = cand[x * H + y];
+    }
   }
   boxes.sort((a, b) => a.x - b.x || a.y - b.y);
   return { height: H, free, minWidth, boxes };

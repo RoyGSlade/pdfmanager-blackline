@@ -77,7 +77,14 @@ export function splitColumnsFromImage(image: PageImage, options: { minGutterPt?:
       if (!dark[y * W + x]) { x++; continue; }
       const s = x;
       while (x < W && dark[y * W + x]) x++;
-      if (x - s >= minH) for (let xx = s; xx < x; xx++) dark[y * W + xx] = 0;
+      if (x - s >= minH) {
+        // only thin strokes are rules; a thick bar is a heading or a picture and stays
+        const mid = (s + x) >> 1;
+        let thick = 1;
+        for (let yy = y - 1; yy >= 0 && dark[yy * W + mid]; yy--) thick++;
+        for (let yy = y + 1; yy < H && dark[yy * W + mid]; yy++) thick++;
+        if (thick <= Math.max(3, Math.round(dpi / 25))) for (let xx = s; xx < x; xx++) dark[y * W + xx] = 0;
+      }
     }
   }
   const col = new Int32Array(W);

@@ -43,14 +43,17 @@ export function romanToInt(token: string): number {
 }
 
 const LABEL_WORDS = '(Chapter|Chap\\.|Book|Part|Volume|Vol\\.|Section|Sec\\.|Act|Scene|Canto|Appendix|Plate|Table|Figure|Fig\\.|Article|Art\\.|Psalm|Epistle|Lecture|Letter|Stanza|Number|No\\.)';
-const LABEL_EXPAND: Record<string, string> = { 'Chap.': 'Chapter', 'Vol.': 'Volume', 'Sec.': 'Section', 'Fig.': 'Figure', 'Art.': 'Article', 'No.': 'Number' };
+const LABEL_EXPAND: Record<string, string> = { 'chap.': 'Chapter', 'vol.': 'Volume', 'sec.': 'Section', 'fig.': 'Figure', 'art.': 'Article', 'no.': 'Number' };
 
 /** Roman numerals spoken as words: "Chapter IV" -> "Chapter four", "Henry VIII" -> "Henry the eighth", "p. xii" -> "page twelve". */
 export function speakRomanNumerals(text: string): string {
   let t = text;
-  t = t.replace(new RegExp(`\\b${LABEL_WORDS}\\s+([IVXLCDM]{1,8})\\b(?![a-z])`, 'g'), (m, label: string, num: string) => {
+  t = t.replace(new RegExp(`\\b${LABEL_WORDS}\\s+([IVXLCDM]{1,8})\\b(?![a-z])`, 'gi'), (m, label: string, num: string) => {
     const v = romanToInt(num);
-    return v ? `${LABEL_EXPAND[label] ?? label} ${numberToWords(v)}` : m;
+    if (!v) return m;
+    const expanded = LABEL_EXPAND[label.toLowerCase()];
+    const word = expanded ? (label === label.toUpperCase() ? expanded.toUpperCase() : expanded) : label;
+    return `${word} ${numberToWords(v)}`;
   });
   t = t.replace(/\b(pp?\.|pages?)\s+([ivxlcdm]{1,8})(?:\s*[–—-]\s*([ivxlcdm]{1,8}))?\b/g, (m, p: string, a: string, b?: string) => {
     const va = romanToInt(a);
@@ -148,6 +151,13 @@ function speakable(text: string): string {
   return t.replace(/\s{2,}/g, ' ').trim();
 }
 
+/** ALL-CAPS headings are read letter by letter by some voices; set them in title case. */
+function unshout(spoken: string, original: string): string {
+  const letters = original.replace(/[^A-Za-z]/g, '');
+  if (letters.length < 3 || letters !== letters.toUpperCase()) return spoken;
+  return spoken.toLowerCase().replace(/\b([a-z])([a-z']*)/g, (_m, a: string, rest: string) => a.toUpperCase() + rest);
+}
+
 function terminate(s: string): string {
   return /[.?!…:;]["”’')]*$/.test(s) ? s : s + '.';
 }
@@ -185,7 +195,7 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
   for (const el of doc.elements as Element[]) {
     switch (el.kind) {
       case 'heading': {
-        const text = speakable(el.text);
+        const text = unshout(speakable(el.text), el.text);
         if (!text) break;
         if (el.level === 1 && (cur().blocks.length || cur().notes.length)) chapters.push({ blocks: [], notes: [] });
         cur().blocks.push(terminate(text));

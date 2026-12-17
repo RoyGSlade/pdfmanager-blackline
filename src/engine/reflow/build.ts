@@ -193,8 +193,9 @@ function headingLevel(block: Block, bodyHeight: number, kind: ReflowKind): 1 | 2
   const hs = block.lines.map(lineHeight);
   const ratio = (median(hs) || bodyHeight) / (bodyHeight || 1);
   if (block.type === 'masthead') return 1;
+  if (kind === 'newspaper') return ratio >= 1.45 ? 2 : 3;
   if (ratio >= 2.0) return 1;
-  if (ratio >= 1.45 || kind === 'newspaper') return 2;
+  if (ratio >= 1.45) return 2;
   return 3;
 }
 

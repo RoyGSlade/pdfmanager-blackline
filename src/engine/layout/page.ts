@@ -79,13 +79,24 @@ function pullTables(segments: Segment[], stats: { wordHeight: number }): { rest:
     if (r.length < 3) return false;
     const short = r.filter(s => s.words.length <= 3).length;
     const numeric = r.filter(s => /\d/.test(lineText(s.words))).length;
-    return short >= r.length * 0.7 && (numeric >= r.length * 0.4 || r.length >= 5);
+    return short >= r.length * 0.7 && numeric >= r.length * 0.4;
+  };
+  /** A real table repeats its column positions row after row. */
+  const aligned = (group: Segment[][]) => {
+    const tol = Math.max(stats.wordHeight * 1.6, 4);
+    const centres = group.flat().map(s => s.box.x + s.box.w / 2).sort((a, b) => a - b);
+    const clusters: number[][] = [];
+    for (const c of centres) {
+      const last = clusters[clusters.length - 1];
+      if (last && c - last[last.length - 1] <= tol) last.push(c); else clusters.push([c]);
+    }
+    return clusters.filter(c => c.length >= Math.ceil(group.length * 0.6)).length >= 3;
   };
   const tables: Segment[][] = [];
   let cur: Segment[][] = [];
   let missed = 0;
   const flush = () => {
-    if (cur.length >= 3) tables.push(cur.flat());
+    if (cur.length >= 3 && aligned(cur)) tables.push(cur.flat());
     cur = [];
     missed = 0;
   };
@@ -153,7 +164,7 @@ export function layoutPage(page: Pick<PageAnalysis, 'pageNumber' | 'width' | 'he
   absorbFragments(cands, stats.wordHeight);
 
   // drop specks: tiny, low-confidence leftovers
-  const kept = cands.filter(c => !(c.type === 'body' && c.words <= 2 && c.text.replace(/\W/g, '').length <= 2 && c.box.w * c.box.h < stats.wordHeight * stats.wordHeight * 6));
+  const kept = cands.filter(c => !(c.type === 'body' && c.words <= 2 && isSpeck(c.text) && c.box.w * c.box.h < stats.wordHeight * stats.wordHeight * 6));
 
   // body size: word-weighted median over blocks with real running text
   const running = kept.filter(c => c.type === 'body' && c.words >= 6 && c.lines.length >= 2);
@@ -177,9 +188,64 @@ export function layoutPage(page: Pick<PageAnalysis, 'pageNumber' | 'width' | 'he
 
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
-  const blocks: Block[] = finalCands.map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
+  if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
+
+  const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
   const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
+}
+
+/**
+ * Display advertising: clusters of display-type pieces (big, scattered lines)
+ * that sit away from the running text columns become one 'ad' block each.
+ * Headlines stuck to the top of a text column are left alone.
+ */
+function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, makeLines: (ws: Word[]) => Line[]): void {
+  const isRegular = (c: Cand) => c.type === 'body' && c.lines.length >= 6 && c.words >= 25 && c.h / bodyHeight >= 0.75 && c.h / bodyHeight <= 1.3;
+  const regular = cands.filter(isRegular);
+  const candidates = cands.filter(c => (c.type === 'headline' || c.type === 'body' || c.type === 'ad') && !isRegular(c));
+  const attached = (c: Cand) => regular.some(r => xOverlap(r.box, c.box) >= 0.5 * Math.min(r.box.w, c.box.w)
+    && ((r.box.y >= bottom(c.box) - 2 && r.box.y - bottom(c.box) <= bodyHeight * 2.5) || (c.box.y >= bottom(r.box) - 2 && c.box.y - bottom(r.box) <= bodyHeight * 1.2)));
+  const free = candidates.filter(c => !attached(c));
+  if (free.length < 4) return;
+  const margin = bodyHeight * 4;
+  const parent = free.map((_, i) => i);
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  for (let i = 0; i < free.length; i++) {
+    for (let j = i + 1; j < free.length; j++) {
+      const a = free[i].box;
+      const b = free[j].box;
+      const near = a.x - margin <= right(b) && b.x - margin <= right(a) && a.y - margin <= bottom(b) && b.y - margin <= bottom(a);
+      if (near) parent[find(i)] = find(j);
+    }
+  }
+  const groups = new Map<number, Cand[]>();
+  free.forEach((c, i) => { const r = find(i); const g = groups.get(r); if (g) g.push(c); else groups.set(r, [c]); });
+  for (const g of groups.values()) {
+    if (g.length < 4) continue;
+    const box = unionBox(g.map(c => c.box));
+    if (box.w * box.h < pageArea * 0.012) continue;
+    // running text inside the cluster's box means it is not a free-standing ad
+    const inside = regular.reduce((sum, r) => sum + Math.max(0, Math.min(right(r.box), right(box)) - Math.max(r.box.x, box.x)) * Math.max(0, Math.min(bottom(r.box), bottom(box)) - Math.max(r.box.y, box.y)), 0);
+    if (inside > box.w * box.h * 0.12) continue;
+    const ws = g.flatMap(c => c.lines.flatMap(l => l.words));
+    const lines = makeLines(ws);
+    const first = g[0];
+    first.type = 'ad';
+    first.box = box;
+    first.lines = lines;
+    first.words = ws.length;
+    first.text = textOf(lines);
+    first.h = median(g.map(c => c.h));
+    for (const o of g.slice(1)) o.words = -1;
+  }
+}
+
+/** A mark with no letters, or one stray letter: scanner dirt, not text. A number may be a page number, so it stays. */
+function isSpeck(text: string): boolean {
+  const core = text.replace(/[^A-Za-z0-9]/g, '');
+  if (core.length === 0) return true;
+  return core.length === 1 && !/\d/.test(core);
 }
 
 /** Small stray pieces lying inside (or hugging) a bigger text block are part of it. */
@@ -240,9 +306,26 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
   // masthead: the biggest type in the top quarter of the first page
   if (ctx.allowMasthead) {
     const top = cands
-      .filter(c => c.type === 'body' && c.box.y < page.height * 0.25 && c.h >= bodyHeight * 1.9 && c.box.w >= page.width * 0.2 && c.words <= 12)
-      .sort((a, b) => b.h * b.box.w - a.h * a.box.w)[0];
-    if (top) { top.type = 'masthead'; mastheadTaken = true; }
+      .filter(c => c.type === 'body' && c.box.y < page.height * 0.14 && c.h >= bodyHeight * 1.9 && c.box.w >= page.width * 0.2 && c.words <= 12)
+      .sort((a, b) => a.box.y - b.box.y || b.h * b.box.w - a.h * a.box.w)[0];
+    if (top) {
+      top.type = 'masthead';
+      mastheadTaken = true;
+      // the rest of the title, broken into pieces by OCR, belongs to it
+      for (const o of cands) {
+        if (o === top || o.type !== 'body') continue;
+        const ov = Math.min(bottom(o.box), bottom(top.box)) - Math.max(o.box.y, top.box.y);
+        if (o.h >= top.h * 0.6 && ov >= 0.5 * Math.min(o.box.h, top.box.h) && o.words <= 8) {
+          const ws = [...top.lines.flatMap(l => l.words), ...o.lines.flatMap(l => l.words)];
+          top.lines = groupWordsIntoLines(ws);
+          top.box = unionBox([top.box, o.box]);
+          top.words = ws.length;
+          top.text = textOf(top.lines);
+          o.type = 'pageNumber';
+          o.words = -1; // marks "merged away", removed below
+        }
+      }
+    }
   }
   void mastheadTaken;
 
