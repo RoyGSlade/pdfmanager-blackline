@@ -17,6 +17,11 @@ import { bottom, right, xOverlap, yOverlap } from './geometry';
 export interface OrderOptions {
   /** Type size proxy of body text, points; sets the tolerance. */
   bodyHeight: number;
+  /**
+   * Single-line pieces on one printed row, set apart by a few type heights (a verse line broken by a dash, a line with a long
+   * leader), are read across before the line that wraps under them. Off for newspapers, whose columns are single lines too.
+   */
+  rowRuns?: boolean;
 }
 
 function before(a: Box, b: Box, eps: number): boolean {
@@ -47,9 +52,24 @@ export function readingOrder(boxes: readonly Box[], options: OrderOptions): numb
   const remaining = new Array<number>(n).fill(0).map((_, i) => preds[i].length);
   const order: number[] = [];
   const key = (i: number) => boxes[i];
+  const sameRowRight = (l: number, i: number): boolean => {
+    const a = boxes[l];
+    const b = boxes[i];
+    const bh = options.bodyHeight;
+    const yo = yOverlap(a, b);
+    return a.h <= bh * 1.6 && b.h <= bh * 1.6 && yo >= 0.5 * Math.min(a.h, b.h) && b.x >= right(a) - eps && b.x - right(a) <= bh * 6;
+  };
   while (order.length < n) {
     let pick = -1;
-    for (let i = 0; i < n; i++) {
+    const lastPicked = order.length ? order[order.length - 1] : -1;
+    if (options.rowRuns && lastPicked >= 0) {
+      for (let i = 0; i < n; i++) {
+        if (done[i] || remaining[i] > 0 || !sameRowRight(lastPicked, i)) continue;
+        if (pick < 0 || boxes[i].x < boxes[pick].x) pick = i;
+      }
+    }
+    const byRow = pick >= 0;
+    for (let i = 0; i < n && !byRow; i++) {
       if (done[i] || remaining[i] > 0) continue;
       if (pick < 0) { pick = i; continue; }
       const a = key(i);

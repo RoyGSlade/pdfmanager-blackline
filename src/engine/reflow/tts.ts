@@ -4,6 +4,7 @@
  * that end on sentence boundaries.
  */
 import { balanceQuotes } from '../textclean/normalize';
+import { isKnownWord } from '../textclean/lexicon';
 import type { Element, ReflowDocument } from './model';
 
 const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
@@ -141,6 +142,35 @@ export function stripOrphanSymbols(text: string): string {
   return t.replace(/\s{2,}/g, ' ').trim();
 }
 
+/** Imprint lines of a title or copyright page: not part of what the author wrote, and a voice should not read them. */
+const IMPRINT = /\b(?:copyright|all rights reserved|entered according to act|printed in (?:the )?(?:u\.?s\.?a|united states|great britain|england)|university press|library of congress|electrotyped|stereotyped by)\b/i;
+/** Headings of pages that are lists of titles and page numbers. */
+const LIST_HEADING = /^\W*(?:list of (?:illustrations|plates|maps|figures|tables)|(?:table of )?contents|illustrations|index)\W*$/i;
+
+/** True when a paragraph is an imprint line (short, with an imprint phrase). */
+export function isImprintLine(text: string): boolean {
+  return text.length < 240 && (IMPRINT.test(text) || /^\W*(?:1[5-9]\d\d|20[0-2]\d)\W+[Bb][Yy]\s+[A-Z][A-Z .,&'-]{4,}$/.test(text.trim()));
+}
+
+/** Scan debris read as text ("Ro eee oe se ee ee"): four or more words, under a third of them real. */
+export function isDebris(text: string): boolean {
+  const toks = text.split(/\s+/).map(w => w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')).filter(w => w.length > 0);
+  if (toks.length < 4) return false;
+  const real = toks.filter(w => w.length >= 3 && isKnownWord(w.toLowerCase())).length;
+  const tiny = toks.filter(w => w.length <= 2).length;
+  return real / toks.length < 0.34 && tiny / toks.length >= 0.4;
+}
+
+/** An entry of a list of titles: short, and it ends in a page number, a dot leader or a plate word. */
+function isListEntry(text: string): boolean {
+  const t = text.trim();
+  // several entries run together: page numbers and dot leaders all through it
+  const words = t.split(/\s+/).length;
+  const leaders = (t.match(/(?:\s\.){2,}|\.{3,}|\s\d{1,3}(?=\s+["\u201c\u2018A-Z]|\W*$)/g) ?? []).length;
+  if (words >= 12 && leaders >= 3 && leaders / words >= 0.1) return true;
+  return t.length < 100 || t.length < 170 && (/[\s.\u2026]\d{1,4}\W*$/.test(t) || /(?:frontispiece|tail-?piece|vignette)\W*$/i.test(t) || t.split(/\s+/).length <= 4);
+}
+
 function speakable(text: string): string {
   // plain quotes and apostrophes: they are what the text says, and voices read them the same
   let t = stripNoteMarks(text).replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'");
@@ -196,9 +226,17 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
   const skipped = { captions: 0, figures: 0, tables: 0, ads: 0 };
   let notesMoved = 0;
   const cur = () => chapters[chapters.length - 1];
+  let inList = false;
   for (const el of doc.elements as Element[]) {
+    // a list of illustrations or contents is not read: skip its entries until prose or the next heading
+    if (inList) {
+      if (el.kind === 'paragraph' && isListEntry(el.text)) continue;
+      if (el.kind === 'caption' || el.kind === 'figure' || el.kind === 'table' || el.kind === 'pageBreak') { if (el.kind === 'caption') skipped.captions++; continue; }
+      inList = false;
+    }
     switch (el.kind) {
       case 'heading': {
+        if (LIST_HEADING.test(el.text.trim())) { inList = true; break; }
         const text = unshout(speakable(el.text), el.text);
         if (!text) break;
         if (el.level === 1 && (cur().blocks.length || cur().notes.length)) chapters.push({ blocks: [], notes: [] });
@@ -206,6 +244,7 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
         break;
       }
       case 'paragraph': {
+        if (isImprintLine(el.text) || /\.{5,}|(?:\.\s){4,}/.test(el.text) || isDebris(el.text)) break;
         const t = speakable(el.text);
         // a lone number or numeral is a stanza or page mark, not speech
         if (!t || /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7})[\W_]*$/i.test(t) || t.replace(/[^\p{L}\p{N}]/gu, '').length < 2) break;

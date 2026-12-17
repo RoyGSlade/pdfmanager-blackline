@@ -1,5 +1,5 @@
 /** Small geometry helpers for layout analysis (points, origin top-left, y down). */
-import type { Box } from '../doc/model';
+import { unionBox, type Box, type Line, type Word } from '../doc/model';
 
 export const right = (b: Box): number => b.x + b.w;
 export const bottom = (b: Box): number => b.y + b.h;
@@ -74,4 +74,40 @@ export class DisjointSet {
     const rb = this.find(b);
     if (ra !== rb) this.parent[Math.max(ra, rb)] = Math.min(ra, rb);
   }
+}
+
+/**
+ * Words into lines like the document model's grouping, plus one more rule: words that share a baseline are one line. A word
+ * with no ascender or capital ("my", "was", "a") has a short box whose centre sits below the rest of its line; centres alone
+ * then put it on a line of its own and the line reads "... streams wife has never / my".
+ */
+export function groupLines(words: readonly Word[]): Line[] {
+  const sorted = [...words].sort((a, b) => cy(a.box) - cy(b.box) || a.box.x - b.box.x);
+  const groups: Word[][] = [];
+  for (const word of sorted) {
+    const c = cy(word.box);
+    const group = groups.find(g => {
+      const gy = g.reduce((t, w) => t + cy(w.box), 0) / g.length;
+      const gh = Math.min(...g.map(w => w.box.h), word.box.h);
+      if (Math.abs(gy - c) <= gh * 0.5) return true;
+      const gb = g.reduce((t, w) => t + w.baseline, 0) / g.length;
+      const mh = median([...g.map(w => w.box.h), word.box.h]);
+      return Math.abs(gb - word.baseline) <= mh * 0.3;
+    });
+    if (group) group.push(word); else groups.push([word]);
+  }
+  return groups
+    .map(g => {
+      const ws = [...g].sort((a, b) => a.box.x - b.box.x);
+      const box = unionBox(ws.map(w => w.box));
+      const mid = box.x + box.w / 2;
+      let best = ws[0];
+      let d = Infinity;
+      for (const w of ws) {
+        const dist = Math.abs(w.box.x + w.box.w / 2 - mid);
+        if (dist < d) { d = dist; best = w; }
+      }
+      return { words: ws, box, text: ws.map(w => w.text).join(' '), baseline: best.baseline };
+    })
+    .sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
 }

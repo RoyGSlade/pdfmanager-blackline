@@ -4,8 +4,8 @@
  * regions) comes from rules.ts; without it layout still works from words alone.
  */
 import type { Block, Box, Line, PageAnalysis, RegionType, Word } from '../doc/model';
-import { groupWordsIntoLines, unionBox } from '../doc/model';
-import { bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
+import { unionBox } from '../doc/model';
+import { groupLines, bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
 import { readingOrder } from './order';
 import { deskewBox, deskewWords, estimateSkew, reskewBox, type Rotation } from './skew';
 import type { Frame, Rule } from './rules';
@@ -194,7 +194,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
     raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
   }
 
-  const makeLines = (ws: Word[]): Line[] => groupWordsIntoLines(ws);
+  const makeLines = (ws: Word[]): Line[] => groupLines(ws);
   const cands: Cand[] = [];
   for (const r of raw) {
     const ws = r.segments.flatMap(s => s.words);
@@ -246,7 +246,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
-  const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
+  const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height, kind);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
 }
 
@@ -379,7 +379,7 @@ function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Ru
     }
     if (!best) continue;
     const ws = [...best.lines.flatMap(l => l.words), ...b.lines.flatMap(l => l.words)];
-    best.lines = groupWordsIntoLines(ws);
+    best.lines = groupLines(ws);
     best.words = ws.length;
     best.text = textOf(best.lines);
     best.box = unionBox([best.box, b.box]);
@@ -471,7 +471,7 @@ function absorbFragments(cands: Cand[], wordHeight: number): void {
     }
     if (host && best >= 0.6) {
       const ws = [...host.lines.flatMap(l => l.words), ...s.lines.flatMap(l => l.words)];
-      host.lines = groupWordsIntoLines(ws);
+      host.lines = groupLines(ws);
       host.words = ws.length;
       host.text = textOf(host.lines);
       host.box = unionBox([host.box, s.box]);
@@ -480,13 +480,13 @@ function absorbFragments(cands: Cand[], wordHeight: number): void {
   }
 }
 
-function orderBlocks(blocks: Block[], bodyHeight: number, pageHeight: number): Block[] {
+function orderBlocks(blocks: Block[], bodyHeight: number, pageHeight: number, kind: PageKind = 'auto'): Block[] {
   const front = blocks.filter(b => b.type === 'masthead' || b.type === 'header');
   const back = blocks.filter(b => b.type === 'footer' || b.type === 'pageNumber');
   const mid = blocks.filter(b => !front.includes(b) && !back.includes(b));
   const flow = mid.filter(b => b.type !== 'footnote');
   const notes = mid.filter(b => b.type === 'footnote');
-  const order = (list: Block[]) => readingOrder(list.map(b => b.box), { bodyHeight }).map(i => list[i]);
+  const order = (list: Block[]) => readingOrder(list.map(b => b.box), { bodyHeight, rowRuns: kind !== 'newspaper' }).map(i => list[i]);
   const byY = (list: Block[]) => [...list].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   const ordered = [...byY(front), ...order(flow), ...order(notes), ...byY(back)];
   void pageHeight;
@@ -528,7 +528,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
         const ov = Math.min(bottom(o.box), bottom(top.box)) - Math.max(o.box.y, top.box.y);
         if (o.h >= top.h * 0.6 && ov >= 0.5 * Math.min(o.box.h, top.box.h) && o.words <= 8) {
           const ws = [...top.lines.flatMap(l => l.words), ...o.lines.flatMap(l => l.words)];
-          top.lines = groupWordsIntoLines(ws);
+          top.lines = groupLines(ws);
           top.box = unionBox([top.box, o.box]);
           top.words = ws.length;
           top.text = textOf(top.lines);
