@@ -161,6 +161,18 @@ export function isDebris(text: string): boolean {
   return real / toks.length < 0.34 && tiny / toks.length >= 0.4;
 }
 
+/**
+ * A scrap of ornament or stanza mark read as a paragraph ("J! 4 erst.", "Vrs 0."): at most four tokens, a stray number among
+ * them, and nothing else that is a word. "Chapter 4" and "Part 2" keep their words, so they stay.
+ */
+export function isStrayMarks(text: string): boolean {
+  const toks = text.split(/\s+/).filter(Boolean);
+  if (toks.length < 2 || toks.length > 4) return false;
+  if (!toks.some(t => /^\W*\d{1,3}\W*$/.test(t))) return false;
+  const words = toks.filter(t => !/^\W*\d{1,3}\W*$/.test(t)).map(t => t.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''));
+  return words.length > 0 && words.every(w => w.length <= 4 && !(w.length >= 3 && isKnownWord(w.toLowerCase()) && /^\p{Ll}|^\p{Lu}\p{Ll}+$/u.test(w)) || w.length === 0);
+}
+
 /** An entry of a list of titles: short, and it ends in a page number, a dot leader or a plate word. */
 function isListEntry(text: string): boolean {
   const t = text.trim();
@@ -237,6 +249,7 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
     switch (el.kind) {
       case 'heading': {
         if (LIST_HEADING.test(el.text.trim())) { inList = true; break; }
+        if (isStrayMarks(el.text)) break;
         const text = unshout(speakable(el.text), el.text);
         if (!text) break;
         if (el.level === 1 && (cur().blocks.length || cur().notes.length)) chapters.push({ blocks: [], notes: [] });
@@ -244,7 +257,7 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
         break;
       }
       case 'paragraph': {
-        if (isImprintLine(el.text) || /\.{5,}|(?:\.\s){4,}/.test(el.text) || isDebris(el.text)) break;
+        if (isImprintLine(el.text) || /\.{5,}|(?:\.\s){4,}/.test(el.text) || isDebris(el.text) || isStrayMarks(el.text)) break;
         const t = speakable(el.text);
         // a lone number or numeral is a stanza or page mark, not speech
         if (!t || /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7})[\W_]*$/i.test(t) || t.replace(/[^\p{L}\p{N}]/gu, '').length < 2) break;

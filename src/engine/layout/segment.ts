@@ -9,6 +9,7 @@
  */
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
+import { isKnownWord } from '../textclean/lexicon';
 import { DisjointSet, median, overlap1d, right, bottom, xOverlap } from './geometry';
 import type { Rule } from './rules';
 
@@ -37,6 +38,15 @@ export interface SegmentStats {
   lineGap: number;
 }
 
+/** A word with an inner apostrophe whose stem is in the dictionary. */
+function realWordShape(text: string): boolean {
+  // Tesseract's confidence 0 on a clean word comes with an inner apostrophe ("driver's", "o'clock"); plain words at 0 are mostly specks
+  const m = /^[^A-Za-z]{0,2}([A-Za-z]{2,}['\u2019][a-z]{1,2})[.,;:!?'\u2019"\u201d)]{0,2}$/.exec(text.trim());
+  if (!m) return false;
+  const [stem] = m[1].split(/['\u2019]/);
+  return isKnownWord(m[1]) || isKnownWord(stem);
+}
+
 /** Drops empty and obviously stray words (specks, single low-confidence marks). */
 export function usableWords(words: readonly Word[]): Word[] {
   const hs = words.filter(w => w.box.h > 0).map(w => w.box.h);
@@ -46,7 +56,8 @@ export function usableWords(words: readonly Word[]): Word[] {
     if (w.box.w <= 0 || w.box.h <= 0) return false;
     if (w.source === 'ocr') {
       if (hMed > 0 && w.box.h < hMed * 0.3) return false;
-      if (w.confidence < 20) return false;
+      // Tesseract reports 0 for some clean words (an apostrophe or a hyphen is enough): a dictionary word of real size is kept
+      if (w.confidence < 20 && !(realWordShape(w.text) && hMed > 0 && w.box.h >= hMed * 0.6)) return false;
       if (w.text.length === 1 && w.confidence < 45 && !/[A-Za-z0-9]/.test(w.text)) return false;
     }
     return true;
@@ -56,6 +67,17 @@ export function usableWords(words: readonly Word[]): Word[] {
 function sameRow(a: Box, b: Box): boolean {
   const ov = overlap1d(a.y, bottom(a), b.y, bottom(b));
   return ov >= 0.55 * Math.min(a.h, b.h);
+}
+
+/**
+ * Two words on one row: their boxes overlap vertically and, for OCR words, their baselines agree. A box that is far too short
+ * (a misread word with a 2 pt box on 6 pt type) overlaps the line above or below by a point or two; its baseline says which
+ * line it belongs to.
+ */
+function sameRowWords(a: Word, b: Word): boolean {
+  if (!sameRow(a.box, b.box)) return false;
+  if (a.source === 'ocr' && b.source === 'ocr') return Math.abs(a.baseline - b.baseline) <= 0.6 * Math.max(a.box.h, b.box.h);
+  return true;
 }
 
 /** Estimates spacing statistics from the words themselves. */
@@ -70,7 +92,7 @@ export function measure(words: readonly Word[]): SegmentStats {
       const b = sorted[j];
       if (b.box.x - right(a.box) > wordHeight * 3) break;
       if (b.box.x < a.box.x) continue;
-      if (!sameRow(a.box, b.box)) continue;
+      if (!sameRowWords(a, b)) continue;
       const g = b.box.x - right(a.box);
       if (g < best) best = g;
     }
@@ -236,7 +258,7 @@ export function buildSegments(words: readonly Word[], stats: SegmentStats, river
         if (b.box.x - a.box.x > T + a.box.w) break;
         continue;
       }
-      if (!sameRow(a.box, b.box)) continue;
+      if (!sameRowWords(a, b)) continue;
       if (gap < -a.box.w * 0.6) continue; // overlapping duplicate
       if (rivers && gap > 0 && riverBetween(rivers, a.box, b.box)) continue;
       if (vRules.length && ruleBetween(vRules, a.box, b.box)) continue;

@@ -28,7 +28,7 @@ export interface LoadedPdf {
   fromCache: boolean;
 }
 
-const CACHE_VERSION = 'wp4-structure-v1';
+const CACHE_VERSION = 'wp4-structure-v2';
 
 let opsPromise: Promise<PdfOps> | undefined;
 export function pdfOps(): Promise<PdfOps> {
@@ -36,7 +36,8 @@ export function pdfOps(): Promise<PdfOps> {
   return opsPromise;
 }
 
-export async function loadStructure(ctx: CommandContext, input: string, flags: FileRunOptions['flags']): Promise<LoadedPdf> {
+/** `fullOcr`: read scans with the full pipeline (headline pass, sparse sweep). About 3x slower per page; bookmarks use it, because headings are what it finds. */
+export async function loadStructure(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], opts: { fullOcr?: boolean } = {}): Promise<LoadedPdf> {
   const bytes = readInput(input);
   const sha256 = sha256Hex(bytes);
   const dpiFlag = flags.dpi === undefined ? undefined : intFlag(flags, 'dpi', 200, 100, 400);
@@ -45,7 +46,7 @@ export async function loadStructure(ctx: CommandContext, input: string, flags: F
   const ocr = stringFlag({ flags }, 'ocr') ?? 'auto';
   if (ocr !== 'auto' && ocr !== 'all') throw new CliError('--ocr must be auto or all.', 2);
   const cacheDir = stringFlag({ flags }, 'cache');
-  const key = `${sha256.slice(0, 16)}-${CACHE_VERSION}-d${dpiFlag ?? 'auto'}-${ocr}-${(pagesFlag ?? 'all').replace(/[^0-9a-z-]/gi, '_')}.json`;
+  const key = `${sha256.slice(0, 16)}-${CACHE_VERSION}-d${dpiFlag ?? 'auto'}-${ocr}${opts.fullOcr ? '-full' : ''}-${(pagesFlag ?? 'all').replace(/[^0-9a-z-]/gi, '_')}.json`;
   const cacheFile = cacheDir ? path.join(cacheDir, key) : undefined;
   const baseName = path.basename(input).replace(/\.pdf$/i, '');
   if (cacheFile && fs.existsSync(cacheFile)) {
@@ -61,7 +62,7 @@ export async function loadStructure(ctx: CommandContext, input: string, flags: F
       if (!pages.length) throw new CliError(`"${input}" has ${doc.numPages} page(s); --pages ${pagesFlag} selects none of them.`, 2);
     }
     const structure = await readStructure(doc, {
-      pages, ocrService: service, dpi: dpiFlag, ops: await pdfOps(), forceOcr: ocr === 'all',
+      pages, ocrService: service, platform: opts.fullOcr ? ctx.platform : undefined, dpi: dpiFlag, ops: await pdfOps(), forceOcr: ocr === 'all',
       onPage: p => ctx.note(`read page ${p.pageNumber}/${doc.numPages} (${p.kind}, ${p.words.length} words)`),
     });
     if (cacheFile) {
