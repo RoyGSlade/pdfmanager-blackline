@@ -1,7 +1,8 @@
-"""TC-FORM-04: synthetic SSN/EIN/account numbers injected into IRS forms; redact. Three separate leak checks (text layer,
+"""TC-FORM-04: synthetic SSN/EIN/account numbers injected into IRS forms; redact. Leak checks (text layer, embedded images,
 OCR re-read, every object of the file via pikepdf) plus a kept-earlier-revisions check must find nothing."""
 from .. import recipes as R, pdfutil as U, formutil as F, metrics as M
 from ..leakcheck import audit
+from ..imgleak import scanned_cached
 
 GOAL, TC = "FORM-04", "TC-FORM-04"
 FILES = ["irs_f1099nec.pdf", "irs_f1099msc.pdf", "irs_fw2.pdf"]
@@ -20,13 +21,16 @@ def inject(src, dst, page=1):
         fonts[pikepdf.Name.HarnessF] = font
         res[pikepdf.Name.Font] = fonts
         pg.Resources = res
-        ops = "q BT /HarnessF 12 Tf 0 g\n"
+        # drawn ON TOP of the page (the old fixture drew underneath, where the form's header artwork covered it, so a
+        # rendered/scanned copy did not show the PII at all) on a white strip so it is legible over any artwork
+        ops = "q 1 g 24 %.2f 300 %d re f 0 g BT /HarnessF 12 Tf\n" % (h - 14 * len(PII) - 6, 14 * len(PII) + 4)
         for i, (lab, val) in enumerate(PII):
             ops += f"1 0 0 1 30 {h - 14 * (i + 1) - 4} Tm ({lab}: {val}) Tj\n"
         ops += "ET Q"
         stream = pdf.make_stream(ops.encode())
         old = pg.Contents
-        pg.Contents = pikepdf.Array([stream] + (list(old) if isinstance(old, pikepdf.Array) else [old]))
+        olds = list(old) if isinstance(old, pikepdf.Array) else [old]
+        pg.Contents = pikepdf.Array([pdf.make_stream(b"q")] + olds + [pdf.make_stream(b"Q"), stream])
         pdf.save(str(dst))
     boxes = {}
     # box of the whole "LABEL: value" line from the top 14*n points
@@ -36,28 +40,50 @@ def inject(src, dst, page=1):
 
 
 def run(ctx):
-    leak_t = leak_o = leak_x = leak_r = kept = leak_any = n = hit = 0
+    """Two variants per form: the filled form as is, and a scanned variant (the filled page rendered to an image-only PDF so
+    the PII exists only in the page image). All leak checks run on every output (text layer, OCR re-read, every object,
+    every embedded image OCR'd directly, earlier revisions); an undecodable image in the scanned variant is a leak. Score =
+    the WORSE of the two variants of min(pii_recall, 1 - leak_rate); leak counts of both variants are summed in the keys.
+    A variant where the CLI writes no output scores 0 (nothing redacted)."""
+    tot = {k: 0 for k in ("text_layer", "ocr", "objects", "revisions", "embedded_images")}
+    kept = 0
+    stats = {"text": [0, 0, 0], "scanned": [0, 0, 0]}   # leak_any, n, hit
     for name in FILES:
         src = ctx.pdf(name)
         flat = ctx.outdir / f"pii-{name}"
         boxes = inject(src, flat)
-        r = ctx.cli("FORM-04", flat, pages=1, tag=name[:12])
+        scan = scanned_cached(ctx.cache, flat, [1])
         values = [v for _, v in PII]
-        a = audit(r.out, values, pages=[1], ocr=True)
-        leak_t += len(a["text_layer"]); leak_o += len(a["ocr"]); leak_x += len(a["objects"]); leak_r += len(a["revisions"])
-        kept += a["kept_revisions"]
-        leak_any += len(a["text_layer"] | a["ocr"] | a["objects"] | a["revisions"])
-        n += len(values)
-        for t, w in list(a["where"].items())[:3]:
-            ctx.note(f"leak '{t}' in {w[0]}")
-        a, b = U.render(flat, 1, 150), U.render(r.out, 1, 150)
-        for lab, val in PII:
-            # only the value part is required to be covered: the label may stay
-            bx = boxes[lab]
-            vx0 = bx[0] + 7.2 * (len(lab) + 2)
-            hit += R.region_changed(a, b, [vx0, bx[1], bx[2], bx[3]], 150, 0.25)
-    recall = hit / n if n else None
-    leak_rate = leak_any / n if n else 1.0
-    return ctx.finish("pii_score", None if recall is None else min(recall, 1.0 - leak_rate),
-                      {"pii_recall": recall, "leak_rate": leak_rate, "leaked_text_layer": leak_t, "leaked_ocr": leak_o,
-                       "leaked_objects": leak_x, "leaked_earlier_revisions": leak_r, "kept_revisions": kept, "values": n})
+        for var, inp in (("text", flat), ("scanned", scan)):
+            st = stats[var]
+            st[1] += len(values)
+            r = ctx.cli("FORM-04", inp, pages=1, tag=f"{var}-{name[:12]}", check=False)
+            if not r.out.is_file():
+                ctx.note(f"{var} variant {name}: CLI refused or wrote no output (exit {r.returncode}); nothing redacted")
+                st[0] += len(values)
+                continue
+            a = audit(r.out, values, pages=[1], ocr=True, undecodable_is_leak=(var == "scanned"))
+            for k in tot:
+                tot[k] += len(a[k])
+            kept += a["kept_revisions"]
+            st[0] += len(set().union(*[a[k] for k in tot]))
+            for t, w in list(a["where"].items())[:3]:
+                ctx.note(f"{var} leak '{t}' in {w[0]}")
+            ia, ib = U.render(inp, 1, 150), U.render(r.out, 1, 150)
+            for lab, val in PII:
+                # only the value part is required to be covered: the label may stay
+                bx = boxes[lab]
+                vx0 = bx[0] + 7.2 * (len(lab) + 2)
+                st[2] += R.region_changed(ia, ib, [vx0, bx[1], bx[2], bx[3]], 150, 0.25)
+    scores, extra = [], {}
+    for var, (lk, n, hit) in stats.items():
+        if not n:
+            continue
+        recall, rate = hit / n, lk / n
+        scores.append(min(recall, 1.0 - rate))
+        extra[f"pii_recall_{var}"] = recall
+        extra[f"leak_rate_{var}"] = rate
+    return ctx.finish("pii_score", min(scores) if scores else None,
+                      {**extra, "leaked_text_layer": tot["text_layer"], "leaked_ocr": tot["ocr"], "leaked_objects": tot["objects"],
+                       "leaked_embedded_images": tot["embedded_images"], "leaked_earlier_revisions": tot["revisions"],
+                       "kept_revisions": kept, "values": stats["text"][1], "variants": 2})
