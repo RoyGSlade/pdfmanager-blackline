@@ -14,21 +14,37 @@ def lint(text: str) -> dict:
     return {"orphan_symbol_lines": orphan, "stray_number_lines": stray_num, "unclosed_quote_paras": unclosed, "paragraphs": len(paras)}
 
 
+_DASH = re.compile(r"\s*(?:--+|[\u2012-\u2015\u2212])\s*")
+
+
+def fold(s: str) -> str:
+    """Typography folded the same way on both sides (NFKC, curly -> straight quotes, every dash form and spacing around it -> "-").
+    Newlines are kept: unbroken() looks for blank lines and page-number lines between the words. Content is never changed."""
+    import unicodedata
+    s = unicodedata.normalize("NFKC", s).replace("\u00ad", "")
+    for a, b in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'), ("\u201d", '"')):
+        s = s.replace(a, b)
+    return _DASH.sub("-", s)
+
+
 def unbroken(sentence: str, text: str) -> bool:
-    """First and last four words are found in order with no blank line or page-number line between them."""
+    """First and last four words are found in order with no blank line or page-number line between them.
+    Review round 2: both sides are folded the same way, and every occurrence of the opening words is tried (a caption that repeats
+    a verse line must not hide the real one); the per-occurrence rule is unchanged."""
+    sentence, text = fold(sentence), fold(text)
     toks = sentence.split()
     if len(toks) < 8:
         return sentence.strip() in text
     head = r"\s+".join(map(re.escape, toks[:4]))
     tail = r"\s+".join(map(re.escape, toks[-4:]))
-    m1 = re.search(head, text)
-    if not m1:
-        return False
-    m2 = re.search(tail, text[m1.start():])
-    if not m2:
-        return False
-    span = text[m1.start():m1.start() + m2.end()]
-    return "\n\n" not in span and len(span) < 1.5 * len(sentence) + 20 and not re.search(r"\n\s*\d{1,4}\s*\n", span)
+    for m1 in re.finditer(head, text):
+        m2 = re.search(tail, text[m1.start():])
+        if not m2:
+            continue
+        span = text[m1.start():m1.start() + m2.end()]
+        if "\n\n" not in span and len(span) < 1.5 * len(sentence) + 20 and not re.search(r"\n\s*\d{1,4}\s*\n", span):
+            return True
+    return False
 
 
 def run(ctx):

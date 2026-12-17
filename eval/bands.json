@@ -384,7 +384,7 @@
    },
    "anchors_from_sheet": "1: Diagrams obliterated by aggressive binarization; 3: Readable with minor speckling; 5: Crisp vector/grayscale diagrams preserved",
    "basis": "sheet test case: 5 = SSIM>=0.96. 1 = 0.50, 3 = 0.85 ASSUMED",
-   "measure": "mean SSIM on GT figure crops, input vs cleaned output at 150 DPI",
+   "measure": "mean SSIM on GT figure crops: cleaned output of a degraded (skew +-3 deg, 0.5% speckle) input, registered onto the CLEAN ORIGINAL, 150 DPI",
    "caps": [
     {
      "metric": "caption_pairing",
@@ -392,6 +392,13 @@
      "value": 0.5,
      "max_score": 3,
      "why": "captions not paired with figures"
+    },
+    {
+     "metric": "residual_skew_deg",
+     "op": ">=",
+     "value": 0.5,
+     "max_score": 3,
+     "why": "review round 2: output still skewed by 0.5 degrees or more against the clean original after registration"
     }
    ],
    "pass": 4
@@ -670,7 +677,7 @@
    },
    "anchors_from_sheet": "1: Fine plot lines erased or blurry; 3: Readable at zoom; 5: Crisp vector/plot preservation (SSIM>=0.96)",
    "basis": "sheet test case: 5 = SSIM>=0.96. 1 = 0.50, 3 = 0.85 ASSUMED",
-   "measure": "mean SSIM on GT chart crops, 150 DPI",
+   "measure": "mean SSIM on GT chart crops: output for a bloated raster input (300 DPI, JPEG q95) registered onto the CLEAN ORIGINAL, 150 DPI; size ratio <= 0.8",
    "caps": [
     {
      "metric": "clipped_borders",
@@ -678,6 +685,13 @@
      "value": 0,
      "max_score": 3,
      "why": "chart borders clipped"
+    },
+    {
+     "metric": "size_ratio",
+     "op": ">",
+     "value": 0.8,
+     "max_score": 3,
+     "why": "review round 2: output must be at most 0.8x the bytes of the bloated raster input"
     }
    ],
    "pass": 4

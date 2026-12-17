@@ -4,11 +4,23 @@ from .. import recipes as R, metrics as M, pdfutil as U
 GOAL, TC = "MAN-01", "TC-MAN-01"
 
 
+def item_pages(items) -> list[int]:
+    """Review round 2: every page an item spans. The item's own page, the page after it (steps and paragraphs run on; the GT notes
+    say so for several items), and the page of every callout or step that names one (the NOTE of the FM17-71 machine-gun item is on
+    PDF page 28 while its item starts on 27)."""
+    ps = set()
+    for it in items:
+        ps.update({it["page"], it["page"] + 1})
+        ps.update(c["page"] for c in it.get("callouts", []) if "page" in c)
+        ps.update(s["page"] for s in it.get("steps", []) if "page" in s)
+    return sorted(ps)
+
+
 def run(ctx):
     order, callouts = [], []
     for f in R.gt_files(ctx, "steps"):
         items = f["items"]
-        pages = R.limit_pages(R.pages_of(items), 10)
+        pages = R.limit_pages(item_pages(items), 12)
         sub, mp = ctx.subset(f["filename"], pages, strip_text=True)
         r = ctx.cli("MAN-01", sub, pages=len(pages), tag=f["filename"][:20])
         text = U.read_text_output(r.out)

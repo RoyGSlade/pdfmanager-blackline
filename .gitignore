@@ -21,3 +21,4 @@ __pycache__/
 eval/.cache/
 eval/results/**/outputs/
 eval/results/wire-*/
+eval/results/hr2-*/

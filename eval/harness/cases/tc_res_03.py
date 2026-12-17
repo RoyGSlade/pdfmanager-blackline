@@ -7,6 +7,14 @@ from .tc_book_04 import libreoffice_ok
 GOAL, TC = "RES-03", "TC-RES-03"
 
 
+def _ws(s: str) -> str:
+    """Whitespace-collapsed text, NOT NFKC-normalised: ground-truth tokens are raw (superscripts, subscripts, script letters), so both
+    sides are compared raw. The old comparison NFKC'd only the output, which made 14 of 50 tokens unmatchable (ceiling 0.72);
+    comparing raw is also stricter than NFKC on both sides, since an output that flattens x^2 to x2 no longer matches."""
+    import re
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def run(ctx):
     ok = n = md_ok = 0
     valid = []
@@ -23,10 +31,10 @@ def run(ctx):
             except Exception:
                 valid.append(0)
         text = U.read_text_output(r.out)
-        flat = M.norm_text(text)
+        flat = _ws(text)
         md = r.out.with_suffix(".md")      # docx writes a sibling Markdown with $$LaTeX$$; reported, not scored
         md_text = md.read_text(encoding="utf-8", errors="replace") if md.exists() else ""
-        md_flat = M.norm_text(md_text)
+        md_flat = _ws(md_text)
         for it in items:
             n += 1
             ok += (it["text"] in flat) or bool(it.get("latex") and it["latex"] in text)

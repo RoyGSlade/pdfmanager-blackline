@@ -2,6 +2,7 @@
 Every recipe returns a Record through ctx.finish, or raises Blocked/NoGT/Failed."""
 from __future__ import annotations
 import json
+import numpy as np
 import re
 import statistics
 from pathlib import Path
@@ -155,16 +156,22 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False):
         if not t.rows:
             continue
         ok = rows_ok = cons = 0
-        used = set()
-        for gr in gt_rows:
-            gj = " ".join(map(cell_norm, gr))
-            cand = [(fuzz.ratio(gj, " ".join(map(cell_norm, er))), k) for k, er in enumerate(t.rows) if k not in used]
-            if not cand:
+        # review round 2: one-to-one assignment of GT rows to extracted rows that maximises the total row similarity
+        # (a greedy pass in GT order let one garbled label take a neighbour's row). A pair needs similarity >= 50 as before,
+        # no extracted row is matched twice, and the per-cell rule below is unchanged.
+        gjs = [" ".join(map(cell_norm, gr)) for gr in gt_rows]
+        ejs = [" ".join(map(cell_norm, er)) for er in t.rows]
+        S = np.array([[fuzz.ratio(g, e) for e in ejs] for g in gjs], dtype=float)
+        S[S < 50] = 0.0
+        pairs = {}
+        if S.size:
+            from scipy.optimize import linear_sum_assignment
+            ri, ci = linear_sum_assignment(-S)
+            pairs = {int(i): int(j) for i, j in zip(ri, ci) if S[i, j] >= 50}
+        for gi, gr in enumerate(gt_rows):
+            if gi not in pairs:
                 continue
-            sc, k = max(cand)
-            if sc < 50:
-                continue
-            used.add(k)
+            k = pairs[gi]
             er = t.rows[k]
             cons += len(er) == len(gr)
             row_ok = 0
