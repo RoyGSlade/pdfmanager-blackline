@@ -92,6 +92,9 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
     const filter = obj.dict.lookup(PDFName.of('Filter'));
     const names = filter instanceof PDFArray ? filter.asArray().map(f => (f as PDFName).decodeText?.()) : [(filter as PDFName | undefined)?.decodeText?.()];
     if (names.some(n => n && binaryFilters.has(n))) continue;
+    // Embedded font programs are binary and hold glyph tables ("0123456789"), not page text.
+    const sub = obj.dict.lookup(PDFName.of('Subtype'));
+    if (obj.dict.has(PDFName.of('Length1')) || (sub instanceof PDFName && /^(Type1C|CIDFontType0C|OpenType)$/.test(sub.decodeText()))) continue;
     const data = decodeStreamBytes(obj);
     if (!data) continue;
     for (const lit of literals) if (bytesContain(data, lit)) { streamHits++; leaks.push({ where: 'stream', target: 'literal', sample: cut(lit) }); }

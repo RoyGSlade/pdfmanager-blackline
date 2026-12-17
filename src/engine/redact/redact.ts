@@ -7,7 +7,6 @@
  * OCR of the rendered page). A redaction that fails its own proof returns no bytes.
  */
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, rgb } from 'pdf-lib';
-import { groupWordsIntoLines, type Word } from '../doc/model';
 import { createOcrService, type OcrService } from '../ocr/service';
 import type { Platform } from '../platform/types';
 import { renderPageToCanvas } from '../platform/render';
@@ -16,7 +15,8 @@ import { centerIn, displayBoxToUser, rectsOverlap, viewBox, type Box, type UserR
 import { compileTargets, findMatches, type RedactTarget, type TargetSpec } from './patterns';
 import { decodeStream, pdfStringText } from './fonts';
 import { parseContent } from './tokenizer';
-import { readPage, rewritePage, textView, type Glyph, type PageText } from './textmap';
+import { readPage, rewritePage, type Glyph, type PageText } from './textmap';
+import { lineBoxes, matchGlyphs, ocrMatches, pad } from './matching';
 import { verifyRedaction, literalVariants, type VerifyReport } from './verify';
 
 const N = (n: string) => PDFName.of(n);
@@ -58,75 +58,14 @@ export interface RedactReport {
 export interface RedactResult {
   /** The redacted PDF, or undefined when the proof failed (nothing should be written). */
   bytes?: Uint8Array;
+  /** The bytes that failed the proof (for diagnosis only; never write them as a redacted copy). */
+  rejected?: Uint8Array;
   report: RedactReport;
 }
 
 const blackRects = (rects: UserRect[]) =>
   rects.length ? '0 g ' + rects.map(r => `${r2(r[0])} ${r2(r[1])} ${r2(r[2] - r[0])} ${r2(r[3] - r[1])} re f`).join(' ') : '';
 const r2 = (n: number) => String(Math.round(n * 100) / 100);
-
-const pad = (r: UserRect, by: number): UserRect => [r[0] - by, r[1] - by, r[2] + by, r[3] + by];
-
-/** Merges the boxes of matched glyphs into one box per line of text. */
-function lineBoxes(glyphs: Glyph[]): UserRect[] {
-  const sorted = [...glyphs].sort((a, b) => b.baseline - a.baseline || a.box[0] - b.box[0]);
-  const lines: { base: number; size: number; rect: UserRect }[] = [];
-  for (const g of sorted) {
-    const line = lines.find(l => Math.abs(l.base - g.baseline) <= 0.5 * Math.max(l.size, g.size, 1));
-    if (line) {
-      line.rect = [Math.min(line.rect[0], g.box[0]), Math.min(line.rect[1], g.box[1]), Math.max(line.rect[2], g.box[2]), Math.max(line.rect[3], g.box[3])];
-    } else lines.push({ base: g.baseline, size: g.size, rect: [...g.box] as UserRect });
-  }
-  return lines.map(l => pad(l.rect, 1));
-}
-
-interface MatchSet { target: RedactTarget; glyphs: Glyph[]; text: string }
-
-function matchGlyphs(glyphs: Glyph[], targets: RedactTarget[]): MatchSet[] {
-  const out: MatchSet[] = [];
-  const covered = new Set<Glyph>();
-  for (const compact of [false, true]) {
-    const { text, map } = textView(glyphs, compact);
-    for (const target of targets) {
-      for (const [a, b] of findMatches(target, text)) {
-        const hit = new Set<Glyph>();
-        for (let i = a; i < b; i++) if (map[i] >= 0) hit.add(glyphs[map[i]]);
-        if (!hit.size) continue;
-        // A match already found in the spaced view is not counted again in the compact view.
-        if (compact && [...hit].every(g => covered.has(g))) continue;
-        [...hit].forEach(g => covered.add(g));
-        out.push({ target, glyphs: [...hit], text: text.slice(a, b).replace(/\n/g, ' ') });
-      }
-    }
-  }
-  return out;
-}
-
-function ocrMatches(words: Word[], targets: RedactTarget[]): { target: RedactTarget; words: Word[]; text: string }[] {
-  const out: { target: RedactTarget; words: Word[]; text: string }[] = [];
-  const lines = groupWordsIntoLines(words);
-  for (const compact of [false, true]) {
-    let text = '';
-    const map: number[] = [];
-    const flat: Word[] = [];
-    for (const line of lines) {
-      line.words.forEach((w, i) => {
-        if (i > 0 && !compact) { text += ' '; map.push(-1); }
-        for (const ch of w.text) { text += ch; map.push(flat.length); }
-        flat.push(w);
-      });
-      text += '\n'; map.push(-1);
-    }
-    for (const target of targets) {
-      for (const [a, b] of findMatches(target, text)) {
-        const ws = new Set<Word>();
-        for (let i = a; i < b; i++) if (map[i] >= 0) ws.add(flat[map[i]]);
-        if (ws.size) out.push({ target, words: [...ws], text: text.slice(a, b) });
-      }
-    }
-  }
-  return out;
-}
 
 function widgetFieldChain(d: PDFDict): PDFDict[] {
   const chain: PDFDict[] = [];
@@ -437,7 +376,7 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
     hits, totalHits, pages: perPage, glyphsRemoved: totals.glyphs, formValuesCleared: totals.cleared, annotationsRemoved: totals.removed,
     stringsScrubbed: scrubbed.strings, metadataStripped: scrubbed.metadata, objectsDropped: pruned.dropped, verification,
   };
-  return { bytes: verification.ok ? out : undefined, report };
+  return { bytes: verification.ok ? out : undefined, rejected: verification.ok ? undefined : out, report };
 }
 
 export { rgb };
