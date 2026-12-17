@@ -61,6 +61,8 @@ export interface DetectOptions {
    * line keep the whole cell (default true).
    */
   entryLines?: boolean;
+  /** Keep write-on lines (a label beside or a caption under, no vertical or box touching) out of the table-edge measure (default true). */
+  writeOnLines?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -90,8 +92,8 @@ const isSolidFill = (r: Rect, opts: DetectOptions): boolean => {
  * The left and right edges of the page's ruled content: the outermost places where
  * at least three long rules start (or end). A stray short rule does not move them.
  */
-export function contentEdges(vec: PageVectors): { lo: number; hi: number } {
-  const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
+export function contentEdges(vec: PageVectors, skip?: Set<Rule>): { lo: number; hi: number } {
+  const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40 && !skip?.has(r));
   if (longH.length < 2) return { lo: 0, hi: 0 };
   const tally = (values: number[]) => {
     const counts = new Map<number, number>();
@@ -107,7 +109,7 @@ export function contentEdges(vec: PageVectors): { lo: number; hi: number } {
 }
 
 /** Paints the rules and shaded boxes into a bitmap and returns the empty regions between them. */
-export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
+export function findFaces(vec: PageVectors, opts: DetectOptions = {}, edges?: { lo: number; hi: number }): Face[] {
   const scale = opts.scale ?? 3;
   const W = Math.ceil(vec.width * scale) + 2;
   const H = Math.ceil(vec.height * scale) + 2;
@@ -124,7 +126,7 @@ export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
     else fillRect(r.at * scale - half, r.from * scale - ext, r.at * scale + half, r.to * scale + ext);
   }
   // Many forms leave the outer side of a table open. Close the page at the left and right ends of its ruled content.
-  const { lo, hi } = contentEdges(vec);
+  const { lo, hi } = edges ?? contentEdges(vec);
   if (hi > lo) {
     fillRect(lo * scale - 1, 0, lo * scale + 1, H);
     fillRect(hi * scale - 1, 0, hi * scale + 1, H);
@@ -244,6 +246,28 @@ function freeSlot(cell: Box, obstacles: Box[], minW: number, minH: number): Box 
   return below.h >= minH && below.w >= minW ? below : undefined;
 }
 
+/**
+ * Rules that are write-on lines rather than table edges, told apart by structure alone:
+ * a thin horizontal rule that no vertical rule touches, that no drawn box edge runs along, and that has
+ * label text on its own baseline right beside it (before or after it) or a caption right under it
+ * (a signature line). Rules that stack into a grid are never write-on lines (a vertical meets them).
+ */
+export function findWriteOnRules(vec: PageVectors, words: Word[]): Set<Rule> {
+  const out = new Set<Rule>();
+  const real = words.filter(w => !/^[.\u2022\u00b7]+$/.test(w.text));
+  for (const r of vec.rules) {
+    if (r.dir !== 'h' || r.width >= 1 || r.to - r.from < 30) continue;
+    if (vec.rules.some(o => o.dir === 'v' && o.at >= r.from - 1.5 && o.at <= r.to + 1.5 && o.from <= r.at + 1.5 && o.to >= r.at - 1.5)) continue;
+    if (vec.rects.some(o => o.stroked && o.x <= r.to + 1 && o.x + o.w >= r.from - 1 && (Math.abs(o.y - r.at) < 1.5 || Math.abs(o.y + o.h - r.at) < 1.5))) continue;
+    const onBaseline = (w: Word) => bottom(w.box) >= r.at - 3 && bottom(w.box) <= r.at + 5 && w.box.y + w.box.h / 2 < r.at;
+    const before = real.some(w => onBaseline(w) && right(w.box) <= r.from + 3 && right(w.box) >= r.from - 90);
+    const after = real.some(w => onBaseline(w) && w.box.x >= r.to - 3 && w.box.x <= r.to + 90);
+    const caption = real.some(w => w.box.y >= r.at - 0.5 && w.box.y <= r.at + 14 && w.box.x >= r.from - 3 && w.box.x <= r.from + (r.to - r.from) * 0.5);
+    if (before || after || caption) out.add(r);
+  }
+  return out;
+}
+
 /** Height of a one-line text field, points. */
 const LINE_FIELD_H = 12;
 /** A slot at least this tall holds more than one line of writing, so a printed entry line inside it means something. */
@@ -295,12 +319,13 @@ const LINE_NO = /^\d{1,2}[a-z]?(\([a-z0-9]\))?\.?$|^\([a-z0-9]\)$/i;
 export function detectFields(vec: PageVectors, words: Word[], page: number, opts: DetectOptions = {}): DetectedField[] {
   const minH = opts.minHeight ?? 7;
   const minW = opts.minWidth ?? 14;
-  const faces = findFaces(vec, opts);
+  const writeOn = opts.writeOnLines === false ? new Set<Rule>() : findWriteOnRules(vec, words);
+  const edges = contentEdges(vec, writeOn);
+  const faces = findFaces(vec, opts, edges);
   if (opts.whiteCells !== false) addWhiteCells(faces, vec, opts);
   const out: DetectedField[] = [];
   const pageArea = vec.width * vec.height;
   const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
-  const edges = contentEdges(vec);
   const contentW = edges.hi > edges.lo ? edges.hi - edges.lo : vec.width;
 
   // Words that are only blank leaders (____ or ....) are not obstacles: they ARE the slot.
@@ -408,7 +433,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   // 3. Write-on lines with empty space above and no cell around them.
   for (const r of vec.rules) {
     // Heavy or very long rules are headings and section dividers, not write-on lines.
-    if (r.dir !== 'h' || r.to - r.from < 30 || r.to - r.from > vec.width * 0.92 || r.width >= 1 || r.to - r.from > contentW * 0.8) continue;
+    if (r.dir !== 'h' || r.to - r.from < 30 || (!writeOn.has(r) && (r.to - r.from > vec.width * 0.92 || r.to - r.from > contentW * 0.8)) || r.width >= 1) continue;
     const slotH = 13;
     const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
