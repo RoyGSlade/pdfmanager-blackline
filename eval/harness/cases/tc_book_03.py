@@ -14,17 +14,19 @@ def lint(text: str) -> dict:
     return {"orphan_symbol_lines": orphan, "stray_number_lines": stray_num, "unclosed_quote_paras": unclosed, "paragraphs": len(paras)}
 
 
-_DASH = re.compile(r"\s*(?:--+|[\u2012-\u2015\u2212])\s*")
+_DASH = re.compile(r"[ \t]*(?:--+|[\u2012-\u2015\u2212])[ \t]*")
 
 
 def fold(s: str) -> str:
-    """Typography folded the same way on both sides (NFKC, curly -> straight quotes, every dash form and spacing around it -> "-").
-    Newlines are kept: unbroken() looks for blank lines and page-number lines between the words. Content is never changed."""
+    """Typography folded the same way on both sides (NFKC, curly -> straight quotes, every dash form and the spacing around it -> one space).
+    Review round 5: a dash became "-" with no spaces, so "forget\u2014\u2014 Just" (the book) never matched "forget Just" (a reader that did not
+    OCR the dash): the first four words differed by a character that is not a sentence break. A dash is now a plain word gap on both sides.
+    Newlines are kept (the dash pattern no longer swallows them): unbroken() looks for blank lines and page-number lines between the words."""
     import unicodedata
     s = unicodedata.normalize("NFKC", s).replace("\u00ad", "")
     for a, b in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'), ("\u201d", '"')):
         s = s.replace(a, b)
-    return _DASH.sub("-", s)
+    return _DASH.sub(" ", s)
 
 
 def unbroken(sentence: str, text: str) -> bool:
@@ -47,6 +49,20 @@ def unbroken(sentence: str, text: str) -> bool:
     return False
 
 
+def leaked(noise: str, text: str) -> bool:
+    """Is a noise item (a mark a TTS reader should not meet) present in the output?
+    Review round 5: the old test was a substring test over the whole text, so the stanza number "1" matched the poem's own "1880" and a
+    "1" can never be absent from a text that carries a date. A short number (up to two digits: a stanza or plate number) is a leak only when
+    it stands alone on a line or opens a line before a word ("1" / "1 MOTHER!"); it is not a leak inside a date such as "Mar. 1, 1880".
+    Every other item (labels, captions, shelf marks, long numbers) keeps the whole-text match, now on word edges, so "PAGE" is not found in "PAGES"."""
+    n = M.norm_text(noise)
+    if re.fullmatch(r"\d{1,2}", n):
+        return any(re.fullmatch(rf"{n}(?:\s+[^\W\d].*)?", l.strip()) for l in text.splitlines())
+    h = M.norm_text(text)
+    pat = (r"(?<!\w)" if n[:1].isalnum() else "") + re.escape(n) + (r"(?!\w)" if n[-1:].isalnum() else "")
+    return bool(n) and re.search(pat, h) is not None
+
+
 def run(ctx):
     noise, sent, foot = [], [], []
     lintsum = {"orphan_symbol_lines": 0, "stray_number_lines": 0, "unclosed_quote_paras": 0, "paragraphs": 0}
@@ -62,7 +78,7 @@ def run(ctx):
         windows = []
         for it in items:
             if it["type"] == "noise":
-                noise.append(0.0 if M.contains_exact(it["text"], text, False) else 1.0)
+                noise.append(0.0 if leaked(it["text"], text) else 1.0)
             elif it["type"] == "sentence":
                 w = M.window_for(it["text"], text, 85)
                 sent.append(1.0 if w is not None and M.cer(it["text"], w) < 0.08 and unbroken(it["text"], text) else 0.0)

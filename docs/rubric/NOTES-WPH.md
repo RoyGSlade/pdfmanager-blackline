@@ -384,3 +384,39 @@ Net on the 19 files: 243 -> 221 bookmarks, wrong about 108 -> about 81 (44 % -> 
 - Filters: keep on, with two follow-ups: `HAWN CORPORATION`-type imprints (publisher name + address) and the small-centred-heading-over-paragraph loss on manualinteriorg p13.
 
 What it taught: gating by sparse page and display size fixed every round-4d wrong event, but the replacement junk test was only checked against the 4d wrong cases and not against short real title lines; a gate needs a counter-example from the same held-out set before it counts.
+
+## Review round 5 (harness-r5 branch): five claims from the books/forms agents
+
+Same build before and after (runs of BOOK-01, BOOK-03, FORM-01 with the default flags; run folders deleted afterwards). Page images were rendered and read by the reviewer. Measured (own check), one reader.
+
+| Goal | Before | After | Score |
+|---|---|---|---|
+| BOOK-03 tts_cleanliness | 0.9147 (noise 0.972, sentence 0.857, 24/28) | 0.9464 (noise 1.000, sentence 0.893, 25/28) | 3 -> 4 |
+| BOOK-01 clean_flow | 0.9567 (header_removal 0.955, continuity 0.958) | 1.000 (1.000, 1.000) | 5 -> 5 |
+| FORM-01 field_f1 | 0.8283 | 0.8283 (unchanged) | 4 |
+
+BOOK-03 crosses a band edge (3 -> 4) because of fixes 1 and 2 below: flagged for Fable. No band, rubric or product code was changed; the GT change is one end_text and two additive `keep_pages` fields, each read from the page image.
+
+### Claim 1, BOOK-03 noise items "1".."4": CONFIRMED (and the proposed fix needs one more step)
+`contains_exact` is a substring test over the whole text. The poem's page really prints `Norfolk, Va., Mar. 1, 1880.` and `Copyright, 1880`, so "1" can never be absent. A word-edge token match alone does not fix it: the dateline `Mar. 1,` is a standalone "1" too. The new `leaked()` treats a number of up to two digits as a leak only when it stands alone on a line or opens a line before a word ("1" / "1 MOTHER!"), which is how a stanza number appears in reflowed text; all other noise items keep the whole-text match, now on word edges ("PAGE" is no longer found in "PAGES"). In the current output no stanza number is present on its own line, so all four pass; noise_free 0.972 -> 1.000. Test: `test_book03_noise_stanza_number_is_not_found_inside_a_date` (fails on the old code). Honest limit: a stanza number glued into a sentence ("... brings 1 Tend'rest") would not be caught; the old test caught it only by accident.
+
+### Claim 2, BOOK-03 four sentence misses: THREE are OCR, ONE was a harness defect
+- hannahjane p18 "single s;" read as `8;`: OCR, confirmed (cer 0.016, the check also fails `unbroken` only through that word).
+- hannahjane p29 "I can't forget——Just at this point": the output has `forget Just`, no dash. The cer was fine (0.069); the miss came from `fold()`, which turned a dash into "-" with the spaces removed, so the first four words were `forget-Just` in the book and `forget Just` in the output. A missing dash is not a sentence break, and the same text with a dash read passes. DEFECT, fixed: a dash is now a plain word gap on both sides, and it no longer swallows the newline next to it, so a blank line or a page number beside a dash still counts as a break. Test: `test_book03_unbroken_treats_a_dash_as_a_word_gap_not_content` (fails on the old code).
+- motherhome p3 "Mem'ries, like a rising sea": output `ove: like a rising sea`; a plain word (not a drop cap, the agent's label is off) misread: OCR, cer 0.104.
+- motherhome p3 "crowns with matchless grace": output `crowns igh matchless grace`: a real misread, cer 0.041 (inside the 0.08 limit). It still fails because `unbroken` demands the first four words exactly, so one OCR error is penalised twice. Not changed (a judgement call, not a normalisation bug); if Fable wants it, let one word of each four-word anchor be a wildcard. It would turn 25/28 into 26/28 (0.9464 -> about 0.96).
+Remaining 3 of 28: all OCR.
+
+### Claim 3, BOOK-01 continuity item skipping "it by unhallowed means--by steering between": CONFIRMED, GT was incomplete
+PDF page 37 of the Gospel Woes book ends with the printed line `it by unhallowed means—by steering between`; page 38 starts `the Scylla and Charybdis of Yes and No—or ...`. The GT end_text stopped at "be led to seek" (the transcriber skipped the last printed line, the same slip corrected for two items in round 2). The joined needle lacked the middle, so the fuzzy match could not reach 92. Fixed in TC-BOOK-01.json (item gospelwoesle-013, note with the old text). Continuity 0.958 -> 1.000. The other 23 end_text lines were not re-read; only items that failed were examined, so a similar skipped line elsewhere could be hidden by a pass.
+
+### Claim 4, BOOK-01 header_removal 0.955: CONFIRMED, leftovers are headings
+PDF pages 16 and 29 of the Hawn book are first pages of Chapter I and Chapter III: `CHAPTER I / POISE, POSITION and GESTURE DEFINED` and `CHAPTER III / POSITION of the BODY`, centred display titles with no running head above them. GT already says pages 16 and 29 carry no header, so the GT header page lists are right; the metric simply counted the whole output, so the kept title (output has `# CHAPTER I` plus the title line and `### POSITION of the BODY`) looked like one unremoved header (1 of 4 and 1 of 3: 0.75 and 0.667, mean over 13 items 0.955). Fix: additive GT field `keep_pages` on the two items (16 and 29) and `leftover()` subtracts one occurrence per kept page that is in the subset; the product behaviour (title kept, headers removed) is exactly what the rubric wants. Test: `test_book01_a_chapter_title_kept_on_its_first_page_is_not_a_leftover_header` (also checks that a real extra leftover still counts, and that the allowance vanishes when the page is not in the subset). header_removal 0.955 -> 1.000.
+
+### Claim 5, FORM-01 "widgets the flat page never draws": REJECTED
+Counts: 278 truth fields (fw4 48, fw9 23, f1040 207; 189 text, 89 checkbox). Hidden or no-view widgets: 0. Overlapping truth pairs (IoU > 0.3): 0. Every one of the 278 has dark ink on a side of its box in the flat copy (checkboxes 89/89 a drawn square, text fields: 145 with a drawn box on three or more sides or an underline of at least 60 % width, none without), checked by pixel test and by overlaying the truth and predicted boxes on the flat render of fw4 p4, f1040 p1 and f1040 p2. The 44 missed text fields (36 f1040, 4 fw9, 4 fw4) are all visibly drawn: white entry boxes on the form's tint, rules after a `$`, comb-like date boxes. They are misses of the detector (thin outlines on a tinted ground, boxes that sit beside a label), not unreachable truth. The intent "detect fields on a flat form" makes all 278 fair. Scoring unchanged. Not examined: whether the two extra boxes predicted per page that match nothing (precision 0.815) are real fields the original form lacks.
+
+### What this round taught
+- Why needed: a product agent found three items that looked like harness defects; two were (a dash fold, a header count that included a legitimate title), one GT line was incomplete, one needed a fix different from the one suggested (a token match still matches the dateline), one was wrong (forms).
+- Why not right first time: the metrics matched on substrings and on whole-text counts, and the GT transcriber skipped last printed lines of pages.
+- Next: for any GT item that fails, render the page before blaming either side; when GT lists "pages that have X", also list "pages where the same string is a heading". Re-read all continuation end_text lines (the last printed line of each page) once, to find the rest of this class.
