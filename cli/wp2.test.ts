@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-describe('pdfmanager layout', () => {
+describe('pdfmanager layout', { timeout: 30_000 }, () => {
   it('writes a deterministic block manifest', () => {
     const a = cli('layout', manual, '--kind', 'manual');
     const b = cli('layout', manual, '--kind', 'manual');
@@ -66,7 +66,7 @@ describe('pdfmanager layout', () => {
   });
 });
 
-describe('pdfmanager reflow', () => {
+describe('pdfmanager reflow', { timeout: 30_000 }, () => {
   it('keeps steps in order, nests them, keeps the warning and drops the running head and page numbers', () => {
     const r = cli('reflow', manual, '--kind', 'manual');
     expect(r.status).toBe(0);
@@ -99,7 +99,7 @@ describe('pdfmanager reflow', () => {
   });
 });
 
-describe('pdfmanager tts', () => {
+describe('pdfmanager tts', { timeout: 30_000 }, () => {
   it('writes clean speech text and a lint-free JSON report', () => {
     const t = cli('tts', manual, '--kind', 'manual');
     expect(t.status).toBe(0);

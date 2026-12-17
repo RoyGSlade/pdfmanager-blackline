@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { parseArgs } from './lib/args';
-import { loadCommands } from './lib/registry';
+import { loadCommand, loadCommands } from './lib/registry';
 import { toolVersion } from './lib/runlog';
 import { CliError, type CommandContext } from './lib/types';
 import { PdfOpenError } from '../src/engine/platform/types';
@@ -21,7 +21,10 @@ function writeAll(fd: number, text: string) {
 
 export async function main(argv: string[]): Promise<number> {
   const [name, ...rest] = argv;
-  const commands = await loadCommands();
+  // Fast path: load only the requested command's module, so argument errors and
+  // single commands do not pay for importing every engine (pdfjs, tesseract, ...).
+  const single = name && /^[a-z][a-z0-9-]*$/.test(name) ? await loadCommand(name) : undefined;
+  const commands = single ? new Map([[single.name, single]]) : await loadCommands();
   const help = () => {
     writeAll(1, `pdfmanager ${toolVersion()}\n\nCommands:\n${[...commands.values()].map(c => `  ${c.name.padEnd(10)} ${c.summary}`).join('\n')}\n\nRun "pdfmanager <command> --help" for details.\n`);
   };

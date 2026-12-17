@@ -17,3 +17,15 @@ export async function loadCommands(): Promise<Map<string, CliCommand>> {
   }
   return commands;
 }
+
+/** Loads one command by name from cli/commands/<name>.ts without importing the others. */
+export async function loadCommand(name: string): Promise<CliCommand | undefined> {
+  const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../commands');
+  for (const ext of ['ts', 'mjs', 'js']) {
+    const file = path.join(dir, `${name}.${ext}`);
+    if (!fs.existsSync(file)) continue;
+    const cmd = ((await import(pathToFileURL(file).href)) as { default?: CliCommand }).default;
+    if (cmd && cmd.name === name && typeof cmd.run === 'function') return cmd;
+  }
+  return undefined;
+}

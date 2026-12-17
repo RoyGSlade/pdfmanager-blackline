@@ -9,10 +9,10 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { chromium } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 import { readFormValues, type FormValues } from '../../src/engine/forms/flattenBatch';
 import { syntheticValues } from '../../src/engine/forms/fillBytes';
+import { CliError } from './types';
 
 const require = createRequire(import.meta.url);
 
@@ -84,7 +84,18 @@ export async function browserRoundTrip(pdf: Uint8Array, values?: FormValues): Pr
   const doc = await PDFDocument.load(pdf, { updateMetadata: false });
   const wanted = values ?? syntheticValues(doc);
   const server = await serve(pdf);
-  const browser = await chromium.launch({ headless: true });
+  let browser: import('@playwright/test').Browser;
+  try {
+    const { chromium } = await import('@playwright/test');
+    browser = await chromium.launch({ headless: true });
+  } catch (error) {
+    server.close();
+    const message = (error as Error)?.message ?? String(error);
+    if (/Executable doesn't exist|browserType\.launch|Cannot find module/i.test(message)) {
+      throw new CliError('Chromium for the browser round trip is not installed. Install it with: npx playwright install chromium', 1);
+    }
+    throw error;
+  }
   try {
     const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
     const errors: string[] = [];
