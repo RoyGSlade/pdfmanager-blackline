@@ -1,0 +1,101 @@
+{
+ "run_id": "r5e-NEWS-03",
+ "generated": "2026-12-17T22:43:25Z",
+ "commit": "ec93772",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 12,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r5e-NEWS-03",
+   "goal_id": "NEWS-03",
+   "test_case_id": "TC-NEWS-03",
+   "score": 4,
+   "status": "Passed",
+   "metric_name": "kendall_tau",
+   "metric_value": 0.720632,
+   "latency_sec_per_page": 48.394,
+   "notes": "n=133; thin ground truth (3 items); input image-only (text layer stripped by harness, v2); input image-only (text layer stripped by harness, v2); anchors_found=0.827068, splice_rate=0.210526, groups=3, anchors=133",
+   "n": 133,
+   "low_n": false,
+   "secondary": {
+    "anchors_found": 0.827068,
+    "splice_rate": 0.210526,
+    "groups": 3,
+    "anchors": 133,
+    "other_mode": "hinted",
+    "other_mode_score": 4,
+    "other_mode_metric": "kendall_tau",
+    "other_mode_value": 0.720632,
+    "other_mode_status": "Passed"
+   },
+   "label": "unverified",
+   "did_work": true,
+   "did_work_detail": "2 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false,
+   "hint_mode": "auto",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 12,
+   "low_n": "",
+   "percent": 16.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

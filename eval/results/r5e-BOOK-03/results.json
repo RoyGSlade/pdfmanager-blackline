@@ -1,0 +1,104 @@
+{
+ "run_id": "r5e-BOOK-03",
+ "generated": "2026-12-17T22:38:34Z",
+ "commit": "ec93772",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 8,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r5e-BOOK-03",
+   "goal_id": "BOOK-03",
+   "test_case_id": "TC-BOOK-03",
+   "score": 4,
+   "status": "Passed",
+   "metric_name": "tts_cleanliness",
+   "metric_value": 0.946429,
+   "latency_sec_per_page": 1.214,
+   "notes": "n=64; noise_free_rate=1.0, sentence_integrity=0.892857, footnote_separation=None, orphan_symbol_lines=2, stray_number_lines=0, unclosed_quote_paras=0, paragraphs=46",
+   "n": 64,
+   "low_n": false,
+   "secondary": {
+    "noise_free_rate": 1.0,
+    "sentence_integrity": 0.892857,
+    "footnote_separation": null,
+    "orphan_symbol_lines": 2,
+    "stray_number_lines": 0,
+    "unclosed_quote_paras": 0,
+    "paragraphs": 46,
+    "other_mode": "hinted",
+    "other_mode_score": 4,
+    "other_mode_metric": "tts_cleanliness",
+    "other_mode_value": 0.946429,
+    "other_mode_status": "Passed"
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "2 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false,
+   "hint_mode": "auto",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 8,
+   "low_n": "",
+   "percent": 11.4
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

@@ -581,3 +581,78 @@ Not done: renders of the Hawaiian 1896, Portsmouth and 1902 pages (judged from t
 ### Verdict
 - RES-02 5: should count. It holds with and without `--kind` (0.938 / 0.924), no rule keys on kind, file or category, and the slide page is visibly right (title, bullets, CFD heading).
 - Safe to merge: yes with one noted caveat. No change at all on 14 books/manuals/misc and 8 of 11 papers; newspapers (already unreadable in the text layer) stay within a few hunks of the pre-fix output, one of which (Oakland p5 oil-storm paragraph woven into the Waterhouse item) is a genuine small regression. If NEWS-03/04 matter for the next round, trace that one to the fragment rule (absorb ungated) or the demoteFragments bullet-list guard. Not a merge blocker: NEWS-03 0.7206 and NEWS-04 are unchanged per the builder, and I did not re-run them.
+
+## Review round 5e: hints
+
+Branch wp/harness-r5e. Fable's ruling: the harness must not pass the document kind from the corpus category; the app detects it unless the UI lets the user choose. Measured (own check) on the current build; no product code touched; nothing tuned.
+
+### (a) Every corpus-derived hint on a command line
+Source: `eval/harness/commands.py`. Only two flags are derived from category or goal; there is no language, document-type, category flag or per-file page range on any command line.
+
+| Goal | Command | Hint |
+|---|---|---|
+| NEWS-03 | reflow | `--kind newspaper` |
+| NEWS-04 | layout | `--kind newspaper` |
+| BOOK-01, BOOK-02 | reflow | `--kind book` |
+| BOOK-03 | tts | `--kind book` |
+| MAN-01 | reflow | `--kind manual` |
+| RES-02 | reflow | `--kind paper` |
+| RES-06 | clean | `--force` (the only way the CLI re-writes a level scan) |
+
+Not hints (the request itself): FORM-04 `--pii all --signatures`; MAN-06 `--keywords-file` (the terms come from the ground truth, as a user would type them); `--format`, `--out`, `--out-dir`. Nothing reads the folder or file name to pick an option.
+
+One more selection that is not on a command line and is reported, not toggled: most cases hand the CLI a PDF cut to the pages the ground truth covers (the CLI gets no `--pages`). The app has a "Pages (optional)" box (`PAGES_OPTION`, id `pages`), so a page range is a user choice, but the harness picks the range per file from the ground truth. It cannot be dropped: there is no key for the other pages.
+
+### (b) Does the UI offer the same choice?
+Read `src/components/tools/runners/tools.ts` (the `TOOLS` list that `ToolsHub.tsx` and `ToolView.tsx` render; the only option control kinds are `text`, `checkbox`, `textarea`). `grep kind src/components` finds no document-kind control anywhere.
+- `--kind`: NOT offered. "Read as text" is `{ id: 'text', ... options: [PAGES_OPTION], action: 'Read as text', run: runReadAsText }`, and `readText()` calls `const kind = guessKind(laid); laid = relayout(laid, kind);` itself. The page shows the result as a number row `Layout: <kind>`, read-only. No tool for layout, TTS or paper/manual choice exists; the tool ids are searchable, text, tables, bookmarks, split, word, fillable, redact, batch.
+- `--force`: NOT offered. There is no clean/optimise tool at all in `TOOLS`, so no option to re-write a level scan.
+- For contrast, the redact tool does offer the user's choices (checkboxes `pii-ssn`, `pii-ein`, `pii-account`, `pii-card`, `pii-id9`, `signatures`; textarea `keywords` "Words or phrases to remove", "One per line"), which is why FORM-04 and MAN-06 are not hints.
+
+### (c) Auto mode in the harness
+- `commands.py`: `Hint(flag, nvalues, ui_offered, ui_evidence)`, table `HINTS` (goal to hints, evidence quoted), `official_mode(goal)` = `hinted` only if every hint of the goal is `ui_offered`, else `auto` (None for goals without hints), `strip_hints(key, args)`. All 8 affected goals are `auto` today, so their official scores below are the auto scores. To make a hinted run official later, set `ui_offered=True` with the new control quoted.
+- `core.py`: `Ctx.hints_on`; `Ctx.cli` drops the hint flags and their values when it is off; `run_case(ctx, module, hints=None)` runs the goal's official mode (or a forced one, marked `hint_official=False`); each record carries `hint_mode` and `hint_official`; outputs of the second mode go to a separate folder.
+- `run.py`: `--hints official|on|off` (default official) and `--no-other-mode`. By default every goal with hints runs in its official mode (this is what `--all` rolls up) and then in the other mode; the other mode lands in the record's secondary values (`other_mode`, `other_mode_score`, `other_mode_metric`, `other_mode_value`, `other_mode_status`) and is printed under the goal. `--hints on|off` forces one mode (no second run, not official).
+- Tests, generated fixtures only, `eval/tests/test_round5e.py` (8 tests): flag and value stripping; every `--kind`/`--force` in `COMMANDS`/`EXTRA` must be in `HINTS` (a new hint cannot slip in); official-mode rule; the UI claims checked against `tools.ts` (no option id `kind`/`force`, Read as text has pages only); argv with and without hints through a stubbed subprocess; goal without hints unaffected; secondary other-mode record; rollup uses the official record. `pytest eval`: 173 passed; typecheck clean.
+
+### (d) Both modes on the current build (run ids r5e-<GOAL>, small result files kept in eval/results)
+
+| Goal | Metric | Official (auto) | Secondary (hinted) |
+|---|---|---|---|
+| NEWS-03 | kendall_tau | 0.7206, score 4 | 0.7206, score 4 |
+| NEWS-04 | block_f1 | 0.0663, score 1 | 0.0663, score 1 |
+| BOOK-01 | clean_flow | 1.0, score 5 | 1.0, score 5 |
+| BOOK-02 | clean_word_rate | 0.9826, score 5 | 0.9826, score 5 |
+| BOOK-03 | tts_cleanliness | 0.9464, score 4 | 0.9464, score 4 |
+| MAN-01 | step_accuracy | 1.0, score 5 | 1.0, score 5 |
+| RES-02 | kendall_tau | 0.7983, score 4 | 0.9380, score 5 |
+| RES-06 | figure_ssim | 0.9764, score 3 (Failed, cap size_ratio > 0.8) | 0.9741, score 5 |
+
+Reading it: seven of the eight are equal or nearly so because the kind is only used for "a few thresholds": newspapers and books are detected correctly (12 of 12 each), so NEWS-03, NEWS-04, BOOK-01, BOOK-02, BOOK-03 give identical numbers; MAN-01 is 1.0 both ways although most manuals are detected as book (the thresholds that differ do not touch its numbered steps on these pages, not investigated further). The two that move are the two the reviewer suspected: RES-02 loses one point (the page-structure fixes keyed on `kind === 'paper'` never fire, because detection never says paper), and RES-06 drops from 5 to 3 because without `--force` the clean tool leaves the level scan alone (a user of the app has no such tool or option). Official total changes accordingly for those two goals only.
+
+### (e) Detection vs the folder: confusion table
+Method: the product's own detection, `openAndLayout(..., kind: 'auto')` in `src/engine/layout/run.ts`, which calls `guessKind` (`src/engine/layout/document.ts`) on the laid-out pages, exactly as the CLI does without `--kind` and as the app's Read as text does. Script `eval/tools/guess_kind.ts` only calls it, with OCR on auto, 3 pages per file (first, middle, last, same for every file) instead of every page because newspaper pages take 40 to 100 s each. Files: all 84 PDFs of corpus-full (the 3 non-PDF files of the corpus cannot be opened; all 84 PDFs open fully, none is a cut copy, so "intact" is every file). Per-file results: `eval/results/r5e-kinds.json`. Measured (own check), sampled pages, not the whole file.
+
+| folder (true category) | newspaper | book | manual | paper | files |
+|---|---|---|---|---|---|
+| newspapers | 12 | 0 | 0 | 0 | 12 |
+| books | 0 | 12 | 0 | 0 | 12 |
+| manuals_and_instructions | 0 | 12 | 4 | 0 | 16 |
+| research_papers_and_tables | 0 | 9 | 2 | 0 | 11 |
+| forms_and_printouts | 1 | 17 | 2 | 0 | 20 |
+| index_cards_and_misc | 0 | 13 | 0 | 0 | 13 |
+
+Agreement with the folder: newspapers 12/12, books 12/12, manuals 4/16, papers 0/11 (nothing is ever guessed "paper"). Forms and misc have no kind of their own, so every guess is a "wrong" kind there but is not scored by a kind-keyed goal.
+
+Worst confusions (true category guessed as another):
+- Papers called book: nasa_19730022970, nasa_19750006642, nasa_19930092590, nasa_19930092795, nasa_19940012018, nasa_19990008037, nasa_20190029042, nasa_20250000680, and nasa_20250004156 (the slide deck, the file the RES-02 fixes were written for): all `book`.
+- Papers called manual: nasa_20030000845 (videogrammetry), nasa_20250006213 (hover validation).
+- Manuals called book: 12 of 16: airservicemedic00deptgoog, CAT11098984033, CAT11098984045, CAT11099675064, CAT11099675082, CAT31368063012, FM16-100, handbookforunite00unit, handbookgrain00unit, manualinteriorg01stafgoog, nationalforestm01servgoog, st-31-179 Vietnam handbook.
+- A form called newspaper: irs_f4506t; forms called manual: irs_f1040se, irs_fw4; 17 forms called book (all other IRS forms).
+- Index/catalogue files called book: all 13 (sim_dial_*, sim_christian-heritage_*, sim_wireless-age_*, sim_journal-of-religion_*, catalog/census files).
+Why "paper" never fires: `guessKind` needs two or more tall body blocks on at least half the pages and a page wider than 0.9 x its height; portrait two-column papers fail the second test, so even real two-column papers fall through to book.
+
+### What this round taught
+- Why needed: a flag that is cheap in the CLI was passed from the corpus category, so the harness scored a configuration no app user can reach, and the product code gated by it could look good without ever running in the app.
+- Why not right first time: the command table was written as "what does the CLI accept", without asking "who would choose this in the app".
+- Next: any option added to `commands.py` that comes from a category or goal goes into `HINTS` with the UI control quoted or `ui_offered=False` (the test fails otherwise). Re-run `eval/run.py --goal <id>` to read both modes beside each score. The product-side follow-ups (key RES-02 fixes on page structure; make `guessKind` see two-column papers and manuals) belong to the feature owners, not this harness.

@@ -1,0 +1,2 @@
+run_id,goal_id,test_case_id,score,status,metric_name,metric_value,latency_sec_per_page,notes
+r5e-MAN-01,MAN-01,TC-MAN-01,5,Passed,step_accuracy,1.0,2.558,"n=36; input image-only (text layer stripped by harness, v2); input image-only (text layer stripped by harness, v2); step_order_accuracy=1.0, callout_preservation=1.0"
