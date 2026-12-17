@@ -11,10 +11,11 @@ import { renderPageToCanvas } from '../platform/render';
 import type { Platform } from '../platform/types';
 import { mergeDisplayBlocks, readDisplayBlocks, type DisplayOptions } from './display';
 import { buildVocabulary, correctWithVocabulary, type Vocabulary } from './lexicon';
+import { sparseSweep, type SweepOptions } from './sweep';
 import type { OcrService } from './service';
 
 /** Options of the column pass plus the headline pass (`display: false` turns it off). */
-export type FullOcrOptions = EnhancedOcrOptions & { display?: DisplayOptions | false };
+export type FullOcrOptions = EnhancedOcrOptions & { display?: DisplayOptions | false; sweep?: SweepOptions | false };
 
 function isNearlyBilevel(g: GrayImage): boolean {
   const h = histogram(g);
@@ -25,13 +26,21 @@ function isNearlyBilevel(g: GrayImage): boolean {
 
 /** Reads a rendered page: column pass, then headlines on their own, merged. */
 export async function ocrGrayFull(service: OcrService, platform: Platform, gray: GrayImage, options: FullOcrOptions = {}): Promise<EnhancedOcrResult> {
-  const base = await ocrGrayEnhanced(service, platform, gray, options);
-  if (options.display === false || process.env.NODISP) return base;
+  let result = await ocrGrayEnhanced(service, platform, gray, options);
   const clean = isNearlyBilevel(gray) ? gray : suppressBleed(normalizeBackground(gray), 0.6);
-  const vocab = buildVocabulary(base.words);
-  const display = await readDisplayBlocks(service, platform, clean, (x, y) => [x, y], { bodyTargetGlyphPx: options.targetGlyphPx, ...(options.display ?? {}) }, base.words, vocab);
-  if (!display.length) return base;
-  const blocks = mergeDisplayBlocks(base.blocks, display);
+  if (options.display !== false && !process.env.NODISP) {
+    const vocab = buildVocabulary(result.words);
+    const display = await readDisplayBlocks(service, platform, clean, (x, y) => [x, y], { bodyTargetGlyphPx: options.targetGlyphPx, ...(options.display ?? {}) }, result.words, vocab);
+    if (display.length) result = withBlocks(result, mergeDisplayBlocks(result.blocks, display));
+  }
+  if (options.sweep !== false && !process.env.NOSWEEP) {
+    const block = await sparseSweep(service, platform, clean, result.words, options.sweep ?? {});
+    if (block) result = withBlocks(result, [...result.blocks, block]);
+  }
+  return result;
+}
+
+function withBlocks(base: EnhancedOcrResult, blocks: EnhancedOcrResult['blocks']): EnhancedOcrResult {
   const words = blocks.flatMap(b => b.words);
   return { ...base, blocks, words, meanConfidence: meanConfidence(words), text: blocks.map(b => b.text).join('\n\n') };
 }
