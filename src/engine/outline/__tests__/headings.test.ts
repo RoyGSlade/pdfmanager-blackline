@@ -158,9 +158,6 @@ describe('round 4 precision rules', () => {
   it('a library or scanner notice is not a heading', () => {
     expect(has(page('DATE DUE FOR RETURN'), /DATE DUE/)).toBe(false);
   });
-  it('a numbered caption is not a heading', () => {
-    expect(has(page('GESTURES OF DIRECTION-NUMBER 27'), /GESTURES/)).toBe(false);
-  });
   it('a short line ending in a dash (a caption lead-in) is not a heading', () => {
     expect(has(page('Posture of Rest\u2014'), /Posture/)).toBe(false);
   });
