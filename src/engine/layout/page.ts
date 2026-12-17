@@ -6,7 +6,8 @@
 import type { Block, Box, Line, PageAnalysis, RegionType, Word } from '../doc/model';
 import { groupWordsIntoLines, unionBox } from '../doc/model';
 import { bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
-import { assignReadingIndex, readingOrder } from './order';
+import { readingOrder } from './order';
+import { deskewBox, deskewWords, estimateSkew, reskewBox, type Rotation } from './skew';
 import type { Frame, Rule } from './rules';
 import { buildBlocks, buildSegments, findRivers, lineGapOf, measure, usableWords, type RawBlock, type Segment } from './segment';
 
@@ -28,6 +29,8 @@ export interface LayoutOptions {
 export interface PageLayout {
   /** Blocks sorted by reading order. */
   blocks: Block[];
+  /** Skew that was removed for the analysis, degrees (absent when the page was square). */
+  skewDegrees?: number;
   /** Estimated type size of body text, points. */
   bodyHeight: number;
   /** Words that were dropped as specks. */
@@ -117,8 +120,42 @@ function pullTables(segments: Segment[], stats: { wordHeight: number }): { rest:
   return { rest: segments.filter(s => !inTable.has(s)), tables };
 }
 
-/** Builds typed, ordered blocks for one page. */
-export function layoutPage(page: Pick<PageAnalysis, 'pageNumber' | 'width' | 'height' | 'words'>, options: LayoutOptions = {}): PageLayout {
+type PageInput = Pick<PageAnalysis, 'pageNumber' | 'width' | 'height' | 'words'>;
+
+/**
+ * Builds typed, ordered blocks for one page. A tilted scan is rotated upright
+ * for the analysis and the blocks are mapped back to the page, so boxes in the
+ * result are always in page coordinates and lines hold the original words.
+ */
+export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLayout {
+  const usable = usableWords(page.words);
+  const theta = estimateSkew(usable);
+  if (Math.abs(theta) < 0.0035) return layoutUpright(page, options);
+  const rot: Rotation = { theta, cx: page.width / 2, cy: page.height / 2 };
+  const upright = deskewWords(page.words, rot);
+  const back = new Map<Word, Word>();
+  upright.forEach((w, i) => back.set(w, page.words[i]));
+  const evidence: LayoutOptions = {
+    ...options,
+    rules: options.rules?.map(r => ({ ...r, box: deskewBox(rot, r.box) })),
+    frames: options.frames?.map(f => ({ box: deskewBox(rot, f.box) })),
+    inkRegions: options.inkRegions?.map(b => deskewBox(rot, b)),
+  };
+  const inner = layoutUpright({ ...page, words: upright }, evidence);
+  const blocks: Block[] = inner.blocks.map(b => {
+    // lines were formed upright; only their words and boxes go back to the page
+    const lines: Line[] = b.lines.map(l => {
+      const words = l.words.map(w => back.get(w) ?? w);
+      return { words, box: unionBox(words.map(w => w.box)), text: l.text, baseline: words[Math.floor(words.length / 2)].baseline };
+    });
+    const orig = lines.flatMap(l => l.words);
+    const box = orig.length ? unionBox(orig.map(w => w.box)) : reskewBox(rot, b.box);
+    return { ...b, lines, box: roundBox(box) };
+  });
+  return { ...inner, blocks, skewDegrees: Math.round((theta * 180 * 100) / Math.PI) / 100 };
+}
+
+function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   const all = page.words;
   const words = usableWords(all);
   const droppedWords = all.length - words.length;

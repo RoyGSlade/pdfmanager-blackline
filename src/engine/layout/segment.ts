@@ -44,8 +44,8 @@ export function usableWords(words: readonly Word[]): Word[] {
   return words.filter(w => {
     if (!w.text || !w.text.trim()) return false;
     if (w.box.w <= 0 || w.box.h <= 0) return false;
-    if (hMed > 0 && w.box.h < hMed * 0.3) return false;
     if (w.source === 'ocr') {
+      if (hMed > 0 && w.box.h < hMed * 0.3) return false;
       if (w.confidence < 20) return false;
       if (w.text.length === 1 && w.confidence < 45 && !/[A-Za-z0-9]/.test(w.text)) return false;
     }
@@ -158,17 +158,34 @@ export function findRivers(words: readonly Word[], pageWidth: number, pageHeight
     if (ok) {
       // a river has text on both sides along most of its length; a bare margin or a lone line gap does not
       const look = Math.max(3, Math.round(stats.wordHeight * 0.8));
-      let both = 0;
-      for (let y = Math.floor(o.y0); y < Math.min(H, Math.ceil(o.y1)); y++) {
-        let l = false;
-        let r = false;
+      const y0 = Math.max(0, Math.floor(o.y0));
+      const y1 = Math.min(H, Math.ceil(o.y1));
+      const n = y1 - y0;
+      const lp = new Int32Array(n + 1);
+      const rp = new Int32Array(n + 1);
+      for (let y = y0; y < y1; y++) {
+        let l = 0;
+        let r = 0;
         for (let d = 1; d <= look && !(l && r); d++) {
-          if (o.x0 - d >= 0 && covered[y * W + o.x0 - d]) l = true;
-          if (o.x1 + d < W && covered[y * W + o.x1 + d]) r = true;
+          if (o.x0 - d >= 0 && covered[y * W + o.x0 - d]) l = 1;
+          if (o.x1 + d < W && covered[y * W + o.x1 + d]) r = 1;
         }
-        if (l && r) both++;
+        lp[y - y0 + 1] = lp[y - y0] + l;
+        rp[y - y0 + 1] = rp[y - y0] + r;
       }
-      ok = both >= len * 0.45;
+      // text on a side "counts" within about a line either way, so lines that sit at different heights still pair up
+      const band = Math.max(3, Math.round(stats.wordHeight * 1.3));
+      let both = 0;
+      let either = 0;
+      for (let i = 0; i < n; i++) {
+        const lo = Math.max(0, i - band);
+        const hi = Math.min(n, i + band + 1);
+        const l = lp[hi] - lp[lo] > 0;
+        const r = rp[hi] - rp[lo] > 0;
+        if (l && r) both++;
+        if (l || r) either++;
+      }
+      ok = either >= minRun * 0.5 && both >= either * 0.6;
     }
     if (ok) {
       boxes.push({ x: o.x0, y: o.y0, w, h: len });

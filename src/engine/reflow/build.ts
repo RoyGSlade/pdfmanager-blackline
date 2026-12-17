@@ -108,7 +108,8 @@ export interface ParsedMarker {
 
 /** Reads a step marker at the start of a paragraph. `expected` (previous number + 1) lets OCR slips like "l0." read as 10. */
 export function parseMarker(text: string, expected?: number): ParsedMarker | null {
-  const t = text.trim();
+  // OCR reads a lower-case c as a cent sign or copyright mark, and o/0 or e/c confusions at the front
+  const t = text.trim().replace(/^[\u00a2\u00a9]\s*(?=[.)])/, 'c');
   for (const m of MARKERS) {
     const hit = m.re.exec(t);
     if (!hit) continue;
@@ -317,7 +318,18 @@ function applySteps(elements: Element[], stats: ReflowStats): Element[] {
   const issues: string[] = [];
   let lastNum = 0;
   for (const el of elements) {
-    if (el.kind === 'heading') { stack.length = 0; lastValue.clear(); lastNum = 0; out.push(el); continue; }
+    if (el.kind === 'heading') {
+      // a numbered paragraph title ("8. MOUNTED ACTION") is a top-level step with a run-in title
+      const numbered = /^(\d{1,3})\.\s+\S/.test(el.text) ? parseMarker(el.text, lastNum + 1) : null;
+      if (!numbered || numbered.family !== 'num.') { stack.length = 0; lastValue.clear(); lastNum = 0; out.push(el); continue; }
+      stack.length = 0;
+      stack.push('num.');
+      lastValue.clear();
+      lastValue.set('0|num.', numbered.value);
+      lastNum = numbered.value;
+      out.push({ kind: 'step', item: { marker: numbered.marker, family: 'num.', value: numbered.value, text: numbered.rest, depth: 0, page: el.page } });
+      continue;
+    }
     if (el.kind !== 'paragraph') { out.push(el); continue; }
     const marker = parseMarker(el.text, lastNum + 1);
     if (!marker) { out.push(el); continue; }

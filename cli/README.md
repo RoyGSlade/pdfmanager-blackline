@@ -13,6 +13,9 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | command | what it does |
 | --- | --- |
 | `analyze <pdf> [--pages 1-3] [--ocr auto\|force\|off] [--dpi 300] [--psm 3] [--workers N] [--json] [--out file]` | document model: page size, rotation, text layer, OCR words (points, origin top-left) |
+| `layout <pdf> [--pages 1-3] [--kind auto\|newspaper\|book\|paper\|manual] [--ocr auto\|force\|off] [--dpi 300] [--workers 2] [--no-image] [--out file.json]` | page layout: typed blocks (masthead, headline, body, ad, table, figure, caption, footnote, header, footer, pageNumber, classified, callout) with boxes in points, reading order and text, as a JSON block manifest |
+| `reflow <pdf> [--format md\|html\|txt] [--kind ...] [--pages ...] [--ocr ...] [--page-markers] [--figure-markers] [--no-ads] [--no-clean] [--steps\|--no-steps] [--report file.json] [--out file]` | one reading stream: columns in order, running heads and page numbers dropped, paragraphs joined across columns and pages, hyphens repaired, ligatures and long s normalised; manuals keep numbered steps (nested) and WARNING/CAUTION/NOTE call-outs |
+| `tts <pdf> [--format txt\|json\|ssml] [--max-chars 1000] [--include-captions] [--kind ...] [--pages ...] [--ocr ...] [--out file]` | text for read-aloud: no page numbers or symbol noise, notes moved to the chapter end, roman numerals spoken, sentence-safe chunks, built-in lint |
 | `batch <command> <dir> --out <dir> [command options]` | runs a command on every PDF in a folder; one result file per PDF plus `run-log.json` |
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing
