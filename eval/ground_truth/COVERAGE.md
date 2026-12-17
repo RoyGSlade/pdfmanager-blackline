@@ -38,3 +38,28 @@ BOOK-05, NEWS-06, MISC-05, MISC-06, FORM-01/02/04/05/06 need no ground-truth fil
 - Hyphenated line ends are written joined; a few snippets keep a source quirk in `note` (print damage, broken letters).
 - Spots read with less than full confidence are flagged "medium" in the item note (handwritten accession numbers, dot-matrix NTIS line, stamped dates).
 - The corpus 'cut-off' flag in the manifest was ignored when the corpus-full copy opened; page counts come from corpus-full.
+
+# Second curator (groundtruth-agent-2a, vision transcription, 2026-12-16)
+
+Same method as above: 300 DPI renders of corpus-full pages (pypdfium2) read with the image viewer; no text layer, OCR or PDFManager output. Layout-only items (NEWS-04 blocks, reading-order boxes) were located with labelled point grids and overlay checks; their boxes are good to about 5-15 pt and not second-read.
+
+| test case | kind | file | items | gap vs target / uncertainty |
+|---|---|---|---|---|
+| TC-NEWS-03 | reading_order | hawaiian-gazette-1897-12-07_1897-12-07.pdf | 2 pages: 67 + 34 anchors | pages 1 and 2 of 8. Ad columns not anchored. Order = column by column, article continuations follow the column flow; some column-2/3 boxes on page 1 omitted (not measured). Boxes on page 2 are about 10-15 pt off |
+| TC-NEWS-03 | reading_order | oakland-tribune-1900-11-30_1900-11-30.pdf | 1 page: 34 anchors | only PDF page 4 (printed 5); the file's page 1 is mostly scan-black and the other news pages are dense or damaged, so a second page was not done. One dateline digit illegible |
+| TC-NEWS-04 | blocks | portsmouth-daily-times-1894-06-16_1894-06-16.pdf | 100 blocks | page 1 only, all ads/header/headline/body/table regions; short wire items boxed per item (heading + body); no text_start given. Boxes about 5-10 pt |
+| TC-NEWS-05 | tables | hawaiian-gazette-1898-02-01_1898-02-01.pdf | 5 tables, about 100 rows | page 8: Pacific Mail sailings, Foreign Mail Service, Vessels in Port, Arrivals, Departures. Weather and tide tables and the land/legal notices not transcribed. Medium confidence on a few wrapped destination names (Kapaa, Honomu, Hanamaulu, Puuiki) |
+| TC-MAN-01 | steps | FM17-71_1943-09-27.pdf | 5 procedures, 26 steps, 1 NOTE | pages 8, 9, 15, 19, 27, 28 only. No WARNING/CAUTION seen on the pages read |
+| TC-MAN-01 | steps | FM16-100_1968-06-26.pdf | 7 numbered sequences, 21 steps | doctrinal prose, not procedures: numbered sub-paragraphs (1), (2)... pages 6-8 only; no callouts exist on those pages |
+| TC-MAN-02 | tables | handbookgrain00unit_1924-01-01.pdf | 2 tables | grade table (page 10, printed sideways on the scan, multi-level header flattened) and the contents list. The only real data table in the file |
+| TC-MAN-02 | tables | supplementtocowt359kend_1942-01-01.pdf | 4 tables | typewritten month/day list and three small calculation blocks; not ruled tables |
+| TC-BOOK-03 | tts_lint | hannahjane00lockgoog_1882-01-01.pdf | 25 noise, 0 footnote, 21 sentence | a verse book with no running heads, page numbers or footnotes, so noise = library/handwritten marks, list of illustrations, plate caption, copyright lines. Sentences are verse sentences wrapping over printed lines; none cross a page break |
+| TC-BOOK-03 | tts_lint | motherhomeheaven00daws_1880-01-01.pdf | 11 noise, 0 footnote, 7 sentence | one 4-stanza poem on PDF page 3; stanza numbers listed as arguable noise |
+| TC-BOOK-06 | headings | henrywilsonschoo00unse_0_1896-01-01.pdf | 4 | 6-page programme, no TOC, level 1 only |
+| TC-BOOK-06 | headings | movementofmexica00unit_1912-01-01.pdf | 2 | 4-page circular with one title; the masthead item is optional |
+
+## Still thin or not done in this pass
+- NEWS-03 Oakland second page; NEWS-04 second page; NEWS-05 weather/tide tables and the "notice" blocks (public lands notices) as rows.
+- MAN-01 callouts: the two sample files contain almost none, so the "callouts preserved" check has one NOTE to test.
+- BOOK-03 footnotes: none exist in either sample file, so the footnote check has no ground truth (consider a different sample file).
+- BOOK-06: both sample books have no real outline to compare; the check will be near trivial.
