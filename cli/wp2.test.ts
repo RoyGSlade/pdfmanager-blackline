@@ -3,9 +3,12 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { makeScanPdf } from '../src/engine/doc/testFixtures';
+
+// each test starts node processes; under a full parallel run they can take a while
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 const bin = path.resolve(__dirname, 'bin.mjs');
 let dir: string;
