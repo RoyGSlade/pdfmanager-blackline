@@ -40,7 +40,21 @@ export interface Glyph {
 
 export type ShowItem = Glyph | { adj: number };
 
-export interface ImagePaint { container: Container; opIndex: number; box: [number, number, number, number] }
+export interface ImagePaint {
+  container: Container; opIndex: number; box: [number, number, number, number];
+  /** The image object when it is an XObject (absent for inline images), and its name in the container's resources. */
+  ref?: PDFRef; name?: string;
+}
+
+/** A path painted with fill/stroke (or a shading): the operations that built and painted it, and where it lands. */
+export interface PathPaint {
+  container: Container;
+  /** First construction operation and the painting operation. */
+  startOp: number; endOp: number;
+  /** True when the same path also set a clip (the geometry is kept, only the painting is dropped). */
+  clip: boolean;
+  box: [number, number, number, number];
+}
 
 export interface Container {
   kind: 'page' | 'form';
@@ -55,18 +69,20 @@ export interface Container {
   children: { opIndex: number; container: Container }[];
   shows: Map<number, { op: string; items: ShowItem[] }>;
   images: ImagePaint[];
+  paths: PathPaint[];
 }
 
 export interface PageText {
   page: Container;
   glyphs: Glyph[];
   images: ImagePaint[];
+  paths: PathPaint[];
 }
 
 interface TextState {
   font?: FontInfo; size: number; tc: number; tw: number; th: number; tl: number; ts: number; tr: number;
 }
-interface GState { ctm: Mat; text: TextState }
+interface GState { ctm: Mat; text: TextState; lw: number }
 
 function decode(stream: unknown): Uint8Array {
   try {
@@ -99,27 +115,61 @@ export async function readPage(doc: PDFDocument, pageIndex: number): Promise<Pag
   const leaf = doc.getPages()[pageIndex].node;
   const resources = leaf.Resources() as PDFDict | undefined;
   const root: Container = {
-    kind: 'page', bytes: pageBytes(doc, leaf.get(N('Contents'))), ops: [], resources, children: [], shows: new Map(), images: [],
+    kind: 'page', bytes: pageBytes(doc, leaf.get(N('Contents'))), ops: [], resources, children: [], shows: new Map(), images: [], paths: [],
   };
   root.ops = parseContent(root.bytes);
   const glyphs: Glyph[] = [];
   const images: ImagePaint[] = [];
+  const paths: PathPaint[] = [];
   const fontCache = new Map<PDFDict, FontInfo>();
-  const initial: GState = { ctm: IDENT, text: { size: 0, tc: 0, tw: 0, th: 1, tl: 0, ts: 0, tr: 0 } };
-  run(doc, root, initial, 0, new Set(), glyphs, images, fontCache);
-  return { page: root, glyphs, images };
+  const initial: GState = { ctm: IDENT, lw: 1, text: { size: 0, tc: 0, tw: 0, th: 1, tl: 0, ts: 0, tr: 0 } };
+  run(doc, root, initial, 0, new Set(), glyphs, images, paths, fontCache);
+  return { page: root, glyphs, images, paths };
 }
 
-function run(doc: PDFDocument, c: Container, start: GState, depth: number, active: Set<PDFRawStream>, glyphs: Glyph[], images: ImagePaint[], fontCache: Map<PDFDict, FontInfo>) {
-  let gs: GState = { ctm: start.ctm, text: { ...start.text } };
+function run(doc: PDFDocument, c: Container, start: GState, depth: number, active: Set<PDFRawStream>, glyphs: Glyph[], images: ImagePaint[], paths: PathPaint[], fontCache: Map<PDFDict, FontInfo>) {
+  let gs: GState = { ctm: start.ctm, lw: start.lw, text: { ...start.text } };
   const stack: GState[] = [];
   let tm: Mat = IDENT, tlm: Mat = IDENT;
+  // The path under construction: its bounding box (user space), its first operation, whether it also clips.
+  let pb: [number, number, number, number] | undefined;
+  let pStart = -1, pClip = false;
+  const pt = (x: number, y: number) => {
+    const [px, py] = apply(gs.ctm, x, y);
+    pb = pb ? [Math.min(pb[0], px), Math.min(pb[1], py), Math.max(pb[2], px), Math.max(pb[3], py)] : [px, py, px, py];
+  };
+  const endPath = () => { pb = undefined; pStart = -1; pClip = false; };
+  const paint = (opIndex: number, stroke: boolean) => {
+    if (pb) {
+      const scale = Math.sqrt(Math.abs(gs.ctm[0] * gs.ctm[3] - gs.ctm[1] * gs.ctm[2])) || 1;
+      const e = stroke ? Math.max(gs.lw, 0.5) * scale / 2 : 0;
+      const rec: PathPaint = { container: c, startOp: pStart, endOp: opIndex, clip: pClip, box: [pb[0] - e, pb[1] - e, pb[2] + e, pb[3] + e] };
+      c.paths.push(rec); paths.push(rec);
+    }
+    endPath();
+  };
   c.ops.forEach((o, opIndex) => {
     const a = o.operands;
     switch (o.op) {
-      case 'q': stack.push({ ctm: gs.ctm, text: { ...gs.text } }); break;
+      case 'q': stack.push({ ctm: gs.ctm, lw: gs.lw, text: { ...gs.text } }); break;
       case 'Q': { const s = stack.pop(); if (s) gs = s; break; }
-      case 'cm': gs = { ctm: mul(gs.ctm, [numOf(a[0]), numOf(a[1]), numOf(a[2]), numOf(a[3]), numOf(a[4]), numOf(a[5])]), text: gs.text }; break;
+      case 'cm': gs = { ctm: mul(gs.ctm, [numOf(a[0]), numOf(a[1]), numOf(a[2]), numOf(a[3]), numOf(a[4]), numOf(a[5])]), lw: gs.lw, text: gs.text }; break;
+      case 'w': gs.lw = numOf(a[0]); break;
+      case 'm': case 'l': if (pStart < 0) pStart = opIndex; pt(numOf(a[0]), numOf(a[1])); break;
+      case 'c': if (pStart < 0) pStart = opIndex; pt(numOf(a[0]), numOf(a[1])); pt(numOf(a[2]), numOf(a[3])); pt(numOf(a[4]), numOf(a[5])); break;
+      case 'v': case 'y': if (pStart < 0) pStart = opIndex; pt(numOf(a[0]), numOf(a[1])); pt(numOf(a[2]), numOf(a[3])); break;
+      case 're': { if (pStart < 0) pStart = opIndex; const x = numOf(a[0]), y = numOf(a[1]), w = numOf(a[2]), h = numOf(a[3]); pt(x, y); pt(x + w, y); pt(x, y + h); pt(x + w, y + h); break; }
+      case 'h': break;
+      case 'W': case 'W*': pClip = true; break;
+      case 'n': endPath(); break;
+      case 'S': case 's': case 'B': case 'B*': case 'b': case 'b*': paint(opIndex, true); break;
+      case 'f': case 'F': case 'f*': paint(opIndex, false); break;
+      case 'sh': {
+        // A shading fills the current clip, which is not tracked: treat it as covering everything.
+        const rec: PathPaint = { container: c, startOp: opIndex, endOp: opIndex, clip: false, box: [-1e9, -1e9, 1e9, 1e9] };
+        c.paths.push(rec); paths.push(rec);
+        break;
+      }
       case 'BT': tm = IDENT; tlm = IDENT; break;
       case 'Tf': {
         const name = a[0]?.t === 'name' ? a[0].v : '';
@@ -190,19 +240,20 @@ function run(doc: PDFDocument, c: Container, start: GState, depth: number, activ
         const subtype = x.dict.lookup(N('Subtype'));
         if (subtype === N('Image')) {
           const corners = [apply(gs.ctm, 0, 0), apply(gs.ctm, 1, 0), apply(gs.ctm, 0, 1), apply(gs.ctm, 1, 1)];
-          const paint: ImagePaint = { container: c, opIndex, box: [Math.min(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[0])), Math.max(...corners.map(q => q[1]))] };
+          const ref = xobjs instanceof PDFDict ? xobjs.get(N(name)) : undefined;
+          const paint: ImagePaint = { container: c, opIndex, ref: ref instanceof PDFRef ? ref : undefined, name, box: [Math.min(...corners.map(q => q[0])), Math.min(...corners.map(q => q[1])), Math.max(...corners.map(q => q[0])), Math.max(...corners.map(q => q[1]))] };
           c.images.push(paint); images.push(paint);
         } else if (subtype === N('Form') && depth < 8 && !active.has(x)) {
           const m = x.dict.lookup(N('Matrix'));
           const mat: Mat = m instanceof PDFArray && m.size() >= 6 ? (m.asArray().slice(0, 6).map(v => (doc.context.lookup(v) as PDFNumber).asNumber()) as Mat) : IDENT;
           const own = x.dict.lookup(N('Resources'));
           const child: Container = {
-            kind: 'form', bytes: decode(x), ops: [], resources: own instanceof PDFDict ? own : c.resources, stream: x, name, parent: c, children: [], shows: new Map(), images: [],
+            kind: 'form', bytes: decode(x), ops: [], resources: own instanceof PDFDict ? own : c.resources, stream: x, name, parent: c, children: [], shows: new Map(), images: [], paths: [],
           };
           child.ops = parseContent(child.bytes);
           c.children.push({ opIndex, container: child });
           active.add(x);
-          run(doc, child, { ctm: mul(gs.ctm, mat), text: gs.text }, depth + 1, active, glyphs, images, fontCache);
+          run(doc, child, { ctm: mul(gs.ctm, mat), lw: gs.lw, text: gs.text }, depth + 1, active, glyphs, images, paths, fontCache);
           active.delete(x);
         }
         break;
@@ -244,6 +295,12 @@ export interface RewriteOptions {
   remove: Set<Glyph>;
   /** Image paints to take out. */
   removeImages?: Set<ImagePaint>;
+  /** Path paints to take out (their construction operations go too, unless they also clip). */
+  removePaths?: Set<PathPaint>;
+  /** With removeImages: also drop every image object from the resources of the page and of each form that lost an image paint. */
+  dropImageResources?: boolean;
+  /** Extra XObjects to add to the page's resources (name -> object). */
+  addXObjects?: Record<string, PDFRef>;
   /** Text to put at the very start of the page content (inside its own q/Q). */
   prepend?: string;
   /** Text to put at the very end of the page content. */
@@ -252,19 +309,34 @@ export interface RewriteOptions {
 
 const fmt = (n: number) => String(Math.round(n * 1000) / 1000);
 
+/** Space kept on each side of a removed run, in points. The black box is padded by the same amount. */
+export const RUN_PAD = 1.5;
+
 function showText(shows: { op: string; items: ShowItem[] }, remove: Set<Glyph>, original: Op): string | undefined {
   const items = shows.items;
   if (!items.some(i => 'bytes' in i && remove.has(i))) return undefined;
   const parts: string[] = [];
   let cur: number[] = [];
   let pending = 0;
+  // A removed run becomes ONE displacement that ends at the edge of the (padded) black box, not a gap that
+  // equals the exact advance of the glyphs that were there.
+  let run = 0, runPad = 0, inRun = false;
+  const endRun = () => { if (inRun) { pending += run - runPad; run = 0; runPad = 0; inRun = false; } };
   const flush = () => { if (cur.length) { parts.push(hexString(cur)); cur = []; } };
   for (const item of items) {
-    if ('adj' in item) { pending += item.adj; continue; }
-    if (remove.has(item)) { pending += item.comp; continue; }
+    if ('adj' in item) { if (inRun) run += item.adj; else pending += item.adj; continue; }
+    if (remove.has(item)) {
+      inRun = true;
+      run += item.comp;
+      // Both sides of the box, converted from points to thousandths of the text size.
+      runPad = Math.max(runPad, item.size ? (2 * RUN_PAD * 1000) / item.size : 0);
+      continue;
+    }
+    endRun();
     if (pending !== 0) { flush(); parts.push(fmt(pending)); pending = 0; }
     cur.push(...item.bytes);
   }
+  endRun();
   flush();
   if (pending !== 0) parts.push(fmt(pending));
   const arr = `[${parts.join(' ')}] TJ`;
@@ -311,8 +383,33 @@ export function rewritePage(doc: PDFDocument, pageIndex: number, pt: PageText, o
       const text = showText(shows, options.remove, op);
       if (text !== undefined) { replacements.push({ start: op.start, end: op.end, text }); changed = true; }
     }
+    let imagesRemoved = false;
     if (options.removeImages) {
-      for (const img of c.images) if (options.removeImages.has(img)) { const op = c.ops[img.opIndex]; replacements.push({ start: op.start, end: op.end, text: '' }); changed = true; }
+      for (const img of c.images) if (options.removeImages.has(img)) { const op = c.ops[img.opIndex]; replacements.push({ start: op.start, end: op.end, text: ' ' }); changed = true; imagesRemoved = true; }
+    }
+    if (options.removePaths) {
+      for (const path of c.paths) {
+        if (!options.removePaths.has(path)) continue;
+        const last = c.ops[path.endOp];
+        if (path.clip) replacements.push({ start: last.start, end: last.end, text: 'n' });
+        else replacements.push({ start: c.ops[path.startOp].start, end: last.end, text: ' ' });
+        changed = true;
+      }
+    }
+    // The pictures are gone from the content: they must not stay in the resources either (nothing may point at them).
+    if (options.dropImageResources && (imagesRemoved || c.kind === 'page')) {
+      const xo = own(c).lookup(N('XObject'));
+      if (xo instanceof PDFDict) {
+        for (const [k, v] of xo.entries()) {
+          const target = ctx.lookup(v as never);
+          if (target instanceof PDFStream && target.dict.lookup(N('Subtype')) === N('Image')) { xo.delete(k); changed = true; }
+        }
+      }
+    }
+    if (c.kind === 'page' && options.addXObjects) {
+      const xo = own(c).lookup(N('XObject')) as PDFDict;
+      for (const [k, v] of Object.entries(options.addXObjects)) xo.set(N(k), v);
+      changed = true;
     }
     if (c.kind === 'page') {
       if (!changed && !options.prepend && !options.append) return undefined;

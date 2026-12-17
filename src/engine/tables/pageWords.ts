@@ -51,7 +51,8 @@ export async function loadOps(): Promise<OpsTable> {
   opsPromise ??= (async () => {
     const isNode = typeof process !== 'undefined' && !!process.versions?.node;
     const spec = isNode ? 'pdfjs-dist/legacy/build/pdf.mjs' : 'pdfjs-dist';
-    const lib = (await import(/* @vite-ignore */ spec)) as { OPS: OpsTable };
+    // The browser branch uses a literal specifier so the bundler can resolve it (a variable one fails there).
+    const lib = (isNode ? await import(/* @vite-ignore */ spec) : await import('pdfjs-dist')) as { OPS: OpsTable };
     return lib.OPS;
   })();
   return opsPromise;

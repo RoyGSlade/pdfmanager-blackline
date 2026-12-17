@@ -11,6 +11,7 @@ import {
   Search,
   Table2,
   Wand2,
+  Wrench,
   ChevronDown,
   Download,
   Info,
@@ -35,6 +36,7 @@ interface ShellProps {
   onOpenDocInfo: () => void;
   onOpenPrivacy: () => void;
   onOpenShortcuts: () => void;
+  onOpenTools?: () => void;
 }
 
 export const Shell: React.FC<ShellProps> = ({
@@ -48,6 +50,7 @@ export const Shell: React.FC<ShellProps> = ({
   onOpenDocInfo,
   onOpenPrivacy,
   onOpenShortcuts,
+  onOpenTools,
 }) => {
   const {
     state,
@@ -391,6 +394,18 @@ export const Shell: React.FC<ShellProps> = ({
             <Table2 className="w-4 h-4" />
             <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Table</span>
           </button>
+
+          {onOpenTools && (
+            <button
+              onClick={onOpenTools}
+              className="flex h-12 w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-sky-300 transition-colors hover:bg-sky-300/10 cursor-pointer"
+              title="Tools: make searchable, read as text, tables, bookmarks, split, Word, fillable, redact, batch"
+              aria-label="Tools"
+            >
+              <Wrench className="w-4 h-4" />
+              <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Tools</span>
+            </button>
+          )}
 
           <button
             onClick={onOpenFormDoctor}

@@ -5,6 +5,10 @@
   3. all objects  : every decoded stream and string/name object of the output, found with pikepdf: page and form
                     content (incl. TJ kerning splits, hex strings, UTF-16), metadata Info, XMP, form field values,
                     annotations, outlines, embedded files (searched recursively), object streams.
+  5. embedded images: every image stream of the output (indirect objects anywhere + inline images), extracted directly
+                    with pikepdf whether or not a page paints it, decoded, OCR'd with tesseract.js and searched
+                    (imgleak.py). An undecodable image counts as a leak when the caller says a pixel redaction was
+                    expected (undecodable_is_leak=True), because the file cannot be proven clean.
   4. revisions    : the output must not keep earlier revisions (incremental updates). Each earlier revision is cut out
                     at its %%EOF, opened, and searched with check 3 as well; any kept revision is a failure on its own.
 
@@ -50,6 +54,14 @@ def _variants(data: bytes) -> list[str]:
     return texts
 
 
+def _is_font_program(s) -> bool:
+    try:
+        return any(k in s for k in ("/Length1", "/Length2", "/Length3")) or str(s.get("/Subtype", "")) in (
+            "/Type1C", "/CIDFontType0C", "/OpenType")
+    except Exception:
+        return False
+
+
 def _object_texts(obj, seen: set, depth: int = 0):
     """Yield every searchable text of an object: strings, names, decoded streams; recurse into containers."""
     if depth > 40:
@@ -63,6 +75,8 @@ def _object_texts(obj, seen: set, depth: int = 0):
             return
         seen.add(og)
     if isinstance(obj, pikepdf.Stream):
+        if _is_font_program(obj):
+            return   # binary font data: its glyph/cmap tables hold runs like 0123456789 that falsely match numeric terms
         try:
             data = obj.read_bytes()
         except Exception:
@@ -109,7 +123,7 @@ def scan_objects(pdf_source, terms: list[str], _depth: int = 0) -> dict[str, lis
     with pdf:
         seen: set = set()
         # the trailer (Info, Root, ID) plus every numbered object, including those inside object streams
-        sources = [("trailer", pdf.trailer)] + [(f"obj {o.objgen[0]}", o) for o in pdf.objects]
+        sources = [("trailer", pdf.trailer)] + [(f"obj {o.objgen[0]}", o) for o in pdf.objects if hasattr(o, "objgen")]
         for label, obj in sources:
             for kind, data in _object_texts(obj, seen):
                 if kind == "embedded-pdf" and _depth < 2:
@@ -140,9 +154,21 @@ def revisions(path: Path) -> dict:
     return {"eof_count": len(ends), "linearized": lin, "kept_revisions": kept, "cut_points": cuts, "raw": raw}
 
 
-def audit(out_pdf: Path, terms: list[str], pages: list[int] | None = None, ocr: bool = True, dpi: int = 200) -> dict:
+def embedded_images(out_pdf: Path, terms: list[str], undecodable_is_leak: bool = False) -> dict:
+    """Check 5. Returns {leaked: set, where: {term: [...]}, images, undecodable, unproven: bool}."""
+    from . import imgleak
+    r = imgleak.scan(out_pdf, terms, _squash, lambda s: M.norm_text(s, True))
+    unproven = bool(undecodable_is_leak and r["undecodable"])
+    return {"leaked": set(r["leaked"]), "where": r["leaked"], "images": r["images"], "undecodable": r["undecodable"],
+            "unproven": unproven}
+
+
+def audit(out_pdf: Path, terms: list[str], pages: list[int] | None = None, ocr: bool = True, dpi: int = 200,
+          undecodable_is_leak: bool = False) -> dict:
     """Run all checks, report them separately.
-    Returns {text_layer: set, ocr: set, objects: set, revisions: set, kept_revisions: int, where: {term: [...]}}"""
+    Returns {text_layer, ocr, objects, revisions, embedded_images: sets of leaked terms, kept_revisions: int,
+    images: n, undecodable_images: n, unproven: bool (undecodable image where a pixel redaction was expected: every term
+    is then counted as leaked in embedded_images), where: {term: [...]}}"""
     from .recipes import leak_check
     lt, lo = leak_check(out_pdf, terms, pages=pages, ocr=ocr, dpi=dpi)
     where = scan_objects(out_pdf, terms)
@@ -154,5 +180,14 @@ def audit(out_pdf: Path, terms: list[str], pages: list[int] | None = None, ocr: 
                 rev_leaks.add(t)
                 where.setdefault(t, []).extend(f"earlier revision @{cut}:{x}" for x in w)
     objects = {t for t, w in where.items() if any(not x.startswith("earlier revision") for x in w)}
-    return {"text_layer": set(lt), "ocr": set(lo), "objects": objects, "revisions": rev_leaks,
-            "kept_revisions": rev["kept_revisions"], "where": where}
+    ei = embedded_images(out_pdf, terms, undecodable_is_leak)
+    emb = set(ei["leaked"])
+    for t, w in ei["where"].items():
+        where.setdefault(t, []).extend(f"embedded image {x}" for x in w)
+    if ei["unproven"]:
+        emb |= set(terms)
+        for t in terms:
+            where.setdefault(t, []).append(f"{ei['undecodable']} undecodable image(s): cannot prove clean")
+    return {"text_layer": set(lt), "ocr": set(lo), "objects": objects, "revisions": rev_leaks, "embedded_images": emb,
+            "kept_revisions": rev["kept_revisions"], "images": ei["images"], "undecodable_images": ei["undecodable"],
+            "unproven": ei["unproven"], "where": where}
