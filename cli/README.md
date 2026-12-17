@@ -13,6 +13,10 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | command | what it does |
 | --- | --- |
 | `analyze <pdf> [--pages 1-3] [--ocr auto\|force\|off] [--dpi 300] [--psm 3] [--workers N] [--json] [--out file]` | document model: page size, rotation, text layer, OCR words (points, origin top-left) |
+| `ocr <pdf> [--format text\|markdown\|words\|json] [--pages 1-3] [--dpi 300] [--psm N] [--workers N] [--no-deskew] [--no-columns] [--no-correct] [--out file]` | OCR from the page images with preprocessing, column-aware blocks and code-aware correction |
+| `searchable <pdf> --out file.pdf [--pages] [--dpi] [--workers] [--keep-existing-text] [--force]` | adds an invisible (render mode 3) text layer from OCR; images are not re-encoded; an earlier hidden layer is removed first |
+| `clean <pdf> --out file.pdf [--pages] [--dpi 300] [--min-skew 1.5] [--quality 80] [--force] [--json]` | deskews skewed scans, never thresholds figures; level, layered and vector pages are copied untouched |
+| `recover <pdf> --out file.pdf [--json]` | rebuilds a cut-off PDF and keeps every complete page |
 | `bookmarks <pdf> --out <dir\|file.pdf> [--max-level 3]` | detect chapters/headings, write a PDF copy with nested bookmarks plus `<name>.toc.json` (WP4) |
 | `split <pdf> --out <dir> [--format pdf\|md\|both] [--level 1-3]` | one PDF and/or Markdown file per section plus `index.json`; page ranges add up to the whole document (WP4) |
 | `docx <pdf> --out <dir\|file.docx>` | editable DOCX (headings, emphasis, quotes, footnotes, tables, pictures, equations) plus Markdown and a report (WP4) |
