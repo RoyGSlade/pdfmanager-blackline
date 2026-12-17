@@ -61,4 +61,14 @@ Why could it not have been right the first time? The cover's own 1.5 deg tilt wa
 What makes the next attempt a large step better? A reference check for tilt-correcting goals: any "clean original" must itself be level (the two seal pages cap MAN-05 at about 0.82 whatever the tool does: either the reference is levelled by the harness or the metric ignores sub-0.2 deg), a per-size read for every OCR-dependent safety step (the sizes are one argument now), and for NEWS-06 a reader that costs less per line: reading is 93 % of the time, imaging 7 %, so only the engine decision (trial) can reach under 5 s/page without losing accuracy. For FORM-01 the next lever is a slot for the inline blank that does not depend on a gap alone (for example a label that ends in a colon, or a row of text above a rule), tested against the instruction-page false positives before it ships.
 
 ## Final numbers
-(filled from the final run below)
+Round 3 official -> this branch (harness, final code, run ids fx-img4-fin2-*; machine load 6 to 32 during the runs):
+| goal | round 3 | round 4 |
+| --- | --- | --- |
+| MAN-05 figure_ssim | 0.814 (2), residual skew 1.49 deg | 0.821 (2), residual skew 0.01 deg |
+| NEWS-06 sec/page | 6.81 (4) | 8.34 under load 15-32 (4); completion 1.0, deterministic. Not shown under 5 |
+| FORM-01 field_f1 | 0.828 (4) | 0.828 (4) |
+| FORM-06 flatten_match | 0.989 (4) | 1.000 (5) |
+| MAN-06 redaction_score | 0.947 (3) | 1.000 (5), leak-free 1.000 in both variants |
+Shared-code re-runs (must not move): NEWS-01 CER 0.0885 (3) -> 0.0885 (3); NEWS-02 0.3525 (2) -> 0.3525 (2); MAN-03 0.6207 (2) -> 0.6207 (2); MISC-04 0.5476 (2) -> 0.5476 (2); RES-04 0.8571 (4) -> 0.8571 (4); BOOK-05 1.0 (5) -> 1.0 (5); RES-06 0.9741 (5) -> 0.9741 (5); FORM-05 0.9999 (5) -> 0.9999 (5); FORM-02 1.0 (5) -> 1.0 (5); FORM-04 1.0 (5) -> 1.0 (5).
+A regression caught on the way: the row-splat in the skew profile, first applied to every estimate, moved RES-04 0.857 -> 0.821 and MAN-03 0.6207 -> 0.603 (the OCR preparation uses the same function). It is now only used with the local-ink option (clean), the OCR preparation is bit-for-bit the old estimator, and both goals are back to the round 3 numbers (checked against a clean checkout of the integration commit, run side by side).
+Cost notes: redaction of a scan under 240 ppi reads each page at three sizes instead of one (FORM-04 under load 175 s -> 378 s for 6 pages, MAN-06 unchanged at about 180 s); scans of 240 ppi or more are read as before.
