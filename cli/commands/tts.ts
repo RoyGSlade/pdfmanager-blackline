@@ -22,7 +22,8 @@ sentence boundaries.
 Put the PDF path before the options.`;
 
 async function ttsFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags']) {
-  const run = await reflowFromFlags(ctx, input, flags);
+  // speech keeps plain quotes and apostrophes: they are what the text says, and voices read them the same
+  const run = await reflowFromFlags(ctx, input, flags, { curlyQuotes: false });
   const tts = buildTts(run.doc, { maxChars: intFlag(flags, 'max-chars', 1000, 100, 5000), includeCaptions: flags['include-captions'] === true });
   const lint = lintTts(tts);
   const format = stringFlag({ flags }, 'format') ?? 'txt';

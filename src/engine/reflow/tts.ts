@@ -142,10 +142,12 @@ export function stripOrphanSymbols(text: string): string {
 }
 
 function speakable(text: string): string {
-  let t = stripNoteMarks(text);
+  // plain quotes and apostrophes: they are what the text says, and voices read them the same
+  let t = stripNoteMarks(text).replace(/[\u201c\u201d]/g, '"').replace(/[\u2018\u2019]/g, "'");
   t = speakRomanNumerals(t);
   t = t.replace(/&c\./g, 'et cetera').replace(/\s&\s/g, ' and ');
-  t = t.replace(/[—–]/g, ', ').replace(/\s+,/g, ',').replace(/,\s*,/g, ',');
+  // dashes stay: voices pause on them, and they are part of the sentence as printed
+  t = t.replace(/\s*\u2014\s*/g, '\u2014').replace(/\s+,/g, ',').replace(/,\s*,/g, ',');
   t = stripOrphanSymbols(t);
   t = balanceQuotes(t);
   return t.replace(/\s{2,}/g, ' ').trim();
@@ -159,7 +161,9 @@ function unshout(spoken: string, original: string): string {
 }
 
 function terminate(s: string): string {
-  return /[.?!…:;]["”’')]*$/.test(s) ? s : s + '.';
+  if (/[.?!…:;]["”’')]*$/.test(s)) return s;
+  // a line of verse or a clipped sentence ends on a comma or dash: close it with a full stop in its place
+  return /[,\-—–]$/.test(s) ? s.replace(/[,\-—–]+$/, '.') : s + '.';
 }
 
 export interface TtsChunk {

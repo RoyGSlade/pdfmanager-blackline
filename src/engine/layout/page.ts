@@ -38,7 +38,7 @@ export interface PageLayout {
 }
 
 const NUMBERISH = /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7}|page\s*\d{1,4})[\W_]*$/i;
-const CAPTION = /^(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b/i;
+const CAPTION = /^(?:frontispiece\b|(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b)/i;
 const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]/;
 const CLASSIFIED_HEAD = /\b(classified|wanted|for sale|for rent|to let|help wanted|personals?|business (?:cards|directory|notices|locals)|lost and found|real estate)\b/i;
 const CLASSIFIED_WORD = /\b(wanted|for sale|for rent|to let|lost|found|apply to|inquire|situation|board and rooms?|rooms? to let)\b/gi;
@@ -165,6 +165,8 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   const kind = options.kind ?? 'auto';
   const stats = measure(words);
   const rivers = findRivers(words, page.width, page.height, stats);
+  // one column and no rules: a wide gap inside a row is a paragraph start or a loose justified line, not a column break
+  if (kind === 'book' && rivers.boxes.length === 0 && vRules.length === 0) stats.splitGap *= 2.8;
 
   // words inside picture regions belong to the picture
   const ink = options.inkRegions ?? [];
@@ -178,9 +180,19 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
 
   let segments = buildSegments(textWords, stats, rivers, vRules.map(r => r.box));
   stats.lineGap = lineGapOf(segments);
-  const tabled = pullTables(segments, stats);
+  let tabled = pullTables(segments, stats);
   segments = tabled.rest;
-  const raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  let raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  // lines that ran across a gutter the river finder missed: cut them at the page's own column grid and build again
+  const cuts = kind === 'newspaper' ? gutterCuts(raw, stats.wordHeight) : [];
+  if (cuts.length) {
+    const extra = cuts.map(c => c);
+    segments = buildSegments(textWords, stats, rivers, [...vRules.map(r => r.box), ...extra]);
+    stats.lineGap = lineGapOf(segments);
+    tabled = pullTables(segments, stats);
+    segments = tabled.rest;
+    raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  }
 
   const makeLines = (ws: Word[]): Line[] => groupWordsIntoLines(ws);
   const cands: Cand[] = [];
@@ -225,14 +237,98 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   }
   const finalCands = [...kept.filter(c => !used.has(c)), ...merged];
 
+  if (kind === 'newspaper') splitCenteredHeads(finalCands, bodyHeight);
+
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
   demoteFragments(finalCands, bodyHeight);
+  mergeColumnStacks(finalCands, bodyHeight, options.rules ?? []);
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
   const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
+}
+
+/**
+ * Short lines set in the middle of a justified column (the kickers and sub-heads of wire items) are headlines:
+ * the block is cut around them. A paragraph's last line sits at the left edge, so it never counts.
+ */
+function splitCenteredHeads(cands: Cand[], bodyHeight: number): void {
+  const out: Cand[] = [];
+  for (const c of cands) {
+    if (c.type !== 'body' || c.lines.length < 5 || c.words < 30) { out.push(c); continue; }
+    const bw = c.box.w;
+    const isCentered = (l: Line, i: number): boolean => {
+      if (l.words.length < 2 || l.box.w > bw * 0.92 || l.box.w < bw * 0.25) return false;
+      const lm = l.box.x - c.box.x;
+      const rm = right(c.box) - right(l.box);
+      if (lm < bw * 0.05 || rm < bw * 0.05 || Math.abs(lm - rm) > bw * 0.1) return false;
+      // the line above runs to the right edge (not the end of a paragraph), unless this is the first line
+      if (i > 0 && right(c.lines[i - 1].box) < right(c.box) - bw * 0.08 && c.lines[i - 1].box.w < bw * 0.7) return false;
+      return !/[a-z][,;]$/.test(l.text.trim());
+    };
+    const flags = c.lines.map(isCentered);
+    if (!flags.some(Boolean)) { out.push(c); continue; }
+    let start = 0;
+    const emit = (from: number, to: number, type: RegionType) => {
+      if (to <= from) return;
+      const lines = c.lines.slice(from, to);
+      const ws = lines.flatMap(l => l.words);
+      out.push({ raw: c.raw, lines, box: unionBox(lines.map(l => l.box)), type, words: ws.length, text: textOf(lines), h: c.h });
+    };
+    for (let i = 0; i < c.lines.length; i++) {
+      if (!flags[i]) continue;
+      let j = i;
+      while (j + 1 < c.lines.length && flags[j + 1]) j++;
+      emit(start, i, 'body');
+      emit(i, j + 1, 'headline');
+      start = j + 1;
+      i = j;
+    }
+    emit(start, c.lines.length, 'body');
+  }
+  cands.splice(0, cands.length, ...out);
+  void bodyHeight;
+}
+
+/**
+ * Column grid of the page from its clean, tall text blocks; returns thin vertical boxes at the gutters that
+ * cut through wide blocks of running text (lines that straddle two columns).
+ */
+function gutterCuts(raw: RawBlock[], wordHeight: number): Box[] {
+  const pure = raw.filter(b => b.segments.length >= 8);
+  if (pure.length < 3) return [];
+  const widths = pure.map(b => b.box.w).sort((a, b) => a - b);
+  const colW = widths[widths.length >> 1];
+  const cols = pure.filter(b => Math.abs(b.box.w - colW) <= colW * 0.25).sort((a, b) => a.box.x - b.box.x);
+  // one interval per column: group by left edge
+  const intervals: { x0: number; x1: number }[] = [];
+  for (const b of cols) {
+    const last = intervals[intervals.length - 1];
+    if (last && Math.abs(b.box.x - last.x0) <= colW * 0.15) { last.x0 = Math.min(last.x0, b.box.x); last.x1 = Math.max(last.x1, right(b.box)); } else intervals.push({ x0: b.box.x, x1: right(b.box) });
+  }
+  if (intervals.length < 2) return [];
+  const gutters: number[] = [];
+  for (let i = 0; i + 1 < intervals.length; i++) {
+    const gap = intervals[i + 1].x0 - intervals[i].x1;
+    if (gap < colW * 0.5) gutters.push((intervals[i].x1 + intervals[i + 1].x0) / 2);
+  }
+  const cuts: Box[] = [];
+  for (const b of raw) {
+    // a block of mostly wide lines is a wide item (an ad, a spanning story), not stray column lines
+    const wide = b.segments.filter(sg => sg.box.w >= colW * 1.4).length;
+    if (wide > Math.max(1, b.segments.length * 0.2)) continue;
+    for (const sg of b.segments) {
+      // body-size type on a line wider than a column and crossing a gutter: two column lines were read as one
+      if (sg.box.w < colW * 1.4 || sg.h > wordHeight * 1.5 || sg.words.length < 6) continue;
+      for (const g of gutters) {
+        if (g - sg.box.x < colW * 0.3 || right(sg.box) - g < colW * 0.3) continue;
+        cuts.push({ x: g - 0.5, y: sg.box.y - 1, w: 1, h: sg.box.h + 2 });
+      }
+    }
+  }
+  return cuts;
 }
 
 /**
@@ -250,6 +346,47 @@ function demoteFragments(cands: Cand[], bodyHeight: number): void {
     const host = regular.find(r => xOverlap(r.box, c.box) >= 0.8 * c.box.w && c.box.w < r.box.w * 0.65 && c.box.y > r.box.y - bodyHeight * 8 && bottom(c.box) < bottom(r.box) + bodyHeight * 8);
     if (host) c.type = 'body';
   }
+}
+
+/**
+ * Running text that OCR (or a type-size wobble) cut into stacked pieces within
+ * one column is one text block again: same column edges, a gap of no more than
+ * about a line, no rule between. Headlines, ads and the rest stay separate.
+ */
+function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Rule[]): void {
+  const hRules = rules.filter(r => r.orientation === 'h');
+  const isText = (c: Cand) => c.type === 'body' && c.words >= 0;
+  const list = cands.filter(isText).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const tol = bodyHeight * 2.5;
+  for (const b of list) {
+    if (b.words < 0) continue;
+    let best: Cand | undefined;
+    let bestScore = Infinity;
+    for (const a of list) {
+      if (a === b || a.words < 0 || a.box.y > b.box.y) continue;
+      const gap = b.box.y - bottom(a.box);
+      if (gap > bodyHeight * 1.8 || gap < -bodyHeight * 0.8) continue;
+      const ov = xOverlap(a.box, b.box);
+      if (ov < 0.7 * Math.min(a.box.w, b.box.w)) continue;
+      const left = Math.abs(a.box.x - b.box.x) <= tol;
+      const rightEdge = Math.abs(right(a.box) - right(b.box)) <= tol;
+      if (!left && !rightEdge) continue;
+      if (a.box.w > b.box.w * 1.5 + tol || b.box.w > a.box.w * 1.5 + tol) continue;
+      const yMid = (bottom(a.box) + b.box.y) / 2;
+      if (hRules.some(r => Math.abs(r.box.y + r.box.h / 2 - yMid) < bodyHeight * 1.2 && xOverlap(r.box, b.box) >= 0.5 * Math.min(r.box.w, b.box.w))) continue;
+      const score = Math.abs(gap) + Math.abs(a.box.x - b.box.x) * 0.1;
+      if (score < bestScore) { bestScore = score; best = a; }
+    }
+    if (!best) continue;
+    const ws = [...best.lines.flatMap(l => l.words), ...b.lines.flatMap(l => l.words)];
+    best.lines = groupWordsIntoLines(ws);
+    best.words = ws.length;
+    best.text = textOf(best.lines);
+    best.box = unionBox([best.box, b.box]);
+    best.h = median([best.h, b.h]);
+    b.words = -1;
+  }
+  for (let i = cands.length - 1; i >= 0; i--) if (cands[i].words < 0 && cands[i].type === 'body') cands.splice(i, 1);
 }
 
 /**
@@ -282,6 +419,8 @@ function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, ma
     if (g.length < 4) continue;
     const box = unionBox(g.map(c => c.box));
     if (box.w * box.h < pageArea * 0.012) continue;
+    // a deck of headlines right above a text column belongs to that column's story
+    if (headsColumn({ box } as Cand, cands, bodyHeight)) { for (const c of g) if (c.type === 'body' || c.type === 'ad') c.type = 'headline'; continue; }
     // running text inside the cluster's box means it is not a free-standing ad
     const inside = regular.reduce((sum, r) => sum + Math.max(0, Math.min(right(r.box), right(box)) - Math.max(r.box.x, box.x)) * Math.max(0, Math.min(bottom(r.box), bottom(box)) - Math.max(r.box.y, box.y)), 0);
     if (inside > box.w * box.h * 0.12) continue;
@@ -362,11 +501,18 @@ interface ClassifyCtx {
   allowMasthead: boolean;
 }
 
+/** Typical width of a column of running text: word-weighted median of the wide, tall body blocks. */
+function columnWidth(cands: Cand[]): number {
+  const cols = cands.filter(c => c.type === 'body' && c.lines.length >= 6 && c.words >= 40);
+  return weightedMedian(cols.map(c => ({ v: c.box.w, w: c.words })));
+}
+
 function classify(cands: Cand[], ctx: ClassifyCtx): void {
   const { page, bodyHeight } = ctx;
   const topZone = page.height * 0.075;
   const bottomZone = page.height * 0.925;
   let mastheadTaken = false;
+  const colWidth = columnWidth(cands);
 
   // masthead: the biggest type in the top quarter of the first page
   if (ctx.allowMasthead) {
@@ -403,24 +549,64 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     const centered = Math.abs(midX - page.width / 2) < page.width * 0.12;
 
     if (nLines <= 2 && c.words <= 4 && NUMBERISH.test(compact) && (c.box.y < topZone || bottom(c.box) > bottomZone)) { c.type = 'pageNumber'; continue; }
-    if (c.box.y < topZone && nLines <= 2 && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx)) { c.type = 'header'; continue; }
+    // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
+    if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
+    // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
-    if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7)) { c.type = 'headline'; continue; }
+    // a piece that opens in lower case or stops on a comma is the tail of a sentence (a wrapped line of verse), not a headline
+    const lead = compact.replace(/^[^A-Za-z0-9]+/, '');
+    const tail = /^[a-z]/.test(lead) || /[,;]["\u201d\u2019']*$/.test(compact) || /\b(?:the|a|an|of|and|or|to|in|on|with|that|for|by|as|at|from|his|her|their|our|my|your)$/i.test(compact);
+    if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7) && !(tail && ratio < 1.7)) { c.type = 'headline'; continue; }
     // small type at the foot of the page that opens with a note marker
     if (bottom(c.box) > page.height * 0.6 && ratio <= 0.92 && /^[*†‡§]|^\d{1,2}[\s.)]/.test(compact) && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
+    // books: a short block at the foot that opens with a note number is a note even when OCR heights make it look full size
+    if (ctx.kind === 'book' && bottom(c.box) > page.height * 0.7 && ratio <= 1.08 && nLines <= 4 && /^\d{1,2}[\s.)]\s*[A-Z(]/.test(compact) && !hasBodyBelow(c, cands)) { c.type = 'footnote'; continue; }
+    // note number glued to the first word by OCR ("1S. John xiv. 30")
+    if (bottom(c.box) > page.height * 0.6 && ratio <= 0.97 && /^\d{1,2}\s?[A-Z(]/.test(compact) && nLines <= 6 && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
+    // two justified lines that fill the column are the cut-off start of a paragraph, not a heading
+    const fillsColumn = colWidth > 0 && c.lines.length >= 1 && c.lines.every(l => l.box.w >= colWidth * 0.9) && !isAllCaps(compact);
     // section heading in running text: short, no full stop, set apart
-    if (nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered))) {
+    if (!fillsColumn && nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered && !tail))) {
       c.type = 'headline';
       continue;
     }
-    if (ratio >= 1.2 && nLines <= 3 && c.words >= 3 && c.words <= 16 && !/[a-z]{3,}[,;]\s/.test(compact)) { c.type = 'headline'; continue; }
+    if (ratio >= 1.2 && nLines <= 3 && c.words >= 3 && c.words <= 16 && !tail && !/[a-z]{3,}[,;]\s/.test(compact)) { c.type = 'headline'; continue; }
     // classified runs and display ads
     if (ctx.kind === 'newspaper' || ctx.kind === 'auto') {
       const hits = (compact.match(CLASSIFIED_WORD) ?? []).length;
       if (c.words >= 12 && hits >= 3 && ratio <= 1.0) { c.type = 'classified'; continue; }
-      if (nLines >= 3 && isDisplayAd(c, bodyHeight)) { c.type = 'ad'; continue; }
+      if (nLines >= 3 && isDisplayAd(c, bodyHeight)) { c.type = headsColumn(c, cands, bodyHeight) ? 'headline' : 'ad'; continue; }
+    }
+  }
+
+  // footnotes: the first small block set off below the text, then everything of note size under it (wrapped notes, notes without a marker)
+  if (ctx.kind !== 'newspaper') {
+    let notes = cands.filter(c => c.type === 'footnote');
+    if (ctx.kind === 'book' || ctx.kind === 'auto') {
+      const text = cands.filter(c => c.type === 'body' && c.words >= 3).sort((a, b) => a.box.y - b.box.y);
+      for (let i = 1; i < text.length; i++) {
+        const c = text[i];
+        if (c.box.y < page.height * 0.6 || c.lines.length > 6 || c.h / bodyHeight > 0.9) continue;
+        const above = text.filter(o => o !== c && bottom(o.box) <= c.box.y + bodyHeight * 0.3 && xOverlap(o.box, c.box) > 0.3 * Math.min(o.box.w, c.box.w));
+        if (!above.length) continue;
+        const gap = c.box.y - Math.max(...above.map(o => bottom(o.box)));
+        if (gap < bodyHeight * 1.2) continue;
+        c.type = 'footnote';
+        notes = [...notes, c];
+        break;
+      }
+    }
+    if (notes.length) {
+      const top = Math.min(...notes.map(c => c.box.y));
+      const span = unionBox(notes.map(n => n.box));
+      for (const c of cands) {
+        if (c.type !== 'body' || c.box.y < top - bodyHeight * 0.3 || c.h / bodyHeight > 1.15 || c.lines.length > 6) continue;
+        if (xOverlap(c.box, span) <= 0) continue;
+        c.type = 'footnote';
+      }
     }
   }
 
@@ -433,6 +619,41 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
       .sort((a, b) => a.box.y - b.box.y)[0];
     if (below && below.box.y - bottom(c.box) < bodyHeight * 3) below.type = 'classified';
   }
+}
+
+/** True when running-text blocks lie below `c`. */
+function hasBodyBelow(c: Cand, cands: Cand[]): boolean {
+  return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 3 && o.box.y >= bottom(c.box) - 2);
+}
+
+/** True when another real piece of text (three words or more) shares the rows of `c`. */
+function hasRowNeighbour(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.words >= 3 && o.type === 'body' && o.box.h < bodyHeight * 12
+    && Math.min(bottom(o.box), bottom(c.box)) - Math.max(o.box.y, c.box.y) >= 0.5 * Math.min(o.box.h, c.box.h)
+    && (right(o.box) < c.box.x - bodyHeight || o.box.x > right(c.box) + bodyHeight));
+}
+
+/** True when text of the same size sits directly under `c` in its column (so `c` is the first line of that text). */
+function textRightBelow(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.words >= 6 && o.type === 'body' && o.box.y >= bottom(c.box) - 1 && o.box.y - bottom(c.box) < bodyHeight * 1.1
+    && xOverlap(o.box, c.box) >= 0.5 * Math.min(o.box.w, c.box.w));
+}
+
+/** A display block directly above a column of running text is that column's headline. */
+function headsColumn(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 6 && o.words >= 25 && o.h / bodyHeight >= 0.75 && o.h / bodyHeight <= 1.3
+    && o.box.y >= bottom(c.box) - bodyHeight && o.box.y - bottom(c.box) <= bodyHeight * 4
+    && xOverlap(o.box, c.box) >= 0.7 * c.box.w);
+}
+
+/** True when only small pieces (a few words, one line) lie between `c` and the top or the bottom of the page. */
+function isEdgeRow(c: Cand, cands: Cand[], pageHeight: number, bodyHeight: number): boolean {
+  const small = (o: Cand) => o.lines.length <= 2 && o.words <= 8;
+  const above = cands.filter(o => o !== c && o.words >= 0 && bottom(o.box) <= c.box.y + bodyHeight * 0.5 && !small(o));
+  const below = cands.filter(o => o !== c && o.words >= 0 && o.box.y >= bottom(c.box) - bodyHeight * 0.5 && !small(o));
+  if (c.box.y < pageHeight * 0.22 && above.length === 0) return true;
+  if (bottom(c.box) > pageHeight * 0.78 && below.length === 0) return true;
+  return false;
 }
 
 /** True when a running-text block sits right above `c` in the same column (so `c` is not a stand-alone footer). */
