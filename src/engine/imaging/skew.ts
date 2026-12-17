@@ -4,6 +4,7 @@
  * (text lines make tall, narrow peaks when level).
  */
 import { otsuThreshold, resizeGray, type GrayImage } from './gray';
+import { boxMean } from './ops';
 
 export interface SkewResult {
   /**
@@ -16,7 +17,7 @@ export interface SkewResult {
 }
 
 /** Sharpness of the row histogram of ink points rotated by `deg`. */
-function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bins: Float64Array, cx: number, cy: number): number {
+function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bins: Float64Array, cx: number, cy: number, splat = false): number {
   const rad = (deg * Math.PI) / 180;
   const sin = Math.sin(rad);
   const cos = Math.cos(rad);
@@ -29,7 +30,11 @@ function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bi
     const dy = ys[i] - cy;
     const yr = sin * dx + cos * dy + off;
     const b = yr | 0;
-    if (b >= 0 && b < size) bins[b]++;
+    if (splat) {
+      // Linear splat into the two nearest rows: a point's position is not rounded to a whole row, so the score is smooth in the angle (0.01 deg is a fraction of a pixel on a page).
+      const f = yr - b;
+      if (b >= 0 && b + 1 < size) { bins[b] += 1 - f; bins[b + 1] += f; }
+    } else if (b >= 0 && b < size) bins[b]++;
   }
   let score = 0;
   for (let i = 1; i < size; i++) {
@@ -37,6 +42,37 @@ function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bi
     score += d * d;
   }
   return score;
+}
+
+export interface SkewOptions {
+  /**
+   * How ink is told from paper. `global` (default): Otsu threshold. `local`: a pixel is ink when it is darker than its
+   * own neighbourhood by a margin, and a margin of the page edge is ignored. `local` suits photographed covers and
+   * dark boards, where one global threshold turns the whole page into ink and the rotated page outline into the strongest line.
+   */
+  ink?: 'global' | 'local';
+}
+
+/** Ink mask of an analysis copy. `local` also leaves a 4 % border of the copy empty (scanner shadow, rotated page outline). */
+function inkMask(small: GrayImage, mode: 'global' | 'local'): { ink: Uint8Array; count: number } {
+  const w = small.width;
+  const h = small.height;
+  const ink = new Uint8Array(w * h);
+  let count = 0;
+  if (mode === 'local') {
+    const mean = boxMean(small, Math.max(4, Math.round(small.dpi * 0.11)));
+    const m = Math.round(0.04 * Math.min(w, h));
+    for (let y = m; y < h - m; y++) {
+      for (let x = m; x < w - m; x++) {
+        const i = y * w + x;
+        if (small.data[i] < mean[i] - 12) { ink[i] = 1; count++; }
+      }
+    }
+  } else {
+    const thr = Math.min(200, otsuThreshold(small));
+    for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  }
+  return { ink, count };
 }
 
 /**
@@ -90,16 +126,15 @@ function dropBigBlobs(ink: Uint8Array, w: number, h: number): { mask: Uint8Array
  * downscaled to about 100 dpi equivalent and at most ~400k ink points.
  * Accuracy is about 0.05 degrees on text pages with 15+ lines.
  */
-export function estimateSkew(g: GrayImage, maxAngle = 6): SkewResult {
+export function estimateSkew(g: GrayImage, maxAngle = 6, options: SkewOptions = {}): SkewResult {
   const target = 110; // dpi of the analysis copy
   const small = g.dpi > target * 1.25 ? resizeGray(g, target / g.dpi) : g;
-  const thr = Math.min(200, otsuThreshold(small));
   const w = small.width;
   const h = small.height;
   // Ink mask without the big blobs (dark page edges, photographs, seals, solid boxes): they have no line structure and pull the estimate to their own outline.
-  const ink = new Uint8Array(w * h);
-  let count = 0;
-  for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  const { ink, count: inkCount } = inkMask(small, options.ink ?? 'global');
+  const splat = options.ink === 'local';
+  let count = inkCount;
   if (count < 200) return { angle: 0, confidence: 1 };
   const kept = dropBigBlobs(ink, w, h);
   if (kept.count >= 200) { ink.set(kept.mask); count = kept.count; }
@@ -119,18 +154,18 @@ export function estimateSkew(g: GrayImage, maxAngle = 6): SkewResult {
   const cx = (w - 1) / 2;
   const cy = (h - 1) / 2;
   const bins = new Float64Array(Math.ceil(Math.hypot(w, h)) + 4);
-  const base = profileScore(xs, ys, n, 0, bins, cx, cy);
+  const base = profileScore(xs, ys, n, 0, bins, cx, cy, splat);
   let best = 0;
   let bestScore = base;
   for (let a = -maxAngle; a <= maxAngle + 1e-9; a += 0.25) {
-    const s = profileScore(xs, ys, n, a, bins, cx, cy);
+    const s = profileScore(xs, ys, n, a, bins, cx, cy, splat);
     if (s > bestScore) { bestScore = s; best = a; }
   }
   let step = 0.1;
   for (let round = 0; round < 3; round++) {
     const center = best;
     for (let a = center - step * 2.5; a <= center + step * 2.5 + 1e-9; a += step) {
-      const s = profileScore(xs, ys, n, a, bins, cx, cy);
+      const s = profileScore(xs, ys, n, a, bins, cx, cy, splat);
       if (s > bestScore) { bestScore = s; best = a; }
     }
     step /= 3;
@@ -145,15 +180,14 @@ export function estimateSkew(g: GrayImage, maxAngle = 6): SkewResult {
  * +-`range` degrees around `angle` in 0.02 steps, then 0.005, and fits a
  * parabola through the peak. Typically good to about 0.01 degrees. Returns the input if there is no ink to measure.
  */
-export function refineSkew(g: GrayImage, angle: number, range = 0.25): number {
+export function refineSkew(g: GrayImage, angle: number, range = 0.25, options: SkewOptions = {}): number {
   const target = 220;
   const small = g.dpi > target * 1.2 ? resizeGray(g, target / g.dpi) : g;
   const w = small.width;
   const h = small.height;
-  const thr = Math.min(200, otsuThreshold(small));
-  const ink = new Uint8Array(w * h);
-  let count = 0;
-  for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  const { ink, count: inkCount } = inkMask(small, options.ink ?? 'global');
+  const splat = options.ink === 'local';
+  let count = inkCount;
   if (count < 400) return angle;
   const kept = dropBigBlobs(ink, w, h);
   if (kept.count >= 400) { ink.set(kept.mask); count = kept.count; }
@@ -170,14 +204,14 @@ export function refineSkew(g: GrayImage, angle: number, range = 0.25): number {
   let bestScore = -1;
   const scan = (center: number, half: number, step: number) => {
     for (let a = center - half; a <= center + half + 1e-9; a += step) {
-      const sc = profileScore(xs, ys, n, a, bins, cx, cy);
+      const sc = profileScore(xs, ys, n, a, bins, cx, cy, splat);
       if (sc > bestScore) { bestScore = sc; best = a; }
     }
   };
   scan(angle, range, 0.02);
   scan(best, 0.02, 0.005);
-  const left = profileScore(xs, ys, n, best - 0.005, bins, cx, cy);
-  const right = profileScore(xs, ys, n, best + 0.005, bins, cx, cy);
+  const left = profileScore(xs, ys, n, best - 0.005, bins, cx, cy, splat);
+  const right = profileScore(xs, ys, n, best + 0.005, bins, cx, cy, splat);
   const denom = left - 2 * bestScore + right;
   const shift = denom < 0 ? Math.max(-0.005, Math.min(0.005, (0.005 * (left - right)) / (2 * denom))) : 0;
   return Math.round((best + shift) * 10000) / 10000;

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFString, decodePDFRawStream } from 'pdf-lib';
 import { fillFormBytes } from '../fillBytes';
 import { flattenFilledForm, readFormValues } from '../flattenBatch';
 import { makeFilledForm } from '../../redact/__tests__/fixtures';
@@ -35,5 +35,26 @@ describe('batch flatten', () => {
     expect(filled.report.failed).toEqual([]);
     expect(filled.values.Agree).toBe(true);
     expect(String(filled.values['Comb SSN'])).toHaveLength(9);
+  });
+
+  it('does not cut a long answer off in a short comb box: the whole answer is drawn and kept', async () => {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([300, 200]);
+    const field = doc.getForm().createTextField('Code');
+    field.addToPage(page, { x: 40, y: 100, width: 120, height: 24 });
+    field.setMaxLength(2);
+    field.enableCombing();
+    const reloaded = await PDFDocument.load(await doc.save());
+    // what a form-filling tool may leave behind: an answer longer than the comb allows
+    reloaded.getForm().getTextField('Code').acroField.dict.set(PDFName.of('V'), PDFString.of('ZQX007'));
+    const result = await flattenFilledForm(await reloaded.save({ updateFieldAppearances: false }));
+    expect(result.values.Code).toBe('ZQX007');
+    const out = await PDFDocument.load(result.bytes);
+    const drawn: string[] = [];
+    for (const [, obj] of out.context.enumerateIndirectObjects()) {
+      if (obj instanceof PDFRawStream) drawn.push(new TextDecoder('latin1').decode(decodePDFRawStream(obj).decode()));
+    }
+    // pdf-lib writes the text as hex: 5A5158303037 is ZQX007, drawn in one piece (a comb would show two single letters)
+    expect(drawn.some(t => t.includes('<5A5158303037> Tj'))).toBe(true);
   });
 });

@@ -210,7 +210,7 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         const canvas = await renderPageToCanvas(platform, page, pageDpi);
         page.cleanup();
         let gray = canvasToGray(platform, canvas, pageDpi);
-        const skew = estimateSkew(gray, options.maxSkewDeg ?? 6);
+        const skew = estimateSkew(gray, options.maxSkewDeg ?? 6, { ink: 'local' });
         rep.skewDeg = Math.abs(skew.angle) >= 0.05 && skew.confidence > 1.3 ? skew.angle : 0;
         rep.skewConfidence = Math.round(skew.confidence * 100) / 100;
         rep.figures = findFigureRegions(gray).length;
@@ -220,7 +220,7 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         // Speckle first, at the resolution it was made at (before any resampling smears it).
         if (sourceBilevel) despeckle(gray, speckleLimit(pageDpi) / 2); else if (impulseNoiseFraction(gray) > 0.001) removeImpulseNoise(gray); // only pages that are measurably speckled: on a clean scan the filter eats real detail
         let angle = Math.abs(rep.skewDeg) < minSkew ? 0 : rep.skewDeg;
-        if (angle !== 0) angle = refineSkew(gray, angle);
+        if (angle !== 0) angle = refineSkew(gray, angle, 0.25, { ink: 'local' });
         rep.skewDeg = angle;
         if (angle !== 0) gray = rotateGray(gray, -angle, 255, true);
         if (!sourceBilevel) gray = normalizeBackground(gray, 64, 210);
