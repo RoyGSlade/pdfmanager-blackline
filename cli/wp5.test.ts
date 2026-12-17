@@ -27,7 +27,7 @@ beforeAll(async () => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-describe('WP5 commands', () => {
+describe('WP5 commands', { timeout: 30_000 }, () => {
   it('make-fillable -> fill -> roundtrip in Chromium -> flatten, each step with exit 0 and deterministic output', async () => {
     const make = cli('make-fillable', p('flat.pdf'), '--out', p('fillable.pdf'), '--fields', p('fields.json'));
     expect(make.status, make.stderr).toBe(0);

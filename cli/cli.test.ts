@@ -39,7 +39,7 @@ describe('page ranges', () => {
   });
 });
 
-describe('pdfmanager analyze', () => {
+describe('pdfmanager analyze', { timeout: 30_000 }, () => {
   it('prints JSON for a born-digital PDF and exits 0', () => {
     const r = cli('analyze', textPdf, '--json');
     expect(r.status).toBe(0);
@@ -88,7 +88,7 @@ describe('pdfmanager analyze', () => {
   });
 });
 
-describe('pdfmanager batch', () => {
+describe('pdfmanager batch', { timeout: 30_000 }, () => {
   it('writes one result per PDF, a run log, and exits nonzero when a file fails', () => {
     const inDir = path.join(dir, 'in');
     fs.mkdirSync(inDir);

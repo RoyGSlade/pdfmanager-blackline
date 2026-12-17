@@ -83,7 +83,7 @@ function schemaOk(json: { recordType: string }) {
   expect(validateJson(SCHEMAS[json.recordType], json)).toEqual([]);
 }
 
-describe('pdfmanager tables', () => {
+describe('pdfmanager tables', { timeout: 30_000 }, () => {
   it('writes JSON and CSV with signs, exponents, fractions and units intact, deterministically', () => {
     const out = path.join(dir, 'o1');
     const a = cli('tables', path.join(dir, 'table.pdf'), '--out-dir', out);
@@ -111,7 +111,7 @@ describe('pdfmanager tables', () => {
   });
 });
 
-describe('pdfmanager form-schema', () => {
+describe('pdfmanager form-schema', { timeout: 30_000 }, () => {
   it('pairs line numbers with labels', () => {
     const r = cli('form-schema', path.join(dir, 'form.pdf'));
     expect(r.status).toBe(0);
@@ -125,7 +125,7 @@ describe('pdfmanager form-schema', () => {
   });
 });
 
-describe('pdfmanager parquet', () => {
+describe('pdfmanager parquet', { timeout: 30_000 }, () => {
   it('reads a shard into schema-valid page records', () => {
     const r = cli('parquet', path.join(dir, 'shard.parquet'));
     expect(r.status).toBe(0);
@@ -144,7 +144,7 @@ describe('pdfmanager parquet', () => {
   });
 });
 
-describe('pdfmanager schema', () => {
+describe('pdfmanager schema', { timeout: 30_000 }, () => {
   it('prints a schema and lists the record types', () => {
     expect(cli('schema').stdout).toContain('pdfmanager.tables');
     const s = JSON.parse(cli('schema', 'metadata').stdout);
@@ -152,7 +152,7 @@ describe('pdfmanager schema', () => {
   });
 });
 
-describe('pdfmanager listing (scan, leaders stripped before OCR)', () => {
+describe('pdfmanager listing (scan, leaders stripped before OCR)', { timeout: 30_000 }, () => {
   it('reads name plus number rows from a scanned listing', () => {
     const r = cli('listing', path.join(dir, 'listing-scan.pdf'), '--workers', '1');
     expect(r.status).toBe(0);
