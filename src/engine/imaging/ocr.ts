@@ -20,7 +20,7 @@ import { correctWords } from './postcorrect';
 import { estimateSkew } from './skew';
 
 export interface EnhancedOcrOptions {
-  /** Render resolution for the working image. Default 300. */
+  /** Render resolution for the working image. Default: 300, lowered so the page is at most 3000 px wide (broadsheet scans are about 200 dpi at source; reading them at 200 measured better than 300). */
   dpi?: number;
   /** Largest working image in pixels; the render dpi is lowered to fit. Default 40 million. */
   maxPixels?: number;
@@ -34,7 +34,7 @@ export interface EnhancedOcrOptions {
   targetGlyphPx?: number;
   /** Most the print is enlarged. Default 2.5. */
   maxUpscale?: number;
-  /** Drop words below this confidence. Default 25. */
+  /** Drop words below this confidence. Default 10. */
   minConfidence?: number;
   /** Apply the code-aware corrections. Default true. */
   postCorrect?: boolean;
@@ -42,7 +42,7 @@ export interface EnhancedOcrOptions {
   psm?: number;
   /** Remove specks before reading. Default false: it cost CER on thin 1-bit print (measured). */
   despeckle?: boolean;
-  /** Tall blocks are read in stacked chunks of about this many inches, cut at the emptiest text row. Default 3.5. */
+  /** Tall blocks are read in stacked chunks of about this many inches, cut at the emptiest text row. Default 1.5 (measured: shorter chunks beat 3.5 on newspaper columns). */
   maxChunkIn?: number;
   /** Skip blocks darker than this share of ink (photos, solid ads). Default 0.5. */
   maxInkShare?: number;
@@ -126,7 +126,7 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
   const minSkew = options.minSkewDeg ?? 0.15;
   const targetGlyph = options.targetGlyphPx ?? 22;
   const maxUp = options.maxUpscale ?? 2.5;
-  const minConf = options.minConfidence ?? 25;
+  const minConf = options.minConfidence ?? 10;
   const maxInk = options.maxInkShare ?? 0.5;
   const dpi = gray.dpi;
   const k = 72 / dpi;
@@ -148,7 +148,7 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
 
   // 3. blocks
   const splitter = options.columns === false ? undefined : options.columns ?? xyCutSplitter();
-  const rects: Rect[] = (splitter ? splitter.split(work) : [{ x: 0, y: 0, w: work.width, h: work.height }]).flatMap(r => chunkTall(work, r, options.maxChunkIn ?? 3.5));
+  const rects: Rect[] = (splitter ? splitter.split(work) : [{ x: 0, y: 0, w: work.width, h: work.height }]).flatMap(r => chunkTall(work, r, options.maxChunkIn ?? 1.5));
 
   // 4. read each block
   const cosA = Math.cos((skew * Math.PI) / 180);
@@ -214,8 +214,8 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
 
 /** Renders a PDF.js page (capped at `maxPixels`) and reads it with `ocrGrayEnhanced`. */
 export async function ocrPageEnhanced(service: OcrService, platform: Platform, page: PDFPageProxy, options: EnhancedOcrOptions = {}): Promise<EnhancedOcrResult> {
-  let dpi = options.dpi ?? 300;
   const vp = page.getViewport({ scale: 1 });
+  let dpi = options.dpi ?? Math.max(100, Math.min(300, Math.floor(3000 / (vp.width / 72))));
   const maxPixels = options.maxPixels ?? 40_000_000;
   const px = vp.width * vp.height * (dpi / 72) ** 2;
   if (px > maxPixels) dpi = Math.floor(dpi * Math.sqrt(maxPixels / px));

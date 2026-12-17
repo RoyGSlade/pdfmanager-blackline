@@ -11,7 +11,7 @@ import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type FileResult, type FileRunOptions, type ParsedArgs } from '../lib/types';
 
 const USAGE = `pdfmanager ocr <pdf> [--format text|markdown|words|json] [--pages 1-3] [--out file]
-                [--dpi 300] [--psm N] [--workers N] [--no-deskew] [--no-columns] [--no-correct]
+                [--dpi N] [--psm N] [--workers N] [--no-deskew] [--no-columns] [--no-correct]
 
 Reads the page IMAGES (never an existing text layer) with preprocessing
 (deskew, paper clean-up, upscaling of small print), column-aware blocks and
@@ -19,14 +19,15 @@ code-aware correction, and writes the text.
   --format   text (default) | markdown (page headings, blank line between blocks)
              | words (JSON: every word with box in points, confidence) | json (words + blocks + skew)
   --pages    pages to read (default all)
-  --dpi      working resolution, 150-600 (default 300)
+  --dpi      working resolution, 100-600 (default 300, lowered so the page is at most 3000 px wide)
   --psm      force one Tesseract page-segmentation mode for every block
   --workers  most OCR workers (default min(cores-1, 4))
   --no-deskew / --no-columns / --no-correct  switch a step off
   --out      write to a file instead of stdout`;
 
 export function ocrOptionsFromFlags(flags: ParsedArgs['flags']): EnhancedOcrOptions {
-  const o: EnhancedOcrOptions = { dpi: intFlag(flags, 'dpi', 300, 150, 600) };
+  const o: EnhancedOcrOptions = {};
+  if (flags.dpi !== undefined) o.dpi = intFlag(flags, 'dpi', 300, 100, 600);
   if (flags.psm !== undefined) o.psm = intFlag(flags, 'psm', 3, 0, 13);
   if (flags.deskew === false) o.deskew = false;
   if (flags.columns === false) o.columns = false;

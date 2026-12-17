@@ -45,7 +45,7 @@ async function run(ctx: CommandContext, input: string, outPath: string, flags: P
       todo.push(n);
     }
     const results = await ocrPages(ctx.platform, service, doc, todo, ocrOptionsFromFlags(flags), (n, r, ms) => ctx.note(`page ${n}: ${r.words.length} words, skew ${r.skewDeg.toFixed(2)}, ${ms} ms`));
-    const { bytes: out, stats } = await makeSearchable(bytes, todo.map(n => ({ pageNumber: n, words: results.get(n)!.words, skewDeg: results.get(n)!.skewDeg })), { stripExisting: flags['keep-existing-text'] !== true });
+    const { bytes: out, stats } = await makeSearchable(bytes, todo.map(n => ({ pageNumber: n, words: results.get(n)!.words, groups: results.get(n)!.blocks.map(b => b.words), skewDeg: results.get(n)!.skewDeg })), { stripExisting: flags['keep-existing-text'] !== true });
     fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
     fs.writeFileSync(outPath, out);
     const confs = [...results.values()].map(r => r.meanConfidence).filter(c => c > 0);

@@ -19,6 +19,8 @@ export interface PageText {
   pageNumber: number;
   /** Words in page points, origin top-left of the displayed page. */
   words: Word[];
+  /** Optional reading-order groups (e.g. OCR column blocks). Text is written group by group, so extractors that follow content order keep columns apart. Default: one group of all words. */
+  groups?: Word[][];
   /** Page skew in degrees (counter-clockwise on screen); text is tilted to follow it when at least 0.5. */
   skewDeg?: number;
 }
@@ -88,12 +90,13 @@ function pdfString(font: PDFFont, text: string): string {
 }
 
 /** Builds the text operators for one page. */
-export function buildTextOps(font: PDFFont, words: Word[], rotation: number, box: { x0: number; y0: number; x1: number; y1: number }, skewDeg = 0): { ops: string; count: number } {
+export function buildTextOps(font: PDFFont, words: Word[] | Word[][], rotation: number, box: { x0: number; y0: number; x1: number; y1: number }, skewDeg = 0): { ops: string; count: number } {
   const toUser = displayToUser(rotation, box);
   const tilt = Math.abs(skewDeg) >= 0.5 ? (skewDeg * Math.PI) / 180 : 0;
   const c = Math.cos(tilt);
   const s = Math.sin(tilt);
-  const lines = groupWordsIntoLines(words);
+  const groups: Word[][] = words.length > 0 && Array.isArray(words[0]) ? (words as Word[][]) : [words as Word[]];
+  const lines = groups.flatMap(g => groupWordsIntoLines(g));
   const out: string[] = ['BT', '3 Tr'];
   let count = 0;
   let curSize = -1;
@@ -234,7 +237,7 @@ export async function makeSearchable(pdfBytes: Uint8Array, pages: PageText[], op
       depth = (stripped ?? stripTextObjects(base, 'hidden')).graphicsDepth;
       if (stripped && stripped.removedHidden > 0) { stats.hiddenLayersRemoved += stripped.removedHidden; newBase = stripped.bytes; }
     } else if (options.stripExisting !== false) stats.pagesNotStripped++;
-    const { ops, count } = buildTextOps(font, pt.words, page.getRotation().angle, visibleBox(page), pt.skewDeg ?? 0);
+    const { ops, count } = buildTextOps(font, pt.groups ?? pt.words, page.getRotation().angle, visibleBox(page), pt.skewDeg ?? 0);
     const closers = depth > 0 ? 'Q\n'.repeat(depth) : '';
     const layer = enc.encode(`${closers}q\n${ops}Q\n`);
     addFontResource(doc, page, font);
