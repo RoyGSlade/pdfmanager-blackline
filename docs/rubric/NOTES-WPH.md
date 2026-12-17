@@ -532,3 +532,52 @@ Cause for the newspaper changes: fix 1 lets any single bullet-like token (OCR no
 
 ### Should the RES-02 5 count?
 Measured effect (0.807 -> 0.938) is real and caused by the slide page, and I found no harm to non-paper kinds. But the two fixes that produced most of the gain are gated by the harness-supplied `--kind paper`, and auto-detection would not enable them on that file. Recommendation: do not count the 5 as a product score until fixes 3 and 4 are re-keyed on page structure (see Fix above) and RES-02 re-run with the same CLI; as is, it is a harness-category score. The slide page also still has a visible regression (CFD heading folded into the citation), so "flawless" is not met either.
+
+## Review round 5d-2: RES-02
+
+Checker: independent. Under review: wp/r5-fours at 844e787 (not merged). Three sides compared: pre-fix ec85444, first rework e20bcee ("v1", what the builder calls before), 844e787 ("after"). Outputs: `reflow --pages 1-6 --ocr off --format md`, kind as the harness passes it. Unit tests for layout/reflow pass (75). Renders were looked at in the Oakland pages only (see 3).
+
+### (1) No kind / file-name / category rule: confirmed
+No `'paper'` test is left in `src/engine/layout` (only the type and `guessKind`). The rules now read:
+- banner: `r.w >= 0.8 * page.width && r.h <= 0.2 * page.height && (r.y <= 0.02 * page.height || bottom(r) >= 0.98 * page.height)` plus text over it of at most 14 words on at most 2 rows (`rowCount <= 2`).
+- title: `if (nLines <= 2 && overBanner(c, ctx) && !NUMBERISH.test(compact)) { c.type = 'headline'; ... }`; head test is back to `ratio < 1.6 && !overBanner(c, ctx)`.
+- absorb: `if (s.box.y + s.box.h / 2 < b.box.y && s.h > b.h * 1.05) continue;`
+- heading above bullet list not demoted: `isBulletList(r)` (more than half the lines open with a bullet mark), `r.box.y - bottom(c.box) <= bodyHeight * 2`.
+- lone bullet: `bulletLefts.get(Math.round(a.box.x / 2)) >= 2` (needs another bullet at the same left edge). reflow list: `bulletLefts.length >= 2 && >= lines.length*0.5 && spread <= h*0.5`.
+All keyed on page geometry and text shape; constants are page fractions and type-size ratios (0.8/0.2/0.02, 14 words/2 rows, 1.05, 2 x bodyHeight), not file-specific. 14 words / 2 rows is a judgement number, tested only on one banner, but not a corpus lookup. Verdict: acceptable.
+
+### (2) Slide nasa_20250004156 p3: confirmed by looking at the page
+Output now reads: "## Case description" (heading kept), "Experiment • Testing conducted..." then four separate bullets, the citation, "### CFD" as a heading with its 5 bullets each as its own paragraph. Same in auto mode (no --kind). Leftovers: "Experiment" label still prints on the first bullet's line (builder lists it); the "CFD results ... SciTech / conference." bullet is split in two by the coloured words. The CFD regression from round 5d is gone. Also better vs pre-fix: nasa_20190029042 bullets now one per paragraph (14 lines), nasa_20250006213 STI list keeps "•" per item.
+
+### (4) Harm check: books, manuals, misc, papers
+Zero change (identical to pre-fix and to v1): 6 books (heandsheorapoet, headgearantique, helperforfurnacerepairs, hannahjane, nationalelectric, henrywilsonschoo), 2 books on auto (hawncourse, gospelwoeslents), 6 manuals (airservicemedic, FM16-100, st-31-179, nationalforestm01, provisionalinst00, CAT11099675082), 3 misc on auto (sim_dial index, censusstatistic, sim_christian-heritage), 8 of 11 papers. No regression there.
+
+RES-02 with the harness scorer (eval/run.py, RES-02, run from each worktree; auto mode by overriding the command table in a throw-away script, eval/ untouched):
+| | pre-fix ec85444 | 844e787 |
+|---|---|---|
+| --kind paper (harness default) | 0.807 (4) | 0.938 (5) |
+| no --kind | 0.794 (4) | 0.924 (5) |
+So the 5 no longer depends on the category flag.
+
+### (3) Newspapers (4 pages). Important: the "92 / 180 / 44-54" deltas are measured against v1, not against the real base
+Diff lines, same tokens in all cases (sorted-token diff 0, Oakland 4):
+| Page | pre vs after | v1 vs after | pre vs v1 |
+|---|---|---|---|
+| Hawaiian Gazette 1902 | 0 (identical) | 44 | 44 |
+| Hawaiian Gazette 1896 | 6 | 8 | 12 |
+| Portsmouth 1895-06-12 | 6 | 12 | 6 |
+| Oakland Tribune 1898-11-25 | 44 | 92 | 80 |
+So against the pre-fix state the branch moves much less than v1 did; most of the "reshuffle" is v1 being partly undone (Hawaiian 1902 is back to pre-fix exactly). All four pages are text-layer noise (columns already interleaved), so "intact" means a readable paragraph.
+Regions (pre-fix vs after):
+- Oakland p2 football story (renders looked at): paragraph order rearranged, both orders are out of reading order and spliced mid-sentence. Neutral.
+- Oakland p6 hotel list: "In such a case, America's first object." now its own paragraph, no longer glued to the hotel names. Slightly better.
+- Oakland p6 "of talent. Excellent music has been": fragment now typed a `###` heading. Slightly worse (cosmetic).
+- Oakland p5 oil-storm column (rendered): WORSE, a real regression. Before (and in v1) the "LOS ANGELES ... windstorm ... At Pasadena ... storm ceased at sunrise" paragraph was one paragraph. After: its text is merged line by line into the "SAN FRANCISCO ... telephone message ... Big Dipper mine" block next to it (left column, H. Waterhouse death), so the LA paragraph and the Waterhouse item are woven together; "The extent of the damage ... gallons of ..." is spliced into another column in both versions. One intact paragraph is lost.
+- Hawaiian Gazette 1896 (3 hunks, text only): "OP HAMBURG" heading separated from its figures (the figures line now typed ### instead of body); lone "•" dropped. Neutral.
+- Portsmouth (1 hunk, text only): timetable "Easthound 11.33 a.m / •2.52 p.m" now split into lines. Neutral to slightly better.
+- Hawaiian 1902: no change vs pre-fix (v1's reshuffle reverted).
+Not done: renders of the Hawaiian 1896, Portsmouth and 1902 pages (judged from text; the changes are one to three hunks each and they are noise-text pages).
+
+### Verdict
+- RES-02 5: should count. It holds with and without `--kind` (0.938 / 0.924), no rule keys on kind, file or category, and the slide page is visibly right (title, bullets, CFD heading).
+- Safe to merge: yes with one noted caveat. No change at all on 14 books/manuals/misc and 8 of 11 papers; newspapers (already unreadable in the text layer) stay within a few hunks of the pre-fix output, one of which (Oakland p5 oil-storm paragraph woven into the Waterhouse item) is a genuine small regression. If NEWS-03/04 matter for the next round, trace that one to the fragment rule (absorb ungated) or the demoteFragments bullet-list guard. Not a merge blocker: NEWS-03 0.7206 and NEWS-04 are unchanged per the builder, and I did not re-run them.
