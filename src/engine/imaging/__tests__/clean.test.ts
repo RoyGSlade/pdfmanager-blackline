@@ -229,3 +229,27 @@ describe('estimateSkew with big non-text blobs', () => {
     expect(Math.abs(e.angle - 2)).toBeLessThan(0.3);
   });
 });
+
+describe('estimateSkew with local ink on a dark cover', () => {
+  it('measures the text of a mid-gray board that is itself rotated on a white surround, and the splat is smooth in the angle', () => {
+    const src = makeTextCanvas(FIXTURE_LINES.concat(FIXTURE_LINES), 1100, 1100, 44);
+    const board = createCanvas(1100, 1100);
+    const bctx = board.getContext('2d');
+    bctx.fillStyle = '#8c8c8c'; // a photographed cover: paper is mid-gray, print is only a little darker
+    bctx.fillRect(0, 0, 1100, 1100);
+    bctx.globalCompositeOperation = 'multiply';
+    bctx.globalAlpha = 0.75;
+    bctx.drawImage(src, 0, 0);
+    const out = createCanvas(1300, 1300);
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, 1300, 1300);
+    ctx.translate(650, 650);
+    ctx.rotate((-3 * Math.PI) / 180); // the whole board is rotated: its outline is the longest straight line on the page
+    ctx.drawImage(board, -550, -550);
+    const g = canvasToGray(nodePlatform, out as never, 150);
+    const local = estimateSkew(g, 6, { ink: 'local' });
+    expect(Math.abs(local.angle - 3)).toBeLessThan(0.15);
+    expect(local.confidence).toBeGreaterThan(1.3);
+  });
+});
