@@ -113,3 +113,89 @@ export function stripLeaderDots(canvas: PlatformCanvas, image: PageImage, dpi: n
 export function stripLeadersFromCanvas(platform: Platform, canvas: PlatformCanvas, dpi: number): LeaderStripResult {
   return stripLeaderDots(canvas, platform.canvasToImage(canvas, dpi), dpi);
 }
+
+// ---------------- ruling lines ----------------
+
+export interface Rule {
+  /** Horizontal rule: y centre and x span; vertical rule: x centre and y span. Page points, origin top-left. */
+  at: number;
+  from: number;
+  to: number;
+}
+
+export interface RuleStripResult {
+  horizontal: Rule[];
+  vertical: Rule[];
+}
+
+/**
+ * Finds long straight dark lines (table rules, borders) and erases them from
+ * the canvas so OCR does not read them as bars and bracket characters. Returns
+ * the lines in page points so a table finder can use them as column and row
+ * separators. Lines shorter than `minLength` inches are left alone.
+ */
+export function stripRulingLines(canvas: PlatformCanvas, image: PageImage, dpi: number, minLength = 0.9): RuleStripResult {
+  const { width: w, height: h } = image;
+  const data = image.getData();
+  const dark = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < dark.length; i++, p += 4) {
+    const lum = data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114;
+    dark[i] = lum < 140 ? 1 : 0;
+  }
+  const minRun = Math.round(dpi * minLength);
+  const maxThick = Math.max(3, Math.round(dpi * 0.03));
+  const k = 72 / dpi;
+  const hRuns: Array<{ y: number; x0: number; x1: number }> = [];
+  for (let y = 0; y < h; y++) {
+    let start = -1;
+    for (let x = 0; x <= w; x++) {
+      const on = x < w && dark[y * w + x] === 1;
+      if (on && start < 0) start = x;
+      if (!on && start >= 0) {
+        if (x - start >= minRun) hRuns.push({ y, x0: start, x1: x - 1 });
+        start = -1;
+      }
+    }
+  }
+  const vRuns: Array<{ x: number; y0: number; y1: number }> = [];
+  for (let x = 0; x < w; x++) {
+    let start = -1;
+    for (let y = 0; y <= h; y++) {
+      const on = y < h && dark[y * w + x] === 1;
+      if (on && start < 0) start = y;
+      if (!on && start >= 0) {
+        if (y - start >= minRun) vRuns.push({ x, y0: start, y1: y - 1 });
+        start = -1;
+      }
+    }
+  }
+  // Merge neighbouring pixel rows/columns into one line, drop blocks thicker than a line (photos, solid fills).
+  const mergeH = (runs: typeof hRuns): Rule[] => {
+    const lines: Array<{ y0: number; y1: number; x0: number; x1: number }> = [];
+    for (const r of runs) {
+      const l = lines.find(q => r.y - q.y1 <= 1 && Math.abs(r.x0 - q.x0) < dpi * 0.1 && Math.abs(r.x1 - q.x1) < dpi * 0.1);
+      if (l) { l.y1 = r.y; l.x0 = Math.min(l.x0, r.x0); l.x1 = Math.max(l.x1, r.x1); } else lines.push({ y0: r.y, y1: r.y, x0: r.x0, x1: r.x1 });
+    }
+    return lines.filter(l => l.y1 - l.y0 + 1 <= maxThick).map(l => ({ at: round1(((l.y0 + l.y1) / 2) * k), from: round1(l.x0 * k), to: round1(l.x1 * k) }));
+  };
+  const mergeV = (runs: typeof vRuns): Rule[] => {
+    const lines: Array<{ x0: number; x1: number; y0: number; y1: number }> = [];
+    for (const r of runs) {
+      const l = lines.find(q => r.x - q.x1 <= 1 && Math.abs(r.y0 - q.y0) < dpi * 0.1 && Math.abs(r.y1 - q.y1) < dpi * 0.1);
+      if (l) { l.x1 = r.x; l.y0 = Math.min(l.y0, r.y0); l.y1 = Math.max(l.y1, r.y1); } else lines.push({ x0: r.x, x1: r.x, y0: r.y0, y1: r.y1 });
+    }
+    return lines.filter(l => l.x1 - l.x0 + 1 <= maxThick).map(l => ({ at: round1(((l.x0 + l.x1) / 2) * k), from: round1(l.y0 * k), to: round1(l.y1 * k) }));
+  };
+  const horizontal = mergeH(hRuns);
+  const vertical = mergeV(vRuns);
+  const ctx = canvas.getContext('2d') as { fillStyle: string; fillRect(x: number, y: number, w: number, h: number): void };
+  ctx.fillStyle = '#FFFFFF';
+  const px = (v: number) => v / k;
+  for (const r of horizontal) ctx.fillRect(px(r.from) - 1, px(r.at) - maxThick, px(r.to) - px(r.from) + 3, maxThick * 2);
+  for (const r of vertical) ctx.fillRect(px(r.at) - maxThick, px(r.from) - 1, maxThick * 2, px(r.to) - px(r.from) + 3);
+  return { horizontal, vertical };
+}
+
+function round1(n: number): number {
+  return Math.round(n * 10) / 10;
+}

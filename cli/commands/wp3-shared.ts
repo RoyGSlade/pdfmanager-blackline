@@ -24,6 +24,7 @@ export const COMMON_OPTIONS = `  --pages      pages to read, e.g. 1-3,5 (default
   --dpi        OCR resolution, 72-600 (default 300)
   --psm        Tesseract page segmentation mode 0-13 (default: 3, or 6 for listings)
   --workers    OCR workers, 1-4 (default 2)
+  --rules      strip: erase ruling lines before OCR and use them as cell borders (needs straight, unskewed scans) | keep (default)
   --leaders    strip: erase dotted leaders before OCR (default for index, catalog and listing) | keep
   --out-dir    write the output files into this folder (default: print JSON to stdout)
   --no-validate  skip checking the output against its JSON Schema`;
@@ -54,7 +55,7 @@ export interface Wp3Spec {
   usage: string;
   recordType: string;
   /** Default Tesseract mode and leader handling for this command. */
-  defaults?: { psm?: number; leaders?: 'strip' | 'keep'; maxPages?: number };
+  defaults?: { psm?: number; leaders?: 'strip' | 'keep'; rules?: 'strip' | 'keep'; maxPages?: number };
   build(env: Wp3Env): Promise<Wp3Result>;
 }
 
@@ -75,6 +76,8 @@ async function runOne(ctx: CommandContext, spec: Wp3Spec, input: string, flags: 
   const workers = intFlag(flags, 'workers', 2, 1, 4);
   const leaders = stringFlag({ flags }, 'leaders') ?? spec.defaults?.leaders ?? 'keep';
   if (leaders !== 'strip' && leaders !== 'keep') throw new CliError('--leaders must be strip or keep.', 2);
+  const rulesMode = stringFlag({ flags }, 'rules') ?? spec.defaults?.rules ?? 'keep';
+  if (rulesMode !== 'strip' && rulesMode !== 'keep') throw new CliError('--rules must be strip or keep.', 2);
   const pagesFlag = stringFlag({ flags }, 'pages');
   let pages = Array.from({ length: doc.numPages }, (_, i) => i + 1);
   if (pagesFlag) {
@@ -91,7 +94,7 @@ async function runOne(ctx: CommandContext, spec: Wp3Spec, input: string, flags: 
       platform: ctx.platform,
       ocrService,
       pages,
-      wordOptions: { source, ocrService, dpi, psm, platform: ctx.platform, stripLeaders: leaders === 'strip' },
+      wordOptions: { source, ocrService, dpi, psm, platform: ctx.platform, stripLeaders: leaders === 'strip', stripRules: rulesMode === 'strip' },
       file: path.basename(input),
       sha256,
     });

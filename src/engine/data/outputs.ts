@@ -85,6 +85,7 @@ const TABLE: Schema = obj(
     rows: arr(arr(CELL)),
     continued: bool,
     numericShare: num,
+    ruled: bool,
   },
   ['id', 'page', 'pages', 'box', 'columnCount', 'headerRows', 'header', 'rows', 'continued', 'numericShare'],
 );

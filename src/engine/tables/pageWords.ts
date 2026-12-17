@@ -10,7 +10,7 @@ import type { OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
 import type { Platform } from '../platform/types';
 import { renderRotatedCanvas } from './rotate';
-import { stripLeadersFromCanvas } from './leaderStrip';
+import { stripLeadersFromCanvas, stripRulingLines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
 
@@ -24,6 +24,8 @@ export interface PageWordsOptions {
   platform?: Platform;
   /** Erase dotted leaders from the page image before OCR (census tables, indexes, catalogs). Needs `platform`. */
   stripLeaders?: boolean;
+  /** Erase long ruling lines before OCR and report them in `rules` (ruled tables). Needs `platform`. */
+  stripRules?: boolean;
 }
 
 export interface PageWords {
@@ -35,6 +37,8 @@ export interface PageWords {
   source: 'textLayer' | 'ocr';
   /** True when the page is mostly one big image. */
   isScan: boolean;
+  /** Ruling lines found (and erased) before OCR, in the rotated page frame, when `stripRules` was on. */
+  rules?: { horizontal: Rule[]; vertical: Rule[] };
   /** Extra clockwise rotation (0, 90, 180, 270) applied to read a sideways scan. Word boxes are in the rotated page frame. */
   rotation: number;
 }
@@ -109,9 +113,11 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
       if (!options.ocrService) throw new Error('This page is a scan and needs OCR, but no OCR service was given.');
       const dpi = options.dpi ?? 300;
       let words: Word[];
-      if (options.stripLeaders && options.platform) {
+      let rules: PageWords['rules'];
+      if ((options.stripLeaders || options.stripRules) && options.platform) {
         const canvas = await renderRotatedCanvas(options.platform, page, dpi, 0);
-        stripLeadersFromCanvas(options.platform, canvas, dpi);
+        if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
+        if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
         words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
       } else {
         words = (await options.ocrService.ocrPage(page, { dpi, psm: options.psm })).words;
@@ -129,12 +135,14 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
         }
         if (best.rotation) {
           const canvas = await renderRotatedCanvas(options.platform, page, dpi, best.rotation);
+          if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
+          if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
           words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
           rotation = best.rotation;
           if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
         }
       }
-      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation };
+      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(rules ? { rules } : {}) };
     }
     const words = await extractTextLayerWords(page);
     return { pageNumber, width, height, words, source: 'textLayer', isScan, rotation: 0 };

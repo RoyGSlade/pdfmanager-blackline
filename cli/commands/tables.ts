@@ -35,6 +35,7 @@ export default makeWp3Command({
       rows: t.rows.map(r => r.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) }))),
       continued: t.continued,
       numericShare: t.numericShare,
+      ...(t.ruled ? { ruled: true } : {}),
     }));
     return {
       json: {

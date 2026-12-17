@@ -84,3 +84,24 @@ describe('table finder', () => {
     expect(t.rows[1][1]).toMatchObject({ text: '8,047', raw: '8,O47', value: 8047 });
   });
 });
+
+describe('ruled tables', () => {
+  it('assigns words to cells from ruling lines, even with tight text', async () => {
+    const { findRuledTables } = await import('../ruled');
+    const hs = [100, 120, 140, 160, 180].map(y => ({ at: y, from: 50, to: 350 }));
+    const vs = [50, 150, 250, 350].map(x => ({ at: x, from: 100, to: 180 }));
+    const cell = (text: string, col: number, row: number) => wordsFromRows([[[text, 50 + col * 100 + 6]]], { y0: 100 + row * 20 + 4 });
+    const words = [
+      ...cell('Item', 0, 0), ...cell('Count', 1, 0), ...cell('Share', 2, 0),
+      ...cell('Corn', 0, 1), ...cell('1,419', 1, 1), ...cell('0.25', 2, 1),
+      ...cell('Wheat', 0, 2), ...cell('8,O47', 1, 2), ...cell('0.5', 2, 2),
+      ...cell('Rye', 0, 3), ...cell('343', 1, 3), ...cell('1.0', 2, 3),
+    ];
+    const t = findRuledTables(words, { horizontal: hs, vertical: vs }, { page: 1, pageWidth: 400, pageHeight: 300 });
+    expect(t).toHaveLength(1);
+    expect(t[0].ruled).toBe(true);
+    expect(t[0].header).toEqual(['Item', 'Count', 'Share']);
+    expect(t[0].rows.map(r => r.map(c => c.text))).toEqual([['Corn', '1,419', '0.25'], ['Wheat', '8,047', '0.5'], ['Rye', '343', '1.0']]);
+    expect(t[0].rows[1][1].raw).toBe('8,O47');
+  });
+});

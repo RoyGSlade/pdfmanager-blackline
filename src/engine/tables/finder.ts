@@ -36,6 +36,8 @@ export interface Table {
   columnEdges: Array<[number, number]>;
   /** Share of data cells that parse as numbers / fractions / quantities (0..1). */
   numericShare: number;
+  /** True when the cell grid comes from ruling lines rather than word gaps. */
+  ruled?: boolean;
 }
 
 export interface FindOptions {

@@ -7,6 +7,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { Box, Word } from '../doc/model';
 import { linesOf } from './geometry';
 import { findTables, mergeContinued, type Table } from './finder';
+import { findRuledTables } from './ruled';
 import { getPageWords, imageBoxes, type PageWordsOptions } from './pageWords';
 
 export interface ExtractTablesOptions extends PageWordsOptions {
@@ -32,6 +33,12 @@ export interface TableExtraction {
   pages: PageTableInfo[];
 }
 
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? (w * h) / Math.min(a.w * a.h, b.w * b.h) : 0;
+}
+
 const CAPTION = /^\s*(table|tab\.)\s+[\dIVXLC]+[A-Za-z]?[.:\s-]/i;
 
 export async function extractTables(doc: PDFDocumentProxy, options: ExtractTablesOptions = {}): Promise<TableExtraction> {
@@ -42,7 +49,12 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
   for (const pageNumber of [...new Set(pageNumbers)].sort((a, b) => a - b)) {
     const pw = await getPageWords(doc, pageNumber, options);
     heights[pageNumber] = pw.height;
-    const found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+    if (pw.rules) {
+      // A grid of ruling lines beats word gaps: ruled tables replace gap-based ones that sit on the same spot.
+      const ruled = findRuledTables(pw.words, pw.rules, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+      found = [...found.filter(t => !ruled.some(r => overlap(r.box, t.box) > 0.4)), ...ruled];
+    }
     if (options.imageTables !== false && options.ocrService && pw.source === 'textLayer') {
       found.push(...(await imageTablesOnPage(doc, pageNumber, pw.words, pw.width, pw.height, options)));
       found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
