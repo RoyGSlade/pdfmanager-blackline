@@ -3,12 +3,12 @@ import path from 'node:path';
 import { intFlag, parsePageRange, stringFlag } from '../lib/args';
 import { toolVersion, writeRunLog, type RunLog } from '../lib/runlog';
 import { CliError, type CliCommand, type FileResult } from '../lib/types';
-import { listPdfs, round, settingsHash, toCsv, writeFileMkdir } from '../batch/common';
+import { defaultWorkers, listPdfs, round, settingsHash, toCsv, writeFileMkdir } from '../batch/common';
 import { DEFAULT_STEPS, processFile, secondsPerPage, settingsForProvenance, STEP_NAMES, SUMMARY_HEADER, summaryRow, type PipelineFileResult, type PipelineSettings, type StepName } from '../batch/pipeline';
 import { ocrOptionsFromFlags } from './ocr';
 
 const USAGE = `pdfmanager pipeline <dir> --out <dir> [--steps recover,searchable,text,layout] [--pages 1-2] [--dpi N]
-                    [--workers 2] [--page-budget 120] [--kind auto|newspaper|book|paper|manual]
+                    [--workers N] [--page-budget 120] [--kind auto|newspaper|book|paper|manual]
                     [--resume] [--cache dir] [--no-image] [--no-deskew] [--no-columns] [--no-correct]
 
 Runs a chain of steps on every PDF in <dir> (sorted by name, not recursive) and
@@ -29,7 +29,8 @@ searchable, text and layout share one reading pass: OCR runs once per page.
                  that page is recorded as timed out and the file is marked partial
   --resume       skip files already done with the same input hash, settings and tool version
   --pages        read only these pages (the rest of each PDF is copied unchanged)
-  --workers      OCR workers, 1-4 (default 2)
+  --workers      OCR workers, 1-16 (default: all cores but one, at most 12, and what free memory allows);
+                 pages are read side by side in up to 6 threads. Results do not depend on the number.
 Put the folder before the options. Exit code 0 only when every file is complete (resumed files count as complete).`;
 
 export function parseSteps(spec: string | undefined): StepName[] {
@@ -51,7 +52,7 @@ export function settingsFromFlags(flags: Record<string, string | boolean>): Pipe
     pages,
     pageList: pages ? parsePageRange(pages) : undefined,
     dpi: flags.dpi === undefined ? undefined : intFlag(flags, 'dpi', 300, 100, 600),
-    workers: intFlag(flags, 'workers', 2, 1, 4),
+    workers: flags.workers === undefined ? defaultWorkers() : intFlag(flags, 'workers', 2, 1, 16),
     budgetSeconds: budget,
     kind: kind as PipelineSettings['kind'],
     imageEvidence: flags.image !== false,

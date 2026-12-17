@@ -2,12 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { intFlag, stringFlag } from '../lib/args';
 import { CliError, type CliCommand } from '../lib/types';
-import { listPdfs } from '../batch/common';
+import { defaultWorkers, listPdfs } from '../batch/common';
 import { runArchive, type ArchiveSettings } from '../batch/archive';
 import { ocrOptionsFromFlags } from './ocr';
 
 const USAGE = `pdfmanager archive <dir> --out <dir> [--merge [--name archive]] [--split-every N] [--ocr missing|all|off]
-                   [--max-ocr-pages N] [--no-recover] [--workers 2] [--page-budget 120]
+                   [--max-ocr-pages N] [--no-recover] [--workers N] [--page-budget 120]
 
 Normalises every PDF in <dir> (sorted by name) into a searchable archive with an
 exact manifest. Each file is recovered if cut off, gets an OCR text layer on the
@@ -45,7 +45,7 @@ const command: CliCommand = {
       merge: flags.merge !== undefined && flags.merge !== false,
       mergeName: stringFlag(ctx.args, 'name') ?? 'archive',
       splitEvery: flags['split-every'] === undefined ? 0 : intFlag(flags, 'split-every', 0, 1, 100000),
-      workers: intFlag(flags, 'workers', 2, 1, 4),
+      workers: flags.workers === undefined ? defaultWorkers() : intFlag(flags, 'workers', 2, 1, 16),
       budgetSeconds: budget,
       ocrOptions: ocrOptionsFromFlags(flags),
       maxOcrPages: flags['max-ocr-pages'] === undefined ? 0 : intFlag(flags, 'max-ocr-pages', 0, 0, 100000),

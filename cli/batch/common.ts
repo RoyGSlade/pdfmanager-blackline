@@ -1,3 +1,4 @@
+import os from 'node:os';
 /**
  * Shared helpers for the batch pipelines (WP6): CSV writing, damage checks,
  * a per-page time budget, stable JSON, file hashes.
@@ -98,4 +99,14 @@ export function withBudget<T>(work: Promise<T>, seconds: number): Promise<T> {
 export function round(n: number, places = 2): number {
   const k = 10 ** places;
   return Math.round(n * k) / k;
+}
+
+/**
+ * OCR workers when --workers is not given: all but one core, at most 12, and no more than
+ * about 600 MB of free memory each (a reader holds the language model and one block image). Never less than 2.
+ */
+export function defaultWorkers(): number {
+  const cores = os.availableParallelism();
+  const byMemory = Math.floor(os.freemem() / (600 * 1024 * 1024));
+  return Math.max(2, Math.min(12, cores - 1, byMemory));
 }
