@@ -5,10 +5,10 @@ import type { Word } from '../../doc/model';
 import { canvasToGray, createGray, type GrayImage } from '../../imaging/gray';
 import type { OcrBlock } from '../../imaging/ocr';
 import { nodePlatform } from '../../platform/node';
-import { findDisplayLines, mergeDisplayBlocks, readingScore, type DisplayBlock } from '../display';
+import { findDisplayLines, mergeDisplayBlocks, readDisplayBlocks, readingScore, type DisplayBlock } from '../display';
 import { buildVocabulary, correctWithVocabulary, correctWordText } from '../lexicon';
 import { ocrGrayFull } from '../pipeline';
-import { createOcrService } from '../service';
+import { createOcrService, type OcrService } from '../service';
 import { sparseSweep } from '../sweep';
 
 const service = createOcrService(nodePlatform, { maxWorkers: 2 });
@@ -144,4 +144,34 @@ describe('ocrGrayFull', () => {
     expect(text).toContain('big news today');
     expect(text).toContain('lazy dog');
   }, 120_000);
+});
+
+describe('readDisplayBlocks staged reads', () => {
+  const identity = (x: number, y: number): [number, number] => [x, y];
+  const stub = (texts: string[]) => {
+    let n = 0;
+    const svc = { maxWorkers: 1, recognizeCanvas: async () => [word(texts[n++ % texts.length], 10, 10, 200, 30, 80)], ocrPage: async () => { throw new Error('unused'); }, close: async () => {} } as unknown as OcrService;
+    return { svc, calls: () => n };
+  };
+  // the column pass read this line well (confidence 95): its reading carries 3.5 votes
+  const body = [word('HEADLINE', 40, 38, 190, 28, 95)]; // inside the headline line (points)
+
+  it('stops reading sizes once disagreeing reads cannot out-vote the trusted column reading, and reads every size when asked', async () => {
+    const a = stub(['ONE', 'TWO', 'THREE', 'FOUR']);
+    const staged = await readDisplayBlocks(a.svc, nodePlatform, syntheticPage(), identity, {}, body);
+    expect(a.calls()).toBeLessThan(4);
+    expect(staged).toEqual([]); // the column reading wins: nothing to replace
+    const b = stub(['ONE', 'TWO', 'THREE', 'FOUR']);
+    const full = await readDisplayBlocks(b.svc, nodePlatform, syntheticPage(), identity, { staged: false }, body);
+    expect(b.calls()).toBe(4);
+    expect(full).toEqual(staged);
+  });
+
+  it('keeps a reading the sizes agree on, with no more reads than it takes to settle the vote', async () => {
+    const c = stub(['NEW TEXT']);
+    const out = await readDisplayBlocks(c.svc, nodePlatform, syntheticPage(), identity, {}, body);
+    expect(c.calls()).toBeGreaterThanOrEqual(3); // 4 agreeing reads are needed to beat a trusted column reading's 3.5 votes
+    expect(c.calls()).toBeLessThanOrEqual(4);
+    expect(out[0].text).toBe('NEW TEXT');
+  });
 });

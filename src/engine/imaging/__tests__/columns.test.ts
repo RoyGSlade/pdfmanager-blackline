@@ -75,3 +75,15 @@ describe('column finder on scanned-newspaper problems', () => {
     expect(rects.filter(r => r.w > 1000 && r.h > 300).length).toBe(0);
   });
 });
+
+describe('chunkTall (round 4 default of 3 inches per read)', () => {
+  it('cuts a 7 inch column into 3 reads at the emptiest rows (4 or more at 1.5 inches), and leaves a 3.5 inch one whole', async () => {
+    const { chunkTall } = await import('../ocr');
+    const { createGray } = await import('../gray');
+    const g = createGray(300, 1400, 200, 255); // 7 in tall at 200 dpi
+    for (let y = 0; y < 1400; y += 20) for (let x = 20; x < 280; x++) for (let k = 0; k < 8; k++) g.data[(y + k) * 300 + x] = 0;
+    expect(chunkTall(g, { x: 0, y: 0, w: 300, h: 1400 }, 3).length).toBe(3);
+    expect(chunkTall(g, { x: 0, y: 0, w: 300, h: 1400 }, 1.5).length).toBeGreaterThanOrEqual(4);
+    expect(chunkTall(g, { x: 0, y: 0, w: 300, h: 700 }, 3)).toHaveLength(1);
+  });
+});

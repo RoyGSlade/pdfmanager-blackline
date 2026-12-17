@@ -46,7 +46,7 @@ export interface EnhancedOcrOptions {
   psm?: number;
   /** Remove specks before reading. Default false: it cost CER on thin 1-bit print (measured). */
   despeckle?: boolean;
-  /** Tall blocks are read in stacked chunks of about this many inches, cut at the emptiest text row. Default 1.5 (measured: shorter chunks beat 3.5 on newspaper columns). */
+  /** Tall blocks are read in stacked chunks of about this many inches, cut at the emptiest text row. Default 3 (round 4: 3 inches instead of 1.5 cut column reads by about a third and left NEWS-01 CER 0.0885 -> 0.0704 and every other OCR goal unchanged; 3.5 was measured worse earlier). */
   maxChunkIn?: number;
   /** Skip blocks darker than this share of ink (photos, solid ads). Default 0.5. */
   maxInkShare?: number;
@@ -161,7 +161,7 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
       work = shearGray(work, shear);
     }
   }
-  const rects: Rect[] = (splitter ? splitter.split(work) : [{ x: 0, y: 0, w: work.width, h: work.height }]).flatMap(r => chunkTall(work, r, options.maxChunkIn ?? 1.5));
+  const rects: Rect[] = (splitter ? splitter.split(work) : [{ x: 0, y: 0, w: work.width, h: work.height }]).flatMap(r => chunkTall(work, r, options.maxChunkIn ?? 3));
 
   // 4. read each block
   const cosA = Math.cos((skew * Math.PI) / 180);
