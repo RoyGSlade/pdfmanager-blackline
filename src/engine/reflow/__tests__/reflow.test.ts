@@ -128,3 +128,12 @@ describe('outputs', () => {
     expect(JSON.parse(JSON.stringify(m))).toEqual(m);
   });
 });
+
+describe('step letters misread by OCR', () => {
+  it('reads "e." as c when the sequence is a, b, then c', () => {
+    const lines = ['a. First part of the drill.', 'b. Second part of the drill.', 'e. Third part of the drill.', 'd. Fourth part of the drill.'].map((t, i) => line(t, 60, 100 + i * 14, 8, 300));
+    const doc = buildReflow([{ pageNumber: 1, width: 600, height: 800, blocks: [block('body', lines, 0)] }], { kind: 'manual' });
+    expect(doc.elements.filter(e => e.kind === 'step').map(e => (e.kind === 'step' ? e.item.marker : ''))).toEqual(['a.', 'b.', 'c.', 'd.']);
+    expect(doc.stats.stepSequenceIssues).toEqual([]);
+  });
+});

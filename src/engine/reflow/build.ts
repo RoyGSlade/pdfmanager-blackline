@@ -106,6 +106,21 @@ export interface ParsedMarker {
   rest: string;
 }
 
+/** Letters OCR gives for a printed lower-case step letter. */
+const LETTER_SLIPS: Record<string, string> = { a: 'o', b: 'h6', c: 'eo\u00a2\u00a9', d: 'a', e: 'co', f: 'tr', g: 'q9', h: 'b', i: 'l1!|j', j: 'i', k: 'h', l: 'I1|!', o: 'ec0', s: '5', t: 'f' };
+
+/** An alphabetic step marker whose letter was misread, accepted only when it is the letter the sequence expects. */
+export function parseLetterSlip(text: string, expectedLetters: readonly string[]): ParsedMarker | null {
+  const m = /^(.)([.)])\s+(?=[A-Z"\u201c(])/.exec(text.trim());
+  if (!m) return null;
+  for (const letter of expectedLetters) {
+    if ((LETTER_SLIPS[letter] ?? '').includes(m[1])) {
+      return { family: 'alpha.', marker: `${letter}.`, value: letter.charCodeAt(0) - 96, rest: text.trim().slice(m[0].length).trim() };
+    }
+  }
+  return null;
+}
+
 /** Reads a step marker at the start of a paragraph. `expected` (previous number + 1) lets OCR slips like "l0." read as 10. */
 export function parseMarker(text: string, expected?: number): ParsedMarker | null {
   // OCR reads a lower-case c as a cent sign or copyright mark, and o/0 or e/c confusions at the front
@@ -331,7 +346,13 @@ function applySteps(elements: Element[], stats: ReflowStats): Element[] {
       continue;
     }
     if (el.kind !== 'paragraph') { out.push(el); continue; }
-    const marker = parseMarker(el.text, lastNum + 1);
+    let marker = parseMarker(el.text, lastNum + 1);
+    if (!marker || marker.family === 'alpha.') {
+      // a letter that skips ahead may be a misread of the letter the sequence expects next
+      const expected = [...lastValue.entries()].filter(([k, v]) => k.endsWith('|alpha.') && v < 26).map(([, v]) => String.fromCharCode(97 + v));
+      const wanted = expected.map(l => l.charCodeAt(0) - 96);
+      if (expected.length && !(marker && wanted.includes(marker.value))) marker = parseLetterSlip(el.text, expected) ?? marker;
+    }
     if (!marker) { out.push(el); continue; }
     let depth = stack.indexOf(marker.family);
     if (depth >= 0) stack.length = depth + 1; else { stack.push(marker.family); depth = stack.length - 1; }

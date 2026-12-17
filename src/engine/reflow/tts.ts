@@ -201,7 +201,13 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
         cur().blocks.push(terminate(text));
         break;
       }
-      case 'paragraph': { const t = speakable(el.text); if (t) cur().blocks.push(t); break; }
+      case 'paragraph': {
+        const t = speakable(el.text);
+        // a lone number or numeral is a stanza or page mark, not speech
+        if (!t || /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7})[\W_]*$/i.test(t) || t.replace(/[^\p{L}\p{N}]/gu, '').length < 2) break;
+        cur().blocks.push(terminate(t));
+        break;
+      }
       case 'step': { const t = speakable(el.item.text); if (t) cur().blocks.push(terminate(`Step ${/^\d+/.test(el.item.marker) || /^\(\d/.test(el.item.marker) ? el.item.marker.replace(/\D/g, '') : el.item.marker.replace(/[^a-z]/gi, '')}. ${t}`)); break; }
       case 'callout': { const t = speakable(el.text); if (t) cur().blocks.push(terminate(`${(el.label ?? 'note').charAt(0) + (el.label ?? 'note').slice(1).toLowerCase()}. ${t}`)); break; }
       case 'footnote': { const t = speakable(el.text); if (t) { cur().notes.push(terminate(t)); notesMoved++; } break; }
