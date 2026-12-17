@@ -1,0 +1,1470 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "pdfmanager-ground-truth",
+ "title": "PDFManager ground truth file",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "test_case_id",
+  "goal_id",
+  "kind",
+  "made_by",
+  "date",
+  "method",
+  "files"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "test_case_id": {
+   "type": "string",
+   "pattern": "^TC-[A-Z]+-[0-9]{2}$"
+  },
+  "goal_id": {
+   "type": "string",
+   "pattern": "^[A-Z]+-[0-9]{2}$"
+  },
+  "kind": {
+   "enum": [
+    "snippets",
+    "phrases",
+    "reading_order",
+    "blocks",
+    "tables",
+    "steps",
+    "running_headers",
+    "hyphenation",
+    "tts_lint",
+    "headings",
+    "codes",
+    "figures",
+    "redaction_targets",
+    "form_lines",
+    "metadata",
+    "index_entries",
+    "index_groups",
+    "math_tokens"
+   ]
+  },
+  "made_by": {
+   "type": "string",
+   "minLength": 1
+  },
+  "date": {
+   "type": "string",
+   "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+  },
+  "method": {
+   "type": "string",
+   "minLength": 1
+  },
+  "files": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "filename",
+     "sha256",
+     "pages",
+     "items"
+    ],
+    "properties": {
+     "filename": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+     },
+     "pages": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "items": {
+      "type": "array"
+     }
+    }
+   }
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "snippets"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/snippets"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "phrases"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/phrases"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "reading_order"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/reading_order"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "blocks"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/blocks"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "tables"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/tables"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "steps"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/steps"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "running_headers"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/running_headers"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "hyphenation"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/hyphenation"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "tts_lint"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/tts_lint"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "headings"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/headings"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "codes"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/codes"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "figures"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/figures"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "redaction_targets"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/redaction_targets"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "form_lines"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/form_lines"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "metadata"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/metadata"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "index_entries"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/index_entries"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "index_groups"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/index_groups"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "kind": {
+      "const": "math_tokens"
+     }
+    },
+    "required": [
+     "kind"
+    ]
+   },
+   "then": {
+    "properties": {
+     "files": {
+      "items": {
+       "properties": {
+        "items": {
+         "items": {
+          "$ref": "#/$defs/math_tokens"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "$defs": {
+  "snippets": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1
+    },
+    "role": {
+     "enum": [
+      "headline",
+      "lead",
+      "body",
+      "other"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "crop",
+    "dpi",
+    "text"
+   ],
+   "additionalProperties": true
+  },
+  "phrases": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "category": {
+     "enum": [
+      "term",
+      "report_id",
+      "author",
+      "name",
+      "year",
+      "phrase"
+     ]
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "box": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ],
+   "additionalProperties": true
+  },
+  "reading_order": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "anchors": {
+     "type": "array",
+     "minItems": 2,
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string"
+       },
+       "box": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 4,
+        "maxItems": 4
+       }
+      },
+      "required": [
+       "id",
+       "text"
+      ],
+      "additionalProperties": true
+     }
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "anchors"
+   ],
+   "additionalProperties": true
+  },
+  "blocks": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "box": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "label": {
+     "enum": [
+      "masthead",
+      "headline",
+      "body",
+      "ad",
+      "table",
+      "figure",
+      "caption",
+      "footnote",
+      "header",
+      "footer",
+      "pageNumber",
+      "classified",
+      "callout",
+      "other"
+     ]
+    },
+    "text_start": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "box",
+    "label"
+   ],
+   "additionalProperties": true
+  },
+  "tables": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "header_rows": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "column_types": {
+     "type": "array",
+     "items": {
+      "enum": [
+       "text",
+       "int",
+       "float",
+       "unit"
+      ]
+     }
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "rows"
+   ],
+   "additionalProperties": true
+  },
+  "steps": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "section": {
+     "type": "string"
+    },
+    "steps": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "number": {
+        "type": "string"
+       },
+       "text_start": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "number"
+      ],
+      "additionalProperties": true
+     }
+    },
+    "callouts": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "type": {
+        "enum": [
+         "WARNING",
+         "CAUTION",
+         "NOTE"
+        ]
+       },
+       "text_start": {
+        "type": "string"
+       },
+       "page": {
+        "type": "integer",
+        "minimum": 1
+       }
+      },
+      "required": [
+       "type",
+       "text_start"
+      ],
+      "additionalProperties": true
+     }
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "steps"
+   ],
+   "additionalProperties": true
+  },
+  "running_headers": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "type": {
+     "enum": [
+      "header",
+      "footer",
+      "page_number",
+      "continuation"
+     ]
+    },
+    "pattern": {
+     "type": "string"
+    },
+    "pages": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "end_text": {
+     "type": "string"
+    },
+    "next_start_text": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type"
+   ],
+   "additionalProperties": true
+  },
+  "hyphenation": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "fragment": {
+     "type": "string"
+    },
+    "next_fragment": {
+     "type": "string"
+    },
+    "joined": {
+     "type": "string"
+    },
+    "hyphen_type": {
+     "enum": [
+      "soft",
+      "true"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "joined",
+    "hyphen_type"
+   ],
+   "additionalProperties": true
+  },
+  "tts_lint": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "type": {
+     "enum": [
+      "noise",
+      "footnote",
+      "sentence"
+     ]
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "text": {
+     "type": "string"
+    },
+    "marker": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "type",
+    "text"
+   ],
+   "additionalProperties": true
+  },
+  "headings": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "level": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 6
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "printed_page": {
+     "type": "string"
+    },
+    "role": {
+     "enum": [
+      "chapter",
+      "section",
+      "front",
+      "back"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "level",
+    "page"
+   ],
+   "additionalProperties": true
+  },
+  "codes": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "text": {
+     "type": "string"
+    },
+    "code_type": {
+     "enum": [
+      "part",
+      "catalog",
+      "section",
+      "measure",
+      "fm",
+      "other"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "text"
+   ],
+   "additionalProperties": true
+  },
+  "figures": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "caption": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "crop"
+   ],
+   "additionalProperties": true
+  },
+  "redaction_targets": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "text": {
+     "type": "string"
+    },
+    "occurrences": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "id",
+    "text",
+    "page"
+   ],
+   "additionalProperties": true
+  },
+  "form_lines": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "line_id": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "line_id",
+    "label"
+   ],
+   "additionalProperties": true
+  },
+  "metadata": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "authors": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "report_number": {
+     "type": "string"
+    },
+    "date": {
+     "type": "string"
+    },
+    "abstract": {
+     "type": "string"
+    },
+    "source": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "title",
+    "authors",
+    "report_number",
+    "date",
+    "abstract",
+    "source"
+   ],
+   "additionalProperties": true
+  },
+  "index_entries": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "entry": {
+     "type": "string"
+    },
+    "page_refs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "entry",
+    "page_refs"
+   ],
+   "additionalProperties": true
+  },
+  "index_groups": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "letter": {
+     "type": "string"
+    },
+    "entries": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "text": {
+        "type": "string"
+       },
+       "pages": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "text"
+      ],
+      "additionalProperties": true
+     }
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "letter",
+    "entries"
+   ],
+   "additionalProperties": true
+  },
+  "math_tokens": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "checked_by": {
+     "type": "string"
+    },
+    "page": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "crop": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "minItems": 4,
+     "maxItems": 4
+    },
+    "dpi": {
+     "type": "integer",
+     "minimum": 50,
+     "maximum": 1200
+    },
+    "text": {
+     "type": "string"
+    },
+    "latex": {
+     "type": "string"
+    },
+    "category": {
+     "enum": [
+      "greek",
+      "operator",
+      "script",
+      "equation"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "page",
+    "text"
+   ],
+   "additionalProperties": true
+  }
+ }
+}
