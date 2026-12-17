@@ -247,12 +247,16 @@ const BULLET_MARK = /^[\u2022\u25aa\u25e6\u2023\u25cf\u25cb\u25a0\u25a1\u2043\u0
 export function buildSegments(words: readonly Word[], stats: SegmentStats, rivers?: RiverMap, vRules: readonly Box[] = []): Segment[] {
   const order = [...words].sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
   const set = new DisjointSet(order.length);
+  const bulletLefts = new Map<number, number>();
+  for (const w of order) if (BULLET_MARK.test(w.text.trim())) { const k = Math.round(w.box.x / 2); bulletLefts.set(k, (bulletLefts.get(k) ?? 0) + 1); }
   for (let i = 0; i < order.length; i++) {
     const a = order[i];
     // local threshold follows the word's own height (headlines have wider spaces)
     let T = Math.max(stats.splitGap, stats.splitGap * (a.box.h / stats.wordHeight) * 0.9);
     // A bullet mark hangs out to the left of its text, further than a word space: it belongs to the line it leads.
-    const bullet = BULLET_MARK.test(a.text.trim());
+    // Only a bullet that stands in a hanging list (other bullet marks share its left edge) reaches past a word space and a river;
+    // a lone "•" (OCR noise, a dot between columns) is an ordinary word.
+    const bullet = BULLET_MARK.test(a.text.trim()) && (bulletLefts.get(Math.round(a.box.x / 2)) ?? 0) >= 2;
     if (bullet) T = Math.max(T, 2.2 * a.box.h);
     let best = -1;
     let bestGap = Infinity;

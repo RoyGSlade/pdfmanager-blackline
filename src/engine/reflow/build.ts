@@ -63,6 +63,9 @@ export function splitParagraphs(lines: Line[], steps: boolean): Para[] {
   const gaps: number[] = [];
   for (let i = 1; i < lines.length; i++) gaps.push(lines[i].box.y - (lines[i - 1].box.y + lines[i - 1].box.h));
   const typicalGap = median(gaps.filter(g => g > -h));
+  // a list: several lines open with a bullet mark (one stray mark is not a list)
+  const bulletLefts = lines.filter(l => BULLET_LEAD.test(l.text.trim())).map(lineLeft);
+  const isList = bulletLefts.length >= 2 && bulletLefts.length >= lines.length * 0.5 && Math.max(...bulletLefts) - Math.min(...bulletLefts) <= h * 0.5;
   for (let i = 1; i < lines.length; i++) {
     const prev = lines[i - 1];
     const cur = lines[i];
@@ -77,12 +80,16 @@ export function splitParagraphs(lines: Line[], steps: boolean): Para[] {
     else if (prevShort && prevEnds) newPara = true;
     else if (gap > Math.max(typicalGap * 1.8, h * 0.9) && gap > 0) newPara = true;
     else if (steps && startsWithMarker(cur.text)) newPara = true;
+    else if (isList && BULLET_LEAD.test(cur.text.trim())) newPara = true;
     else if (CALLOUT_RE.test(cur.text) && cur.text.trim().length > 0 && /^[A-Z\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b/.test(cur.text.trim())) newPara = true;
     // a call-out ends when ordinary text resumes on a short previous line
     if (newPara) paras.push({ lines: [cur] }); else paras[paras.length - 1].lines.push(cur);
   }
   return paras;
 }
+
+/** A list item opens with a bullet mark: it starts a paragraph of its own. */
+const BULLET_LEAD = /^[\u2022\u25aa\u25e6\u2023\u25cf\u25cb\u25a0\u25a1\u2043\u2219]\s*\S/;
 
 function startsWithMarker(text: string): boolean {
   return MARKERS.some(m => m.re.test(text.trim()));
