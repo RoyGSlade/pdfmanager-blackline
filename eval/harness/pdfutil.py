@@ -162,29 +162,97 @@ def load_json(path: Path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+STRIP_VERSION = "v2"   # bump when strip_text_layer changes: it is part of every cached subset's key
+
+
+def _strip_ops(ops) -> tuple[list, int]:
+    keep, intext, removed = [], False, 0
+    for operands, op in ops:
+        name = str(op)
+        if name == "BT":
+            intext = True
+            removed += 1
+            continue
+        if name == "ET":
+            intext = False
+            continue
+        if not intext:
+            keep.append((operands, op))
+    return keep, removed
+
+
 def strip_text_layer(src: Path, dst: Path) -> int:
-    """Remove text-showing operators (everything between BT and ET) from every page's content stream.
-    Images, paths and annotations stay. Returns the number of text objects removed."""
+    """Make an image-only copy: remove every text object (BT..ET) from each page's content and, recursively,
+    from every Form XObject reachable from a page, so an inherited hidden layer (Internet Archive, Google, an
+    earlier OCR) cannot supply text. Images, paths and annotations stay. Deterministic output (fixed ID).
+    Returns the number of text objects removed."""
     import pikepdf
     removed = 0
+    seen: set = set()
+
+    def do_form(xobj, depth=0):
+        nonlocal removed
+        og = xobj.objgen
+        if og in seen or depth > 8:
+            return
+        seen.add(og)
+        if str(xobj.get("/Subtype", "")) == "/Form":
+            try:
+                keep, n = _strip_ops(pikepdf.parse_content_stream(xobj))
+                removed += n
+                if n:
+                    xobj.write(pikepdf.unparse_content_stream(keep))
+            except Exception:
+                pass
+        do_resources(xobj.get("/Resources"), depth + 1)
+
+    def do_resources(res, depth=0):
+        if res is None or depth > 8:
+            return
+        xo = res.get("/XObject")
+        if xo is not None:
+            for k in list(xo.keys()):
+                try:
+                    do_form(xo[k], depth)
+                except Exception:
+                    continue
+
     with pikepdf.open(str(src)) as pdf:
         for page in pdf.pages:
             try:
                 ops = pikepdf.parse_content_stream(page)
             except Exception:
-                continue
-            keep, intext = [], False
-            for operands, op in ops:
-                name = str(op)
-                if name == "BT":
-                    intext = True
-                    removed += 1
-                    continue
-                if name == "ET":
-                    intext = False
-                    continue
-                if not intext:
-                    keep.append((operands, op))
-            page.Contents = pdf.make_stream(pikepdf.unparse_content_stream(keep))
-        pdf.save(str(dst))
+                ops = None
+            if ops is not None:
+                keep, n = _strip_ops(ops)
+                removed += n
+                page.Contents = pdf.make_stream(pikepdf.unparse_content_stream(keep))
+            do_resources(page.get("/Resources"))
+        if "/ID" in pdf.trailer:
+            del pdf.trailer["/ID"]
+        pdf.save(str(dst), deterministic_id=True)
     return removed
+
+
+def text_chars(path: Path) -> int:
+    """Alphanumeric characters any of the text extractors still finds in the file (pypdf and pdftotext)."""
+    import re
+    n = 0
+    try:
+        n += sum(len(re.findall(r"\w", t)) for t in text_layer_pages(path))
+    except Exception:
+        pass
+    try:
+        n += len(re.findall(r"\w", pdftotext(path)))
+    except Exception:
+        pass
+    return n
+
+
+def image_only_report(path: Path) -> dict:
+    """{pages, images, text_chars} of a supposedly image-only PDF."""
+    import pikepdf
+    with pikepdf.open(str(path)) as pdf:
+        pages = len(pdf.pages)
+        images = sum(len(p.get_images()) if hasattr(p, "get_images") else len(list(p.images)) for p in pdf.pages)
+    return {"pages": pages, "images": images, "text_chars": text_chars(path)}

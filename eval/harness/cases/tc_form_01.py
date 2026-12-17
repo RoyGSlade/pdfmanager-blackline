@@ -32,4 +32,4 @@ def run(ctx):
                 by_type[typ][0] += m[0]; by_type[typ][1] += len(tt)
     p_, r_, f1 = M.prf(tp, fp, fn)
     ctx.note("recall by type " + ", ".join(f"{k}={v[0]}/{v[1]}" for k, v in by_type.items()))
-    return ctx.finish("field_f1", f1, {"precision": p_, "recall": r_, "overlap_count": overlaps, "acroform_valid": min(valid)})
+    return ctx.finish("field_f1", f1, {"precision": p_, "recall": r_, "overlap_count": overlaps, "acroform_valid": min(valid)}, n=tp + fn)

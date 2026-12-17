@@ -47,4 +47,4 @@ def run(ctx):
                 tgt_n += 1
                 tgt_ok += fuzz.partial_ratio(M.norm_text(title, True), M.norm_text(texts[page - 1], True)) >= 70
     p, rc, f1 = M.prf(tp, fp, fn)
-    return ctx.finish("bookmark_f1", f1, {"precision": p, "recall": rc, "target_text_match": tgt_ok / tgt_n if tgt_n else 0.0})
+    return ctx.finish("bookmark_f1", f1, {"precision": p, "recall": rc, "target_text_match": tgt_ok / tgt_n if tgt_n else 0.0}, n=tp + fn)

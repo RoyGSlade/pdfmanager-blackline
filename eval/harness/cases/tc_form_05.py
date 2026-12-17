@@ -26,4 +26,4 @@ def run(ctx):
             ss.append(M.ssim_images(a, b))
             ba, bb = ink_bbox(a), ink_bbox(b)
             margins.append(all(abs(x - y) <= 4 for x, y in zip(ba, bb)))
-    return ctx.finish("ssim", R.mean(ss), {"page_count_match": 1 if all(counts) else 0, "margin_ok": 1 if all(margins) else 0})
+    return ctx.finish("ssim", R.mean(ss), {"page_count_match": 1 if all(counts) else 0, "margin_ok": 1 if all(margins) else 0}, n=len(ss))

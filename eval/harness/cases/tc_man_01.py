@@ -25,4 +25,4 @@ def run(ctx):
                 callouts.append(1.0 if ok else 0.0)
     a, b = R.mean(order), R.mean(callouts)
     parts = [x for x in (a, b) if x is not None]
-    return ctx.finish("step_accuracy", sum(parts) / len(parts) if parts else None, {"step_order_accuracy": a, "callout_preservation": b})
+    return ctx.finish("step_accuracy", sum(parts) / len(parts) if parts else None, {"step_order_accuracy": a, "callout_preservation": b}, n=len(order) + len(callouts))

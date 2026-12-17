@@ -24,4 +24,4 @@ def run(ctx):
     sec = {"figures": len(ss)}
     if cap:
         sec["caption_pairing"] = R.mean(cap)
-    return ctx.finish("figure_ssim", R.mean(ss), sec)
+    return ctx.finish("figure_ssim", R.mean(ss), sec, n=len(ss))

@@ -34,4 +34,4 @@ def run(ctx):
     a, b = R.mean(removal), R.mean(cont)
     parts = [x for x in (a, b) if x is not None]
     return ctx.finish("clean_flow", sum(parts) / len(parts) if parts else None,
-                      {"header_removal_rate": a, "paragraph_continuity": b})
+                      {"header_removal_rate": a, "paragraph_continuity": b}, n=len(removal) + len(cont))

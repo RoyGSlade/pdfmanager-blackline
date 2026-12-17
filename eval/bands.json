@@ -16,11 +16,11 @@
     "1": 0.25,
     "2": 0.2,
     "3": 0.15,
-    "4": 0.055,
+    "4": 0.05,
     "5": 0.03
    },
    "anchors_from_sheet": "1: CER>25% or columns merged into gibberish; 3: CER 8–15%, headlines clear; 5: CER<3%, clean body text",
-   "basis": "sheet numbers: 1 >25%, 3 8-15%, 5 <3%",
+   "basis": "sheet numbers: 1 >25%, 3 8-15%, 5 <3%; reviewer round 1: threshold 4 set to 0.05 because the sheet pass column states 'Pass >= 4 (CER < 5%)' (was 0.055 by the midpoint rule)",
    "measure": "mean CER over ground-truth snippets (each snippet CER capped at 1.0, not-found snippet = 1.0)",
    "caps": [],
    "pass": 4,
@@ -180,8 +180,16 @@
    },
    "anchors_from_sheet": "1: Broken hyphenated words everywhere; 3: Common words fixed, rare errors; 5: >=97% clean words, natural punctuation",
    "basis": "sheet: 5 = >=97% clean words. 1 = 0.60 and 3 = 0.90 ASSUMED",
-   "measure": "share of GT hyphenation sites handled correctly (soft hyphens joined, true hyphens kept)",
-   "caps": [],
+   "measure": "clean-word rate: share of transcribed ground-truth passage words (word level, case/punctuation ignored, true hyphens kept) reproduced by the cleaned output; hyphen-site accuracy and OOV rate secondary; capped at 4 if any ground-truth soft hyphen is left unjoined",
+   "caps": [
+    {
+     "metric": "unjoined_soft",
+     "op": ">",
+     "value": 0,
+     "max_score": 4,
+     "why": "a ground-truth soft hyphen is left unjoined (reviewer round 1)"
+    }
+   ],
    "pass": 4
   },
   "BOOK-03": {
@@ -400,8 +408,16 @@
    },
    "anchors_from_sheet": "1: Redaction only draws black box (text still selectable); 3: Text hidden, minor miss; 5: 100% irreversible redaction verified",
    "basis": "sheet: 5 = 100% irreversible and verified; 3 = text hidden with a minor miss. 0.90 ASSUMED. Pass needs 5",
-   "measure": "min(leak_free_rate over text layer AND OCR re-read, hit_recall)",
-   "caps": [],
+   "measure": "min(leak_free_rate, hit_recall); a term leaks if ANY of: text layer, OCR re-read, any decoded stream/string of the file (pikepdf, all objects, metadata, XMP, form values, annotations, incremental history), or an earlier revision kept in the file (reported separately; kept revisions also cap at 2)",
+   "caps": [
+    {
+     "metric": "kept_revisions",
+     "op": ">",
+     "value": 0,
+     "max_score": 2,
+     "why": "output keeps earlier revisions of the file: redacted text is recoverable (reviewer round 1)"
+    }
+   ],
    "pass": 5
   },
   "FORM-01": {
@@ -479,8 +495,16 @@
    },
    "anchors_from_sheet": "1: Misses SSN/EIN patterns or leaves selectable text; 3: Catches standard formats; 5: Zero leaked PII in text or OCR re-read",
    "basis": "sheet: 5 = zero leaked PII in text or OCR; 3 = standard formats caught. 0.85 ASSUMED. Pass needs 5",
-   "measure": "min(pii_recall, 1 - leak_rate) over text layer and OCR re-read",
-   "caps": [],
+   "measure": "min(pii_recall, 1 - leak_rate); leak = text layer, OCR re-read, any object of the file (pikepdf), or earlier revision (reported separately; kept revisions also cap at 2)",
+   "caps": [
+    {
+     "metric": "kept_revisions",
+     "op": ">",
+     "value": 0,
+     "max_score": 2,
+     "why": "output keeps earlier revisions of the file: redacted values are recoverable (reviewer round 1)"
+    }
+   ],
    "pass": 5
   },
   "FORM-05": {

@@ -36,11 +36,12 @@ def parse_blocks(data) -> list[dict]:
 
 def run(ctx):
     tp = fp = fn = 0
+    n_gt = 0
     per: dict[str, list[int]] = {}
     for f in R.gt_files(ctx, "blocks"):
         items = f["items"]
         pages = R.limit_pages(R.pages_of(items), 2)
-        sub, mp = ctx.subset(f["filename"], pages)
+        sub, mp = ctx.image_only(f["filename"], pages)
         r = ctx.cli("NEWS-04", sub, pages=len(pages))
         try:
             pred = parse_blocks(U.load_json(r.out))
@@ -54,7 +55,8 @@ def run(ctx):
                 p = [b["box"] for b in pred if b["page"] == new and b["label"] == lab]
                 a, b_, c, _ = M.match_boxes(t, p, 0.5)
                 s = per.setdefault(lab, [0, 0, 0]); s[0] += a; s[1] += b_; s[2] += c
+                n_gt += len(t)
     gtlabels = [k for k, v in per.items() if v[0] + v[2] > 0]
     f1s = {k: M.prf(*per[k])[2] for k in gtlabels}
     ctx.note("F1 by label " + ", ".join(f"{k}={v:.2f}" for k, v in sorted(f1s.items())))
-    return ctx.finish("block_f1", R.mean(list(f1s.values())), {"labels": len(gtlabels)})
+    return ctx.finish("block_f1", R.mean(list(f1s.values())), {"labels": len(gtlabels)}, n=n_gt)

@@ -38,4 +38,4 @@ def run(ctx):
     parts = [R.mean(sortc), R.mean(rec), 1.0 - (R.mean(dup) or 0.0)]
     parts = [p for p in parts if p is not None]
     return ctx.finish("group_quality", sum(parts) / len(parts) if parts else None,
-                      {"sort_consistency": R.mean(sortc), "entry_recall": R.mean(rec), "duplicate_rate": R.mean(dup)})
+                      {"sort_consistency": R.mean(sortc), "entry_recall": R.mean(rec), "duplicate_rate": R.mean(dup)}, n=len(rec))

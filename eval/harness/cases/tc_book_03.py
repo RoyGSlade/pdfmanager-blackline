@@ -59,4 +59,4 @@ def run(ctx):
                 foot.append(0.0 if inside else 1.0)
     parts = [x for x in (R.mean(noise), R.mean(sent), R.mean(foot)) if x is not None]
     return ctx.finish("tts_cleanliness", sum(parts) / len(parts) if parts else None,
-                      {"noise_free_rate": R.mean(noise), "sentence_integrity": R.mean(sent), "footnote_separation": R.mean(foot), **lintsum})
+                      {"noise_free_rate": R.mean(noise), "sentence_integrity": R.mean(sent), "footnote_separation": R.mean(foot), **lintsum}, n=len(noise) + len(sent) + len(foot))
