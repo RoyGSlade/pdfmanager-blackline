@@ -106,6 +106,13 @@ function run(pages: readonly KindPage[], f: Record<string, number>): KindGuess {
     if (bigType >= 0.028) return { kind: 'paper', label: 'slides', confidence: clamp01(0.5 + (bigType - 0.028) * 20), reason: 'Landscape pages with large type and only a few short lines each, like slides.' };
   }
 
+  // forms: label-and-field pages, little running prose, dotted leaders, underscores, boxes, ruled cells
+  const formMarks = frac(t => FORM_MARK.test(t));
+  const evRules = mean(pages.filter((_, i) => stats[i].words >= 40).map(p => p.evidence?.rules?.length ?? 0));
+  const evFrames = mean(pages.filter((_, i) => stats[i].words >= 40).map(p => p.evidence?.frames?.length ?? 0));
+  Object.assign(f, { formMarks, evRules, evFrames });
+  const formScore = (formMarks >= 0.04 ? 1 : 0) + (evRules >= 25 || evFrames >= 8 ? 1 : 0) + (shortFrac >= 0.35 ? 1 : 0) + (wordsPerPage >= 500 ? 1 : 0);
+  Object.assign(f, { formScore });
   // index and catalogue: dense, short entries, page-number runs at the line end, alphabetical order
   const numEnd = frac(t => /(\d+[,.–-]?\s*){2,}$/.test(t) || /[,.\s]\d{1,4}$/.test(t));
   const initials = all.map(l => l.text.trim()[0]).filter(ch => ch && /[A-Za-z]/.test(ch)).map(ch => ch.toUpperCase());
@@ -118,13 +125,6 @@ function run(pages: readonly KindPage[], f: Record<string, number>): KindGuess {
     return { kind: 'paper', label: 'index', confidence: clamp01(0.3 + 0.15 * indexScore), reason: 'Dense short entries ending in page numbers, in alphabetical order.' };
   }
 
-  // forms: label-and-field pages, little running prose, dotted leaders, underscores, boxes, ruled cells
-  const formMarks = frac(t => FORM_MARK.test(t));
-  const evRules = mean(pages.filter((_, i) => stats[i].words >= 40).map(p => p.evidence?.rules?.length ?? 0));
-  const evFrames = mean(pages.filter((_, i) => stats[i].words >= 40).map(p => p.evidence?.frames?.length ?? 0));
-  Object.assign(f, { formMarks, evRules, evFrames });
-  const formScore = (formMarks >= 0.04 ? 1 : 0) + (evRules >= 25 || evFrames >= 8 ? 1 : 0) + (shortFrac >= 0.35 ? 1 : 0) + (wordsPerPage >= 500 ? 1 : 0);
-  Object.assign(f, { formScore });
   if (n >= 20 && formScore >= 3 && formMarks >= 0.02) {
     return { kind: 'paper', label: 'form', confidence: clamp01(0.4 + 0.15 * formScore), reason: 'Many short labelled lines with fill-in marks, leaders or ruled boxes, and little running text.' };
   }
