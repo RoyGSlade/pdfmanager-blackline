@@ -191,3 +191,47 @@ describe('fallback title', () => {
     expect(toc.fallback === true || toc.headings.length > 0).toBe(true);
   });
 });
+
+describe('round 5 body-versus-heading model', () => {
+  const other = scan(2, body(58, 60, 30));
+  const withModel = (pg: StructurePage) => buildToc([pg, other], { headings: { bodyModel: true } }).headings.filter(h => !h.signals.includes('fallback-title')).map(h => h.text);
+  const without = (pg: StructurePage) => buildToc([pg, other], { headings: { bodyModel: false } }).headings.filter(h => !h.signals.includes('fallback-title')).map(h => h.text);
+  const lower = 'and the rest of the line runs on in lower case words';
+
+  it('control: a centred capital line alone between paragraphs is a heading with the model on', () => {
+    const pg = scan(1, [...body(58, 60, 8), ...lineWords('DETAILS AND ROSTERS', 190, 140, 6.6), ...body(58, 160, 14)]);
+    expect(withModel(pg).some(t => /DETAILS AND/.test(t))).toBe(true);
+  });
+  it('a run-in label beside its paragraph text on the same row is not a heading', () => {
+    const rowText = [...lineWords('PERSONNEL.', 58, 150, 9), ...lineWords(lower, 125, 150, 6.6)];
+    const pg = scan(1, [...body(58, 60, 8), ...rowText, ...body(58, 160, 12)]);
+    expect(without(pg).some(t => /PERSONNEL/.test(t))).toBe(true);
+    expect(withModel(pg).some(t => /PERSONNEL/.test(t))).toBe(false);
+  });
+  it('a table row (label plus two cells) is not a heading', () => {
+    const row = [...lineWords('Fowl', 120, 150, 9), ...lineWords('600 lbs.', 300, 150, 9), ...lineWords('$1.00', 420, 150, 9)];
+    const pg = scan(1, [...body(58, 60, 8), ...row, ...body(58, 180, 12)]);
+    expect(withModel(pg).some(t => /^Fowl/.test(t))).toBe(false);
+  });
+  it('a line that stops on a comma or a dangling conjunction is not a heading', () => {
+    expect(withModel(scan(1, [...lineWords('ELDERLY LADIES BONNETS,', 120, 150, 12), ...body(58, 180, 18)])).some(t => /ELDERLY/.test(t))).toBe(false);
+    expect(withModel(scan(1, [...lineWords('ACME FOUNDRY AND', 120, 150, 12), ...body(58, 180, 18)])).some(t => /ACME FOUNDRY/.test(t))).toBe(false);
+  });
+  it('a byline is not a heading', () => {
+    expect(withModel(scan(1, [...lineWords('By Alice Smith', 150, 150, 12), ...body(58, 180, 18)])).some(t => /Alice/.test(t))).toBe(false);
+  });
+  it('a page that starts three chapters is a contents list', () => {
+    const pg = scan(1, [...lineWords('CHAPTER I The Start', 120, 100, 10), ...lineWords('CHAPTER II The Middle', 120, 130, 10), ...lineWords('CHAPTER III The End', 120, 160, 10), ...body(58, 220, 14)]);
+    expect(without(pg).filter(t => /^CHAPTER/.test(t)).length).toBeGreaterThanOrEqual(3);
+    expect(withModel(pg).filter(t => /^CHAPTER/.test(t)).length).toBe(0);
+  });
+  it('a small copy of a chapter title at the page edge is a running head', () => {
+    const chap = scan(1, [...lineWords('CHAPTER VII', 190, 100, 14), ...lineWords('INTERPRETATIVE GESTURES', 150, 125, 14), ...body(58, 180, 18)]);
+    const run = scan(3, [...lineWords('INTERPRETATIVE GESTURES', 150, 20, 7), ...body(58, 100, 22)]);
+    const flat = (on: boolean) => buildToc([chap, other, run], { headings: { bodyModel: on } }).headings.filter(h => h.page === 3).length;
+    expect(flat(true)).toBe(0);
+  });
+  it('a one-word cover title is kept (a one-word veto removed such titles and was dropped)', () => {
+    expect(withModel(scan(1, [...lineWords('GRADUATION', 100, 100, 18), ...body(58, 300, 8)])).some(t => /GRADUATION/.test(t))).toBe(true);
+  });
+});

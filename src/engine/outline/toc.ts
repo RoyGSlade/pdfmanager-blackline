@@ -2,7 +2,8 @@ import { normKey, similarity } from './lines';
 import { detectFurniture } from './furniture';
 import { buildLines } from './lines';
 import { isBoilerplate } from './boilerplate';
-import { blocksHeadingSource, detectHeadings, heuristicHeadingSource, type HeadingOptions } from './headings';
+import { bodyFilter } from './body';
+import { BODY_MODEL_DEFAULT, blocksHeadingSource, detectHeadings, heuristicHeadingSource, type HeadingOptions } from './headings';
 import type { HeadingCandidate, HeadingSource, StructurePage, TocEntry } from './types';
 
 export interface TocOptions {
@@ -47,6 +48,7 @@ export function collectHeadings(pages: readonly StructurePage[], options: TocOpt
   // Drop exact repeats on one page.
   const seen = new Set<string>();
   headings = headings.filter(h => { const k = `${h.page}|${normKey(h.text)}`; if (seen.has(k)) return false; seen.add(k); return true; });
+  if (options.headings?.bodyModel ?? BODY_MODEL_DEFAULT) headings = bodyFilter(headings, pages);
   headings = headings.filter(h => h.level <= maxLevel);
   let fallback = false;
   if (!headings.length && pages.length) {
