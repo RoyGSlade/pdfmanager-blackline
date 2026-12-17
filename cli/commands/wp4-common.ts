@@ -113,3 +113,21 @@ export async function asFileResult(input: string, work: () => Promise<{ sha256: 
   res.ms = Date.now() - started;
   return res;
 }
+
+/** Heading detection, flow building and picture cropping for a loaded PDF (shared by docx and split). */
+export async function buildFlowFor(ctx: CommandContext, loaded: LoadedPdf, options: { resolve?: boolean } = {}) {
+  const { detectHeadings } = await import('../../src/engine/outline/headings');
+  const { buildFlow } = await import('../../src/engine/docx/flowBuilder');
+  const { detectScanFigures, resolveImages } = await import('../../src/engine/docx/images');
+  const pages = loaded.structure.pages;
+  const headings = detectHeadings(pages);
+  const doc = await ctx.platform.loadPdf(loaded.bytes);
+  try {
+    const scanFigures = await detectScanFigures(ctx.platform, doc, pages);
+    const flow = buildFlow(pages, { headings, scanFigures });
+    if (options.resolve !== false) await resolveImages(flow, ctx.platform, doc);
+    return { flow, headings };
+  } finally {
+    await doc.loadingTask.destroy();
+  }
+}
