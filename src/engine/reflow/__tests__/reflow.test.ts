@@ -52,6 +52,15 @@ describe('paragraphs', () => {
     const lines = [line('It was a long time ago when', 60, 100, 8, 480), line('the town was built on the hill.', 60, 111, 8, 200), line('Second paragraph starts here and', 75, 122, 8, 465), line('keeps going until the end.', 60, 133, 8, 480)];
     expect(splitParagraphs(lines, false)).toHaveLength(2);
   });
+
+  it('still starts a paragraph on an indent after a short line that ends a sentence', () => {
+    const lines = [
+      line('The first paragraph runs across the full measure of the', 60, 100, 8, 400),
+      line('column and ends here.', 60, 111, 8, 150),
+      line('The second one opens with an indent and goes on across', 80, 122, 8, 380),
+    ];
+    expect(splitParagraphs(lines, false)).toHaveLength(2);
+  });
   it('decides whether a column or page break splits a sentence', () => {
     expect(continuesParagraph('and they walked on, but', 'the rain began', false)).toBe(true);
     expect(continuesParagraph('and that was the end.', 'The next day', true)).toBe(false);
@@ -135,5 +144,30 @@ describe('step letters misread by OCR', () => {
     const doc = buildReflow([{ pageNumber: 1, width: 600, height: 800, blocks: [block('body', lines, 0)] }], { kind: 'manual' });
     expect(doc.elements.filter(e => e.kind === 'step').map(e => (e.kind === 'step' ? e.item.marker : ''))).toEqual(['a.', 'b.', 'c.', 'd.']);
     expect(doc.stats.stepSequenceIssues).toEqual([]);
+  });
+});
+
+describe('fix round: reflow and speech', () => {
+  it('joins a word whose line-end hyphen OCR read as a full stop', () => {
+    expect(continuesParagraph('She had but meagre schooling: the worst orthog.', 'raphy. Her dear she spelled', true)).toBe(true);
+  });
+
+  it('does not split verse when an indented line follows a line that stops mid-sentence', () => {
+    const lines = [
+      line('Her fingers then were taper, and her skin was white as', 60, 100, 8, 400),
+      line('milk,', 100, 111, 8, 30),
+      line('Her brown hair, what a mass it was! and soft and fine', 60, 122, 8, 400),
+      line('as silk;', 100, 133, 8, 40),
+    ];
+    expect(splitParagraphs(lines, false)).toHaveLength(1);
+  });
+
+  it('still starts a paragraph on an indent after a short line that ends a sentence', () => {
+    const lines = [
+      line('The first paragraph runs across the full measure of the', 60, 100, 8, 400),
+      line('column and ends here.', 60, 111, 8, 150),
+      line('The second one opens with an indent and goes on across', 80, 122, 8, 380),
+    ];
+    expect(splitParagraphs(lines, false)).toHaveLength(2);
   });
 });

@@ -326,6 +326,8 @@ function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, ma
     if (g.length < 4) continue;
     const box = unionBox(g.map(c => c.box));
     if (box.w * box.h < pageArea * 0.012) continue;
+    // a deck of headlines right above a text column belongs to that column's story
+    if (headsColumn({ box } as Cand, cands, bodyHeight)) { for (const c of g) if (c.type === 'body' || c.type === 'ad') c.type = 'headline'; continue; }
     // running text inside the cluster's box means it is not a free-standing ad
     const inside = regular.reduce((sum, r) => sum + Math.max(0, Math.min(right(r.box), right(box)) - Math.max(r.box.x, box.x)) * Math.max(0, Math.min(bottom(r.box), bottom(box)) - Math.max(r.box.y, box.y)), 0);
     if (inside > box.w * box.h * 0.12) continue;
@@ -456,7 +458,8 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     if (nLines <= 2 && c.words <= 4 && NUMBERISH.test(compact) && (c.box.y < topZone || bottom(c.box) > bottomZone)) { c.type = 'pageNumber'; continue; }
     // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
     if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
-    if (c.box.y < topZone && nLines <= 2 && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx)) { c.type = 'header'; continue; }
+    // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
@@ -482,7 +485,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     if (ctx.kind === 'newspaper' || ctx.kind === 'auto') {
       const hits = (compact.match(CLASSIFIED_WORD) ?? []).length;
       if (c.words >= 12 && hits >= 3 && ratio <= 1.0) { c.type = 'classified'; continue; }
-      if (nLines >= 3 && isDisplayAd(c, bodyHeight)) { c.type = 'ad'; continue; }
+      if (nLines >= 3 && isDisplayAd(c, bodyHeight)) { c.type = headsColumn(c, cands, bodyHeight) ? 'headline' : 'ad'; continue; }
     }
   }
 
@@ -528,6 +531,26 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
 /** True when running-text blocks lie below `c`. */
 function hasBodyBelow(c: Cand, cands: Cand[]): boolean {
   return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 3 && o.box.y >= bottom(c.box) - 2);
+}
+
+/** True when another real piece of text (three words or more) shares the rows of `c`. */
+function hasRowNeighbour(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.words >= 3 && o.type === 'body' && o.box.h < bodyHeight * 12
+    && Math.min(bottom(o.box), bottom(c.box)) - Math.max(o.box.y, c.box.y) >= 0.5 * Math.min(o.box.h, c.box.h)
+    && (right(o.box) < c.box.x - bodyHeight || o.box.x > right(c.box) + bodyHeight));
+}
+
+/** True when text of the same size sits directly under `c` in its column (so `c` is the first line of that text). */
+function textRightBelow(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.words >= 6 && o.type === 'body' && o.box.y >= bottom(c.box) - 1 && o.box.y - bottom(c.box) < bodyHeight * 1.1
+    && xOverlap(o.box, c.box) >= 0.5 * Math.min(o.box.w, c.box.w));
+}
+
+/** A display block directly above a column of running text is that column's headline. */
+function headsColumn(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 6 && o.words >= 25 && o.h / bodyHeight >= 0.75 && o.h / bodyHeight <= 1.3
+    && o.box.y >= bottom(c.box) - bodyHeight && o.box.y - bottom(c.box) <= bodyHeight * 4
+    && xOverlap(o.box, c.box) >= 0.6 * Math.min(o.box.w, c.box.w));
 }
 
 /** True when only small pieces (a few words, one line) lie between `c` and the top or the bottom of the page. */

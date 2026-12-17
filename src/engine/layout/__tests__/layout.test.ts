@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import type { Block } from '../../doc/model';
+import type { Block, Word } from '../../doc/model';
 import { layoutPage } from '../page';
 import { splitColumns } from '../columns';
 import { readingOrder } from '../order';
@@ -152,5 +152,86 @@ describe('block types', () => {
     ];
     const layout = layoutPage({ pageNumber: 5, width: 600, height: 800, words }, { kind: 'manual' });
     expect(layout.blocks.map(b => b.type)).toEqual(['callout', 'caption']);
+  });
+});
+
+describe('fix round: layout behaviours', () => {
+  const body = (y: number, lines: number, extra: Record<string, unknown> = {}) => makeColumn({ x: 60, y, width: 480, lines, ...extra });
+
+  it('keeps a page number that sits deep in the top margin out of the text', () => {
+    const words = [
+      ...makeColumn({ x: 60, y: 120, width: 14, lines: 1, h: 8, words: ['24'], once: true }),
+      ...makeColumn({ x: 200, y: 120, width: 200, lines: 1, h: 8, words: ['THE', 'GOSPEL', 'WOES'], centered: true, once: true }),
+      ...body(160, 30),
+    ];
+    const layout = layoutPage({ pageNumber: 2, width: 600, height: 800, words }, { kind: 'book' });
+    expect(layout.blocks.some(b => b.type === 'pageNumber' && b.lines[0].text.trim() === '24')).toBe(true);
+    expect(layout.blocks.filter(b => b.type === 'body').every(b => !b.lines.some(l => l.text.startsWith('24')))).toBe(true);
+  });
+
+  it('does not make a two-line justified paragraph start into a heading', () => {
+    const words = [
+      ...body(100, 24),
+      ...body(100 + 24 * 10.8 + 6, 2, { words: ['II.', 'Hitherto', 'I', 'have', 'been', 'guarding', 'against', 'a', 'misinterpretation', 'of', 'our', 'Lords', 'words', 'not'] }),
+    ];
+    const layout = layoutPage({ pageNumber: 5, width: 600, height: 800, words }, { kind: 'book' });
+    expect(layout.blocks.filter(b => b.type === 'headline')).toHaveLength(0);
+  });
+
+  it('joins a wide paragraph-start gap inside one row on a single-column book page', () => {
+    // one line: a word, a wide gap (paragraph start), then ordinary words with normal spaces
+    const toks = ['When', 'He', 'entered', 'on', 'His', 'ministry', 'all', 'wondered', 'at', 'His', 'gracious'];
+    const row: Word[] = [{ text: 'man.', box: { x: 60, y: 100, w: 16, h: 8 }, confidence: 100, baseline: 106, source: 'textLayer' }];
+    let x = 88;
+    for (const t of toks) {
+      row.push({ text: t, box: { x, y: 100, w: t.length * 4, h: 8 }, confidence: 100, baseline: 106, source: 'textLayer' });
+      x += t.length * 4 + 2.2;
+    }
+    const words = [...row, ...body(116, 20)];
+    const layout = layoutPage({ pageNumber: 5, width: 600, height: 800, words }, { kind: 'book' });
+    const top = layout.blocks.find(b => b.lines.some(l => l.text.startsWith('man.')));
+    expect(top?.lines[0].text).toContain('When He entered');
+  });
+
+  it('marks a footnote with an OCR-glued note number and the notes under it', () => {
+    const words = [
+      ...body(100, 38, { paragraphEvery: 8 }),
+      ...makeColumn({ x: 60, y: 600, width: 480, lines: 1, h: 6.5, words: ['1S.', 'John', 'xiv.', '30;', '2', 'Cor.', 'iv.', '4'], once: true }),
+      ...makeColumn({ x: 60, y: 612, width: 480, lines: 2, h: 6.5, words: ['wrapped', 'on', 'with', 'no', 'marker', 'at', 'all', 'here'] }),
+    ];
+    const layout = layoutPage({ pageNumber: 9, width: 600, height: 800, words }, { kind: 'book' });
+    expect(layout.blocks.filter(b => b.type === 'footnote').length).toBeGreaterThanOrEqual(1);
+    expect(layout.blocks.filter(b => b.type === 'footnote').flatMap(b => b.lines).map(l => l.text).join(' ')).toContain('wrapped');
+  });
+
+  it('does not take a running head for a footnote or a heading-less paragraph for a footnote', () => {
+    const words = [...body(100, 40), ...makeColumn({ x: 60, y: 560, width: 480, lines: 3, h: 8, words: ['Natural', 'text', 'of', 'the', 'next', 'paragraph', 'in', 'the', 'same', 'size'] })];
+    const layout = layoutPage({ pageNumber: 9, width: 600, height: 800, words }, { kind: 'book' });
+    expect(layout.blocks.filter(b => b.type === 'footnote')).toHaveLength(0);
+  });
+
+  it('merges a text column that was cut into stacked pieces', () => {
+    const a = makeColumn({ x: 60, y: 100, width: 200, lines: 12 });
+    const b = makeColumn({ x: 60, y: 100 + 12 * 10.8 + 5, width: 200, lines: 12, offset: 5 });
+    const layout = layoutPage({ pageNumber: 1, width: 600, height: 800, words: [...a, ...b] }, { kind: 'newspaper' });
+    expect(layout.blocks.filter(x => x.type === 'body')).toHaveLength(1);
+  });
+
+  it('keeps a headline deck above a text column out of the ads', () => {
+    const deck = [
+      ...makeColumn({ x: 60, y: 120, width: 180, lines: 1, h: 18, words: ['MR.', 'MARSDEN'], centered: true, once: true }),
+      ...makeColumn({ x: 60, y: 150, width: 180, lines: 2, h: 10, words: ['Sound', 'Talk', 'By', 'the', 'Commissioner'], centered: true, once: true }),
+      ...makeColumn({ x: 60, y: 185, width: 180, lines: 1, h: 13, words: ['ANNEXATION', 'SURE', 'IN', 'FEBRUARY'], centered: true, once: true }),
+    ];
+    const text = makeColumn({ x: 60, y: 230, width: 180, lines: 40 });
+    const layout = layoutPage({ pageNumber: 2, width: 600, height: 800, words: [...deck, ...text, ...makeColumn({ x: 280, y: 100, width: 180, lines: 60, offset: 7 }), ...makeColumn({ x: 480, y: 100, width: 100, lines: 60, offset: 11 })] }, { kind: 'newspaper' });
+    expect(layout.blocks.filter(b => b.type === 'ad')).toHaveLength(0);
+  });
+
+  it('does not take the first lines of the columns beside a head for running heads', () => {
+    const head = makeColumn({ x: 150, y: 10, width: 300, lines: 1, h: 8, words: ['PAPER', 'TUESDAY', 'DECEMBER'], centered: true, once: true });
+    const cols = [60, 250, 440].flatMap((x, i) => makeColumn({ x, y: 40, width: 150, lines: 60, offset: i * 3 }));
+    const layout = layoutPage({ pageNumber: 2, width: 600, height: 800, words: [...head, ...cols] }, { kind: 'newspaper' });
+    expect(layout.blocks.filter(b => b.type === 'header')).toHaveLength(1);
   });
 });
