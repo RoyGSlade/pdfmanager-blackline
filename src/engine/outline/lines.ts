@@ -18,6 +18,8 @@ export interface StructLine {
   italic: number;
   /** Lines that share a visual row (columns, leader lines) have the same row number. */
   row: number;
+  /** Type size: font size for born-digital text, median word-box height for OCR (steadier than `height`, which one tall letter inflates). */
+  size: number;
   /** Mean OCR confidence (100 for the text layer). */
   confidence: number;
   /** Baseline of the main (tallest) words, points. */
@@ -75,6 +77,7 @@ export function buildLines(page: StructurePage): StructLine[] {
         text: seg.map(w => w.text).join(' '),
         box: unionBox(seg.map(w => w.box)),
         height,
+        size: known.length ? height : median(seg.map(w => w.box.h)),
         bold: known.length ? known.filter(s => s.bold).length / seg.length : 0,
         italic: known.length ? known.filter(s => s.italic).length / seg.length : 0,
         row: rowIndex,
@@ -173,3 +176,22 @@ export function groupDigitalWords(words: readonly Word[]): Line[] {
     return { words: ws, box, text: ws.map(w => w.text).join(' '), baseline: mainBaseline(ws) };
   }).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
 }
+
+/** x of the vertical gutter if the page has two text columns, else undefined. */
+export function findGutter(lines: readonly StructLine[], page: { width: number }): number | undefined {
+  const real = lines.filter(l => l.words.length >= 2);
+  if (real.length < 12) return undefined;
+  let best: { x: number; crossing: number } | undefined;
+  for (let x = page.width * 0.38; x <= page.width * 0.62; x += 2) {
+    const crossing = real.filter(l => l.box.x < x - 3 && l.box.x + l.box.w > x + 3).length;
+    if (!best || crossing < best.crossing) best = { x, crossing };
+  }
+  if (!best) return undefined;
+  const leftN = real.filter(l => l.box.x + l.box.w / 2 < best!.x).length;
+  const rightN = real.filter(l => l.box.x + l.box.w / 2 >= best!.x).length;
+  // Both sides need real text, and the gutter must be mostly clear of lines.
+  const wide = real.filter(l => l.box.w > page.width * 0.2);
+  if (best.crossing <= real.length * 0.12 && leftN >= 6 && rightN >= 6 && wide.length >= 6) return best.x;
+  return undefined;
+}
+

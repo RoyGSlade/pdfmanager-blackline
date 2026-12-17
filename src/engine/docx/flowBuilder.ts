@@ -7,7 +7,7 @@ import { detectTables } from './tables';
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
 import { detectFurniture } from '../outline/furniture';
-import { buildLines, capsRatio, median, normKey, styleOf, type StructLine } from '../outline/lines';
+import { buildLines, capsRatio, findGutter, median, normKey, styleOf, type StructLine } from '../outline/lines';
 import type { HeadingCandidate, StructurePage } from '../outline/types';
 import type { FlowBlock, FlowDoc, Footnote, Run } from './flow';
 
@@ -300,24 +300,6 @@ function orderItems(lines: StructLine[], pics: Box[], page: StructurePage, block
   return out;
 }
 
-/** x of the vertical gutter if the page has two text columns, else undefined. */
-export function findGutter(lines: readonly StructLine[], page: StructurePage): number | undefined {
-  const real = lines.filter(l => l.words.length >= 2);
-  if (real.length < 12) return undefined;
-  let best: { x: number; crossing: number } | undefined;
-  for (let x = page.width * 0.38; x <= page.width * 0.62; x += 2) {
-    const crossing = real.filter(l => l.box.x < x - 3 && l.box.x + l.box.w > x + 3).length;
-    if (!best || crossing < best.crossing) best = { x, crossing };
-  }
-  if (!best) return undefined;
-  const leftN = real.filter(l => l.box.x + l.box.w / 2 < best!.x).length;
-  const rightN = real.filter(l => l.box.x + l.box.w / 2 >= best!.x).length;
-  // Both sides need real text, and the gutter must be mostly clear of lines.
-  const wide = real.filter(l => l.box.w > page.width * 0.2);
-  if (best.crossing <= real.length * 0.12 && leftN >= 6 && rightN >= 6 && wide.length >= 6) return best.x;
-  return undefined;
-}
-
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
 export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false): Run[] {
   const toks: Array<{ text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; join: boolean }> = [];
@@ -409,5 +391,5 @@ function joinRuns(into: Run[], more: Run[]) {
   else { if (!hyphen && first.noteId === undefined) first.text = ' ' + first.text.replace(/^\s+/, ''); into.push(...more); }
 }
 
-export { capsRatio, normKey };
+export { capsRatio, normKey, findGutter };
 export type { Word };
