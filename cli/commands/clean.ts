@@ -8,11 +8,11 @@ import { readInput } from '../lib/files';
 import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type CommandContext, type FileResult, type FileRunOptions, type ParsedArgs } from '../lib/types';
 
-const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 0.5] [--quality 86] [--force] [--json]
+const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1] [--quality 86] [--force] [--json]
 
 Straightens and tidies scanned pages without damaging figures.
   - born-digital / vector pages and pages made of several image layers: copied untouched
-  - single-image scans that are level (skew below --min-skew degrees, default 0.5), free of speckle and compact: original image kept byte for byte
+  - single-image scans that are level (skew below --min-skew degrees, default 1), free of speckle and compact: original image kept byte for byte
   - level, speckle-free gray-looking JPEG scans are re-encoded only when that is at least 25% smaller (oversized scans)
   - single-image scans that measure skewed or speckled: rotated level (angle measured to about 0.02 degrees, big dark edges and photos ignored),
     speckle removed when the page measurably has it, re-written at the scan's own resolution. 1-bit scans stay

@@ -80,8 +80,8 @@ describe('cleanPdf in auto mode (no force)', () => {
     expect(r.pages[0].reasons).toContain('skew');
   }, 60_000);
 
-  it('straightens a scan tilted 0.7 degrees, which the old 1 degree rule left alone', async () => {
-    const r = await cleanPdf(nodePlatform, await bilevelScan(0.7, 0), { encodeJpeg: jpeg });
+  it('straightens a scan tilted 1.5 degrees', async () => {
+    const r = await cleanPdf(nodePlatform, await bilevelScan(1.5, 0), { encodeJpeg: jpeg });
     expect(r.pages[0].action).toBe('rerastered-bilevel');
     expect(r.pages[0].reasons).toContain('skew');
   }, 60_000);
