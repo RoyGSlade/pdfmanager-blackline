@@ -35,7 +35,7 @@ COMMANDS: dict[str, Cmd] = {
     "NEWS-03": C("read", "{input}", "--out", "{out}", "--format", "md", ext=".md", note="linearised article stream in reading order"),
     "NEWS-04": C("blocks", "{input}", "--out", "{out}", ext=".json", note="JSON block manifest: [{page, box:[x0,y0,x1,y1] pts top-left, label, text}] (or {blocks:[...]})"),
     "NEWS-05": C("tables", "{input}", "--outdir", "{outdir}", ext=".d", note="CSV/JSON tables written into outdir"),
-    "NEWS-06": C("batch", "{indir}", "--outdir", "{outdir}", "--summary", "{out}", ext=".csv", note="batch over a folder; summary CSV"),
+    "NEWS-06": C("batch", "ocr", "{indir}", "--out", "{outdir}", ext=".d", note="batch <command> <dir> --out <dir> (cli/README.md); run-log.json is ignored for determinism"),
     # books
     "BOOK-01": C("reflow", "{input}", "--out", "{out}", "--format", "md", ext=".md", note="running headers/footers/page numbers removed, paragraphs joined"),
     "BOOK-02": C("clean-text", "{input}", "--out", "{out}", ext=".txt", note="de-hyphenated text"),
@@ -69,7 +69,7 @@ COMMANDS: dict[str, Cmd] = {
     "MISC-02": C("tables", "{input}", "--outdir", "{outdir}", ext=".d", note="dotted leaders stripped"),
     "MISC-03": C("index-group", "{input}", "--out", "{out}", ext=".json", note="{groups:[{letter, entries:[{text,pages}]}]}"),
     "MISC-04": C("searchable", "{input}", "--out", "{out}", ext=".pdf"),
-    "MISC-05": C("batch", "{indir}", "--outdir", "{outdir}", "--normalize", "--manifest", "{out}", ext=".csv", note="manifest CSV columns: source,output,pages"),
+    "MISC-05": C("batch", "normalize", "{indir}", "--out", "{outdir}", ext=".d", note="normalised PDFs plus <outdir>/manifest.csv (columns output,pages)"),
     "MISC-06": C("index-viewer", "{input}", "--out", "{out}", ext=".html", note="self-contained HTML index viewer"),
 }
 

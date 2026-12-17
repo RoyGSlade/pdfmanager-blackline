@@ -11,7 +11,7 @@ from .core import Ctx, Failed
 def tree_hash(d: Path) -> dict[str, str]:
     out = {}
     for p in sorted(Path(d).rglob("*")):
-        if p.is_file() and not p.name.endswith((".log",)):
+        if p.is_file() and p.name != "run-log.json" and not p.name.endswith(".log"):
             out[str(p.relative_to(d))] = hashlib.sha256(p.read_bytes()).hexdigest()
     return out
 
@@ -27,7 +27,7 @@ def batch_run(ctx: Ctx, key: str, files: list[str], normalize: bool, twice: bool
         if not dst.exists():
             os.symlink(src, dst)
     r = ctx.cli(key, None, out_name="run1", pages=pages, check=False, indir=str(indir))
-    outdir = Path(r.out) if r.out and Path(r.out).is_dir() else ctx.outdir / "run1.d"
+    outdir = ctx.outdir / "run1.d"
     produced = nonempty = 0
     for f in files:
         stem = Path(f).stem
@@ -40,4 +40,4 @@ def batch_run(ctx: Ctx, key: str, files: list[str], normalize: bool, twice: bool
         det = tree_hash(outdir) == tree_hash(ctx.outdir / "run2.d") if (ctx.outdir / "run2.d").exists() else False
     return {"rc": r.returncode, "produced": produced, "completion": produced / len(files), "nonempty": nonempty / len(files),
             "deterministic": bool(det) if det is not None else False, "pages": pages,
-            "sec_per_page": (r.elapsed / pages) if pages else 0.0, "outdir": outdir, "manifest": ctx.outdir / "run1.csv"}
+            "sec_per_page": (r.elapsed / pages) if pages else 0.0, "outdir": outdir, "manifest": outdir / "manifest.csv"}
