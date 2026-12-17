@@ -148,3 +148,24 @@ Not wired because the CLI has no such flag: `--optimize` (BOOK-05), `--keep-vect
 
 ### Could not be wired
 None blocked. FORM-02 uses the harness's own pdf.js round trip, not the CLI `roundtrip` command (by design). Open question for the reviewer: the numbers above are one run each; no repeat-run variance was measured except NEWS-06 determinism (true).
+
+## Review round 2 (harness-r2 branch)
+
+Source: REVIEW-PHASE2.md items 1-4. Rubric, band anchors and ground truth untouched; the only band-file change is two added caps and two rewritten `measure` lines. 71 unit tests pass (`eval/tests/test_round2.py` is new: generated fixtures only).
+
+### 1. MAN-05 and RES-06 now make the tool do real work
+- `eval/harness/degscan.py` builds the inputs: a skewed (+-3 deg alternating by page) and speckled (0.5 %) copy of the clean scan pages for MAN-05, a bloated copy (300 DPI gray JPEG q95) for RES-06. Deterministic, cached under `eval/.cache/degraded/` (gitignored).
+- The tool's output page is registered onto the CLEAN ORIGINAL page (coarse-to-fine ECC, rotation + shift) and the ground-truth figure crops are compared with SSIM at 150 DPI. The registration angle is the residual skew; it is recovered to 0.01 deg on a synthetic +-3 deg page.
+- New caps in bands.json: MAN-05 `residual_skew_deg` >= 0.5 -> max 3; RES-06 `size_ratio` > 0.8 -> max 3. RES-06 runs `clean --force` (the only way the CLI re-writes a level scan); plain `clean` is the secondary pass-through check.
+- Secondary checks kept: unchanged original passes through (SSIM 1.0, captions survive) and a generated vector page keeps identical content stream and render.
+- Result (fresh runs, not committed): MAN-05 5 (figure_ssim 1.0, input = output) -> **1** (figure_ssim 0.61; residual skew 2.99 deg; the CLI did not straighten the bookplate page (it estimated 1.43 deg, under its 1.5 threshold) and binarised the seals of the other pages, which destroys the halftone figures: the registered unprocessed input would score 0.87). RES-06 5 (1.0, identical) -> **4** (figure_ssim 0.934; output 0.07x the input bytes, residual 0.001 deg; the output is bilevel and SSIM falls below the 0.962 of the unprocessed input).
+- Lesson: the registered do-nothing baseline already corrects skew, so SSIM alone cannot reward deskewing; the residual-skew cap and did_work carry that.
+
+### 2. did_work
+Every run record carries `did_work` (and `did_work_detail`): every non-pass-through CLI run wrote a non-empty output that differs from its input file; text-layer goals (NEWS-02, BOOK-05, RES-04, MISC-04) also need a text layer in the output; MAN-05 and RES-06 state their own verdict (skew reduced by >= 1 deg / output smaller). The roll-up prints "DID_WORK FALSE and scored 4 or 5" and results.json lists those goals. Not in results.csv (that file keeps the sheet's columns).
+
+### 3. Re-derivation
+`eval/results/phase2-full/rederive.md`. BOOK-02: recount matches (0.977) but the 5 did not hold: a soft hyphen left as `dis-No` was invisible to the scorer. The check now counts a first fragment that still ends in "-" with the whole word absent; BOOK-02 is capped at 4. MISC-05: 5 holds on completeness (counts, validity, pixel-identical pages), but it measures little about normalising.
+
+### 4. LOW-N
+n is reported as files and pages for NEWS-06, FORM-04, FORM-05, MISC-05, MAN-05, RES-06, BOOK-05; LOW-N is dropped for them only when every `sample_files` entry of the test case was used. BOOK-04, BOOK-06, RES-05 are flagged "indicative only (the corpus cannot supply more items)" in notes and in the roll-up. Item 5 (NEWS-01 alignment) not touched: no evidence has arrived.
