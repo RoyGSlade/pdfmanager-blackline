@@ -8,7 +8,7 @@ GOAL, TC = "RES-03", "TC-RES-03"
 
 
 def run(ctx):
-    ok = n = 0
+    ok = n = md_ok = 0
     valid = []
     for f in R.gt_files(ctx, "math_tokens"):
         items = f["items"]
@@ -24,7 +24,11 @@ def run(ctx):
                 valid.append(0)
         text = U.read_text_output(r.out)
         flat = M.norm_text(text)
+        md = r.out.with_suffix(".md")      # docx writes a sibling Markdown with $$LaTeX$$; reported, not scored
+        md_text = md.read_text(encoding="utf-8", errors="replace") if md.exists() else ""
+        md_flat = M.norm_text(md_text)
         for it in items:
             n += 1
             ok += (it["text"] in flat) or bool(it.get("latex") and it["latex"] in text)
-    return ctx.finish("symbol_fidelity", ok / n if n else None, {"tokens": n, "docx_valid": min(valid) if valid else 1})
+            md_ok += (it["text"] in md_flat) or bool(it.get("latex") and it["latex"] in md_text)
+    return ctx.finish("symbol_fidelity", ok / n if n else None, {"tokens": n, "docx_valid": min(valid) if valid else 1, "markdown_sibling_fidelity": md_ok / n if n else None})

@@ -13,7 +13,7 @@ def parquet_load_rate(ctx) -> float:
         truth = pq.read_table(str(src)).to_pylist()
         r = ctx.cli("NEWS-05:parquet", src, tag=name[:12])
         recs = U.load_json(r.out)
-        recs = recs.get("records", recs) if isinstance(recs, dict) else recs
+        recs = recs.get("records", recs.get("pages", recs)) if isinstance(recs, dict) else recs   # pdfmanager.newspaper: pages[]
         ok += len(recs) == len(truth) and all(str(a.get("text")) == str(b.get("text")) for a, b in zip(recs, truth))
     return ok / len(SHARDS)
 

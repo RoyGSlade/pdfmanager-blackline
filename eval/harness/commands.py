@@ -32,20 +32,19 @@ def C(*args: str, ext: str = "", note: str = "", pick: str = "") -> Cmd:
 COMMANDS: dict[str, Cmd] = {
     # ---- newspapers
     # WP1 (OCR / searchable PDF) is not merged yet: ocr, searchable, clean keep their documented-by-guess names.
-    "NEWS-01": C("ocr", "{input}", "--out", "{out}", "--format", "text", ext=".txt", note="WP1: clean UTF-8 text of the whole file"),
+    "NEWS-01": C("ocr", "{input}", "--format", "text", "--out", "{out}", ext=".txt", note="WP1: clean UTF-8 text of the whole file"),
     "NEWS-02": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1: searchable PDF, original page images untouched"),
     "NEWS-03": C("reflow", "{input}", "--kind", "newspaper", "--format", "md", "--out", "{out}", ext=".md", note="WP2: one reading stream, ads collected at the end of each page"),
     "NEWS-04": C("layout", "{input}", "--kind", "newspaper", "--out", "{out}", ext=".json", note="WP2: pdfmanager.blocks/1 manifest, blocks have type + bbox [x0,y0,x1,y1] in points"),
     "NEWS-05": C("tables", "{input}", "--out-dir", "{outdir}", ext=".d", pick="*.tables.json", note="WP3: <stem>.tables.json + one CSV per table"),
     "NEWS-05:parquet": C("parquet", "{input}", "--out-dir", "{outdir}", ext=".d", pick="*.parquet.json", note="WP3: <stem>.parquet.json {pages[], rejected[], structuredRows[]}"),
-    "NEWS-06": C("batch", "reflow", "{indir}", "--format", "md", "--out", "{outdir}", ext=".d",
-                 note="WP2 reflow stands in for the batch step until WP1 ocr lands (batch itself is the thing measured); run-log.json is ignored for determinism"),
+    "NEWS-06": C("batch", "ocr", "{indir}", "--format", "text", "--out", "{outdir}", ext=".d", note="WP1 ocr under batch (<name>.txt per file); run-log.json is ignored for determinism"),
     # ---- books
     "BOOK-01": C("reflow", "{input}", "--kind", "book", "--format", "md", "--out", "{out}", ext=".md", note="WP2: running heads/feet and page numbers dropped, paragraphs joined"),
     "BOOK-02": C("reflow", "{input}", "--kind", "book", "--format", "txt", "--out", "{out}", ext=".txt", note="WP2: de-hyphenated text (also writes nothing else)"),
     "BOOK-03": C("tts", "{input}", "--kind", "book", "--format", "txt", "--out", "{out}", ext=".txt", note="WP2: read-aloud text, paragraphs split by a blank line, notes at chapter end"),
     "BOOK-04": C("docx", "{input}", "--out", "{out}", ext=".docx", note="WP4: <out>.docx plus sibling .md, .images/, .docx.json"),
-    "BOOK-05": C("searchable", "{input}", "--out", "{out}", "--optimize", ext=".pdf", note="WP1"),
+    "BOOK-05": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1: no --optimize flag; image streams are never re-encoded"),
     "BOOK-06": C("bookmarks", "{input}", "--out", "{outdir}", ext=".d", pick="*.bookmarked.pdf", note="WP4: <name>.bookmarked.pdf + <name>.toc.json in the folder"),
     # ---- manuals
     "MAN-01": C("reflow", "{input}", "--kind", "manual", "--format", "md", "--out", "{out}", ext=".md", note="WP2: numbered steps and > **WARNING:** call-outs kept"),
@@ -67,13 +66,13 @@ COMMANDS: dict[str, Cmd] = {
     "RES-03": C("docx", "{input}", "--out", "{out}", ext=".docx", note="WP4: DOCX is scored; the sibling .md ($$LaTeX$$) is reported as a secondary number"),
     "RES-04": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1"),
     "RES-05": C("metadata", "{input}", "--out", "{out}", ext=".json", note="WP3: camelCase keys (reportNumber, reportId, ...)"),
-    "RES-06": C("clean", "{input}", "--out", "{out}", "--keep-vector", ext=".pdf", note="WP1"),
+    "RES-06": C("clean", "{input}", "--out", "{out}", ext=".pdf", note="WP1: vector pages are copied untouched by default (no --keep-vector flag)"),
     # ---- misc
     "MISC-01": C("catalog", "{input}", "--out", "{out}", ext=".json", note="WP3: entries[] {heading, number, description, price, pageLabel, sourcePage}"),
     "MISC-02": C("listing", "{input}", "--out", "{out}", ext=".json", note="WP3: rows[] {page, column, label, values[], hadLeader}"),
     "MISC-03": C("index", "{input}", "--out", "{out}", ext=".json", note="WP3: groups[] {letter, entries[] {heading, pages[{text}]}}, report"),
     "MISC-04": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1"),
-    "MISC-05": C("batch", "normalize", "{indir}", "--out", "{outdir}", ext=".d", note="WP1 (normalize/searchable archive); no such command yet"),
+    "MISC-05": C("batch", "searchable", "{indir}", "--out", "{outdir}", ext=".d", note="WP1 searchable under batch stands in for normalise; batch writes run-log.json but no manifest.csv"),
     "MISC-06": C("index-viewer", "{input}", "--out", "{out}", ext=".html", note="WP4: self-contained HTML index viewer"),
 }
 
@@ -89,5 +88,5 @@ BLOCKED_MARKERS = (
 )
 
 EXTRA["DEGRADE:ocr"] = C("ocr", "{input}", "--out", "{out}", "--format", "text", ext=".txt")
-EXTRA["DEGRADE:deskew"] = C("clean", "{input}", "--out", "{out}", "--deskew-only", ext=".pdf", note="skew test: output page is rendered and its residual angle measured")
+EXTRA["DEGRADE:deskew"] = C("clean", "{input}", "--out", "{out}", ext=".pdf", note="skew test: output page is rendered and its residual angle measured")
 EXTRA["DEGRADE:searchable"] = C("searchable", "{input}", "--out", "{out}", ext=".pdf")

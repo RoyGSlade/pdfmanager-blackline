@@ -333,6 +333,6 @@ def test_searchable_and_ocr_cases_use_image_only_inputs():
     assert "ctx.image_only(name" in (cases / "tc_book_05.py").read_text()
     for tc in ("tc_news_01", "tc_news_03", "tc_news_05", "tc_man_02", "tc_man_03", "tc_misc_01", "tc_misc_02"):
         t = (cases / f"{tc}.py").read_text()
-        assert "strip=True" in t or "R.snippet_cer" in t or "R.reading_order" in t and "strip=True" in t, tc
+        assert "strip=True" in t or "strip_text=True" in t or "R.snippet_cer" in t or "R.reading_order" in t and "strip=True" in t, tc
     assert "strip_text=True" in (cases / "tc_man_01.py").read_text() and "strip_text=True" in (cases / "tc_misc_03.py").read_text()
     assert "def snippet_cer(ctx: Ctx, key: str, kind=\"snippets\", field=\"text\", strip=True)" in rec
