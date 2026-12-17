@@ -351,3 +351,36 @@ Precision is poor on held-out books and none of this comes from rules a-c: it co
 - Why needed: three rules were tuned on two files and reported as BOOK-06 1.000 with n = 6.
 - Why it was not right the first time: the rules had no held-out check and no logging of when they fire, so the only evidence was the target case.
 - Next: keep the instrument (`instrument.diff`) idea as a permanent debug env var for any rule keyed to a handful of files, and require a held-out event list (what fired, was it right) before the rule's number counts.
+
+## Review round 4e: gated rules (a), (c) and the new precision filters
+
+Branch merged with `claude/project-thread-9qje7m` (081c2a9: rules a and c default OFF, flags `--reconcile-repeated`, `--stack-cover`; precision filters default ON). Same 19 files as round 4d (hawncourse, headgear, manualinteriorg now run whole; heandshe 1-40). Each file was run three times with a shared OCR cache: default, `--reconcile-repeated`, `--stack-cover`. A temporary patch again logged every swap and every stack across a junk line (saved outside git as `~/Desktop/pdfmanager-data/_tools/heldout/instrument4e.diff`, reverted, no product change). Every changed bookmark was compared with the default run and judged against the 150 DPI page image (images in `~/Desktop/pdfmanager-data/_tools/heldout/`). Measured (own check), one reader.
+
+### `--reconcile-repeated` (rule a)
+Events: 0 swaps on all 19 files. Changes to the outline: 0. Right 0, wrong 0. The wrong swap of round 4d (CAT11099675082 p3, `DISTRIBUTION: A, B` -> `DISTRIBUTTON: A,`) no longer happens (the dictionary-word and display-size gates stop it), and the two harmless swaps of 4d (HENRY GEORGE p13, WASHINGTON p4) are also gone, being body-size lines. Verdict: it meets Fable's bar (zero wrong changes), but there is no held-out case where it does anything, so its benefit rests on the one tuning case (the Henry Wilson programme). The bar allows on; my recommendation is stay off until a second real case exists, because turning it on is zero-risk but also zero-evidence.
+
+### `--stack-cover` (rule c)
+Events (junk line between stacked lines): 0. Changes to the outline: 1, and it is wrong.
+| file | page | default | with --stack-cover | printed | verdict |
+|---|---|---|---|---|---|
+| hawncourse | 7 | `HAWN COURSE in PUBLIC SPEAKING` | `HAWN COURSE` | title page: HAWN COURSE / in PUBLIC SPEAKING / for Self Instruction | WRONG: the italic `in PUBLIC SPEAKING` line (<= 3 words, confidence < 60) is treated as a junk speck and dropped from the title |
+Right 0, wrong 1. The four wrong stacks of round 4d (body lines on henryclews p5, staffmanual p10 and p23, catalogue card on henrygeorge p2) are not repeated: the sparse-page gate works. But the junk test (`confidence < 60 && words <= 3`) cannot tell a speck from a short low-confidence real title line on a sparse cover, and that is what happened here. Verdict: stay off. A gate the evidence supports: a junk line may be skipped only if it is not alphabetic text of >= 2 real words (specks have no dictionary word, `in PUBLIC SPEAKING` has two) and is small compared with the stacked lines (here the dropped line is the same size as its neighbours).
+
+### New default-on precision filters: did they remove a real heading?
+Compared the default run with the round-4d run on every file (all removals read against the page).
+Removed and correct to remove (about 37 of the 108 wrong bookmarks of 4d): imprint/publisher lines, copyright, DATE DUE, library stamps (hannah, george, grain, hawn), scanner target lines and `INTENTIONAL SECOND EXPOSURE` (george), `Historic, Archive Document` notices (4 CAT files and supplement), `D FI`, `Advance Copy`, `Riverside Press`, `OR, A`, `Her`, fragments, 12 running heads and photo captions in hawncourse, `WASHINGTON GOVERNMENT PRINTING OFFICE` and 3 circular letter lines in manualinteriorg.
+Real headings lost: 2, both on manualinteriorg p13 (printed headings INTERIOR GUARD. / CLASSIFICATION. / DETAILS AND ROSTERS.):
+- `CLASSIFICATION.` is no longer part of the bookmark (4d: `INTERIOR GUARD. CLASSIFICATION.`, now `INTERIOR GUARD.`).
+- `DETAILS AND ROSTERS.` is gone; the bookmark is now `7. At every`, the first words of the following paragraph, which is wrong. (Same result on pages 1-40 alone, so it is the code, not the page range.) Likely cause: the small bold centred line directly above a numbered paragraph is read as a run-in or fragment; not diagnosed (no product changes in this round).
+Not removed but weaker: headgear p11 `AND` was a title fragment (title still not found), unchanged in kind.
+New wrong bookmarks that appeared (about 10): hawncourse p7 `HAWN CORPORATION` (publisher imprint on the title page, not matched by the imprint list) and p77 `GESTURE of EMPHASIS` (running head, only above 2 pages); henrygeorge p2 `EXISTING` (leftover of the scanner-target line); manualinteriorg p13 `7. At every`, p14 `Appendix`, p21 `52. When a guard commanded by a noncommissioned`, p46 `192. If a person having the countersign approach`, p68 `VANCOUVER BARRACKS, W.T.,` and a variant of the circular line; headgear p55 `Cans. Turban` (was `Cans. Turban The`). New correct bookmarks: hawncourse p76 `Gesture of Emphasis`, p87 `Gestures of Impersonation`, p90 `Variety of Gesture`.
+Text-only changes of the same heading (OCR variation, not filter effects): mother p3 `JESUS,` -> `JESUS.`, staff p12 `5. The operations section.` -> `seotiomn.`.
+
+Net on the 19 files: 243 -> 221 bookmarks, wrong about 108 -> about 81 (44 % -> 37 %, estimate from the lists above, not a full re-judging of the unchanged ones). The filters are a clear gain; the two real headings lost are both the same pattern (a small centred heading over a numbered paragraph).
+
+### Verdicts
+- `--reconcile-repeated`: zero wrong changes, zero events; allowed on by the bar, recommended off until a second real case.
+- `--stack-cover`: one wrong change on held-out files; stay off; fix the junk test (not alphabetic words, smaller than neighbours) and re-run.
+- Filters: keep on, with two follow-ups: `HAWN CORPORATION`-type imprints (publisher name + address) and the small-centred-heading-over-paragraph loss on manualinteriorg p13.
+
+What it taught: gating by sparse page and display size fixed every round-4d wrong event, but the replacement junk test was only checked against the 4d wrong cases and not against short real title lines; a gate needs a counter-example from the same held-out set before it counts.
