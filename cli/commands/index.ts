@@ -1,5 +1,5 @@
 import { toCsv } from '../../src/engine/data/outputs';
-import { groupAlphabetically, groupsToMarkdown } from '../../src/engine/tables/grouping';
+import { flattenSubEntries, groupAlphabetically, groupsToMarkdown } from '../../src/engine/tables/grouping';
 import { parseIndexPages } from '../../src/engine/tables/indexEntries';
 import { getPageWords } from '../../src/engine/tables/pageWords';
 import { COMMON_OPTIONS, makeWp3Command } from './wp3-shared';
@@ -40,7 +40,7 @@ export default makeWp3Command({
       }
     }
     return {
-      json: { stats: parsed.stats, groups: grouped.groups, report: grouped.report },
+      json: { stats: parsed.stats, groups: flattenSubEntries(grouped).groups, report: grouped.report },
       files: [
         { suffix: 'index.md', text: groupsToMarkdown(grouped) },
         { suffix: 'index.csv', text: toCsv(['letter', 'entry', 'pages', 'source_page', 'level'], csvRows) },

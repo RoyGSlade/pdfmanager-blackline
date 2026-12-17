@@ -231,18 +231,18 @@ function segmentsOf(line: Line, minGap: number): string[] {
 }
 
 /** Report number candidates, most specific first. */
-const NUMBER_PATTERNS: Array<{ re: RegExp; build: (m: RegExpExecArray) => { printed: string; id: string } | undefined }> = [
+const NUMBER_PATTERNS: Array<{ re: RegExp; build: (m: RegExpExecArray) => { printed: string; id: string; clean?: boolean } | undefined }> = [
   {
     re: /\bNASA[\s/-]*(TM|TP|CR|SP|TN|TT|CP|RP|TR)[\s—–/-]*(X[-\s]?)?(\d{3,}[A-Za-z]?(?:-\d+)?)/,
     build: m => ({ printed: m[0].trim(), id: `NASA-${m[1]}-${m[2] ? 'X-' : ''}${m[3]}` }),
   },
   {
     re: /\b(ARR|ACR|MR|WR|TN|TR|RM|TM)\s*(?:No[.,]?|Number)?\s*([A-Z1|]{1,2}\s?[0-9ilOS]\s?[A-Z]\s?[0-9ilO]{1,3}[a-z]?)\b/,
-    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim(), id: `NACA-${m[1]}-${f}` } : undefined; },
+    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim().replace(m[2], f), id: `NACA-${m[1]}-${f}`, clean: !/[ilIOS|]/.test(m[2]) } : undefined; },
   },
   {
     re: /\bAdvance\s+(Restricted|Confidential)\s+Report\s+([A-Z1|]{1,2}[0-9ilOS][A-Z][0-9ilO]{1,3}[a-z]?)\b/,
-    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim(), id: `NACA-${/^R/i.test(m[1]) ? 'ARR' : 'ACR'}-${f}` } : undefined; },
+    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim().replace(m[2], f), id: `NACA-${/^R/i.test(m[1]) ? 'ARR' : 'ACR'}-${f}`, clean: !/[ilIOS|]/.test(m[2]) } : undefined; },
   },
   { re: /\bPaper\s*ID\s*:?\s*([A-Za-z0-9][A-Za-z0-9-]{3,})/, build: m => ({ printed: m[0].trim(), id: m[1] }) },
   { re: /\b(AIAA)[\s-]*(?:Paper\s*)?(\d{4}[-\s]\d{3,5})\b/, build: m => ({ printed: m[0].trim(), id: `AIAA-${m[2].replace(/\s/g, '-')}` }) },
@@ -275,7 +275,7 @@ function findReportNumber(texts: string[]): { printed: string; id: string } | un
         if (!r) continue;
         const key = `${pi}|${r.id}`;
         const prev = tally.get(key);
-        const clean = !/[ilOS|1]/.test(r.printed.replace(/^.*?(?:No[.,]?|Report)\s*/, '').replace(/[0-9]/g, '')) ;
+        const clean = r.clean ?? !/[ilOS|1]/.test(r.printed.replace(/^.*?(?:No[.,]?|Report)\s*/, '').replace(/[0-9]/g, ''));
         if (prev) prev.n++; else tally.set(key, { ...r, n: 1, order: pi * 1000 + order, clean });
       }
     }
@@ -326,6 +326,8 @@ function findAbstract(pages: ReportPage[]): string {
           const lt = l.text.replace(/\s+/g, ' ').trim();
           const gap = l.box.y - (prev.box.y + prev.box.h);
           if (gap > lineHeight(prev) * 2.2 && parts.join(' ').length > 200) break;
+          // a first-line indent after a full paragraph starts the next paragraph; the abstract is the first one
+          if (l.box.x - prev.box.x > lineHeight(l) * 1.8 && parts.join(' ').split(/\s+/).length >= 25) break;
           if (SECTION_HEAD.test(lt) || /^(?:INTRODUCTION|NOMENCLATURE|KEY WORDS)\b/.test(lt)) break;
           if (/^\s*\d{1,3}\s*$/.test(lt)) { prev = l; continue; }
           if (/^NACA\b.*\bNo\./.test(lt)) { prev = l; continue; }
@@ -341,23 +343,33 @@ function findAbstract(pages: ReportPage[]): string {
   return '';
 }
 
-/** First long paragraph (50+ words) on the pages after the cover, before any introduction heading. */
+/**
+ * First paragraph of body text after the cover, before any introduction heading. A paragraph ends at a
+ * blank-line gap or where the next line starts with a first-line indent. Needs 50+ words, or 25+ when
+ * an indent or gap closed it (a short summary paragraph on a scan whose heading was misread).
+ */
 function inferAbstract(pages: ReportPage[]): string {
   for (const page of pages.slice(0, 2)) {
     const lines = groupWordsIntoLines(page.words);
+    const xs = lines.map(l => l.box.x).sort((a, b) => a - b);
+    const leftBase = xs.length ? xs[Math.floor(xs.length * 0.15)] : 0;
     let para: Line[] = [];
-    const flush = (): string => {
+    const flush = (closed: boolean): string => {
       const text = dehyphenate(para.map(l => l.text.replace(/\s+/g, ' ')).join(' '));
-      return text.split(/\s+/).length >= 50 ? text : '';
+      const letters = text.replace(/[^A-Za-z]/g, '');
+      if (closed && letters.replace(/[^A-Z]/g, '').length > letters.length * 0.4) return ''; // title and byline blocks are capitals
+      return text.split(/\s+/).length >= (closed ? 25 : 50) ? text : '';
     };
     for (const l of lines) {
       const t = l.text.trim();
-      if (SECTION_HEAD.test(t)) { const r = flush(); if (r) return r; para = []; continue; }
+      if (SECTION_HEAD.test(t)) { const r = flush(false); if (r) return r; para = []; continue; }
       const prev = para[para.length - 1];
-      if (prev && l.box.y - (prev.box.y + prev.box.h) > lineHeight(prev) * 1.6) { const r = flush(); if (r) return r; para = []; }
+      const gapBreak = prev && l.box.y - (prev.box.y + prev.box.h) > lineHeight(prev) * 1.6;
+      const indentBreak = prev && l.box.x - leftBase > lineHeight(l) * 2 && prev.box.x - leftBase <= lineHeight(l) * 2 + 0.01 && para.length >= 2;
+      if (gapBreak || indentBreak) { const r = flush(true); if (r) return r; para = []; }
       para.push(l);
     }
-    const r = flush();
+    const r = flush(false);
     if (r) return r;
   }
   return '';

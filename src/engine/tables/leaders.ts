@@ -158,7 +158,7 @@ export function groupLines(words: Word[], h: number): Array<{ words: Word[]; box
 }
 
 /** A text column that holds mostly numbers is the value side of the column before it (the gap is the leader), not a column of its own. */
-function mergeNumberColumns(cols: Column[]): Column[] {
+export function mergeNumberColumns(cols: Column[]): Column[] {
   const out: Column[] = [];
   for (const c of cols) {
     const real = c.words.filter(w => /[A-Za-z0-9]/.test(w.text));

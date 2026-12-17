@@ -53,11 +53,15 @@ function cleanLabel(all: Word[]): string {
   while (words.length > 1) {
     const w = words[words.length - 1];
     const core = w.text.replace(/[^A-Za-z0-9]/g, '').length;
-    if ((w.confidence < 40 && (core <= 4 || /[^A-Za-z0-9.,]/.test(w.text))) || (w.confidence < 60 && core <= 3) || core === 0) words = words.slice(0, -1);
+    if ((w.confidence < 40 && (core <= 4 || (core <= 6 && /[^A-Za-z0-9.,]/.test(w.text)))) || (w.confidence < 60 && core <= 3) || core === 0) words = words.slice(0, -1);
     else break;
   }
   const text = stripLeaders(words.map(w => w.text).join(' ')).text.replace(/[\s.,:;·_-]+$/, '').trim();
-  return text.replace(/^\(?\d{1,2}[).]\s+(?=[A-Za-z(])/, '').replace(/[’‘]/g, "'");
+  return text
+    .replace(/^\(?\d{1,2}[).]\s+(?=[A-Za-z(])/, '')
+    .replace(/[’‘]/g, "'")
+    .replace(/\}/g, ')').replace(/\{/g, '(') // a brace read for a parenthesis
+    .replace(/\)(?=[A-Za-z])/g, ') ');
 }
 
 /**
@@ -70,6 +74,9 @@ function collapsePanels(panels: Panel[]): Panel[] {
     const prev = out[out.length - 1];
     if (prev && !p.label && p.value !== undefined && prev.value === undefined) {
       prev.value = p.value; prev.x1 = p.x1; prev.words = [...prev.words, ...p.words];
+    } else if (prev && prev.label && prev.value !== undefined && !p.label && p.value !== undefined && (CONNECTOR_END.test(prev.label) || (MONTHS.test(prev.label.split(' ').pop() ?? '') && /^\d{1,2}$/.test(prev.value)) || /^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}$/.test(prev.value))) {
+      // "to April 1   39": the first value is the end of a wrapped label, the second one is the row's value
+      out[out.length - 1] = { label: `${prev.label} ${prev.value}`, value: p.value, x0: prev.x0, x1: p.x1, words: [...prev.words, ...p.words] };
     } else if (prev && !prev.label && prev.value !== undefined && p.value !== undefined) {
       out[out.length - 1] = { label: p.label ? `${prev.value} ${p.label}` : prev.value, value: p.value, x0: prev.x0, x1: p.x1, words: [...prev.words, ...p.words] };
     } else out.push({ ...p });
@@ -153,7 +160,9 @@ function buildPairTable(run: PairLine[], k: number, h: number, options: { page: 
   if (k === 1) {
     if (valuedLines.length < 3) return undefined;
     // Believed when the values line up on the right (leader lists, typed columns).
-    const ends = valuedLines.map(l => l.panels[0].x1);
+    // Dates ("October 5") end wherever the sentence ends; the numbers carry the column, so they decide when there are two or more.
+    const numberLines = valuedLines.filter(l => !MONTHS.test(l.panels[0].value!.split(' ')[0]));
+    const ends = (numberLines.length >= 2 ? numberLines : valuedLines).map(l => l.panels[0].x1);
     const tol = h * 1.5;
     const best = Math.max(...ends.map(e => ends.filter(f => Math.abs(f - e) <= tol).length));
     if (best / ends.length < 0.6) return undefined;

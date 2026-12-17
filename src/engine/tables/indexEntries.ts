@@ -7,6 +7,7 @@
 import { groupWordsIntoLines, type Line, type Word } from '../doc/model';
 import { repairDigits, stripLeaders } from './cells';
 import { median, splitColumns, typicalHeight } from './geometry';
+import { mergeNumberColumns } from './leaders';
 
 export interface PageRef {
   /** As printed, e.g. "144" or "21-25". */
@@ -52,7 +53,7 @@ export interface IndexParse {
 }
 
 const JUNK = /^[.\-_·•'`‘’“”"=,:;~*^<>()|{}\[\]\\/!?]+$/;
-const REF_ITEM = String.raw`(?:\d{1,4}|[0-9OlISBZ]{2,4})(?:\s*[-–—]\s*(?:\d{1,4}|[0-9OlISBZ]{1,4}))?`;
+const REF_ITEM = String.raw`(?:\d{1,4}|[0-9OlISBZ]{2,4}|(?=[^\s\d]*\d)[0-9OolISsBZzgG|!i§&]{2,4})(?:\s*[-–—]\s*(?:\d{1,4}|[0-9OlISBZ]{1,4}))?`;
 const REF_TAIL = new RegExp(String.raw`(?:^|[\s.,;:…])((?:${REF_ITEM})(?:\s*[,;]\s*(?:${REF_ITEM}))*)[\s.,;:]*$`);
 
 /** Splits a refs string such as "144, 180, 21-25" into page refs; undefined if it is not plausible. */
@@ -93,7 +94,7 @@ interface Parsed {
 
 /** Separates the page references at the end of a line from its text. */
 export function splitLineRefs(rawText: string): { text: string; refs: PageRef[]; leader: boolean } {
-  const { text: noLeader, hadLeader } = stripLeaders(rawText);
+  const { text: noLeader, hadLeader } = stripLeaders(rawText.replace(/(^|\s)['‘’`´]+(?=\d)/g, '$1'));
   const m = REF_TAIL.exec(noLeader);
   if (m) {
     const refs = parsePageRefs(m[1]);
@@ -124,6 +125,18 @@ function isFurniture(text: string, line: Line, pageHeight: number): boolean {
   return false;
 }
 
+/**
+ * Page numbers line up on the column's right edge. Words that start beyond that edge are not part of the
+ * column (the next page's margin, a binding shadow) and would otherwise hide the page number behind junk.
+ */
+export function trimBeyondRefColumn(words: Word[]): Word[] {
+  const refs = words.filter(w => /^\d{1,4}[,.;]?$/.test(w.text.trim()));
+  if (refs.length < 5) return words;
+  const rights = refs.map(w => w.box.x + w.box.w).sort((a, b) => a - b);
+  const edge = rights[Math.floor(rights.length * 0.75)];
+  return words.filter(w => w.box.x <= edge);
+}
+
 /** Parses index pages into entries. */
 export function parseIndexPages(pages: IndexPageInput[]): IndexParse {
   const entries: IndexEntry[] = [];
@@ -131,9 +144,10 @@ export function parseIndexPages(pages: IndexPageInput[]): IndexParse {
   let letter: string | undefined;
 
   for (const page of [...pages].sort((a, b) => a.pageNumber - b.pageNumber)) {
-    const cols = splitColumns(page.words, page.width, { minGutter: 6, maxColumns: 3 });
+    // The blank gap left by erased leaders can look like a gutter; a strip of page numbers belongs to the column before it.
+    const cols = mergeNumberColumns(splitColumns(page.words, page.width, { minGutter: 6, maxColumns: 3 }));
     cols.forEach((col, ci) => {
-      const lines = groupWordsIntoLines(col.words.filter(w => !JUNK.test(w.text) || /^[.]$/.test(w.text) === false));
+      const lines = groupWordsIntoLines(trimBeyondRefColumn(col.words).filter(w => !JUNK.test(w.text) || /^[.]$/.test(w.text) === false));
       const textLines = lines
         .map(l => ({ line: l, text: lineText(l) }))
         .filter(l => !isFurniture(l.text, l.line, page.height));

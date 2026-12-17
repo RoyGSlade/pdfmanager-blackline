@@ -98,6 +98,7 @@ const INDEX_ENTRY: Schema = {
     pages: arr(PAGE_REF),
     subEntries: { type: 'array', items: { $ref: '#/$defs/entry' } },
     sourcePage: int,
+    parent: str,
   },
   required: ['heading', 'sortKey', 'pages', 'subEntries', 'sourcePage'],
   additionalProperties: false,

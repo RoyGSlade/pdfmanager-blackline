@@ -124,3 +124,25 @@ describe('outputs', () => {
     expect(errors.join(' ')).toMatch(/missing "hasEntryBox"/);
   });
 });
+
+describe('report metadata: scan noise (round 3)', () => {
+  it('prints a repaired NACA number and prefers the spelling with no confusable characters', () => {
+    const cover = page([[['NACA ARR No. L5Hlla', 72]], [['ADVANCE RESTRICTED REPORT', 72]], [['Advance Restricted Report L5H11a', 72]]], { y0: 80, pitch: 30 });
+    const m = extractReportMetadata([cover]);
+    expect(m.reportNumber).toContain('L5H11a');
+    expect(m.reportId).toBe('NACA-ARR-L5H11a');
+  });
+
+  it('ends an untitled summary at the next first-line indent', () => {
+    const body = (n: number) => 'sentence words continue across the measured tunnel section ' + n;
+    const rows: Array<Array<[string, number]>> = [
+      [['SUMMARY', 250]],
+      ...Array.from({ length: 5 }, (_, i) => [[body(i), i === 0 ? 108 : 72] as [string, number]]),
+      ...Array.from({ length: 4 }, (_, i) => [['second paragraph ' + body(i), i === 0 ? 108 : 72] as [string, number]]),
+    ];
+    const gap = page(rows, { y0: 120, pitch: 14 });
+    const m = extractReportMetadata([page([[['Cover Title Here', 72]]]), gap]);
+    expect(m.abstract).toContain('sentence words');
+    expect(m.abstract).not.toContain('second paragraph');
+  });
+});

@@ -5,7 +5,9 @@ import { findPairTables } from '../pairs';
 import { findNumberRowTables } from '../stubRows';
 import { normalizeText, normalizeWords } from '../normalizeWords';
 import { findTables } from '../finder';
-import { describeCell } from '../cells';
+import { describeCell, repairDecimals } from '../cells';
+import { stripUnderlines } from '../leaderStrip';
+import { nodePlatform } from '../../platform/node';
 import { wordsFromRows } from './testWords';
 
 const dims = { page: 1, pageWidth: 500, pageHeight: 700 };
@@ -138,5 +140,59 @@ describe('table finder', () => {
     const t = findTables(words, { page: 1, pageWidth: 500, pageHeight: 700 });
     expect(t).toHaveLength(1);
     expect(t[0].rows).toHaveLength(5);
+  });
+});
+
+describe('round 3: typed example blocks', () => {
+  it('keeps a long low-confidence label word, repairs its brace, and lets dates stand outside the figure column', () => {
+    const rows: Array<Array<[string, number]>> = [
+      [['(1) Testing (established centering}day October 5.', 70]],
+      [['Tester and owner agree that cow should be turned dry after October 23.', 90]],
+      [['Number of days back from centering day', 90], ['30', 330]],
+      [['Number of days forward to October 23', 90], ['19', 330]],
+      [['Total number of days', 90], ['49', 330]],
+    ];
+    const words = wordsFromRows(rows, { y0: 80, pitch: 12, source: 'ocr' });
+    for (const w of words) if (w.text.includes('}')) w.confidence = 16;
+    const t = findPairTables(words, dims)[0];
+    expect(t.rows.map(r => r[0].text)).toContain('Testing (established centering) day');
+    expect(t.rows.map(r => r[1].text)).toEqual(['October 5', 'October 23', '30', '19', '49']);
+  });
+
+  it('reads "to April 1   39" as a wrapped label with its own value', () => {
+    const rows: Array<Array<[string, number]>> = [
+      [['Cow comes into milk April 1', 90]],
+      [['Number of days forward from centering day', 90], ['31', 330]],
+      [['Number of days back from centering day', 90]],
+      [['to April 1', 200], ['39', 330]],
+      [['Total number of days', 90], ['70', 330]],
+    ];
+    const t = findPairTables(wordsFromRows(rows, { y0: 80, pitch: 12, source: 'ocr' }), dims)[0];
+    expect(t.rows.map(r => [r[0].text, r[1].text])).toContainEqual(['Number of days back from centering day to April 1', '39']);
+  });
+
+  it('repairs a lost decimal point in a column with only two decimals', () => {
+    expect(repairDecimals(['0.5', '10', '2.0', '5'])).toEqual(['0.5', '1.0', '2.0', '5']);
+    expect(repairDecimals(['10', '12', '14'])).toEqual(['10', '12', '14']);
+  });
+
+  it('erases a short underline under a figure and leaves a page with a drawn grid alone', () => {
+    const make = (grid: boolean) => {
+      const c = nodePlatform.createCanvas(900, 300);
+      const ctx = c.getContext('2d') as unknown as { fillStyle: string; fillRect(x: number, y: number, w: number, h: number): void };
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, 900, 300);
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(100, 100, 6, 28); ctx.fillRect(130, 100, 6, 28); ctx.fillRect(100, 100, 36, 5); // figure
+      ctx.fillRect(90, 130, 60, 3);                                                              // underline
+      if (grid) for (let y = 20; y < 300; y += 60) ctx.fillRect(0, y, 900, 2);                  // long rules
+      return c;
+    };
+    const a = make(false);
+    expect(stripUnderlines(a, nodePlatform.canvasToImage(a, 300), 300).removed).toBe(1);
+    const px = (c: ReturnType<typeof make>, x: number, y: number) => nodePlatform.canvasToImage(c, 300).getData()[(y * 900 + x) * 4];
+    expect(px(a, 120, 131)).toBeGreaterThan(200);
+    expect(px(a, 102, 110)).toBeLessThan(80);
+    const b = make(true);
+    expect(stripUnderlines(b, nodePlatform.canvasToImage(b, 300), 300).removed).toBe(0);
   });
 });

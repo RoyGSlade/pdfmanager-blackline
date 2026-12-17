@@ -14,7 +14,7 @@ import { canvasToGray, grayToCanvas } from '../imaging/gray';
 import { rotateGray } from '../imaging/ops';
 import { estimateSkew } from '../imaging/skew';
 import { normalizeWords } from './normalizeWords';
-import { stripLeadersFromCanvas, stripRulingLines, type Rule } from './leaderStrip';
+import { stripLeadersFromCanvas, stripRulingLines, stripUnderlines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
 
@@ -30,8 +30,12 @@ export interface PageWordsOptions {
   stripLeaders?: boolean;
   /** Erase long ruling lines before OCR and report them in `rules` (ruled tables). Needs `platform`. */
   stripRules?: boolean;
+  /** With `stripLeaders`, also erase short typed underlines under figures (default true). */
+  stripUnderlines?: boolean;
   /** Level a skewed scan before OCR and rule detection (projection-profile skew estimate). Default true when `platform` is given. */
   deskew?: boolean;
+  /** Smallest skew (degrees) worth levelling. Default 0.25. Plain-text readers use a larger value: resampling a nearly level page blurs it and costs more OCR accuracy than the tilt does. */
+  deskewMinAngle?: number;
 }
 
 export interface PageWords {
@@ -144,11 +148,11 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
       let skew = 0;
       if (options.platform) {
         const raw = await renderRotatedCanvas(options.platform, page, dpi, 0);
-        const lv = leveled(options.platform, raw, dpi, options.deskew !== false && isScan);
+        const lv = leveled(options.platform, raw, dpi, options.deskew !== false && isScan, options.deskewMinAngle);
         skew = lv.angle;
         const canvas = lv.canvas;
         if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
-        if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
+        if (options.stripLeaders) { stripLeadersFromCanvas(options.platform, canvas, dpi); if (options.stripUnderlines !== false) stripUnderlines(canvas, options.platform.canvasToImage(canvas, dpi), dpi); }
         words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
       } else {
         words = (await options.ocrService.ocrPage(page, { dpi, psm: options.psm })).words;
@@ -165,11 +169,11 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
           if (score > best.score * 1.5 && score > 20) best = { rotation: rot, score };
         }
         if (best.rotation) {
-          const lv = leveled(options.platform, await renderRotatedCanvas(options.platform, page, dpi, best.rotation), dpi, options.deskew !== false);
+          const lv = leveled(options.platform, await renderRotatedCanvas(options.platform, page, dpi, best.rotation), dpi, options.deskew !== false, options.deskewMinAngle);
           skew = lv.angle;
           const canvas = lv.canvas;
           if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
-          if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
+          if (options.stripLeaders) { stripLeadersFromCanvas(options.platform, canvas, dpi); if (options.stripUnderlines !== false) stripUnderlines(canvas, options.platform.canvasToImage(canvas, dpi), dpi); }
           words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
           rotation = best.rotation;
           if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
@@ -185,11 +189,11 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
 }
 
 /** Levels the canvas when the text lines are measurably skewed. Returns the canvas to use and the angle removed. */
-function leveled(platform: Platform, canvas: PlatformCanvas, dpi: number, enabled: boolean): { canvas: PlatformCanvas; angle: number } {
+function leveled(platform: Platform, canvas: PlatformCanvas, dpi: number, enabled: boolean, minAngle = 0.25): { canvas: PlatformCanvas; angle: number } {
   if (!enabled) return { canvas, angle: 0 };
   const gray = canvasToGray(platform, canvas, dpi);
   const { angle, confidence } = estimateSkew(gray, 5);
-  if (Math.abs(angle) < 0.25 || confidence < 1.03) return { canvas, angle: 0 };
+  if (Math.abs(angle) < minAngle || confidence < 1.03) return { canvas, angle: 0 };
   return { canvas: grayToCanvas(platform, rotateGray(gray, -angle)), angle };
 }
 

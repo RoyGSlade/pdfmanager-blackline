@@ -112,7 +112,7 @@ export function describeCell(raw: string): Cell {
 }
 
 /** Letter-to-digit slips OCR makes inside numbers. */
-const DIGIT_FIX: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', l: '1', I: '1', '|': '1', i: '1', '!': '1', S: '5', s: '5', B: '8', Z: '2', z: '2', g: '9', G: '6' };
+const DIGIT_FIX: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', l: '1', I: '1', '|': '1', i: '1', '!': '1', S: '5', s: '5', B: '8', Z: '2', z: '2', g: '9', G: '6', '§': '5', '&': '8' };
 
 /**
  * Repairs OCR letter-for-digit slips in one token that is "almost" a number:
@@ -165,7 +165,8 @@ export function repairDecimals(values: readonly string[]): string[] {
     .filter((m): m is RegExpExecArray => m !== null)
     .map(m => `${m[1].length}.${m[2].length}`);
   const nonEmpty = values.filter(v => v.trim() !== '').length;
-  if (shapes.length < 4 || shapes.length / Math.max(1, nonEmpty) < 0.7) return [...values];
+  // Four decimals in a column is plenty of evidence; two are enough when they are half the column and a whole-number cell needs the point to fit.
+  if (shapes.length < 2 || shapes.length / Math.max(1, nonEmpty) < (shapes.length >= 4 ? 0.7 : 0.5)) return [...values];
   const counts = new Map<string, number>();
   for (const sh of shapes) counts.set(sh, (counts.get(sh) ?? 0) + 1);
   const [modal, n] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];

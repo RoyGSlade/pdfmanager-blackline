@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { groupAlphabetically, groupsToMarkdown, sortKey } from '../grouping';
-import { parseCatalogEntries, parseIndexPages, parsePageRefs, splitLineRefs } from '../indexEntries';
+import { flattenSubEntries, groupAlphabetically, groupsToMarkdown, sortKey } from '../grouping';
+import { parseCatalogEntries, parseIndexPages, parsePageRefs, splitLineRefs, trimBeyondRefColumn } from '../indexEntries';
 import { parseLeaderRows } from '../leaders';
 import { wordsFromRows } from './testWords';
 
@@ -119,5 +119,33 @@ describe('leader rows', () => {
     expect(p.rows[0]).toMatchObject({ column: 0, label: 'Town0 name here' });
     expect(p.rows[0].values[0]).toMatchObject({ text: '1,410', value: 1410 });
     expect(p.rows.some(r => r.column === 1 && r.label === 'Other0 place name')).toBe(true);
+  });
+});
+
+describe('round 3: index scans', () => {
+  it('reads page numbers with a quote in front or a look-alike glyph in them', () => {
+    expect(splitLineRefs("Booth, Rev. Dr. ....... '368").refs.map(r => r.from)).toEqual([368]);
+    expect(splitLineRefs('Benediction, A Priestly ...... 1s').refs.map(r => r.from)).toEqual([15]);
+    expect(splitLineRefs('Ministerial Approval ..... 10§').refs.map(r => r.from)).toEqual([105]);
+  });
+
+  it('keeps page numbers when the erased leaders leave a gutter-wide gap, and drops junk beyond the number column', () => {
+    const rows: Array<Array<[string, number]>> = Array.from({ length: 12 }, (_, i) => [[`Entry number ${i} here`, 20], [String(100 + i), 300]] as Array<[string, number]>);
+    rows[3].push(['ec', 360]);
+    const words = wordsFromRows(rows, { y0: 80, pitch: 12, source: 'ocr' });
+    expect(trimBeyondRefColumn(words).some(w => w.text === 'ec')).toBe(false);
+    const parsed = parseIndexPages([{ pageNumber: 1, width: 400, height: 600, words }]);
+    expect(parsed.entries).toHaveLength(12);
+    expect(parsed.entries.every(e => e.pages.length === 1)).toBe(true);
+  });
+
+  it('flattens sub-entries as Parent-Sub copies, using the part before a dash or colon as the parent', () => {
+    const e = (heading: string, subs: string[] = []) => ({ heading, pages: [{ text: '5', from: 5 }], subEntries: subs.map(h => e(h)), sourcePage: 1, column: 0 });
+    const g = flattenSubEntries(groupAlphabetically([e('Catholics—Bright Days Coming', ['—Christ for']), e('Bible in the Schools, The', ['What It Does']), e('Bradway: "Again"', ['"Taft"'])] as never));
+    const heads = g.groups.flatMap(x => x.entries.map(y => y.heading));
+    expect(heads).toContain('Catholics—Christ for');
+    expect(heads).toContain('Bible in the Schools, The—What It Does');
+    expect(heads).toContain('Bradway—"Taft"');
+    expect(g.groups[0].entries.find(x => x.parent)?.subEntries).toEqual([]);
   });
 });

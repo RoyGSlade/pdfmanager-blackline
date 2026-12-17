@@ -109,6 +109,77 @@ export function stripLeaderDots(canvas: PlatformCanvas, image: PageImage, dpi: n
   return { removedDots: doomed.length, chains };
 }
 
+/**
+ * Erases short typed underlines (the rule under a column of figures before a total). Tesseract reads a number
+ * with a line through its feet as nothing at all. A band qualifies when it is a thin straight stroke between
+ * 0.08 and 0.5 inch long, has ink touching its upper edge (the figure) and clear paper below it.
+ */
+export function stripUnderlines(canvas: PlatformCanvas, image: PageImage, dpi: number): { removed: number } {
+  const { width: w, height: h } = image;
+  const data = image.getData();
+  const dark = new Uint8Array(w * h);
+  for (let i = 0, p = 0; i < dark.length; i++, p += 4) {
+    const lum = data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114;
+    dark[i] = lum < 140 ? 1 : 0;
+  }
+  const minRun = Math.round(dpi * 0.12);
+  const maxRun = Math.round(dpi * 0.5);
+  const maxThick = Math.max(3, Math.round(dpi * 0.016));
+  const share = (y0: number, y1: number, x0: number, x1: number): number => {
+    let on = 0, n = 0;
+    for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let x = x0; x <= x1; x++) { n++; on += dark[y * w + x]; }
+    return n ? on / n : 0;
+  };
+  // A page with a drawn table grid has short rule pieces everywhere; leave those alone.
+  const longRun = Math.round(dpi * 0.9);
+  let ruleRows = 0, prevRule = -10;
+  for (let y = 0; y < h; y++) {
+    let run = 0, best = 0;
+    for (let x = 0; x < w; x++) { if (dark[y * w + x]) { run++; if (run > best) best = run; } else if (!(x < w - 2 && (dark[y * w + x + 1] || dark[y * w + x + 2]))) run = 0; }
+    if (best >= longRun) { if (y - prevRule > 6) ruleRows++; prevRule = y; }
+  }
+  if (ruleRows >= 3) return { removed: 0 };
+  type Run = { y: number; x0: number; x1: number };
+  const runs: Run[] = [];
+  for (let y = 0; y < h; y++) {
+    let start = -1;
+    for (let x = 0; x <= w; x++) {
+      const on = x < w && dark[y * w + x] === 1;
+      if (on && start < 0) start = x;
+      if (!on && start >= 0) {
+        if (x - start >= minRun && x - start <= maxRun) runs.push({ y, x0: start, x1: x - 1 });
+        start = -1;
+      }
+    }
+  }
+  // stack runs of adjacent rows with the same span into bands
+  const used = new Set<number>();
+  const bands: Array<{ y0: number; y1: number; x0: number; x1: number }> = [];
+  runs.forEach((r, i) => {
+    if (used.has(i)) return;
+    let y1 = r.y, x0 = r.x0, x1 = r.x1;
+    used.add(i);
+    for (let j = i + 1; j < runs.length; j++) {
+      const q = runs[j];
+      if (q.y > y1 + 1) break;
+      if (q.y === y1 + 1 && !used.has(j) && Math.abs(q.x0 - x0) <= 8 && Math.abs(q.x1 - x1) <= 8) { y1 = q.y; used.add(j); x0 = Math.min(x0, q.x0); x1 = Math.max(x1, q.x1); }
+    }
+    bands.push({ y0: r.y, y1, x0, x1 });
+  });
+  const ctx = canvas.getContext('2d') as { fillStyle: string; fillRect(x: number, y: number, w: number, h: number): void };
+  ctx.fillStyle = '#FFFFFF';
+  let removed = 0;
+  for (const b of bands) {
+    if (b.y1 - b.y0 + 1 > maxThick) continue;
+    const clearBelow = share(b.y1 + 4, b.y1 + 5, b.x0, b.x1) < 0.05;
+    const inkAbove = share(b.y0 - 5, b.y0 - 1, b.x0, b.x1) >= 0.08;
+    if (!clearBelow || !inkAbove) continue;
+    ctx.fillRect(b.x0 - 1, b.y0 - 1, b.x1 - b.x0 + 3, b.y1 - b.y0 + 4);
+    removed++;
+  }
+  return { removed };
+}
+
 /** Convenience: strip a canvas using the platform's reader. */
 export function stripLeadersFromCanvas(platform: Platform, canvas: PlatformCanvas, dpi: number): LeaderStripResult {
   return stripLeaderDots(canvas, platform.canvasToImage(canvas, dpi), dpi);
