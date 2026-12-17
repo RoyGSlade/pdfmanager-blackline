@@ -62,8 +62,8 @@ def test_metadata_year_only_truth_scored_at_its_own_precision():
 def test_every_goal_has_a_command_and_puts_the_pdf_first():
     for key, c in cmdtab.COMMANDS.items():
         assert c.args[0] != "{input}"
-        if c.args[0] != "batch":
-            assert c.args[1] in ("{input}",), key
+        if c.args[0] != "batch":  # batch <command> <dir>
+            assert c.args[1] in ("{input}", "{indir}"), key
     assert "ocr" in cmdtab.COMMANDS["NEWS-01"].args and "--optimize" not in cmdtab.COMMANDS["BOOK-05"].args
 
 

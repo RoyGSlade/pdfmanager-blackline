@@ -27,10 +27,10 @@ def run(ctx):
         sub, _ = ctx.subset(f["filename"], pages, strip_text=True)
         r = ctx.cli("MISC-01", sub, pages=len(pages), tag=Path(f["filename"]).stem[:24])
         text = catalog_text(U.load_json(r.out))
-        flat = M.norm_text(text)
+        flat = M.norm_text(text, True)   # the print is in small capitals, the ground truth in title case (GT method note): compare case-blind
         for it in items:
             n += 1
-            loc = M.locate(it["entry"], flat, 85)
+            loc = M.locate(it["entry"].lower(), flat, 85)
             if not loc:
                 continue
             tail = flat[loc[1]:loc[1] + 90 + 12 * len(it["page_refs"])]

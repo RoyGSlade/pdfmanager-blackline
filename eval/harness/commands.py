@@ -38,7 +38,7 @@ COMMANDS: dict[str, Cmd] = {
     "NEWS-04": C("layout", "{input}", "--kind", "newspaper", "--out", "{out}", ext=".json", note="WP2: pdfmanager.blocks/1 manifest, blocks have type + bbox [x0,y0,x1,y1] in points"),
     "NEWS-05": C("tables", "{input}", "--out-dir", "{outdir}", ext=".d", pick="*.tables.json", note="WP3: <stem>.tables.json + one CSV per table"),
     "NEWS-05:parquet": C("parquet", "{input}", "--out-dir", "{outdir}", ext=".d", pick="*.parquet.json", note="WP3: <stem>.parquet.json {pages[], rejected[], structuredRows[]}"),
-    "NEWS-06": C("batch", "ocr", "{indir}", "--format", "text", "--out", "{outdir}", ext=".d", note="WP1 ocr under batch (<name>.txt per file); run-log.json is ignored for determinism"),
+    "NEWS-06": C("pipeline", "{indir}", "--out", "{outdir}", ext=".d", note="WP6: recover/searchable/text/layout in one OCR pass; per-file folder + provenance.json + summary.csv (timing.csv and run-log.json carry times and are ignored for determinism). Earlier wiring with `batch ocr` measured Passed 4"),
     # ---- books
     "BOOK-01": C("reflow", "{input}", "--kind", "book", "--format", "md", "--out", "{out}", ext=".md", note="WP2: running heads/feet and page numbers dropped, paragraphs joined"),
     "BOOK-02": C("reflow", "{input}", "--kind", "book", "--format", "txt", "--out", "{out}", ext=".txt", note="WP2: de-hyphenated text (also writes nothing else)"),
@@ -72,7 +72,7 @@ COMMANDS: dict[str, Cmd] = {
     "MISC-02": C("listing", "{input}", "--out", "{out}", ext=".json", note="WP3: rows[] {page, column, label, values[], hadLeader}"),
     "MISC-03": C("index", "{input}", "--out", "{out}", ext=".json", note="WP3: groups[] {letter, entries[] {heading, pages[{text}]}}, report"),
     "MISC-04": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1"),
-    "MISC-05": C("batch", "searchable", "{indir}", "--out", "{outdir}", ext=".d", note="WP1 searchable under batch stands in for normalise; batch writes run-log.json but no manifest.csv"),
+    "MISC-05": C("archive", "{indir}", "--out", "{outdir}", ext=".d", note="WP6: <out>/pdf/*.pdf + manifest.csv (output_file, pages_expected, pages_on_disk, ...)"),
     "MISC-06": C("index-viewer", "{input}", "--out", "{out}", ext=".html", note="WP4: self-contained HTML index viewer"),
 }
 

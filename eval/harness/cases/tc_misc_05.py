@@ -17,8 +17,8 @@ def run(ctx):
     outs = [p for p in Path(res["outdir"]).rglob("*.pdf")]
     valid = sum(ctx.page_count(p) > 0 for p in outs)
     for r in rows:
-        name = r.get("output") or r.get("file") or r.get("path") or ""
-        pages = r.get("pages") or r.get("page_count") or ""
+        name = r.get("output_file") or r.get("output") or r.get("file") or r.get("path") or ""
+        pages = r.get("pages_expected") or r.get("pages") or r.get("page_count") or ""   # archive: the manifest's claim
         cands = [p for p in outs if name and (p.name == Path(name).name)]
         if cands and str(pages).strip().isdigit() and int(pages) == ctx.page_count(cands[0]):
             exact += 1
