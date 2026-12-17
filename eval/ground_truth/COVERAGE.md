@@ -113,3 +113,11 @@ Method as above (300 DPI renders read by eye; no text layer, OCR or PDFManager o
 - MISC-02: "Staves" value read 62,376,000 (separator faint); "Looms" printed 15.971.
 - NEWS-01: Hawaiian Gazette scan is skewed so crops shift left by about 12 pt lower in a column; one snippet contains the printed damage "It I sestimated". NEWS-01 snippets are column slices that start and end on line boundaries.
 - NEWS-02 phrases are display text only (no body-text phrases) because body type is too small to box reliably by eye.
+
+## BOOK-06 extension (agent gt-book06, 2026-12-17)
+Made from 150/220 DPI page renders read by eye (no OCR, no PDFManager output). TC-BOOK-06 grew from 2 files / 6 items (n=6) to 4 files / 29 items (n=29). The original 2 tiny files are untouched. File selection is driven only by the ground-truth file (R.gt_files), so no sample list needed changing.
+
+| TC | kind | file | items | gap against target |
+|---|---|---|---|---|
+| TC-BOOK-06 | headings | gospelwoeslents01hallgoog_1891-01-01.pdf | 9 | title, preface, printed contents (PDF p10) and all 6 sermon starts (printed page + 5); no sub-headings inside sermons |
+| TC-BOOK-06 | headings | nationalelectric00ayle_1922-01-01.pdf | 14 | cover title, article title, 12 bold section headings (level 2) on two-page spreads; no printed contents; same file is also used for BOOK-04 |
