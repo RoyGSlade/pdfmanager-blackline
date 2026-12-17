@@ -394,6 +394,16 @@ function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Ru
  * that sit away from the running text columns become one 'ad' block each.
  * Headlines stuck to the top of a text column are left alone.
  */
+function overlapBox(a: Box, b: Box): Box {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return { x, y, w: Math.max(0, Math.min(right(a), right(b)) - x), h: Math.max(0, Math.min(bottom(a), bottom(b)) - y) };
+}
+
+function areaOf(b: Box): number {
+  return b.w * b.h;
+}
+
 function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, makeLines: (ws: Word[]) => Line[]): void {
   const isRegular = (c: Cand) => c.type === 'body' && c.lines.length >= 6 && c.words >= 25 && c.h / bodyHeight >= 0.75 && c.h / bodyHeight <= 1.3;
   const regular = cands.filter(isRegular);
@@ -415,7 +425,10 @@ function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, ma
   }
   const groups = new Map<number, Cand[]>();
   free.forEach((c, i) => { const r = find(i); const g = groups.get(r); if (g) g.push(c); else groups.set(r, [c]); });
-  for (const g of groups.values()) {
+  for (const group of groups.values()) {
+    if (group.length < 4) continue;
+    // a stray line of a neighbouring column (it overlaps that column's text block) is not part of the ad
+    const g = group.filter(c => !regular.some(r => areaOf(overlapBox(r.box, c.box)) >= 0.3 * c.box.w * c.box.h));
     if (g.length < 4) continue;
     const box = unionBox(g.map(c => c.box));
     if (box.w * box.h < pageArea * 0.012) continue;
