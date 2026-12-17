@@ -2,7 +2,7 @@
 import { groupWordsIntoLines, type Word } from '../doc/model';
 import type { UserRect } from './geometry';
 import { findMatches, type RedactTarget } from './patterns';
-import { textView, type Glyph } from './textmap';
+import { RUN_PAD, textView, type Glyph } from './textmap';
 
 export const pad = (r: UserRect, by: number): UserRect => [r[0] - by, r[1] - by, r[2] + by, r[3] + by];
 
@@ -16,7 +16,11 @@ export function lineBoxes(glyphs: Glyph[]): UserRect[] {
       line.rect = [Math.min(line.rect[0], g.box[0]), Math.min(line.rect[1], g.box[1]), Math.max(line.rect[2], g.box[2]), Math.max(line.rect[3], g.box[3])];
     } else lines.push({ base: g.baseline, size: g.size, rect: [...g.box] as UserRect });
   }
-  return lines.map(l => pad(l.rect, 1));
+  // Wider than the glyph boxes: ascenders, descenders and accents can reach past the font's nominal ascent and descent.
+  return lines.map(l => {
+    const v = Math.max(1, 0.15 * l.size);
+    return [l.rect[0] - RUN_PAD, l.rect[1] - v, l.rect[2] + RUN_PAD, l.rect[3] + v] as UserRect;
+  });
 }
 
 export interface MatchSet { target: RedactTarget; glyphs: Glyph[]; text: string }
