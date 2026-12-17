@@ -13,6 +13,10 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | command | what it does |
 | --- | --- |
 | `analyze <pdf> [--pages 1-3] [--ocr auto\|force\|off] [--dpi 300] [--psm 3] [--workers N] [--json] [--out file]` | document model: page size, rotation, text layer, OCR words (points, origin top-left) |
+| `ocr <pdf> [--format text\|markdown\|words\|json] [--pages 1-3] [--dpi 300] [--psm N] [--workers N] [--no-deskew] [--no-columns] [--no-correct] [--out file]` | OCR from the page images with preprocessing, column-aware blocks and code-aware correction |
+| `searchable <pdf> --out file.pdf [--pages] [--dpi] [--workers] [--keep-existing-text] [--force]` | adds an invisible (render mode 3) text layer from OCR; images are not re-encoded; an earlier hidden layer is removed first |
+| `clean <pdf> --out file.pdf [--pages] [--dpi 300] [--min-skew 1] [--quality 80] [--force] [--json]` | deskews skewed scans, never thresholds figures; level, layered and vector pages are copied untouched |
+| `recover <pdf> --out file.pdf [--json]` | rebuilds a cut-off PDF and keeps every complete page |
 | `batch <command> <dir> --out <dir> [command options]` | runs a command on every PDF in a folder; one result file per PDF plus `run-log.json` |
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing
