@@ -175,7 +175,10 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   if (kind === 'book' && rivers.boxes.length === 0 && vRules.length === 0) stats.splitGap *= 2.8;
 
   // words inside picture regions belong to the picture
-  const ink = options.inkRegions ?? [];
+  // Papers and slides: a full-width strip at the top or foot of the page with text laid over it is a title banner, not a figure with labels.
+  const isBanner = (r: Box) => kind === 'paper' && r.w >= 0.8 * page.width && r.h <= 0.2 * page.height && (r.y <= 0.02 * page.height || bottom(r) >= 0.98 * page.height);
+  const ink = (options.inkRegions ?? []).filter(r => !isBanner(r));
+  const banners = (options.inkRegions ?? []).filter(isBanner);
   const pictureWords: Word[][] = ink.map(() => []);
   const textWords: Word[] = [];
   for (const w of words) {
@@ -212,13 +215,14 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
     const lines = makeLines(ws);
     cands.push({ raw: { segments: t, box: unionBox(t.map(s => s.box)), h: median(t.map(s => s.h)) }, lines, box: unionBox(t.map(s => s.box)), type: 'table', words: ws.length, text: textOf(lines), h: median(t.map(s => s.h)) });
   }
+  banners.forEach(r => cands.push({ raw: { segments: [], box: r, h: 0 }, lines: [], box: r, type: 'figure', words: 0, text: '', h: 0 }));
   ink.forEach((r, i) => {
     const ws = pictureWords[i];
     const lines = makeLines(ws);
     cands.push({ raw: { segments: [], box: r, h: 0 }, lines, box: r, type: 'figure', words: ws.length, text: textOf(lines), h: 0 });
   });
 
-  absorbFragments(cands, stats.wordHeight);
+  absorbFragments(cands, stats.wordHeight, kind);
 
   // drop specks: tiny, low-confidence leftovers
   const kept = cands.filter(c => !(c.type === 'body' && c.words <= 2 && isSpeck(c.text) && c.box.w * c.box.h < stats.wordHeight * stats.wordHeight * 6));
@@ -515,7 +519,7 @@ function isSpeck(text: string): boolean {
 }
 
 /** Small stray pieces lying inside (or hugging) a bigger text block are part of it. */
-function absorbFragments(cands: Cand[], wordHeight: number): void {
+function absorbFragments(cands: Cand[], wordHeight: number, kind: PageKind = 'auto'): void {
   const big = cands.filter(c => c.type === 'body' && (c.lines.length >= 4 || c.words >= 20));
   for (let i = cands.length - 1; i >= 0; i--) {
     const s = cands[i];
@@ -525,6 +529,8 @@ function absorbFragments(cands: Cand[], wordHeight: number): void {
     let host: Cand | undefined;
     let best = 0;
     for (const b of big) {
+      // Papers and slides: a heading that sits above the top of a text block (a title set beside the first line) is not a stray piece of it.
+      if (kind === 'paper' && s.box.y + s.box.h / 2 < b.box.y) continue;
       const grown = { x: b.box.x - wordHeight, y: b.box.y - wordHeight * 0.5, w: b.box.w + wordHeight * 2, h: b.box.h + wordHeight };
       const ix = Math.max(0, Math.min(right(s.box), right(grown)) - Math.max(s.box.x, grown.x));
       const iy = Math.max(0, Math.min(bottom(s.box), bottom(grown)) - Math.max(s.box.y, grown.y));
@@ -614,7 +620,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
     if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
     // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
-    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !isRunningProse(compact) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < (ctx.kind === 'paper' ? 1.35 : 1.6) && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !isRunningProse(compact) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
