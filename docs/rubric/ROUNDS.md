@@ -218,6 +218,6 @@ Up: BOOK-03 3→4 (0.946), RES-02 4→5 (0.924 auto; 0.938 hinted). Down: FORM-0
 2375 fields in 20 forms; 0.890 on the old 3), RES-06 5→3 (auto mode: without --force the clean
 step leaves the scan alone; 5 with the hint). Unchanged elsewhere.
 BOOK-06 on the two held-out books, reported separately as ruled: gospelwoeslents P 0.467 R 0.778;
-nationalelectric P 0.647 R 0.786 (together P 0.563 R 0.783); tuning books P 0.750 R 0.667.
+nationalelectric P 0.647 R 0.786 (together P 0.563 R 0.783); tuning books P 0.800 R 0.667.
 NEWS-05 alternative reading (mean of rows and parquet halves) 0.50, band 2; official stays 1.
 MAN-06 leak-free 1.0 on the final output. NEWS-06 capped speed 6.86 s/page (round 4: 6.95).
