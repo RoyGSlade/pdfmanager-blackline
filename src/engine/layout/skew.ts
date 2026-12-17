@@ -8,9 +8,8 @@ import type { Box, Word } from '../doc/model';
 import { median, right, bottom } from './geometry';
 import { buildSegments, measure } from './segment';
 
-/** Skew angle in radians (positive: lines run down to the right), 0 when the page is square or unknown. */
-export function estimateSkew(words: readonly Word[]): number {
-  if (words.length < 30) return 0;
+/** Skew from OCR baselines (works for wide lines; Tesseract baselines are coarse, so a flat answer is not trusted). */
+function baselineSkew(words: readonly Word[]): number {
   const stats = measure(words);
   const segments = buildSegments(words, stats);
   const slopes: number[] = [];
@@ -25,6 +24,47 @@ export function estimateSkew(words: readonly Word[]): number {
   }
   if (slopes.length < 8) return 0;
   return Math.atan(median(slopes));
+}
+
+/**
+ * Skew from the straight edges of text columns: the left and right ends of
+ * lines drift sideways as one goes down a tilted page. Theil-Sen slope of x
+ * against y inside each column, median over columns.
+ */
+function edgeSkew(words: readonly Word[]): number {
+  const stats = measure(words);
+  const segments = buildSegments(words, stats).filter(s => s.words.length >= 3);
+  let samples: Array<{ x: number; y: number }> = [];
+  for (const s of segments) {
+    samples.push({ x: s.box.x, y: s.box.y + s.box.h / 2 }, { x: s.box.x + s.box.w, y: s.box.y + s.box.h / 2 });
+  }
+  if (samples.length < 60) return 0;
+  const step = Math.max(1, Math.ceil(samples.length / 700));
+  samples = samples.filter((_, i) => i % step === 0);
+  // pairs on the same straight edge: far apart vertically, nearly the same x
+  const slopes: number[] = [];
+  for (let i = 0; i < samples.length; i++) {
+    for (let j = i + 1; j < samples.length; j++) {
+      const dy = samples[j].y - samples[i].y;
+      const dx = samples[j].x - samples[i].x;
+      const ady = Math.abs(dy);
+      if (ady < 150 || ady > 900) continue;
+      if (Math.abs(dx) > 0.08 * ady + 6) continue;
+      slopes.push(dx / dy);
+    }
+  }
+  if (slopes.length < 40) return 0;
+  const dxdy = median(slopes);
+  // a column edge that moves left as y grows means the lines descend to the right
+  return Math.abs(dxdy) < 0.1 ? Math.atan(-dxdy) : 0;
+}
+
+/** Skew angle in radians (positive: lines run down to the right), 0 when the page is square or unknown. */
+export function estimateSkew(words: readonly Word[]): number {
+  if (words.length < 30) return 0;
+  const edge = edgeSkew(words);
+  // column edges are the more sensitive reading; Tesseract baselines are coarse and are the fallback
+  return edge !== 0 ? edge : baselineSkew(words);
 }
 
 export interface Rotation {

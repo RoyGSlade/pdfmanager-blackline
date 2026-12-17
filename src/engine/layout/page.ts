@@ -157,7 +157,9 @@ export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLa
 
 function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   const all = page.words;
-  const words = usableWords(all);
+  // OCR reads column rules as stray "|", "l", "!" marks; text cannot sit on a ruled line, so those are dropped
+  const vRules = (options.rules ?? []).filter(r => r.orientation === 'v' && r.box.h >= 40);
+  const words = usableWords(all).filter(w => !isRuleFragment(w, vRules));
   const droppedWords = all.length - words.length;
   if (words.length === 0) return { blocks: [], bodyHeight: 0, droppedWords };
   const kind = options.kind ?? 'auto';
@@ -174,7 +176,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
     if (idx >= 0) pictureWords[idx].push(w); else textWords.push(w);
   }
 
-  let segments = buildSegments(textWords, stats, rivers);
+  let segments = buildSegments(textWords, stats, rivers, vRules.map(r => r.box));
   stats.lineGap = lineGapOf(segments);
   const tabled = pullTables(segments, stats);
   segments = tabled.rest;
@@ -276,6 +278,14 @@ function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, ma
     first.h = median(g.map(c => c.h));
     for (const o of g.slice(1)) o.words = -1;
   }
+}
+
+/** A short, narrow OCR token lying on a vertical ruled line: the rule itself, not text. */
+function isRuleFragment(w: Word, vRules: readonly Rule[]): boolean {
+  if (w.text.length > 3 || w.box.w > w.box.h * 0.9) return false;
+  const cx0 = w.box.x + w.box.w / 2;
+  const cy0 = w.box.y + w.box.h / 2;
+  return vRules.some(r => cx0 >= r.box.x - 2 && cx0 <= right(r.box) + 2 && cy0 >= r.box.y - 2 && cy0 <= bottom(r.box) + 2);
 }
 
 /** A mark with no letters, or one stray letter: scanner dirt, not text. A number may be a page number, so it stays. */

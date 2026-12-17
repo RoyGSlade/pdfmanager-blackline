@@ -196,6 +196,14 @@ export function findRivers(words: readonly Word[], pageWidth: number, pageHeight
   return { height: H, free, minWidth, boxes };
 }
 
+/** True when a vertical ruled line stands between two boxes on a row. */
+function ruleBetween(vRules: readonly Box[], a: Box, b: Box): boolean {
+  const rowY = (Math.max(a.y, b.y) + Math.min(bottom(a), bottom(b))) / 2;
+  const x0 = right(a) - 1;
+  const x1 = b.x + 1;
+  return vRules.some(r => r.x + r.w / 2 >= x0 && r.x + r.w / 2 <= x1 && rowY >= r.y && rowY <= bottom(r));
+}
+
 /** True when the gap between two boxes on a row contains a river through this row's height. */
 function riverBetween(map: RiverMap, a: Box, b: Box): boolean {
   const rowY = Math.round((Math.max(a.y, b.y) + Math.min(bottom(a), bottom(b))) / 2);
@@ -212,7 +220,7 @@ function riverBetween(map: RiverMap, a: Box, b: Box): boolean {
   return false;
 }
 
-export function buildSegments(words: readonly Word[], stats: SegmentStats, rivers?: RiverMap): Segment[] {
+export function buildSegments(words: readonly Word[], stats: SegmentStats, rivers?: RiverMap, vRules: readonly Box[] = []): Segment[] {
   const order = [...words].sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
   const set = new DisjointSet(order.length);
   for (let i = 0; i < order.length; i++) {
@@ -231,6 +239,7 @@ export function buildSegments(words: readonly Word[], stats: SegmentStats, river
       if (!sameRow(a.box, b.box)) continue;
       if (gap < -a.box.w * 0.6) continue; // overlapping duplicate
       if (rivers && gap > 0 && riverBetween(rivers, a.box, b.box)) continue;
+      if (vRules.length && ruleBetween(vRules, a.box, b.box)) continue;
       if (gap < bestGap) { bestGap = gap; best = j; }
     }
     if (best >= 0) set.union(i, best);
