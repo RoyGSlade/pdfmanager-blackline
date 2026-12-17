@@ -120,7 +120,7 @@ export function buildTextOps(font: PDFFont, words: Word[] | Word[][], rotation: 
       const [ux, uy] = toUser(w.box.x - s, by - c);
       const dx = rx - px, dy = ry - py, upx = ux - px, upy = uy - py;
       if (size !== curSize) { out.push(`/${FONT_TAG} ${fmt(size)} Tf`); curSize = size; }
-      out.push(`${fmt(dx)} ${fmt(dy)} ${fmt(upx)} ${fmt(upy)} ${fmt(px)} ${fmt(py)} Tm ${fmt(tz)} Tz ${pdfString(font, text)} Tj`);
+      out.push(`${fmt(dx)} ${fmt(dy)} ${fmt(upx)} ${fmt(upy)} ${fmt(px)} ${fmt(py)} Tm ${fmt(tz)} Tz ${pdfString(font, text + ' ')} Tj`);
       count++;
     }
   }

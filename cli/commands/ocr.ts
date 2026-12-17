@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ocrPages } from '../../src/engine/imaging/runOcr';
+import { ocrPagesFull as ocrPages } from '../../src/engine/ocr/pipeline';
 import type { EnhancedOcrOptions, EnhancedOcrResult } from '../../src/engine/imaging/ocr';
 import { layoutColumnSplitter } from '../../src/engine/imaging/columns';
 import { splitColumnsFromImage } from '../../src/engine/layout';

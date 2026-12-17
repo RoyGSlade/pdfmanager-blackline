@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ocrPages } from '../../src/engine/imaging/runOcr';
+import { ocrPagesFull as ocrPages } from '../../src/engine/ocr/pipeline';
 import { createOcrService } from '../../src/engine/ocr/service';
 import { PdfOpenError } from '../../src/engine/platform/types';
 import { makeSearchable, pagesWithVisibleText } from '../../src/engine/searchable';
