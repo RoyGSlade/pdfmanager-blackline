@@ -91,3 +91,70 @@ EXTRA["RES-06:plain"] = C("clean", "{input}", "--out", "{out}", ext=".pdf", note
 EXTRA["DEGRADE:ocr"] = C("ocr", "{input}", "--out", "{out}", "--format", "text", ext=".txt")
 EXTRA["DEGRADE:deskew"] = C("clean", "{input}", "--out", "{out}", ext=".pdf", note="skew test: output page is rendered and its residual angle measured")
 EXTRA["DEGRADE:searchable"] = C("searchable", "{input}", "--out", "{out}", ext=".pdf")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Review round 5e: corpus-derived hints.
+# A "hint" is a command-line option the harness adds because it knows the corpus category of the file (the kind of document), not because
+# a user would have chosen it. A user of the app gets automatic detection unless the app shows them a control for the choice.
+# Rule: the hinted run is the OFFICIAL score only for a goal whose every hint is a choice the app's UI offers the user (ui_offered=True,
+# with the control quoted in ui_evidence). Everywhere else the AUTO run (hints dropped) is official and the hinted run is secondary.
+# The CLI having the flag does not count: it has to be a visible control in the React UI (src/components/tools/runners/tools.ts, TOOLS).
+# ---------------------------------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Hint:
+    flag: str                  # the option as written in the args, e.g. "--kind"
+    nvalues: int               # how many argument words follow it (0 for a switch)
+    ui_offered: bool           # does the app's UI offer this same choice to the user?
+    ui_evidence: str           # the control that was looked for, quoted from src/, or why there is none
+
+
+_NO_KIND_CONTROL = ("Read as text (tools.ts TOOLS id 'text') has options: [PAGES_OPTION] only and calls guessKind(laid) itself (runReadAsText/readText); "
+                    "no tool in TOOLS has a document-kind, newspaper/book/paper/manual or layout choice; the app's only option kinds are text, checkbox, textarea")
+_KIND = Hint("--kind", 1, False, _NO_KIND_CONTROL)
+
+HINTS: dict[str, tuple[Hint, ...]] = {
+    "NEWS-03": (_KIND,), "NEWS-04": (_KIND,),
+    "BOOK-01": (_KIND,), "BOOK-02": (_KIND,), "BOOK-03": (_KIND,),
+    "MAN-01": (_KIND,), "RES-02": (_KIND,),
+    "RES-06": (Hint("--force", 0, False, "TOOLS has no clean/optimise tool at all (ids: searchable, text, tables, bookmarks, split, word, fillable, redact, batch) and no 'rewrite level scans' option"),),
+}
+
+# Options the harness passes that are NOT hints (kept here so the list of every goal's flags is complete and tested):
+#   FORM-04 `--pii all --signatures`: the redact tool offers these as checkboxes (ids pii-ssn, pii-ein, pii-account, pii-card, pii-id9, signatures);
+#   MAN-06 `--keywords-file`: the redact tool's textarea 'Words or phrases to remove' ("One per line"). The user states what to remove; no category is read.
+#   `--format`, `--out`, `--out-dir`: output choices. Per-file page subsets: see PAGE_SUBSET_NOTE.
+PAGE_SUBSET_NOTE = ("Most cases hand the CLI a PDF cut to the pages the ground truth covers (no --pages flag). The app's Pages box (PAGES_OPTION, "
+                    "'Pages (optional)') lets a user pick pages, so a page range is a user choice, but the harness picks it from the ground truth per file. "
+                    "It cannot be dropped (there is no key for the other pages); it is reported, not toggled.")
+
+
+def goal_of(key: str) -> str:
+    return key.split(":", 1)[0]
+
+
+def hints_for(key: str) -> tuple[Hint, ...]:
+    return HINTS.get(key, ()) if ":" not in key else ()
+
+
+def official_mode(goal: str) -> str | None:
+    """'hinted' when every hint of the goal is offered in the UI, 'auto' when any is not, None when the goal has no hints."""
+    hs = HINTS.get(goal)
+    if not hs:
+        return None
+    return "hinted" if all(h.ui_offered for h in hs) else "auto"
+
+
+def strip_hints(key: str, args: tuple[str, ...] | list[str]) -> list[str]:
+    """The args of a command with its corpus-derived hints removed (auto mode)."""
+    drop = {h.flag: h.nvalues for h in hints_for(key)}
+    out: list[str] = []
+    i = 0
+    args = list(args)
+    while i < len(args):
+        if args[i] in drop:
+            i += 1 + drop[args[i]]
+            continue
+        out.append(args[i])
+        i += 1
+    return out

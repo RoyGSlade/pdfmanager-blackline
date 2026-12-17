@@ -3,7 +3,11 @@
 
   ~/Desktop/pdfmanager-eval-venv/bin/python eval/run.py --all --run-id baseline-main
   ~/Desktop/pdfmanager-eval-venv/bin/python eval/run.py --goal NEWS-01 --run-id try1
-  options: --corpus DIR (default ~/Desktop/pdfmanager-data/corpus-full)  --no-robust  --timeout SECONDS
+  options: --hints official|on|off (see below)  --no-other-mode  --corpus DIR (default ~/Desktop/pdfmanager-data/corpus-full)  --no-robust  --timeout SECONDS
+Hints (review round 5e): some goals' commands carry corpus-derived hints (--kind from the document category, --force; see harness/commands.py HINTS).
+The official score of such a goal is the hinted run only when the app's UI offers that same choice, otherwise the auto run (hints dropped).
+By default each affected goal runs in its official mode and then in the other one; the other score goes into the record as secondary
+(other_mode, other_mode_score, other_mode_metric). --hints on|off forces one mode for every affected goal (marked not official, no second run).
 Writes eval/results/<run_id>/{results.json,results.csv,rollup.csv}.
 """
 from __future__ import annotations
@@ -57,6 +61,22 @@ def rollup(records, goals) -> tuple[list[dict], int, int]:
     return rows, sum(r["weighted_score"] for r in rows), sum(r["max_points"] for r in rows)
 
 
+def run_with_modes(ctx, mod, hints: str, other: bool = True):
+    """Run one case in its official hint mode and (default) in the other mode; the other result is attached to the record as secondary."""
+    from harness import commands as cmdtab
+    om = cmdtab.official_mode(mod.GOAL)
+    if om is None:
+        return run_case(ctx, mod)
+    forced = {"on": "hinted", "off": "auto"}.get(hints)
+    rec = run_case(ctx, mod, forced)
+    if forced is None and other:
+        alt = "auto" if om == "hinted" else "hinted"
+        r2 = run_case(ctx, mod, alt)
+        rec.secondary.update({"other_mode": alt, "other_mode_score": r2.score, "other_mode_metric": r2.metric_name,
+                              "other_mode_value": r2.metric_value, "other_mode_status": r2.status})
+    return rec
+
+
 def git_head() -> str:
     try:
         return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
@@ -71,6 +91,9 @@ def main(argv=None) -> int:
     ap.add_argument("--corpus", default=str(DEFAULT_CORPUS))
     ap.add_argument("--run-id", default=dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
     ap.add_argument("--no-robust", action="store_true")
+    ap.add_argument("--hints", choices=["official", "on", "off"], default="official",
+                    help="official (default): each goal in its official mode plus the other mode as a secondary result; on/off: force hinted/auto")
+    ap.add_argument("--no-other-mode", action="store_true", help="run only the official mode of goals with hints")
     ap.add_argument("--timeout", type=int, default=None)
     a = ap.parse_args(argv)
     if not a.all and not a.goal:
@@ -85,9 +108,14 @@ def main(argv=None) -> int:
     ctx.results_dir.mkdir(parents=True, exist_ok=True)
     records = []
     for t in tcs:
-        rec = run_case(ctx, module_for(t["test_case_id"]))
+        mod = module_for(t["test_case_id"])
+        rec = run_with_modes(ctx, mod, a.hints, not a.no_other_mode)
         records.append(rec)
-        print(f"{rec.goal_id:8s} {rec.status:14s} score={rec.score} {rec.metric_name}={rec.metric_value}  {rec.notes[:90]}", flush=True)
+        tag = f"[{rec.hint_mode}{'' if rec.hint_official else ' NOT OFFICIAL'}] " if rec.hint_mode else ""
+        print(f"{rec.goal_id:8s} {rec.status:14s} score={rec.score} {rec.metric_name}={rec.metric_value}  {tag}{rec.notes[:90]}", flush=True)
+        if "other_mode" in rec.secondary:
+            s_ = rec.secondary
+            print(f"{'':8s} other mode {s_['other_mode']}: score={s_.get('other_mode_score')} {s_.get('other_mode_metric')}={s_.get('other_mode_value')} ({s_.get('other_mode_status')})", flush=True)
     rows, total, maxp = rollup(records, rub["goals"])
     robust = None
     if a.all and not a.no_robust:
@@ -99,7 +127,8 @@ def main(argv=None) -> int:
         "corpus": a.corpus, "total": total, "max": maxp, "label": "measured",
         "records": [{**r.row(), "n": r.n, "low_n": r.low_n, "secondary": r.secondary, "label": r.label, "did_work": r.did_work,
                      "did_work_detail": r.did_work_detail, "files_used": r.files_used, "pages_used": r.pages_used,
-                     "indicative_only": r.indicative_only} for r in records],
+                     "indicative_only": r.indicative_only,
+                     "hint_mode": r.hint_mode, "hint_official": r.hint_official} for r in records],
         "did_work_false_scored_4_or_5": [r.goal_id for r in did_work_flags(records)], "rollup": rows, "robustness": robust}, indent=1))
     with open(out / "results.csv", "w", newline="") as f:
         w = csv.DictWriter(f, CSV_FIELDS)

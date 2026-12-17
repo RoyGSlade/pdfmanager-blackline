@@ -65,6 +65,8 @@ class Record:
     files_used: str = ""      # "2/2": sample files of the test case the run used / sample files listed in the rubric
     pages_used: int = 0       # pages handed to the CLI by this test
     indicative_only: bool = False   # the corpus cannot supply more items: the score is indicative only
+    hint_mode: str = ""       # review round 5e: "" (goal has no corpus-derived hints), "auto" or "hinted"; this record's own mode
+    hint_official: bool = True   # False when the mode was forced by --hints and is not the goal's official mode
 
     def row(self) -> dict:
         d = asdict(self)
@@ -107,6 +109,8 @@ class Ctx:
         self.timeout = timeout or int(os.environ.get("PDFM_EVAL_TIMEOUT", "1800"))
         self.goal_id = ""
         self.tc = ""
+        self.hints_on = True       # review round 5e: False = auto mode, corpus-derived hints (commands.HINTS) are dropped
+        self.out_suffix = ""
         self._reset()
         self._gt_cache: dict[str, dict] = {}
         self._cli_ok: bool | None = None
@@ -127,7 +131,7 @@ class Ctx:
     def begin(self, goal_id: str, tc: str):
         self.goal_id, self.tc = goal_id, tc
         self._reset()
-        self.outdir = self.results_dir / "outputs" / tc
+        self.outdir = self.results_dir / "outputs" / (tc + self.out_suffix)
         shutil.rmtree(self.outdir, ignore_errors=True)
         self.outdir.mkdir(parents=True, exist_ok=True)
 
@@ -262,7 +266,8 @@ class Ctx:
             outdir.mkdir(parents=True, exist_ok=True)
         values = dict(fmt)
         values.update(input=str(input) if input else "", out=str(out) if out else "", outdir=str(outdir))
-        args = [a.format(**values) for a in cmd.args]
+        raw = cmd.args if self.hints_on else cmdtab.strip_hints(key, cmd.args)
+        args = [a.format(**values) for a in raw]
         full = ["npm", "run", "--silent", "cli", "--"] + args
         t0 = time.monotonic()
         try:
@@ -404,8 +409,23 @@ def blank(ctx_run: str, goal: str, tc: str, status: str, notes: str) -> Record:
     return Record(ctx_run, goal, tc, 0, status, notes=f"n=0; {notes}")
 
 
-def run_case(ctx: Ctx, module) -> Record:
+def run_case(ctx: Ctx, module, hints: str | None = None) -> Record:
+    """hints: None = the goal's own official mode; "hinted" / "auto" force a mode (the record is then marked not official)."""
+    om = cmdtab.official_mode(module.GOAL)
+    mode = None if om is None else (hints or om)
+    ctx.hints_on = mode != "auto"
+    ctx.out_suffix = "" if mode in (None, om) else f"-{mode}"
     ctx.begin(module.GOAL, module.TC)
+    try:
+        rec = _run_case(ctx, module)
+    finally:
+        ctx.hints_on, ctx.out_suffix = True, ""
+    rec.hint_mode = mode or ""
+    rec.hint_official = mode in (None, om)
+    return rec
+
+
+def _run_case(ctx: Ctx, module) -> Record:
     try:
         return module.run(ctx)
     except Blocked as e:
