@@ -21,8 +21,8 @@ export interface TocResult {
   fallback: boolean;
 }
 
-/** Headings -> nested TOC with printed page numbers. Same input, same output. */
-export function buildToc(pages: readonly StructurePage[], options: TocOptions = {}): TocResult {
+/** The headings of a document as the TOC and the DOCX both use them: repeats and running titles removed, a fallback title when nothing else is found. */
+export function collectHeadings(pages: readonly StructurePage[], options: TocOptions = {}): { headings: HeadingCandidate[]; fallback: boolean; printed: (string | undefined)[] } {
   const maxLevel = options.maxLevel ?? 3;
   const lineSets = pages.map(p => buildLines(p));
   const printed = detectFurniture(pages, lineSets).printed;
@@ -37,17 +37,36 @@ export function buildToc(pages: readonly StructurePage[], options: TocOptions = 
   headings = headings.filter(h => h.level <= maxLevel);
   let fallback = false;
   if (!headings.length && pages.length) {
-    // No headings at all: stand in with the document's title, its biggest line on the first page with text.
-    const first = pages.find(p => p.words.length > 0);
-    if (first) {
-      const ls = buildLines(first);
-      const best = [...ls].filter(l => normKey(l.text).length >= 4).sort((a, b) => b.height - a.height || a.box.y - b.box.y)[0];
-      if (best) {
-        headings = [{ page: first.pageNumber, text: best.text.trim(), level: 1, box: best.box, confidence: 0.2, signals: ['fallback-title'] }];
-        fallback = true;
-      }
-    }
+    const title = fallbackTitle(pages);
+    if (title) { headings = [title]; fallback = true; }
   }
+  return { headings, fallback, printed };
+}
+
+/** No headings at all: the document's title is the top block of the first page with readable text (a letterhead, a title line). */
+export function fallbackTitle(pages: readonly StructurePage[]): HeadingCandidate | undefined {
+  const first = pages.find(p => p.words.length > 0);
+  if (!first) return undefined;
+  const ls = buildLines(first).filter(l => normKey(l.text).length >= 3 && l.confidence >= 75);
+  if (!ls.length) return undefined;
+  // Start at the biggest line in the top third, then take the lines stacked right under it.
+  const top = ls.filter(l => l.box.y < first.height * 0.4);
+  const start = [...(top.length ? top : ls)].sort((a, b) => b.size - a.size || a.box.y - b.box.y)[0];
+  const group = [start];
+  for (const l of ls.filter(o => o.box.y > start.box.y).sort((a, b) => a.box.y - b.box.y)) {
+    const last = group[group.length - 1];
+    if (group.length >= 3 || l.words.length > 12) break;
+    if (l.box.y - (last.box.y + last.box.h) > Math.max(last.height, l.height) * 1.2) break;
+    group.push(l);
+  }
+  const text = group.map(l => l.text.trim()).join(' ').replace(/\s+/g, ' ').replace(/[,;:]+$/, '');
+  const box = { x: Math.min(...group.map(l => l.box.x)), y: Math.min(...group.map(l => l.box.y)), w: Math.max(...group.map(l => l.box.x + l.box.w)) - Math.min(...group.map(l => l.box.x)), h: Math.max(...group.map(l => l.box.y + l.box.h)) - Math.min(...group.map(l => l.box.y)) };
+  return { page: first.pageNumber, text, level: 1, box, confidence: 0.2, signals: ['fallback-title'] };
+}
+
+/** Headings -> nested TOC with printed page numbers. Same input, same output. */
+export function buildToc(pages: readonly StructurePage[], options: TocOptions = {}): TocResult {
+  const { headings, fallback, printed } = collectHeadings(pages, options);
   return { toc: nest(headings, pages, printed), headings, printed, fallback };
 }
 

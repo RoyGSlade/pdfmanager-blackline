@@ -94,7 +94,7 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
     if (a) {
       const c = colOf(l);
       const gap = l.box.y - (a.box.y + a.box.h);
-      const sameH = Math.abs(l.height - a.height) <= Math.max(a.height, l.height) * 0.35;
+      const sameH = Math.abs(l.height - a.height) <= Math.max(a.height, l.height) * 0.35 || Math.abs(l.size - a.size) <= Math.max(a.size, l.size) * 0.25;
       const short = a.words.length <= 9 && l.words.length <= 9 && group.length < 4;
       const capsBoth = capsRatio(a.text) >= 0.85 && capsRatio(l.text) >= 0.85;
       const wrap = /-$/.test(a.text.trim()) && l.words.length <= 3 && /^\p{Ll}/u.test(l.text.trim());
