@@ -42,6 +42,8 @@ export interface PageVectors {
   height: number;
   rules: Rule[];
   rects: Rect[];
+  /** Rectangles filled white (entry boxes knocked out of a tinted form background). Never stroked. */
+  whites: Rect[];
   /** Number of image paint operations (a scanned page has images and almost no rules). */
   images: number;
 }
@@ -86,6 +88,7 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
   const list = await page.getOperatorList({ annotationMode: 0 } as never);
   const rules: Rule[] = [];
   const rects: Rect[] = [];
+  const whites: Rect[] = [];
   let images = 0;
   let state: State = { ctm: vt, lineWidth: 1, fill: { r: 0, g: 0, b: 0 }, stroke: { r: 0, g: 0, b: 0 } };
   const stack: State[] = [];
@@ -144,7 +147,9 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
         const xs = corners.map(c => c[0]);
         const ys = corners.map(c => c[1]);
         const x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
-        if (fillVisible && Math.min(w, h) < 2.2 && !strokeVisible) {
+        if (fills && !fillVisible && !strokeVisible && isWhite(state.fill) && w >= 4 && h >= 4) {
+          whites.push({ x, y, w, h, stroked: false, fill: state.fill, lineWidth: 0, inXObject: xobjectDepth > 0 });
+        } else if (fillVisible && Math.min(w, h) < 2.2 && !strokeVisible) {
           // A thin filled bar is a ruled line.
           if (w >= h) addRule('h', y + h / 2, x, x + w, h);
           else addRule('v', x + w / 2, y, y + h, w);
@@ -194,7 +199,7 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
       default: break;
     }
   }
-  return { width: viewport.width, height: viewport.height, rules: mergeRules(rules), rects, images };
+  return { width: viewport.width, height: viewport.height, rules: mergeRules(rules), rects, whites, images };
 }
 
 /** Joins collinear overlapping or touching rules of similar thickness (a table border drawn in pieces). */

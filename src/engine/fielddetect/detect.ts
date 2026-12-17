@@ -51,6 +51,10 @@ export interface DetectOptions {
   minHeight?: number;
   /** Smallest text slot width in points (default 14). */
   minWidth?: number;
+  /** Treat white boxes knocked out of a tinted background as cells (default true). */
+  whiteCells?: boolean;
+  /** Make one slot per printed MM / DD / YYYY placeholder (default true). */
+  datePlaceholders?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -155,6 +159,34 @@ export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
 }
 
 
+/**
+ * Forms that tint the page paint their entry boxes (and label cells) white on top. A white box
+ * that no empty region already covers is another cell for the slot search.
+ */
+export function addWhiteCells(faces: Face[], vec: PageVectors, opts: DetectOptions = {}): void {
+  const pageArea = vec.width * vec.height;
+  const cells: Box[] = [];
+  for (const wr of vec.whites) {
+    if (wr.w * wr.h > pageArea * 0.2 || wr.w < 14 || wr.h < 7) continue;
+    const b: Box = { x: wr.x, y: wr.y, w: wr.w, h: wr.h };
+    // Only where the white box sits on a tint (or other paint) bigger than itself.
+    if (!vec.rects.some(t => t.fill && !t.stroked && t.w * t.h > 1.5 * b.w * b.h && intersection(t, b) > 0.5 * b.w * b.h)) continue;
+    // Shading painted over a white box (a greyed-out cell) leaves nothing to write in.
+    if (vec.rects.some(t => isSolidFill(t, opts) && intersection(t, b) > 0.3 * area(b))) continue;
+    cells.push(b);
+  }
+  // A region the rules leave undivided but the white boxes split in two or more is several cells, not one.
+  for (let i = faces.length - 1; i >= 0; i--) {
+    const f = faces[i].box;
+    const parts = cells.filter(c => intersection(f, c) > 0.9 * area(c) && area(c) < 0.8 * area(f));
+    if (parts.length >= 2) faces.splice(i, 1);
+  }
+  for (const c of cells) {
+    if (faces.some(f => intersection(f.box, c) > 0.5 * Math.min(area(f.box), area(c)))) continue;
+    faces.push({ box: c, px: 1 });
+  }
+}
+
 interface Row { top: number; bottom: number; left: number; right: number; words: number }
 
 /** Groups boxes into text rows (boxes whose vertical middles are close). */
@@ -211,6 +243,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   const minH = opts.minHeight ?? 7;
   const minW = opts.minWidth ?? 14;
   const faces = findFaces(vec, opts);
+  if (opts.whiteCells !== false) addWhiteCells(faces, vec, opts);
   const out: DetectedField[] = [];
   const pageArea = vec.width * vec.height;
   const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
@@ -353,6 +386,18 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     const box: Box = { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
     if (out.some(o => intersection(o.box, box) > 0.2 * area(box))) continue;
     out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.55 });
+  }
+
+  // 5. Date placeholders (MM / DD / YYYY printed in grey inside the entry boxes): one slot per placeholder.
+  if (opts.datePlaceholders !== false) {
+    for (const w of words) {
+      if (!/^(MM|DD|YYYY)$/.test(w.text) || w.box.w < 8) continue;
+      const cy = w.box.y + w.box.h / 2;
+      const h = Math.max(10, w.box.h);
+      const box: Box = { x: w.box.x - 0.5, y: cy - h / 2, w: w.box.w + 1, h };
+      for (let i = out.length - 1; i >= 0; i--) if (intersection(out[i].box, box) > 0.2 * area(box) && out[i].confidence < 0.9) out.splice(i, 1);
+      out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.9 });
+    }
   }
 
   const kept = resolveOverlaps(out);
