@@ -45,8 +45,8 @@ Same method as above: 300 DPI renders of corpus-full pages (pypdfium2) read with
 
 | test case | kind | file | items | gap vs target / uncertainty |
 |---|---|---|---|---|
-| TC-NEWS-03 | reading_order | hawaiian-gazette-1897-12-07_1897-12-07.pdf | 2 pages: 67 + 34 anchors | pages 1 and 2 of 8. Ad columns not anchored. Order = column by column, article continuations follow the column flow; some column-2/3 boxes on page 1 omitted (not measured). Boxes on page 2 are about 10-15 pt off |
-| TC-NEWS-03 | reading_order | oakland-tribune-1900-11-30_1900-11-30.pdf | 1 page: 34 anchors | only PDF page 4 (printed 5); the file's page 1 is mostly scan-black and the other news pages are dense or damaged, so a second page was not done. One dateline digit illegible |
+| TC-NEWS-03 | reading_order | hawaiian-gazette-1897-12-07_1897-12-07.pdf | 2 pages: 66 + 34 anchors | pages 1 and 2 of 8. Ad columns not anchored. Order = column by column, article continuations follow the column flow; some column-2/3 boxes on page 1 omitted (not measured). Boxes on page 2 are about 10-15 pt off |
+| TC-NEWS-03 | reading_order | oakland-tribune-1900-11-30_1900-11-30.pdf | 1 page: 33 anchors | only PDF page 4 (printed 5); the file's page 1 is mostly scan-black and the other news pages are dense or damaged, so a second page was not done. One dateline digit illegible |
 | TC-NEWS-04 | blocks | portsmouth-daily-times-1894-06-16_1894-06-16.pdf | 100 blocks | page 1 only, all ads/header/headline/body/table regions; short wire items boxed per item (heading + body); no text_start given. Boxes about 5-10 pt |
 | TC-NEWS-05 | tables | hawaiian-gazette-1898-02-01_1898-02-01.pdf | 5 tables, about 100 rows | page 8: Pacific Mail sailings, Foreign Mail Service, Vessels in Port, Arrivals, Departures. Weather and tide tables and the land/legal notices not transcribed. Medium confidence on a few wrapped destination names (Kapaa, Honomu, Hanamaulu, Puuiki) |
 | TC-MAN-01 | steps | FM17-71_1943-09-27.pdf | 5 procedures, 26 steps, 1 NOTE | pages 8, 9, 15, 19, 27, 28 only. No WARNING/CAUTION seen on the pages read |
