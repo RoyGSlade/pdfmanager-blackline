@@ -1,0 +1,505 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-06",
+ "goal_id": "MAN-06",
+ "kind": "redaction_targets",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 200-300 DPI pypdfium2 crops of title/cover and contents pages; strings transcribed from the image, boxes in PDF points estimated from the pixel positions of the rendered crop (+-3 pt). Hidden text layer not used. 'occurrences' not given (file-wide counts not taken). Only title/cover pages per file (body text of these scans is too small/degraded to give a reliable exact-string list).",
+ "files": [
+  {
+   "filename": "provisionalinst00deptgoog_1918-01-01.pdf",
+   "sha256": "cec3c7975682ba3f854aec5f236f07dfee54f846e710e9e57bda909a9df99300",
+   "pages": 38,
+   "items": [
+    {
+     "id": "provisionalins-r01",
+     "text": "Chauchat",
+     "page": 6,
+     "crop": [
+      126,
+      152,
+      187,
+      170
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r02",
+     "text": "Provisional Instruction",
+     "page": 6,
+     "crop": [
+      73,
+      80,
+      239,
+      98
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r03",
+     "text": "Automatic Rifle, Model 1915",
+     "page": 6,
+     "crop": [
+      47,
+      128,
+      264,
+      145
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r04",
+     "text": "Expeditionary",
+     "page": 6,
+     "crop": [
+      88,
+      304,
+      226,
+      317
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r05",
+     "text": "Governors Island",
+     "page": 6,
+     "crop": [
+      80,
+      377,
+      247,
+      395
+     ],
+     "dpi": 300,
+     "note": "small caps as printed; N. Y. follows"
+    },
+    {
+     "id": "provisionalins-r06",
+     "text": "Militia Affairs",
+     "page": 6,
+     "crop": [
+      168,
+      358,
+      280,
+      373
+     ],
+     "dpi": 300,
+     "note": "small caps as printed"
+    },
+    {
+     "id": "provisionalins-r07",
+     "text": "June 9, 1917",
+     "page": 6,
+     "crop": [
+      106,
+      292,
+      172,
+      305
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r08",
+     "text": "Document No. 732",
+     "page": 7,
+     "crop": [
+      134,
+      76,
+      208,
+      89
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "provisionalins-r09",
+     "text": "TASKER H. BLISS",
+     "page": 7,
+     "crop": [
+      184,
+      202,
+      266,
+      214
+     ],
+     "dpi": 300,
+     "note": "caps as printed"
+    },
+    {
+     "id": "provisionalins-r10",
+     "text": "McCAIN",
+     "page": 7,
+     "crop": [
+      110,
+      240,
+      136,
+      252
+     ],
+     "dpi": 300,
+     "note": "H. P. McCAIN, printed with small-cap C"
+    },
+    {
+     "id": "provisionalins-r11",
+     "text": "Washington",
+     "page": 7,
+     "crop": [
+      173,
+      131,
+      224,
+      142
+     ],
+     "dpi": 300,
+     "note": "small caps in WASHINGTON; the same word also appears in other pages"
+    },
+    {
+     "id": "provisionalins-r12",
+     "text": "Adjutant General",
+     "page": 7,
+     "crop": [
+      150,
+      91,
+      233,
+      103
+     ],
+     "dpi": 300,
+     "note": "appears twice on this page (Office of The Adjutant General; The Adjutant General); count not taken across the file"
+    }
+   ]
+  },
+  {
+   "filename": "handbookforunite00unit_1942-01-01.pdf",
+   "sha256": "8a4e3a67bd9f26764595f96ded677fec7a3bfb99b6eb4fffafc055c0eb4c4cb3",
+   "pages": 16,
+   "items": [
+    {
+     "id": "handbookforuni-r01",
+     "text": "97-84143-21",
+     "page": 1,
+     "crop": [
+      170,
+      49,
+      382,
+      79
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r02",
+     "text": "Office",
+     "page": 1,
+     "crop": [
+      135,
+      100,
+      231,
+      129
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r03",
+     "text": "Civilian",
+     "page": 1,
+     "crop": [
+      285,
+      99,
+      406,
+      129
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r04",
+     "text": "Defense",
+     "page": 1,
+     "crop": [
+      52,
+      148,
+      189,
+      173
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r05",
+     "text": "Handbook",
+     "page": 1,
+     "crop": [
+      52,
+      200,
+      222,
+      230
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r06",
+     "text": "Citizens Service Corps",
+     "page": 1,
+     "crop": [
+      52,
+      243,
+      432,
+      273
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r07",
+     "text": "Washington",
+     "page": 1,
+     "crop": [
+      52,
+      302,
+      246,
+      335
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r08",
+     "text": "1942",
+     "page": 1,
+     "crop": [
+      53,
+      363,
+      129,
+      393
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r09",
+     "text": "HANDBOOK",
+     "page": 3,
+     "crop": [
+      118,
+      89,
+      251,
+      119
+     ],
+     "dpi": 300,
+     "note": "caps as printed"
+    },
+    {
+     "id": "handbookforuni-r10",
+     "text": "UNITED STATES",
+     "page": 3,
+     "crop": [
+      133,
+      132,
+      251,
+      149
+     ],
+     "dpi": 300,
+     "note": "caps as printed"
+    },
+    {
+     "id": "handbookforuni-r11",
+     "text": "Advance Copy",
+     "page": 3,
+     "crop": [
+      149,
+      292,
+      244,
+      308
+     ],
+     "dpi": 300
+    },
+    {
+     "id": "handbookforuni-r12",
+     "text": "WASHINGTON, D. C.",
+     "page": 3,
+     "crop": [
+      190,
+      360,
+      251,
+      369
+     ],
+     "dpi": 300,
+     "note": "caps as printed"
+    }
+   ]
+  },
+  {
+   "filename": "st-31-179-mata-handbook-for-vietnam-1966_1966-01-01.pdf",
+   "sha256": "9e11ab756b5e7f77ccf5eaf7cd21ed78f12b0a7926ae7b796a9cf7b40e2523b4",
+   "pages": 140,
+   "items": [
+    {
+     "id": "st-31-179-mata-r01",
+     "text": "ST 31-179",
+     "page": 1,
+     "crop": [
+      358,
+      356,
+      419,
+      370
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r02",
+     "text": "SPECIAL WARFARE",
+     "page": 1,
+     "crop": [
+      203,
+      422,
+      358,
+      440
+     ],
+     "dpi": 200,
+     "note": "caps as printed; cover photo is a low-resolution scan"
+    },
+    {
+     "id": "st-31-179-mata-r03",
+     "text": "SCHOOL",
+     "page": 1,
+     "crop": [
+      242,
+      442,
+      317,
+      458
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r04",
+     "text": "Fort Bragg, North Carolina",
+     "page": 1,
+     "crop": [
+      226,
+      467,
+      331,
+      478
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r05",
+     "text": "MATA HANDBOOK",
+     "page": 1,
+     "crop": [
+      217,
+      507,
+      348,
+      525
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r06",
+     "text": "VIETNAM",
+     "page": 1,
+     "crop": [
+      248,
+      566,
+      321,
+      584
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r07",
+     "text": "JANUARY 1966",
+     "page": 1,
+     "crop": [
+      232,
+      638,
+      338,
+      649
+     ],
+     "dpi": 200
+    },
+    {
+     "id": "st-31-179-mata-r08",
+     "text": "WEAPONS",
+     "page": 3,
+     "crop": [
+      251,
+      293,
+      281,
+      299
+     ],
+     "dpi": 250,
+     "note": "table of contents, blurry scan; medium confidence"
+    },
+    {
+     "id": "st-31-179-mata-r09",
+     "text": "TACTICAL AIR SUPPORT",
+     "page": 3,
+     "crop": [
+      252,
+      321,
+      323,
+      327
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    },
+    {
+     "id": "st-31-179-mata-r10",
+     "text": "COMMUNICATIONS",
+     "page": 3,
+     "crop": [
+      253,
+      336,
+      306,
+      342
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    },
+    {
+     "id": "st-31-179-mata-r11",
+     "text": "ADJUSTMENT OF ARTILLERY FIRE",
+     "page": 3,
+     "crop": [
+      253,
+      350,
+      354,
+      356
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    },
+    {
+     "id": "st-31-179-mata-r12",
+     "text": "FIELD ENGINEERING AND DEMOLITIONS",
+     "page": 3,
+     "crop": [
+      253,
+      364,
+      369,
+      370
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    },
+    {
+     "id": "st-31-179-mata-r13",
+     "text": "EVASION AND SURVIVAL",
+     "page": 3,
+     "crop": [
+      254,
+      393,
+      323,
+      399
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    },
+    {
+     "id": "st-31-179-mata-r14",
+     "text": "TROPICAL SANITATION AND HYGIENE",
+     "page": 3,
+     "crop": [
+      254,
+      408,
+      362,
+      413
+     ],
+     "dpi": 250,
+     "note": "table of contents; medium confidence (blurry)"
+    }
+   ]
+  }
+ ]
+}

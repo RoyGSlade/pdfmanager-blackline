@@ -38,3 +38,31 @@ BOOK-05, NEWS-06, MISC-05, MISC-06, FORM-01/02/04/05/06 need no ground-truth fil
 - Hyphenated line ends are written joined; a few snippets keep a source quirk in `note` (print damage, broken letters).
 - Spots read with less than full confidence are flagged "medium" in the item note (handwritten accession numbers, dot-matrix NTIS line, stamped dates).
 - The corpus 'cut-off' flag in the manifest was ignored when the corpus-full copy opened; page counts come from corpus-full.
+
+## Curator 2b (gt-b branch): MAN-04, MAN-05, MAN-06, RES-01, RES-02, RES-03, RES-06, FORM-03 (4 more forms)
+Made by groundtruth-agent-2b, 2026-12-16, from rendered page crops read by eye. This section supersedes the "Not done" line above for these cases (the other curator's text is untouched).
+
+| TC | kind | file | items | gap against target |
+|---|---|---|---|---|
+| TC-MAN-04 | headings | airservicemedic00deptgoog_1918-01-01.pdf | 8 | only Part I contents (4 chapters), front matter; the PDF is 118 pages, mostly photo plates; no Part II found in first 93 pages |
+| TC-MAN-04 | headings | staffmanualunit00corpgoog_1917-01-01.pdf | 24 | 14 roman sections + 5 numbered sub-headings + 2 appendices; law/supply/sanitary/engineer/ordnance/signal run-in headings and Appendix A not included |
+| TC-MAN-05 | figures | manualinteriorg01stafgoog_1914-01-01.pdf | 3 | bookplate, title seal, one diagram (the book has no other figures) |
+| TC-MAN-05 | figures | nationalforestm01servgoog_1911-01-01.pdf | 2 | two USDA seals; book has no diagrams (1 under the 3 target) |
+| TC-MAN-06 | redaction_targets | provisionalinst00deptgoog_1918-01-01.pdf | 12 | title/preface pages only; no `occurrences` counts |
+| TC-MAN-06 | redaction_targets | handbookforunite00unit_1942-01-01.pdf | 12 | cover and microfilm target only |
+| TC-MAN-06 | redaction_targets | st-31-179-mata-handbook-for-vietnam-1966_1966-01-01.pdf | 14 | cover and contents; contents words medium confidence (blurry scan) |
+| TC-RES-01 | tables | nasa_20250000680_Airfoil_Table_Generation_Comparison.pdf | 4 tables, 66 cells | all four tables of the paper |
+| TC-RES-01 | tables | nasa_20250006213_Hover_Validation_and_Acoustic_Basel.pdf | 7 tables, 171 cells | Table 8 (long angle lists) and appendix tables skipped |
+| TC-RES-02 | reading_order | nasa_20190029042_Experimental_Design_and_Preliminary.pdf | 2 pages, 18 anchors | both sample files are slide decks, not two-column papers; 9 anchors per page (slides have few blocks) |
+| TC-RES-02 | reading_order | nasa_20250004156_A_Computational_Study_of_the_Effect.pdf | 2 pages, 32 anchors | slides 3 and 7; figure text excluded |
+| TC-RES-03 | math_tokens | nasa_19940012018_Fluid_flow_and_heat_convection_stud.pdf | 22 | Word equations 1-5 plus unit exponents; few Greek symbols in this report |
+| TC-RES-03 | math_tokens | nasa_19990008037_Global_Nonlinear_Parametric_Modelin.pdf | 28 | equations 1-11 and the nomenclature; equations 12-18 and the model tables not done |
+| TC-RES-06 | figures | nasa_20030000845_Uncertainty_of_Videogrammetric_Tech.pdf | 7 | 7 of ~42 figures; box top edges +-6-10 pt on stacked plots |
+| TC-FORM-03 | form_lines | irs_f1040s1.pdf / s2 / sd / se | 64 / 54 / 24 / 50 | both pages of each form; Sch E page 3 not covered; multi-column header lines (Sch E 28, 33, 38) are summaries |
+
+Judgement calls (2b):
+- Items from born-digital NASA/IRS PDFs were transcribed from images, not the text layer. The only use of the text layer was to find where a caption sits so a crop box could be placed (RES-01 table captions, RES-03 equation numbers, RES-06 figure captions).
+- DPI: tables, math and the corpus scans were read at 250-300; slides (RES-02) at 130-150, IRS forms at 170 and some figure pages at 90-130. The `dpi` on each item records the render actually read.
+- Crop boxes are in PDF points estimated from the pixel positions in the crop (about +-3-4 pt unless noted).
+- RES-01: the NASA wind-tunnel table prints its viscosity as "1.83 * 10^5 Pa * s" (positive exponent, as printed). Kept as printed.
+- MAN-04 airservicemedic: the scan has its pages out of order near printed pages 25/26 (PDF pages 61/62). PDF page (not printed page) is what `page` records.
