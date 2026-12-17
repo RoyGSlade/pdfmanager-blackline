@@ -47,3 +47,51 @@ Branch `wp/fix-layout`. Code: `src/engine/layout/`, `src/engine/reflow/`, `cli/c
 - Why was the fix needed? The first pass measured layout on clean synthetic gutters and one-column pages and called it good; real scans put page numbers in a deep margin, footnotes without clean markers, paragraph starts inside a line, verse with hanging lines, and display headlines over columns. Each of those made a block the wrong type or the wrong shape, and the reflow stage drops or reorders blocks by type.
 - Why could it not have been right the first time? The harness metrics read the output text, not the layout; the error is only visible when the output around a GT passage is read next to the page image. I had no cached OCR to re-run layout in seconds, and first-pass tuning went through minute-long OCR runs.
 - What makes the next attempt a large step better? (1) Keep the OCR word dump workflow: `dump` once per scan, `rescore` in 2 seconds; it should live in the repo as a dev script. (2) A "page image next to output" check per failing GT item, as I did for BOOK-01, finds GT errors early so effort is not spent on unreachable items. (3) The two real remaining gaps are outside this group: column-aware OCR with better word boxes (NEWS-03 Oakland, NEWS-04), and the harness subset for MAN-01 (pages of callouts and continued steps).
+
+# Fix round 3: layout, reflow and structure (MAN-01, BOOK-03, NEWS-04, BOOK-06, RES-03)
+
+Branch `wp/r3-layout`. Measured with `eval/run.py --goal <ID>` (one run each, `fx-lay-*` run ids, not committed). Dev method: OCR once per scan into a JSON cache, then `layoutPage` re-run in 2 s (scratch scripts, not in the repo).
+
+| Goal | Round 2 | Round 3 | Score |
+|------|---------|---------|-------|
+| MAN-01 | step_accuracy 0.457 | 0.457 (real: see harness bug 1) | 1 -> 1 |
+| BOOK-03 | tts 0.815 (sentence 0.714, noise_free 0.917) | 0.901 (sentence 0.857, noise_free 0.944) | 2 -> 3 |
+| NEWS-04 | block_f1 0.030 (ad 0.00) | 0.067 (ad 0.20, body 0.20) | 1 -> 1 (OCR-capped) |
+| BOOK-06 | bookmark_f1 0.667 | 0.667 | 3 -> 3 |
+| RES-03 | symbol_fidelity 0.36 | 0.40 | 2 -> 2 |
+| NEWS-03 / BOOK-01 / BOOK-02 / BOOK-04 / RES-02 / MAN-04 | 4 / 4 / 4 / 5 / 4 / 4 | 4 (0.7206) / 4 (0.9359) / 4 (0.9767 vs 0.9775) / 5 (0.9462) / 4 (0.8074) / 4 (0.8333) | unchanged |
+
+## Attempts
+
+| # | Goal | Cause (found by reading output next to the page image) | Fix | Before -> after |
+|---|------|------|-----|-----------------|
+| 1 | MAN-01 | The top two lines of a page that continue a step ("hands it to No. 6 on the ground. Dismounts and ...") were typed `header` (the running-head rule: first block in the top 7.5%, <= 2 lines) and dropped from the text: step (1) of the NOTE item lost its tail on both pages checked. | `isRunningProse`: a candidate head that opens in lower case or has 9+ words is text. | tail restored (own check); score unchanged, see bugs |
+| 2 | MAN-01 | "Note.—If the machine gun..." (small caps, mixed case) was typed `body`, and reflow printed `NOTE: Note.—If`. | callout regex also takes `Note.`/`Caution.`/`Warning.` etc. with a stop or dash; reflow strips the same form. | output `> **NOTE:** If the machine gun...` |
+| 3 | BOOK-03 | OCR words with no ascender or capital ("my") have a short box whose centre sits below the rest of the line; `groupWordsIntoLines` (centres only) put "my" on its own line: "streams wife has never / my quaffed". | `layout/geometry.ts groupLines`: also joins words that share a baseline (0.3 median height). Used by `layoutPage` (doc/model.ts is another owner's file and is untouched). | sentence "I can't forget that from these streams my wife has never quaffed" restored |
+| 4 | BOOK-03 | Verse line broken by a long dash: "I can't forget ----- | Just at this point another form" is two blocks on one row, and the wrapped "appears," below was read before the right half. | `readingOrder` option `rowRuns` (not newspapers): after a block, a single-line block on the same row within 6 type heights to its right is read next. | order A, B, C |
+| 5 | BOOK-03 | Copyright page / list of illustrations read aloud ("1881, By LEE AND SHEPARD." stayed, whole illustration list merged into one paragraph, scan debris "Ro eee oe se ee ee"). | tts: imprint lines, lists under a "List of ..."/"Contents" heading (short entries, page-number density), dot-leader rows and debris paragraphs (under a third real words, many 1-2 letter tokens) are not read. | noise_free 0.917 -> 0.944 |
+| 6 | BOOK-03 | OCR: `"Twas`/`-Twas` for `'Twas`; guillemet `«` for an opening quote; "with." for "with". | textclean: elision apostrophe restored (Twas, Tis, Twere, Twill, Twould, Twixt); `«`/`»` -> curly quotes unless the text is French; stop after with/the/an/and/or/my/your/their/its/his and before a word is dropped. | sentence_integrity 0.714 -> 0.857 together with 3-5 |
+| 7 | NEWS-04 | The one ad match (a big boxed ad, IoU 0.73) was lost in round 2. Bisected on a cached OCR of the page: lost at commit e917c1d, because the ad cluster (32 pieces) joined one line of the neighbouring column, whose text block then overlapped the cluster box by 12.6% (> 12% limit). | `groupDisplayAds`: members that overlap a running-text block by 30% or more are dropped from the cluster before the "text inside the box" test. | ad F1 0.00 -> 0.20, block_f1 0.033 -> 0.067 |
+| 8 | RES-03 | Born-digital equations kept superscripts as formatting; the GT has `ᵀ`, `⁻¹`, `²` as characters, and `y = [y1, ..., yN]ᵀ` is running text. | `runsFor(..., unicodeSup)`: superscripts with a Unicode form are written as that character in equation runs; in running text only after a bracket or when the run is `T`. | 18/50 -> 20/50 |
+
+Tried and dropped: a "dateline strip under the title" header rule for NEWS-04 (header 0/5 either way: OCR splits and misses the pieces, and it typed lines of an ad as header); spacing around `ᵀ` (GT is inconsistent: `[PᵀP]` but `Pᵀ y`, same gap in the page).
+
+## Evidence
+
+### Harness bug 1: MAN-01 callout_preservation (offset taken in the wrong string)
+`tc_man_01.py`: `loc = M.locate(c["text_start"], text, 80.0)`, then `text[max(0, loc[0] - 60):loc[0] + 5]`. `locate` returns an offset in `norm_text(text)` (NFKC, whitespace collapsed), but the slice is taken from the raw `text`, where every blank line between paragraphs is 1+ characters longer. The raw and normalised offsets drift apart by one per paragraph break (here 9181 raw vs 9009 normalised for the same sentence), so the 60-character look-behind lands on other text (`'ecution, the squad leader, assistant squad leader, and Nos. 1, 2,'`). Our output holds `> **NOTE:** If the machine gun is on mount M32, No. 5 must climb...` right before that sentence; sliced from the normalised text the window is `'(1) No. 5—Dismounts caliber.50 machine gun and ... > **NOTE:** —If th'`, which passes. With the offset fixed the goal would be (0.914 + 1.0) / 2 = 0.957, score 5. Not worked around.
+Also: step_order 32/35. The 3 misses are `locate` ties and an OCR drop: "Assistant squad leader." (p8 step 2) matches a later, equal-score window (`Assistant squad leader.—Dismounts...`, another item) so its position is after step 3; p15 step (2) "Driver, seated in the driver's seat." is read "Driver, seated in the seat." by OCR (fuzzy < 80).
+
+### NEWS-04 is capped by the OCR word boxes (one item end to end)
+Page 1 of the Portsmouth Daily Times (1205 x 1402 pt, 5 pt type). GT has 42 headlines; for each GT headline I took the best IoU over all our blocks of any label: median 0.18, none >= 0.5, 8 >= 0.3; the best match is a `body` fragment for 34 of 42. OCR word height median is 5.3 pt against GT headline boxes of 10 pt, and the OCR boxes inside a GT headline cover a median 27% of its area (4.5 words). The masthead "THE DAILY TIMES" (hollow outline letters) is read as one word, "TIMES"; the dateline pieces are partly missing ("VOLUME I.", "NUMBER 71" not read). Layout cannot make boxes the OCR does not provide. A column-aware or higher-resolution OCR pass on 5 pt news type is a product decision (OCR group).
+
+### BOOK-06
+Same 4 of 6 hits. Misses: the ornamental "PROGRAMME." banner (not readable by OCR) and the two-line letterhead `United States Department of Agriculture, BUREAU OF ENTOMOLOGY.` which the GT treats as one heading: our entry is the second line only (ratio < 85) and "STATE PLANT BOARD" is a false positive. Both lines are 17 pt apart (line height 12 and 6), no general rule joins them; n = 6, one item moves the band.
+
+### RES-03
+The harness now compares raw text; text-layer pages reached 20/50. Remaining misses on the born-digital paper: stacked fractions (Ĵ/N, picture fallback), spacing GT inconsistencies, bars drawn as vector lines (ȳ, c̄), `ℓ` read as `l`. Scan equations (1994 paper, 22 tokens) stay capped by the OCR engine.
+
+## Round questions
+- Why was the fix needed? Round 2 fixed what the first outputs showed; the next layer of defects only shows by reading an output next to the page image: a page-top continued step typed as running head, a short-boxed word split from its line, a verse line cut by a dash, and an ad cluster that touched one stray line. Two of the five goals were also being measured wrongly (MAN-01 offset bug).
+- Why could it not have been right the first time? These are interactions between stages (segmentation, typing, ordering, reflow, tts); each looks fine in isolation and the metric hides them. A bisect on cached OCR was needed to find which commit lost the ad match.
+- What makes the next attempt a large step better? Keep the OCR cache + `layoutPage` re-run loop (2 s per try) and a per-item "output beside GT" listing as the first step. The remaining gaps are outside layout: OCR box quality on small news type (NEWS-04), OCR misreads in BOOK-03 verse (`8` for `s`, dropped dash glyphs), the MAN-01 harness offset, ties in `locate`, and the two-line letterhead heading in BOOK-06.
