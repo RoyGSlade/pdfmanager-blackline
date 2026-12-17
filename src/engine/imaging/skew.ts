@@ -4,6 +4,7 @@
  * (text lines make tall, narrow peaks when level).
  */
 import { otsuThreshold, resizeGray, type GrayImage } from './gray';
+import { boxMean } from './ops';
 
 export interface SkewResult {
   /**
@@ -29,7 +30,9 @@ function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bi
     const dy = ys[i] - cy;
     const yr = sin * dx + cos * dy + off;
     const b = yr | 0;
-    if (b >= 0 && b < size) bins[b]++;
+    // Linear splat into the two nearest rows: a point's position is not rounded to a whole row, so the score is smooth in the angle (0.01 deg is a fraction of a pixel on a page).
+    const f = yr - b;
+    if (b >= 0 && b + 1 < size) { bins[b] += 1 - f; bins[b + 1] += f; }
   }
   let score = 0;
   for (let i = 1; i < size; i++) {
@@ -37,6 +40,37 @@ function profileScore(xs: Int32Array, ys: Int32Array, n: number, deg: number, bi
     score += d * d;
   }
   return score;
+}
+
+export interface SkewOptions {
+  /**
+   * How ink is told from paper. `global` (default): Otsu threshold. `local`: a pixel is ink when it is darker than its
+   * own neighbourhood by a margin, and a margin of the page edge is ignored. `local` suits photographed covers and
+   * dark boards, where one global threshold turns the whole page into ink and the rotated page outline into the strongest line.
+   */
+  ink?: 'global' | 'local';
+}
+
+/** Ink mask of an analysis copy. `local` also leaves a 4 % border of the copy empty (scanner shadow, rotated page outline). */
+function inkMask(small: GrayImage, mode: 'global' | 'local'): { ink: Uint8Array; count: number } {
+  const w = small.width;
+  const h = small.height;
+  const ink = new Uint8Array(w * h);
+  let count = 0;
+  if (mode === 'local') {
+    const mean = boxMean(small, Math.max(4, Math.round(small.dpi * 0.11)));
+    const m = Math.round(0.04 * Math.min(w, h));
+    for (let y = m; y < h - m; y++) {
+      for (let x = m; x < w - m; x++) {
+        const i = y * w + x;
+        if (small.data[i] < mean[i] - 12) { ink[i] = 1; count++; }
+      }
+    }
+  } else {
+    const thr = Math.min(200, otsuThreshold(small));
+    for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  }
+  return { ink, count };
 }
 
 /**
@@ -90,16 +124,14 @@ function dropBigBlobs(ink: Uint8Array, w: number, h: number): { mask: Uint8Array
  * downscaled to about 100 dpi equivalent and at most ~400k ink points.
  * Accuracy is about 0.05 degrees on text pages with 15+ lines.
  */
-export function estimateSkew(g: GrayImage, maxAngle = 6): SkewResult {
+export function estimateSkew(g: GrayImage, maxAngle = 6, options: SkewOptions = {}): SkewResult {
   const target = 110; // dpi of the analysis copy
   const small = g.dpi > target * 1.25 ? resizeGray(g, target / g.dpi) : g;
-  const thr = Math.min(200, otsuThreshold(small));
   const w = small.width;
   const h = small.height;
   // Ink mask without the big blobs (dark page edges, photographs, seals, solid boxes): they have no line structure and pull the estimate to their own outline.
-  const ink = new Uint8Array(w * h);
-  let count = 0;
-  for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  const { ink, count: inkCount } = inkMask(small, options.ink ?? 'global');
+  let count = inkCount;
   if (count < 200) return { angle: 0, confidence: 1 };
   const kept = dropBigBlobs(ink, w, h);
   if (kept.count >= 200) { ink.set(kept.mask); count = kept.count; }
@@ -145,15 +177,13 @@ export function estimateSkew(g: GrayImage, maxAngle = 6): SkewResult {
  * +-`range` degrees around `angle` in 0.02 steps, then 0.005, and fits a
  * parabola through the peak. Typically good to about 0.01 degrees. Returns the input if there is no ink to measure.
  */
-export function refineSkew(g: GrayImage, angle: number, range = 0.25): number {
+export function refineSkew(g: GrayImage, angle: number, range = 0.25, options: SkewOptions = {}): number {
   const target = 220;
   const small = g.dpi > target * 1.2 ? resizeGray(g, target / g.dpi) : g;
   const w = small.width;
   const h = small.height;
-  const thr = Math.min(200, otsuThreshold(small));
-  const ink = new Uint8Array(w * h);
-  let count = 0;
-  for (let i = 0; i < ink.length; i++) if (small.data[i] <= thr) { ink[i] = 1; count++; }
+  const { ink, count: inkCount } = inkMask(small, options.ink ?? 'global');
+  let count = inkCount;
   if (count < 400) return angle;
   const kept = dropBigBlobs(ink, w, h);
   if (kept.count >= 400) { ink.set(kept.mask); count = kept.count; }
