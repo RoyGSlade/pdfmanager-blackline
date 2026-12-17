@@ -11,7 +11,7 @@ import { createOcrService, type OcrService } from '../ocr/service';
 import type { Platform } from '../platform/types';
 import { renderPageToCanvas } from '../platform/render';
 import { detectPage } from '../fielddetect/page';
-import { centerIn, displayBoxToUser, rectsOverlap, viewBox, type Box, type UserRect } from './geometry';
+import { centerIn, displayBoxToUser, rectsOverlap, userRectToDisplay, viewBox, type Box, type UserRect } from './geometry';
 import { compileTargets, findMatches, type RedactTarget, type TargetSpec } from './patterns';
 import { decodeStream, pdfStringText } from './fonts';
 import { parseContent } from './tokenizer';
@@ -291,14 +291,22 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
       // names the words but its boxes are only roughly where the words are drawn, and it can miss words.
       const v = viewBox(page);
       const scanLike = pt.images.some(img => (img.box[2] - img.box[0]) * (img.box[3] - img.box[1]) > 0.4 * v.w * v.h);
-      if (service && targets.length && scanLike) {
+      // Not a scan, but pictures on the page (a logo, a figure with a caption) can hold the words too: read just those areas.
+      const regions: (Box | undefined)[] = scanLike ? [undefined] : pt.images
+        .filter(img => (img.box[2] - img.box[0]) * (img.box[3] - img.box[1]) > 400 && img.box[2] - img.box[0] > 20 && img.box[3] - img.box[1] > 8)
+        .map(img => userRectToDisplay(page, img.box));
+      if (service && targets.length && regions.length) {
         pdfjsDoc ??= await platform.loadPdf(bytes);
         const jsPage = await pdfjsDoc.getPage(i + 1);
-        const { words } = await service.ocrPage(jsPage, { dpi: 200, psm: 11 });
-        for (const m of ocrMatches(words, targets)) {
-          seenBy[m.target.id].ocr++;
-          literals.add(m.text.trim());
-          for (const w of m.words) boxes.push(pad(displayBoxToUser(page, w.box), 1));
+        for (const crop of regions) {
+          const { words } = await service.ocrPage(jsPage, { dpi: crop ? 300 : 200, psm: 11, crop });
+          for (const m of ocrMatches(words, targets)) {
+            // On a scan the OCR read repeats what the hidden layer says; inside a picture on a text page it is a separate find.
+            if (crop) hits[m.target.id]++; else seenBy[m.target.id].ocr++;
+            if (crop) pageHits++;
+            literals.add(m.text.trim());
+            for (const w of m.words) boxes.push(pad(displayBoxToUser(page, w.box), 1));
+          }
         }
         jsPage.cleanup();
       }
