@@ -1,0 +1,128 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-BOOK-04",
+ "goal_id": "BOOK-04",
+ "kind": "headings",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI renders of each spread; bold side-headings transcribed as level 2 under the pamphlet title (level 1). printed_page is the page number printed at the foot of the page where the heading appears. nationalelectric is a 12-PDF-page pamphlet with no table of contents; helperforfurnacerepairs is not yet covered.",
+ "files": [
+  {
+   "filename": "nationalelectric00ayle_1922-01-01.pdf",
+   "sha256": "5a703ae39a99680885154a69bd395dbae78381226dacf0caff732ee2b10b0164",
+   "pages": 12,
+   "items": [
+    {
+     "title": "National Electrical Development and Its Effect Upon Utility Regulation",
+     "level": 1,
+     "page": 4,
+     "role": "chapter",
+     "printed_page": "1",
+     "id": "BOOK-04-nationalelec-001"
+    },
+    {
+     "title": "Introduction of Alternating Current",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "2",
+     "id": "BOOK-04-nationalelec-002"
+    },
+    {
+     "title": "Marvelous Growth of the Electrical Industry",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "2",
+     "id": "BOOK-04-nationalelec-003"
+    },
+    {
+     "title": "Consolidation of Power Companies",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "3",
+     "id": "BOOK-04-nationalelec-004"
+    },
+    {
+     "title": "Formation of Holding Companies",
+     "level": 2,
+     "page": 6,
+     "role": "section",
+     "printed_page": "4",
+     "id": "BOOK-04-nationalelec-005"
+    },
+    {
+     "title": "Customer Ownership of Utilities",
+     "level": 2,
+     "page": 6,
+     "role": "section",
+     "printed_page": "5",
+     "id": "BOOK-04-nationalelec-006"
+    },
+    {
+     "title": "Formation of Super Power Systems Through Interconnection",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "6",
+     "id": "BOOK-04-nationalelec-007"
+    },
+    {
+     "title": "Electric Service No Longer Local But State-Wide",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "7",
+     "id": "BOOK-04-nationalelec-008"
+    },
+    {
+     "title": "Evolution of Regulation",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "7",
+     "id": "BOOK-04-nationalelec-009"
+    },
+    {
+     "title": "Formation of Public Service Commissions",
+     "level": 2,
+     "page": 8,
+     "role": "section",
+     "printed_page": "8",
+     "id": "BOOK-04-nationalelec-010"
+    },
+    {
+     "title": "Bugaboo of Home Rule",
+     "level": 2,
+     "page": 8,
+     "role": "section",
+     "printed_page": "9",
+     "id": "BOOK-04-nationalelec-011"
+    },
+    {
+     "title": "Regulation Should Be Progressive as Well as Corrective",
+     "level": 2,
+     "page": 9,
+     "role": "section",
+     "printed_page": "11",
+     "id": "BOOK-04-nationalelec-012"
+    }
+   ]
+  },
+  {
+   "filename": "helperforfurnacerepairs18820426_1882-04-26.pdf",
+   "sha256": "8bcf227c0554346cd341479d2b7e6476416c132b7f946e6834d6e8b84df52cff",
+   "pages": 2,
+   "items": [
+    {
+     "title": "Mint of the United States at Philadelphia, Melting and Refining Department",
+     "level": 1,
+     "page": 1,
+     "role": "front",
+     "id": "BOOK-04-helperforfur-001"
+    }
+   ]
+  }
+ ]
+}
