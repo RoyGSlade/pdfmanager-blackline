@@ -13,7 +13,7 @@
    "pages": 12,
    "items": [
     {
-     "id": "t1",
+     "id": "nasa_202500006-t1",
      "page": 3,
      "crop": [
       55,
@@ -56,7 +56,7 @@
      "note": "Table 1: CSUS 001 Airfoil Specifications at Various Radial Stations; header cell is 3 printed lines"
     },
     {
-     "id": "t2",
+     "id": "nasa_202500006-t2",
      "page": 4,
      "crop": [
       320,
@@ -83,7 +83,7 @@
      "note": "Table 2: Flow Conditions and Primary Inputs for XFOIL and UNS2D; α range wraps over 2 printed lines; MTip has subscript Tip; exponent 6 superscript"
     },
     {
-     "id": "t3",
+     "id": "nasa_202500006-t3",
      "page": 7,
      "crop": [
       305,
@@ -150,7 +150,7 @@
      "note": "Table 3: RotCFD Input Settings and Rotor Specifications"
     },
     {
-     "id": "t4",
+     "id": "nasa_202500006-t4",
      "page": 11,
      "crop": [
       50,
@@ -200,7 +200,7 @@
    "pages": 19,
    "items": [
     {
-     "id": "t1",
+     "id": "nasa_202500062-t1",
      "page": 11,
      "crop": [
       120,
@@ -243,7 +243,7 @@
      "note": "Table 1 HVAB Rotor Blade Characteristics (Reproduced)"
     },
     {
-     "id": "t2",
+     "id": "nasa_202500062-t2",
      "page": 12,
      "crop": [
       100,
@@ -378,7 +378,7 @@
      ]
     },
     {
-     "id": "t3",
+     "id": "nasa_202500062-t3",
      "page": 13,
      "crop": [
       100,
@@ -423,7 +423,7 @@
      "note": "Table 3 Average Flow Conditions from NFAC Experimental Testing"
     },
     {
-     "id": "t4",
+     "id": "nasa_202500062-t4",
      "page": 13,
      "crop": [
       100,
@@ -468,7 +468,7 @@
      "note": "Table 4 Standard Sea-Level Atmospheric Properties Used in OVERFLOW"
     },
     {
-     "id": "t5",
+     "id": "nasa_202500062-t5",
      "page": 14,
      "crop": [
       100,
@@ -495,7 +495,7 @@
      "note": "Table 5 HVAB Rotor Simulated Blade-tip Mach Numbers"
     },
     {
-     "id": "t6",
+     "id": "nasa_202500062-t6",
      "page": 14,
      "crop": [
       100,
@@ -545,7 +545,7 @@
      "note": "Table 6 Average Reynolds Number Along the HVAB Blade at Mtip = 0.626"
     },
     {
-     "id": "t7",
+     "id": "nasa_202500062-t7",
      "page": 15,
      "crop": [
       100,

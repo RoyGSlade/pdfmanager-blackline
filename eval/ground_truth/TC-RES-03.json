@@ -1,0 +1,767 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-03",
+ "goal_id": "RES-03",
+ "kind": "math_tokens",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 250-300 DPI pypdfium2 crops of the equations, tables with units, and nomenclature; math transcribed from the image as printed (unicode for super/subscripts, LaTeX field is an agent rendering, not printed). Hidden text layer not used. Equations 12-18 on pdf page 4 of 19990008037 not done.",
+ "files": [
+  {
+   "filename": "nasa_19940012018_Fluid_flow_and_heat_convection_stud.pdf",
+   "sha256": "0325693d593813f69c017b83b991dffc7392886982850e08fb6f5c740c17b3c4",
+   "pages": 14,
+   "items": [
+    {
+     "id": "nasa_199400120-m001",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "ṁcpT|x − ṁcpT|x+dx + q(x) = 0",
+     "category": "equation",
+     "latex": "\\dot{m}c_p T|_x - \\dot{m}c_p T|_{x+dx} + q(x) = 0",
+     "note": "equation (1); mdot has a dot over m; bar-subscript x and x+dx"
+    },
+    {
+     "id": "nasa_199400120-m002",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "ṁcp dTb/dx = q(x)",
+     "category": "equation",
+     "latex": "\\dot{m}c_p \\frac{dT_b}{dx} = q(x)",
+     "note": "equation (2)"
+    },
+    {
+     "id": "nasa_199400120-m003",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "q(x) = h(x) [ Tw(x) - Tb(x) ]",
+     "category": "equation",
+     "latex": "q(x) = h(x)\\,[T_w(x) - T_b(x)]",
+     "note": "equation (3)"
+    },
+    {
+     "id": "nasa_199400120-m004",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "dTb/dx",
+     "category": "operator",
+     "latex": "\\frac{dT_b}{dx}",
+     "note": "derivative as a stacked fraction"
+    },
+    {
+     "id": "nasa_199400120-m005",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "Tb",
+     "category": "script",
+     "latex": "T_b",
+     "note": "subscript b"
+    },
+    {
+     "id": "nasa_199400120-m006",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "Tw",
+     "category": "script",
+     "latex": "T_w",
+     "note": "subscript w"
+    },
+    {
+     "id": "nasa_199400120-m007",
+     "page": 10,
+     "crop": [
+      90,
+      540,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "x+dx",
+     "category": "script",
+     "latex": "x+dx",
+     "note": "subscript of the evaluation bar in eq (1)"
+    },
+    {
+     "id": "nasa_199400120-m008",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "Tb(x) = Tb0 + (1/(ṁcp)) ∫0^x q(x) dx",
+     "category": "equation",
+     "latex": "T_b(x) = T_{b_0} + \\frac{1}{\\dot{m}c_p}\\int_0^x q(x)\\,dx",
+     "note": "equation (4)"
+    },
+    {
+     "id": "nasa_199400120-m009",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "Tb(x) = Tb0 + (2/(Lμ cp Redh)) ∫0^x q(x) dx",
+     "category": "equation",
+     "latex": "T_b(x) = T_{b_0} + \\frac{2}{L\\mu c_p Re_{d_h}}\\int_0^x q(x)\\,dx",
+     "note": "equation (5)"
+    },
+    {
+     "id": "nasa_199400120-m010",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "∫0^x",
+     "category": "operator",
+     "latex": "\\int_0^x",
+     "note": "integral with lower limit 0 and upper limit x"
+    },
+    {
+     "id": "nasa_199400120-m011",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "μ",
+     "category": "greek",
+     "latex": "\\mu",
+     "note": "dynamic viscosity in eq (5)"
+    },
+    {
+     "id": "nasa_199400120-m012",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "Tb0",
+     "category": "script",
+     "latex": "T_{b_0}",
+     "note": "subscript b then 0 (two-level subscript)"
+    },
+    {
+     "id": "nasa_199400120-m013",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "Redh",
+     "category": "script",
+     "latex": "Re_{d_h}",
+     "note": "subscript d then h (two-level)"
+    },
+    {
+     "id": "nasa_199400120-m014",
+     "page": 11,
+     "crop": [
+      90,
+      100,
+      530,
+      240
+     ],
+     "dpi": 250,
+     "text": "cp",
+     "category": "script",
+     "latex": "c_p",
+     "note": "subscript p"
+    },
+    {
+     "id": "nasa_199400120-m015",
+     "page": 2,
+     "crop": [
+      90,
+      535,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "3 ×10⁵ W/m²",
+     "category": "script",
+     "note": "Table 1 Heat Flux minimum; superscript 5 and 2"
+    },
+    {
+     "id": "nasa_199400120-m016",
+     "page": 2,
+     "crop": [
+      90,
+      535,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "8 ×10⁶ W/m²",
+     "category": "script",
+     "note": "Table 1 Heat Flux maximum; superscript 6 and 2"
+    },
+    {
+     "id": "nasa_199400120-m017",
+     "page": 2,
+     "crop": [
+      90,
+      535,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "0.008 m³/s",
+     "category": "script",
+     "note": "Table 1 Flow Rate minimum; superscript 3"
+    },
+    {
+     "id": "nasa_199400120-m018",
+     "page": 2,
+     "crop": [
+      90,
+      535,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "0.024 m³/s",
+     "category": "script",
+     "note": "Table 1 Flow Rate maximum; superscript 3"
+    },
+    {
+     "id": "nasa_199400120-m019",
+     "page": 2,
+     "crop": [
+      90,
+      535,
+      530,
+      700
+     ],
+     "dpi": 250,
+     "text": "×",
+     "category": "operator",
+     "note": "multiplication sign in 3 ×10⁵"
+    },
+    {
+     "id": "nasa_199400120-m020",
+     "page": 11,
+     "crop": [
+      90,
+      480,
+      530,
+      640
+     ],
+     "dpi": 250,
+     "text": "12877.1 W/m^2 K",
+     "category": "script",
+     "note": "printed with a literal caret: W/m^2 K"
+    },
+    {
+     "id": "nasa_199400120-m021",
+     "page": 11,
+     "crop": [
+      90,
+      480,
+      530,
+      640
+     ],
+     "dpi": 250,
+     "text": "0.04075 m^3/s",
+     "category": "script",
+     "note": "printed with literal caret: m^3/s"
+    },
+    {
+     "id": "nasa_199400120-m022",
+     "page": 11,
+     "crop": [
+      90,
+      480,
+      530,
+      640
+     ],
+     "dpi": 250,
+     "text": "0.316 dimensionless",
+     "category": "operator",
+     "note": "value with unit word; not a math symbol, included as a units token"
+    }
+   ]
+  },
+  {
+   "filename": "nasa_19990008037_Global_Nonlinear_Parametric_Modelin.pdf",
+   "sha256": "dd1f4cbec05e92e28736d6c62aa51eac6e405f64bbaf2248a90f8fc73ae634b8",
+   "pages": 7,
+   "items": [
+    {
+     "id": "nasa_199900080-m001",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "y = [y1, y2, ..., yN]ᵀ",
+     "category": "equation",
+     "latex": "\\mathbf{y} = [y_1, y_2, \\ldots, y_N]^T",
+     "note": "inline vector, bold y, transpose T superscript"
+    },
+    {
+     "id": "nasa_199900080-m002",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "y = c1 p1 + c2 p2 + ... + cn pn + ε",
+     "category": "equation",
+     "latex": "\\mathbf{y} = c_1\\mathbf{p}_1 + c_2\\mathbf{p}_2 + \\ldots + c_n\\mathbf{p}_n + \\varepsilon",
+     "note": "equation (1)"
+    },
+    {
+     "id": "nasa_199900080-m003",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "P = [p1, p2, ..., pn]",
+     "category": "equation",
+     "latex": "\\mathbf{P} = [\\mathbf{p}_1, \\mathbf{p}_2, \\ldots, \\mathbf{p}_n]",
+     "note": "equation (2)"
+    },
+    {
+     "id": "nasa_199900080-m004",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "y = P c + ε",
+     "category": "equation",
+     "latex": "\\mathbf{y} = \\mathbf{P}\\mathbf{c} + \\varepsilon",
+     "note": "equation (3)"
+    },
+    {
+     "id": "nasa_199900080-m005",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "J = (y − P c)ᵀ (y − P c)",
+     "category": "equation",
+     "latex": "J = (\\mathbf{y}-\\mathbf{P}\\mathbf{c})^T(\\mathbf{y}-\\mathbf{P}\\mathbf{c})",
+     "note": "equation (4)"
+    },
+    {
+     "id": "nasa_199900080-m006",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "ε",
+     "category": "greek",
+     "latex": "\\varepsilon",
+     "note": "modeling error vector"
+    },
+    {
+     "id": "nasa_199900080-m007",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "pj",
+     "category": "script",
+     "latex": "\\mathbf{p}_j",
+     "note": "bold p with subscript j"
+    },
+    {
+     "id": "nasa_199900080-m008",
+     "page": 3,
+     "crop": [
+      40,
+      50,
+      310,
+      400
+     ],
+     "dpi": 300,
+     "text": "j = 1, 2, ..., n",
+     "category": "operator",
+     "latex": "j = 1, 2, \\ldots, n",
+     "note": "ellipsis in index list"
+    },
+    {
+     "id": "nasa_199900080-m009",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "ĉ = [PᵀP]⁻¹ Pᵀ y",
+     "category": "equation",
+     "latex": "\\hat{\\mathbf{c}} = [\\mathbf{P}^T\\mathbf{P}]^{-1}\\mathbf{P}^T\\mathbf{y}",
+     "note": "equation (5); hat over bold c; superscript -1"
+    },
+    {
+     "id": "nasa_199900080-m010",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "var(ĉ) = E{(ĉ − c)(ĉ − c)ᵀ} = Ĵ/(N − n) [PᵀP]⁻¹",
+     "category": "equation",
+     "latex": "\\mathrm{var}(\\hat{\\mathbf{c}}) = E\\{(\\hat{\\mathbf{c}}-\\mathbf{c})(\\hat{\\mathbf{c}}-\\mathbf{c})^T\\} = \\frac{\\hat J}{N-n}[\\mathbf{P}^T\\mathbf{P}]^{-1}",
+     "note": "equation (6)"
+    },
+    {
+     "id": "nasa_199900080-m011",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "piᵀ pj = 0 , i ≠ j , i, j = 1, 2, ..., n",
+     "category": "equation",
+     "latex": "\\mathbf{p}_i^T\\mathbf{p}_j = 0,\\ i\\neq j,\\ i,j=1,2,\\ldots,n",
+     "note": "equation (7); not-equal sign"
+    },
+    {
+     "id": "nasa_199900080-m012",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "ĉj = (pjᵀ y) / (pjᵀ pj)",
+     "category": "equation",
+     "latex": "\\hat c_j = (\\mathbf{p}_j^T\\mathbf{y})/(\\mathbf{p}_j^T\\mathbf{p}_j)",
+     "note": "equation (8)"
+    },
+    {
+     "id": "nasa_199900080-m013",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "Ĵ = yᵀ y − Σ(j=1 to n) (pjᵀ y)² / (pjᵀ pj)",
+     "category": "equation",
+     "latex": "\\hat J = \\mathbf{y}^T\\mathbf{y} - \\sum_{j=1}^{n}(\\mathbf{p}_j^T\\mathbf{y})^2/(\\mathbf{p}_j^T\\mathbf{p}_j)",
+     "note": "equation (9)"
+    },
+    {
+     "id": "nasa_199900080-m014",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "Σ",
+     "category": "operator",
+     "latex": "\\sum",
+     "note": "summation with j=1 below and n above in eq (9)"
+    },
+    {
+     "id": "nasa_199900080-m015",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "≠",
+     "category": "operator",
+     "latex": "\\neq",
+     "note": "in eq (7)"
+    },
+    {
+     "id": "nasa_199900080-m016",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "Ĵ",
+     "category": "script",
+     "latex": "\\hat J",
+     "note": "J with hat (circumflex)"
+    },
+    {
+     "id": "nasa_199900080-m017",
+     "page": 3,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 300,
+     "text": "E",
+     "category": "operator",
+     "latex": "E",
+     "note": "expectation operator, upright italic E"
+    },
+    {
+     "id": "nasa_199900080-m018",
+     "page": 3,
+     "crop": [
+      310,
+      50,
+      580,
+      400
+     ],
+     "dpi": 300,
+     "text": "PSE = Ĵ/N + σo² n/N",
+     "category": "equation",
+     "latex": "PSE = \\frac{\\hat J}{N} + \\sigma_o^2\\frac{n}{N}",
+     "note": "equation (10); sigma with subscript o and superscript 2 at same position"
+    },
+    {
+     "id": "nasa_199900080-m019",
+     "page": 3,
+     "crop": [
+      310,
+      50,
+      580,
+      400
+     ],
+     "dpi": 300,
+     "text": "σo² = (1/N) Σ(i=1 to N) (yi − ȳ)² , ȳ = (1/N) Σ(i=1 to N) yi",
+     "category": "equation",
+     "latex": "\\sigma_o^2 = \\frac{1}{N}\\sum_{i=1}^{N}(y_i-\\bar y)^2,\\ \\ \\bar y = \\frac{1}{N}\\sum_{i=1}^{N} y_i",
+     "note": "equation (11)"
+    },
+    {
+     "id": "nasa_199900080-m020",
+     "page": 3,
+     "crop": [
+      310,
+      50,
+      580,
+      400
+     ],
+     "dpi": 300,
+     "text": "σ",
+     "category": "greek",
+     "latex": "\\sigma",
+     "note": "sigma in sigma-o-squared"
+    },
+    {
+     "id": "nasa_199900080-m021",
+     "page": 3,
+     "crop": [
+      310,
+      50,
+      580,
+      400
+     ],
+     "dpi": 300,
+     "text": "ȳ",
+     "category": "script",
+     "latex": "\\bar y",
+     "note": "y with overbar (mean)"
+    },
+    {
+     "id": "nasa_199900080-m022",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "α angle of attack, rad",
+     "category": "greek",
+     "latex": "\\alpha",
+     "note": "Nomenclature entry"
+    },
+    {
+     "id": "nasa_199900080-m023",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "β sideslip angle, rad",
+     "category": "greek",
+     "latex": "\\beta",
+     "note": "Nomenclature entry"
+    },
+    {
+     "id": "nasa_199900080-m024",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "δe, δa, δr elevator, aileron, rudder deflections, rad",
+     "category": "greek",
+     "latex": "\\delta_e,\\delta_a,\\delta_r",
+     "note": "Nomenclature entry; three deltas with subscripts e, a, r"
+    },
+    {
+     "id": "nasa_199900080-m025",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "c̄ wing reference chord, ft",
+     "category": "script",
+     "latex": "\\bar c",
+     "note": "Nomenclature; c with overbar"
+    },
+    {
+     "id": "nasa_199900080-m026",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "Cx, Cy, Cz aerodynamic force coefficients",
+     "category": "script",
+     "latex": "C_x, C_y, C_z",
+     "note": "Nomenclature"
+    },
+    {
+     "id": "nasa_199900080-m027",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "Cℓ, Cm, Cn aerodynamic moment coefficients",
+     "category": "script",
+     "latex": "C_\\ell, C_m, C_n",
+     "note": "Nomenclature; script-l subscript"
+    },
+    {
+     "id": "nasa_199900080-m028",
+     "page": 2,
+     "crop": [
+      40,
+      400,
+      310,
+      740
+     ],
+     "dpi": 250,
+     "text": "xcg_ref reference longitudinal c.g. position = 0.35",
+     "category": "script",
+     "latex": "x_{cg_{ref}}",
+     "note": "Nomenclature; two-level subscript cg then ref"
+    }
+   ]
+  }
+ ]
+}
