@@ -204,7 +204,9 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
             const runs = runsFor(page, core, true);
             pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, runs, latex: latexFor(page, core) });
           } else {
-            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box });
+            const readable = page.kind === 'digital' && !hasUnmappedGlyphs(text);
+            const ordered = [...core].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, ...(readable ? { fallbackText: runsFor(page, ordered, true) } : {}) });
           }
           continue;
         }

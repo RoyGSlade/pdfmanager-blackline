@@ -31,7 +31,9 @@ export type FlowBlock =
   /** A picture. `box` (page points) is where it sits; `image` is filled in by the cropper. */
   | { kind: 'image'; alt: string; page: number; box: Box; image?: FlowImage }
   /** A display equation. `runs` holds Unicode text when readable; otherwise `image` holds the crop. `number` is the placeholder number. */
-  | { kind: 'equation'; number: number; page: number; box: Box; runs?: Run[]; latex?: string; image?: FlowImage };
+  | { kind: 'equation'; number: number; page: number; box: Box; runs?: Run[]; latex?: string; image?: FlowImage;
+      /** Born-digital equation that needs a picture (stacked parts): its text in reading order, kept beside the picture so symbols stay searchable. */
+      fallbackText?: Run[] };
 
 export interface Footnote { id: number; runs: Run[] }
 

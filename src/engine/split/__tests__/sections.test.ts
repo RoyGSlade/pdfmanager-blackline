@@ -35,6 +35,13 @@ describe('section planning', () => {
     expect(checkCoverage(s, 10).ok).toBe(true);
   });
 
+  it('goes a level deeper when one section would hold over half the pages', () => {
+    const toc = [e('Part I', 3, 1, 100, [e('Ch 1', 5, 2), e('Ch 2', 30, 2), e('Ch 3', 60, 2)]), e('Part II', 90), e('Part III', 95)];
+    const s = planSections(toc, 100);
+    expect(s.map(x => x.title)).toEqual(['Front matter', 'Part I', 'Ch 1', 'Ch 2', 'Ch 3', 'Part II', 'Part III']);
+    expect(checkCoverage(s, 100).ok).toBe(true);
+  });
+
   it('flags a bad plan', () => {
     const bad = checkCoverage([{ index: 1, title: 'x', level: 1, startPage: 1, endPage: 3, pageCount: 3, contains: [] }], 5);
     expect(bad.ok).toBe(false);

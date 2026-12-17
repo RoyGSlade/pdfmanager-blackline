@@ -95,6 +95,8 @@ describe('flow builder', () => {
       expect(equation.runs).toBeUndefined();
       expect(equation.number).toBe(7);
       expect(equation.box.h).toBeGreaterThan(30);
+      // the text is kept beside the picture so symbols stay searchable
+      expect(runsText(equation.fallbackText ?? [])).toContain('a b');
     }
   });
 

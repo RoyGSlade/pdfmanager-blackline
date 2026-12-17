@@ -13,6 +13,10 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | command | what it does |
 | --- | --- |
 | `analyze <pdf> [--pages 1-3] [--ocr auto\|force\|off] [--dpi 300] [--psm 3] [--workers N] [--json] [--out file]` | document model: page size, rotation, text layer, OCR words (points, origin top-left) |
+| `bookmarks <pdf> --out <dir\|file.pdf> [--max-level 3]` | detect chapters/headings, write a PDF copy with nested bookmarks plus `<name>.toc.json` (WP4) |
+| `split <pdf> --out <dir> [--format pdf\|md\|both] [--level 1-3]` | one PDF and/or Markdown file per section plus `index.json`; page ranges add up to the whole document (WP4) |
+| `docx <pdf> --out <dir\|file.docx>` | editable DOCX (headings, emphasis, quotes, footnotes, tables, pictures, equations) plus Markdown and a report (WP4) |
+| `index-viewer <pdf> --out <dir\|file.html> [--pdf-name x.pdf]` | one self-contained HTML index with instant filter and page-jump links, plus `<name>.index.json` (WP4) |
 | `batch <command> <dir> --out <dir> [command options]` | runs a command on every PDF in a folder; one result file per PDF plus `run-log.json` |
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing

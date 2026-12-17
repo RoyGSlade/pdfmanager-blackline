@@ -18,7 +18,7 @@ section, so no page is left out. Writes <out>/<name>/NN-title.pdf and/or .md
 (Markdown files start with a metadata header), plus <out>/<name>/index.json
 (sections, page ranges, printed page numbers, coverage check, nested TOC).
   --format  pdf, md or both (default both)
-  --level   deepest heading level that starts a section (default: 1, or 2 if level 1 finds fewer than 3)
+  --level   deepest heading level that starts a section (default: 1, deeper while the split is too coarse)
 ${COMMON_FLAGS_HELP}`;
 
 function blocksIn(flow: FlowDoc, s: Section): FlowDoc {

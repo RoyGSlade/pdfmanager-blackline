@@ -19,7 +19,7 @@ export interface Section {
 }
 
 export interface SectionPlanOptions {
-  /** Deepest heading level that starts a section. Default: 1, or 2 when level 1 gives fewer than 3 sections. */
+  /** Deepest heading level that starts a section. Default: 1, going deeper while the split is too coarse (under 3 sections or one holding over half the pages). */
   level?: number;
   /** Printed page numbers per page (index 0 = page 1). */
   printed?: readonly (string | undefined)[];
@@ -41,8 +41,15 @@ export function planSections(toc: readonly TocEntry[], pageCount: number, option
   };
   let level = options.level ?? 1;
   let starts = pick(level);
-  if (options.level === undefined && starts.length < 3) {
-    for (const l of [2, 3]) { const more = pick(l); if (more.length > starts.length) { starts = more; level = l; } if (starts.length >= 3) break; }
+  if (options.level === undefined) {
+    // Go one level deeper while the split is too coarse: fewer than three sections, or one section holding over half the pages.
+    const share = (st: TocEntry[]) => st.reduce((m, e, i) => Math.max(m, ((i + 1 < st.length ? st[i + 1].page : pageCount + 1) - e.page) / pageCount), st.length ? (st[0].page - 1) / pageCount : 1);
+    const coarse = (st: TocEntry[]) => st.length < 3 || share(st) > 0.5;
+    for (const l of [2, 3]) {
+      if (!coarse(starts)) break;
+      const more = pick(l);
+      if (more.length > starts.length) { starts = more; level = l; }
+    }
   }
   const sections: Section[] = [];
   const add = (title: string, lvl: number, start: number, end: number, contains: string[]) => {

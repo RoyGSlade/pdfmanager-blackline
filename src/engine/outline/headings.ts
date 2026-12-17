@@ -116,8 +116,8 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           if (Math.abs(cx - (blockL + blockW / 2)) < blockW * 0.06 && line.box.w < blockW * 0.8) { score += 0.5; signals.push('centred'); }
           if (wordsN <= 6 && isTitleCase(text) && !/[.,;:!?]$/.test(text) && !/[:\d]/.test(text) && gapAbove >= 1.0 && gapBelow >= 0.35 && next && next.words.length >= 4 && next.box.x <= blockL + blockW * 0.12) { score += 2; signals.push('title-case-isolated'); }
           // Penalties.
-          if (commas >= 2) { score -= 2; signals.push('commas'); }
-          if (/[,;]$/.test(text)) { score -= 2; signals.push('ends-comma'); }
+          if (commas >= 2 && caps < 0.8) { score -= 2; signals.push('commas'); }
+          if (/[,;]$/.test(text) && caps < 0.8) { score -= 2; signals.push('ends-comma'); }
           if (/^\p{Ll}/u.test(text) && !hint) { score -= 1.5; signals.push('lowercase-start'); }
           if (wordsN > 12) { score -= 1.5; signals.push('long'); }
           if (/[.]$/.test(text) && wordsN > 8 && caps < 0.8) { score -= 2; signals.push('sentence'); }

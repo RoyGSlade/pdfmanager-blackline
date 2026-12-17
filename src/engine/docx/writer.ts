@@ -91,6 +91,7 @@ export function writeDocx(flow: FlowDoc, options: { title?: string } = {}): Uint
           body.push(para('Equation', [...b.runs.map(r => runXml(r)), runXml({ text: `\t(${b.number})` })].join(''), '<w:jc w:val="center"/>'));
         } else if (b.image) {
           body.push(para('Equation', addImage(b.image, label) + runXml({ text: `  ${label}`, italic: true }), '<w:jc w:val="center"/>'));
+          if (b.fallbackText?.length) body.push(para('Equation', [runXml({ text: `${label} text: `, italic: true }), ...b.fallbackText.map(r => runXml(r))].join(''), '<w:jc w:val="center"/>'));
         } else body.push(para('Equation', runXml({ text: label, italic: true }), '<w:jc w:val="center"/>'));
         break;
       }

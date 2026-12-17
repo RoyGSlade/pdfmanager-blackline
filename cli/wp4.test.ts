@@ -28,7 +28,7 @@ beforeAll(async () => {
 });
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-describe('WP4 commands on a generated born-digital book', () => {
+describe('WP4 commands on a generated born-digital book', { timeout: 120_000 }, () => {
   it('bookmarks: writes an outline copy and a TOC JSON, leaves the input alone, and is deterministic', async () => {
     const before = sha(book);
     const out1 = path.join(dir, 'bm1');

@@ -51,7 +51,9 @@ export function flowToMarkdown(flow: FlowDoc, options: { imageDir?: string } = {
       case 'image': parts.push(b.image ? `![${esc(b.alt)}](${dir}/${b.image.name})` : `*[${esc(b.alt)}]*`); break;
       case 'equation':
         if (b.latex && !b.image) parts.push(`$$${b.latex} \\tag{${b.number}}$$`);
-        else parts.push(b.image ? `*[Equation ${b.number}]*\n\n![Equation ${b.number}](${dir}/${b.image.name})` : `*[Equation ${b.number}]*`);
+        else parts.push(b.image
+          ? `*[Equation ${b.number}]*\n\n![Equation ${b.number}](${dir}/${b.image.name})${b.fallbackText?.length ? `\n\n*[Equation ${b.number}] text:* ${runsToMarkdown(b.fallbackText)}` : ''}`
+          : `*[Equation ${b.number}]*`);
         break;
     }
   };
