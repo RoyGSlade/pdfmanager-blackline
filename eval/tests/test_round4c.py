@@ -9,7 +9,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from harness import core, degscan as G, degrade as D, metrics as M   # noqa: E402
+from harness import core, degscan as G, degrade as D, metrics as M, pdfutil as U   # noqa: E402
 from harness.cases import tc_man_05 as M5   # noqa: E402
 from tests import test_round2 as T2   # noqa: E402
 
@@ -106,4 +106,59 @@ def test_residual_skew_cap_binds_for_an_unlevelled_output_even_with_perfect_cont
     uncapped = core.map_score(rec.metric_value, BANDS["MAN-05"])
     assert rec.metric_value >= 0.905 and uncapped >= 4        # registration recovers the content
     assert rec.secondary["residual_skew_deg"] > 2.5
-    assert rec.score == 3                                      # the absolute skew cap still binds
+    assert rec.score == 2                                      # the absolute skew caps still bind (0.5 deg -> 3, 2 deg -> 2 since round 4)
+
+
+# ---- Fable review round 4: did_work false or residual skew >= 2 deg caps MAN-05 and RES-06 at 2 --------------------------------
+from harness.cases import tc_res_06 as R6   # noqa: E402
+
+
+def _caps_ok(goal):
+    metrics = {(c["metric"], c["op"], c["value"], c["max_score"], c["why"]) for c in BANDS[goal]["caps"]}
+    assert ("did_work", "<", 1, 2, "Fable review round 4") in metrics
+    assert ("residual_skew_deg", ">=", 2, 2, "Fable review round 4") in metrics
+
+
+def test_caps_are_declared_for_both_goals():
+    _caps_ok("MAN-05")
+    _caps_ok("RES-06")
+
+
+def test_man05_passthrough_is_capped_at_two(tmp_path):
+    rec = M5.run(T2._ctx(tmp_path, "MAN-05", "TC-MAN-05", T2.identity))
+    assert rec.did_work is False
+    assert rec.score <= 2
+    for goal in ("MAN-05", "RES-06"):      # whatever the SSIM (the real pass-through reaches 0.871 = band 3), did_work false caps at 2
+        for sc in (3, 4, 5):
+            assert core.apply_caps(sc, BANDS[goal], {"did_work": 0, "residual_skew_deg": 0.0})[0] == 2
+            assert core.apply_caps(sc, BANDS[goal], {"did_work": 1, "residual_skew_deg": 2.0})[0] == 2
+
+
+def test_man05_three_degree_unlevelled_output_is_capped_at_two(tmp_path):
+    def keeps_tilt(src, out, key):
+        G.write_scan_pdf([D.rotate(T2._page(), 3.0)] * G.page_count(src), out, 150, 95)
+    rec = M5.run(T2._ctx(tmp_path, "MAN-05", "TC-MAN-05", keeps_tilt))
+    assert rec.secondary["residual_skew_deg"] >= 2 and core.map_score(rec.metric_value, BANDS["MAN-05"]) >= 4
+    assert rec.score == 2
+
+
+def test_man05_levelled_output_is_not_capped(tmp_path):
+    rec = M5.run(T2._ctx(tmp_path, "MAN-05", "TC-MAN-05", T2.deskewing))
+    assert rec.did_work is True and rec.secondary["residual_skew_deg"] < 0.5
+    assert "Fable review round 4" not in rec.notes
+
+
+def test_res06_passthrough_and_tilted_output_are_capped_at_two(tmp_path):
+    rec = R6.run(T2._ctx(tmp_path, "RES-06", "TC-RES-06", T2.identity))
+    assert rec.did_work is False and rec.score <= 2 and "Fable review round 4" in rec.notes
+
+    def tilted(src, out, key):
+        G.write_scan_pdf([D.rotate(U.render(src, p, 150).convert("L"), 3.0) for p in range(1, G.page_count(src) + 1)], out, 150, 50)
+    rec = R6.run(T2._ctx(tmp_path, "RES-06", "TC-RES-06", tilted))
+    assert rec.did_work is True and rec.secondary["residual_skew_deg"] >= 2 and rec.score <= 2
+
+
+def test_res06_good_recompression_is_not_capped(tmp_path):
+    rec = R6.run(T2._ctx(tmp_path, "RES-06", "TC-RES-06", T2.recompress))
+    assert rec.did_work is True and rec.secondary["residual_skew_deg"] < 0.5
+    assert "Fable review round 4" not in rec.notes and rec.score >= 3

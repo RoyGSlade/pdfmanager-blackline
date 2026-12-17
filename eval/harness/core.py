@@ -372,7 +372,11 @@ class Ctx:
             head += f"; did_work=false ({rec.did_work_detail})"
         rec.metric_value = round(float(value), 6)
         score = map_score(float(value), band)
-        score, hits = apply_caps(score, band, secondary)
+        # Fable review round 4: did_work is a cap input too (1 = the tool changed its input and wrote the artefact, 0 = it did not)
+        cap_in = dict(secondary)
+        if rec.did_work is not None:
+            cap_in["did_work"] = 1 if rec.did_work else 0
+        score, hits = apply_caps(score, band, cap_in)
         rec.score = score
         rec.status = "Passed" if score >= band["pass"] else "Failed"
         if self.cli_pages and self.cli_seconds:

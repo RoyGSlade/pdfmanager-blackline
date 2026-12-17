@@ -406,6 +406,20 @@
      "value": 0.5,
      "max_score": 3,
      "why": "review round 2: review round 3: the output page's own skew (absolute, from its content, not relative to a possibly tilted original) is 0.5 degrees or more"
+    },
+    {
+     "metric": "did_work",
+     "op": "<",
+     "value": 1,
+     "max_score": 2,
+     "why": "Fable review round 4"
+    },
+    {
+     "metric": "residual_skew_deg",
+     "op": ">=",
+     "value": 2,
+     "max_score": 2,
+     "why": "Fable review round 4"
     }
    ],
    "pass": 4
@@ -707,6 +721,20 @@
      "value": 0.8,
      "max_score": 3,
      "why": "review round 2: output must be at most 0.8x the bytes of the bloated raster input"
+    },
+    {
+     "metric": "did_work",
+     "op": "<",
+     "value": 1,
+     "max_score": 2,
+     "why": "Fable review round 4"
+    },
+    {
+     "metric": "residual_skew_deg",
+     "op": ">=",
+     "value": 2,
+     "max_score": 2,
+     "why": "Fable review round 4"
     }
    ],
    "pass": 4
