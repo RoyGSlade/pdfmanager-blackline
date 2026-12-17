@@ -21,7 +21,7 @@ export interface BookmarksOutput { pdf: string; toc: string; entries: number; fa
 async function work(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], out?: string): Promise<BookmarksOutput | undefined> {
   const maxLevel = Number(stringFlag({ flags }, 'max-level') ?? 3);
   if (![1, 2, 3].includes(maxLevel)) throw new CliError('--max-level must be 1, 2 or 3.', 2);
-  const loaded = await loadStructure(ctx, input, flags);
+  const loaded = await loadStructure(ctx, input, flags, { fullOcr: true });
   const result = buildToc(loaded.structure.pages, { maxLevel });
   const tocJson = JSON.stringify({
     file: path.basename(input), sha256: loaded.sha256, pageCount: loaded.structure.pageCount,
