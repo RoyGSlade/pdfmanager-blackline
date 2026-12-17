@@ -131,3 +131,16 @@ The v6 model is still useful here because its dictionary has the Greek letters, 
 - Why was the trial needed? Round 3 asserted engine caps with no second engine to test against.
 - Why could it not have been right the first time? An engine swap only shows its cost on real pages (speed, memory, a wasm that cannot take overlapping calls) and its gain only on the harness's own items.
 - What makes the next attempt a large step better? The engine is now a flag, models are on disk, `fx-trial-*` queue scripts exist (`/home/donaven/Desktop/pdfmanager-data/ocr-trial/logs/queue.sh`, `bench.sh`), and the miss lists per goal are written down above, so the next round can start from confidence calibration and the RES-03 docx fixes instead of from "is Paddle any good".
+
+## RES-03 with the round-5 equation formatting (2026-12-17, orchestrator)
+
+Trial branch merged with the integration branch at cf743a1 (round-5 Word-export equation layout),
+unchanged harness, one run each:
+
+| reader | RES-03 symbol fidelity | score |
+| --- | --- | --- |
+| Tesseract (default) | 0.48 (24/50) | 2 |
+| PP-OCRv6 small | 0.62 (31/50) | 3 (pass) |
+
+The pair clears the pass line (30/50); neither change does alone (formatting alone 24/50, reader alone
+27/50 with the old formatting).
