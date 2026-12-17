@@ -180,9 +180,19 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
 
   let segments = buildSegments(textWords, stats, rivers, vRules.map(r => r.box));
   stats.lineGap = lineGapOf(segments);
-  const tabled = pullTables(segments, stats);
+  let tabled = pullTables(segments, stats);
   segments = tabled.rest;
-  const raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  let raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  // lines that ran across a gutter the river finder missed: cut them at the page's own column grid and build again
+  const cuts = gutterCuts(raw, stats.wordHeight);
+  if (cuts.length) {
+    const extra = cuts.map(c => c);
+    segments = buildSegments(textWords, stats, rivers, [...vRules.map(r => r.box), ...extra]);
+    stats.lineGap = lineGapOf(segments);
+    tabled = pullTables(segments, stats);
+    segments = tabled.rest;
+    raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+  }
 
   const makeLines = (ws: Word[]): Line[] => groupWordsIntoLines(ws);
   const cands: Cand[] = [];
@@ -227,6 +237,8 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   }
   const finalCands = [...kept.filter(c => !used.has(c)), ...merged];
 
+  if (kind === 'newspaper') splitCenteredHeads(finalCands, bodyHeight);
+
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
   demoteFragments(finalCands, bodyHeight);
@@ -236,6 +248,87 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
   const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
+}
+
+/**
+ * Short lines set in the middle of a justified column (the kickers and sub-heads of wire items) are headlines:
+ * the block is cut around them. A paragraph's last line sits at the left edge, so it never counts.
+ */
+function splitCenteredHeads(cands: Cand[], bodyHeight: number): void {
+  const out: Cand[] = [];
+  for (const c of cands) {
+    if (c.type !== 'body' || c.lines.length < 5 || c.words < 30) { out.push(c); continue; }
+    const bw = c.box.w;
+    const isCentered = (l: Line, i: number): boolean => {
+      if (l.words.length < 2 || l.box.w > bw * 0.92 || l.box.w < bw * 0.25) return false;
+      const lm = l.box.x - c.box.x;
+      const rm = right(c.box) - right(l.box);
+      if (lm < bw * 0.05 || rm < bw * 0.05 || Math.abs(lm - rm) > bw * 0.1) return false;
+      // the line above runs to the right edge (not the end of a paragraph), unless this is the first line
+      if (i > 0 && right(c.lines[i - 1].box) < right(c.box) - bw * 0.08 && c.lines[i - 1].box.w < bw * 0.7) return false;
+      return !/[a-z][,;]$/.test(l.text.trim());
+    };
+    const flags = c.lines.map(isCentered);
+    if (!flags.some(Boolean)) { out.push(c); continue; }
+    let start = 0;
+    const emit = (from: number, to: number, type: RegionType) => {
+      if (to <= from) return;
+      const lines = c.lines.slice(from, to);
+      const ws = lines.flatMap(l => l.words);
+      out.push({ raw: c.raw, lines, box: unionBox(lines.map(l => l.box)), type, words: ws.length, text: textOf(lines), h: c.h });
+    };
+    for (let i = 0; i < c.lines.length; i++) {
+      if (!flags[i]) continue;
+      let j = i;
+      while (j + 1 < c.lines.length && flags[j + 1]) j++;
+      emit(start, i, 'body');
+      emit(i, j + 1, 'headline');
+      start = j + 1;
+      i = j;
+    }
+    emit(start, c.lines.length, 'body');
+  }
+  cands.splice(0, cands.length, ...out);
+  void bodyHeight;
+}
+
+/**
+ * Column grid of the page from its clean, tall text blocks; returns thin vertical boxes at the gutters that
+ * cut through wide blocks of running text (lines that straddle two columns).
+ */
+function gutterCuts(raw: RawBlock[], wordHeight: number): Box[] {
+  const pure = raw.filter(b => b.segments.length >= 8);
+  if (pure.length < 3) return [];
+  const widths = pure.map(b => b.box.w).sort((a, b) => a - b);
+  const colW = widths[widths.length >> 1];
+  const cols = pure.filter(b => Math.abs(b.box.w - colW) <= colW * 0.25).sort((a, b) => a.box.x - b.box.x);
+  // one interval per column: group by left edge
+  const intervals: { x0: number; x1: number }[] = [];
+  for (const b of cols) {
+    const last = intervals[intervals.length - 1];
+    if (last && Math.abs(b.box.x - last.x0) <= colW * 0.15) { last.x0 = Math.min(last.x0, b.box.x); last.x1 = Math.max(last.x1, right(b.box)); } else intervals.push({ x0: b.box.x, x1: right(b.box) });
+  }
+  if (intervals.length < 2) return [];
+  const gutters: number[] = [];
+  for (let i = 0; i + 1 < intervals.length; i++) {
+    const gap = intervals[i + 1].x0 - intervals[i].x1;
+    if (gap < colW * 0.5) gutters.push((intervals[i].x1 + intervals[i + 1].x0) / 2);
+  }
+  const cuts: Box[] = [];
+  for (const b of raw) {
+    // a block of mostly wide lines is a wide item (an ad, a spanning story), not stray column lines
+    const wide = b.segments.filter(sg => sg.box.w >= colW * 1.4).length;
+    if (wide > Math.max(1, b.segments.length * 0.2)) continue;
+    for (const sg of b.segments) {
+      // body-size type on a line wider than a column and crossing a gutter: two column lines were read as one
+      if (sg.box.w < colW * 1.4 || sg.h > wordHeight * 1.5 || sg.words.length < 6) continue;
+      for (const g of gutters) {
+        if (g - sg.box.x < colW * 0.3 || right(sg.box) - g < colW * 0.3) continue;
+        cuts.push({ x: g - 0.5, y: sg.box.y - 1, w: 1, h: sg.box.h + 2 });
+      }
+    }
+  }
+  return cuts;
 }
 
 /**
@@ -550,7 +643,7 @@ function textRightBelow(c: Cand, cands: Cand[], bodyHeight: number): boolean {
 function headsColumn(c: Cand, cands: Cand[], bodyHeight: number): boolean {
   return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 6 && o.words >= 25 && o.h / bodyHeight >= 0.75 && o.h / bodyHeight <= 1.3
     && o.box.y >= bottom(c.box) - bodyHeight && o.box.y - bottom(c.box) <= bodyHeight * 4
-    && xOverlap(o.box, c.box) >= 0.6 * Math.min(o.box.w, c.box.w));
+    && xOverlap(o.box, c.box) >= 0.7 * c.box.w);
 }
 
 /** True when only small pieces (a few words, one line) lie between `c` and the top or the bottom of the page. */
