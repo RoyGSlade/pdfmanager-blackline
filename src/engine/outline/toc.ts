@@ -1,11 +1,13 @@
-import { normKey } from './lines';
+import { normKey, similarity } from './lines';
 import { detectFurniture } from './furniture';
 import { buildLines } from './lines';
-import { detectHeadings } from './headings';
+import { NOT_HEADING, blocksHeadingSource, detectHeadings, heuristicHeadingSource, type HeadingOptions } from './headings';
 import type { HeadingCandidate, HeadingSource, StructurePage, TocEntry } from './types';
 
 export interface TocOptions {
   source?: HeadingSource;
+  /** Options of the built-in heading heuristic (the two opt-in rules). */
+  headings?: HeadingOptions;
   /** Deepest level kept. Default 3. */
   maxLevel?: number;
 }
@@ -26,11 +28,21 @@ export function collectHeadings(pages: readonly StructurePage[], options: TocOpt
   const maxLevel = options.maxLevel ?? 3;
   const lineSets = pages.map(p => buildLines(p));
   const printed = detectFurniture(pages, lineSets).printed;
-  let headings = detectHeadings(pages, options.source);
+  let headings = detectHeadings(pages, options.source ?? (options.headings ? blocksHeadingSource(heuristicHeadingSource(options.headings)) : undefined));
   // A title that shows up on four or more pages is a running header the matcher missed.
   const counts = new Map<string, number>();
   for (const h of headings) counts.set(normKey(h.text), (counts.get(normKey(h.text)) ?? 0) + 1);
   headings = headings.filter(h => (counts.get(normKey(h.text)) ?? 0) < 4 || pages.length < 8);
+  // Running heads that change with the section: similar text at the same height on three or more pages, near the top or bottom edge.
+  const edge = (h: HeadingCandidate) => { const H = pages[h.page - 1]?.height ?? 0; return H > 0 && (h.box.y < H * 0.15 || h.box.y > H * 0.85) ? Math.round((h.box.y / H) * 33) : undefined; };
+  const headKeys = headings.map(h => ({ h, band: edge(h) }));
+  const runningHeads = new Set<HeadingCandidate>();
+  for (const a of headKeys) {
+    if (a.band === undefined || runningHeads.has(a.h) || /^(chapter|part|book|section|article|appendix|lesson)\b/i.test(a.h.text.trim())) continue;
+    const same = headKeys.filter(b => b.band !== undefined && Math.abs(b.band - a.band!) <= 1 && similarity(a.h.text, b.h.text) >= 0.8);
+    if (new Set(same.map(b => b.h.page)).size >= 3) for (const b of same) runningHeads.add(b.h);
+  }
+  headings = headings.filter(h => !runningHeads.has(h));
   // Drop exact repeats on one page.
   const seen = new Set<string>();
   headings = headings.filter(h => { const k = `${h.page}|${normKey(h.text)}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -47,7 +59,7 @@ export function collectHeadings(pages: readonly StructurePage[], options: TocOpt
 export function fallbackTitle(pages: readonly StructurePage[]): HeadingCandidate | undefined {
   const first = pages.find(p => p.words.length > 0);
   if (!first) return undefined;
-  const ls = buildLines(first).filter(l => normKey(l.text).length >= 3 && l.confidence >= 75);
+  const ls = buildLines(first).filter(l => normKey(l.text).length >= 3 && l.confidence >= 75 && !NOT_HEADING.test(l.text) && !(first.kind === 'scan' && /^\p{Ll}/u.test(l.text.trim())));
   if (!ls.length) return undefined;
   // Start at the biggest line in the top third, then take the lines stacked right under it.
   const top = ls.filter(l => l.box.y < first.height * 0.4);
