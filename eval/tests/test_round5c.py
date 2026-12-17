@@ -10,6 +10,7 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from harness import metrics as M, parquet_check as PC   # noqa: E402
+from harness import core   # noqa: E402
 from harness.cases import tc_news_05 as N5   # noqa: E402
 
 BANDS = json.loads((Path(__file__).resolve().parents[1] / "bands.json").read_text())["goals"]
@@ -78,7 +79,7 @@ def _ctx(tmp_path, out_by_shard):
         p = tmp_path / (Path(src).stem + ".json")
         p.write_text(json.dumps(out_by_shard(Path(src).name)))
         return SimpleNamespace(out=p)
-    return SimpleNamespace(pdf=lambda n: tmp_path / n, cli=cli, bands=BANDS)
+    return SimpleNamespace(pdf=lambda n: tmp_path / n, cli=cli, bands=BANDS, tag=core.Ctx.tag)
 
 
 def test_run_reports_alt_mean_without_changing_the_official_score(tmp_path, monkeypatch):

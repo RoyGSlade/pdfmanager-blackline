@@ -35,7 +35,7 @@ def run(ctx):
         items = [i for i in f["items"]]
         pages = R.limit_pages(R.pages_of(items), 60)
         sub, mp = ctx.subset(f["filename"], pages)
-        r = ctx.cli("BOOK-04", sub, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("BOOK-04", sub, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         try:
             heads, paras = docx_headings(r.out)
             ok = True

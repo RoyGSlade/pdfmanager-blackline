@@ -84,7 +84,7 @@ def run(ctx):
         items, passages = f["items"], f.get("passages", [])
         pages = sorted(set(R.pages_of(items)) | {p["page"] for p in passages})[:30]
         sub, mp = ctx.subset(f["filename"], pages, strip_text=False)
-        r = ctx.cli("BOOK-02", sub, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("BOOK-02", sub, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         text = U.read_text_output(r.out)
         before = "\n".join(U.text_layer_pages(sub))
         oa.append(oov_rate(text)); ob.append(oov_rate(before))

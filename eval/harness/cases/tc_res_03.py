@@ -22,7 +22,7 @@ def run(ctx):
         items = f["items"]
         pages = R.limit_pages(R.pages_of(items), 8)
         sub, mp = ctx.subset(f["filename"], pages)
-        r = ctx.cli("RES-03", sub, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("RES-03", sub, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         if r.out.suffix == ".docx":
             try:
                 import docx

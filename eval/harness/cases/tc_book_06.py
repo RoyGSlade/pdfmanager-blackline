@@ -28,7 +28,7 @@ def run(ctx):
     tgt_ok = tgt_n = 0
     for f in R.gt_files(ctx, "headings"):
         sub = ctx.pdf(f["filename"])
-        r = ctx.cli("BOOK-06", sub, pages=ctx.page_count(sub), tag=f["filename"][:20])
+        r = ctx.cli("BOOK-06", sub, pages=ctx.page_count(sub), tag=ctx.tag(f["filename"], 20))
         outline, texts = read_outline(r.out)
         gt = f["items"]
         used = set()

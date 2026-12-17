@@ -23,7 +23,7 @@ def run(ctx):
     for f in R.gt_files(ctx, "headings"):
         src = ctx.pdf(f["filename"])
         total = ctx.page_count(src)
-        r = ctx.cli("MAN-04", src, pages=total, tag=f["filename"][:20])
+        r = ctx.cli("MAN-04", src, pages=total, tag=ctx.tag(f["filename"], 20))
         idx = Path(r.out)                      # commands.py picks <outdir>/<name>/index.json
         if idx.name != "index.json" or not idx.exists():
             raise Failed("split wrote no index.json")

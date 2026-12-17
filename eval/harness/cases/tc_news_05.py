@@ -16,7 +16,7 @@ def parquet_results(ctx) -> dict:
         src = ctx.pdf(name)
         table = pq.read_table(str(src))
         truth = table.to_pylist()
-        r = ctx.cli("NEWS-05:parquet", src, tag=name[:12])
+        r = ctx.cli("NEWS-05:parquet", src, tag=ctx.tag(name, 12))
         out = U.load_json(r.out)
         recs = out.get("records", out.get("pages", out)) if isinstance(out, dict) else out   # pdfmanager.newspaper: pages[]
         ok += len(recs) == len(truth) and all(str(a.get("text")) == str(b.get("text")) for a, b in zip(recs, truth))

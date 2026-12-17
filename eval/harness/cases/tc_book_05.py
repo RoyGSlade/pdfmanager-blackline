@@ -13,7 +13,7 @@ def run(ctx):
     ss, ratios, rec = [], [], []
     for name in FILES:
         sub, _ = ctx.image_only(name, [1, 2, 3, 4, 5])
-        r = ctx.cli("BOOK-05", sub, pages=5, tag=name[:20])
+        r = ctx.cli("BOOK-05", sub, pages=5, tag=ctx.tag(name, 20))
         ss += R.ssim_pages(sub, r.out, [1, 2, 3, 4, 5], 150)
         ratios.append(r.out.stat().st_size / sub.stat().st_size)
         probe = PROBES["files"][name]["words"]       # vision-read from the page images, not from the original text layer

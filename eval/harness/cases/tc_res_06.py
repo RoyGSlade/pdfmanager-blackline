@@ -28,7 +28,7 @@ def run(ctx):
         pages = R.limit_pages(R.pages_of(items), 6)
         sub, mp = ctx.subset(f["filename"], pages)                       # the clean original
         bl = G.degraded_scan(ctx.cache, sub, recipe="bloat300q95", dpi=300, quality=95, skew=False, speckle=False)
-        r = ctx.cli("RES-06", bl, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("RES-06", bl, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         ratios.append(r.out.stat().st_size / bl.stat().st_size)
         by_page: dict[int, list] = {}
         for it in items:
@@ -48,7 +48,7 @@ def run(ctx):
                 ba, bb = content_bbox(a_c), content_bbox(o_c)
                 if ba and (not bb or (bb[2] - bb[0]) < 0.97 * (ba[2] - ba[0]) or (bb[3] - bb[1]) < 0.97 * (ba[3] - ba[1])):
                     clipped += 1
-        r2 = ctx.cli("RES-06:plain", sub, pages=len(pages), tag="pt-" + f["filename"][:16], passthrough=True)
+        r2 = ctx.cli("RES-06:plain", sub, pages=len(pages), tag="pt-" + ctx.tag(f["filename"], 16), passthrough=True)
         for it in items:
             p = mp[it["page"]]
             pass_ss.append(M.ssim_images(U.render_crop(sub, p, it["crop"], 150), U.render_crop(r2.out, p, it["crop"], 150)))

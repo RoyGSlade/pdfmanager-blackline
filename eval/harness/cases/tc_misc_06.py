@@ -17,7 +17,7 @@ def run(ctx):
     for name in FILES:
         src = ctx.pdf(name)
         pages = ctx.page_count(src)
-        r = ctx.cli("MISC-06", src, pages=pages, tag=name[:12])
+        r = ctx.cli("MISC-06", src, pages=pages, tag=ctx.tag(name, 12))
         with sync_playwright() as pw:
             b = F.launch_chromium(pw)
             pg = b.new_page()
