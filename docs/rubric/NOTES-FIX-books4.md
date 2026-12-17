@@ -123,3 +123,5 @@ Input: the one newspaper page (GT 100 blocks: body 44, headline 42, ad 6, header
    - Deleted: spread test and single-wide-page control (feature removed), footnote-beside-footnote test (passed without the fix, because another path already typed the
      synthetic block a note; the fix is evidenced by the real BOOK-01 continuity item 0.917 -> 0.958), the digit-series test (see 1).
    - Fixtures now use generic strings; corpus names appear only in comments of this file.
+
+Merged integration branch again; BOOK-06 on the full enlarged key (n=29, two held-out books included): F1 0.686, precision 0.585, score 3. Tuning files only (original two, n=6): 1.000. Held-out pages and outputs were not inspected.
