@@ -204,3 +204,33 @@ Three defect claims from fix agents, each checked against code and page images b
 - Why needed: a score computed from a window offset in one string and a slice of another can sit at 0 for rounds while the product is fine; a score stuck low with a hand check saying "present" is a measurement bug until proven otherwise.
 - Why not right the first time: round 2 fixed which pages were searched but not how the match was read back.
 - Next time: any helper returning offsets documents which string they index; put the page image next to the output before touching a metric.
+
+## Review round 4 (harness-r4 branch)
+
+Four claims from the tables/data product agent, each checked against code, ground truth, the page image and our output. Runs `hr4-0` (old harness) and `hr4-2` (new), same product build, not committed. 88 unit tests pass (`eval/tests/test_round4.py` is new, generated fixtures only). Rubric, bands and ground truth files untouched.
+
+### 1. MISC-01 duplicate "Jacques Boquay, Paris, 1732": confirmed, fixed
+- GT items 006 (page 37, ref 25) and 008 (page 38, ref 26) have the same heading. The output (data group's final run and ours) has BOTH entries (pageLabel 25 and 26). `tc_misc_01` located each item by the first fuzzy window in the whole flattened text, so both items hit the first Boquay and the second could never pass (it checked ref 26 against the text after the entry with label 25).
+- Fix: `score_entries` scores a structured catalog entry by entry, one-to-one (scipy optimal assignment on heading similarity, a matching page reference breaks ties between identical headings; threshold 85 as before). Plain text / unstructured JSON keep the old search.
+
+### 2. MISC-01 "Albani ends two characters late": rejected as a defect on current output, hardened anyway
+- On the data group's final output the Albani heading is "MartTtio ALBANI, BoLzaNo, 1740", pageLabel 28; old scorer already passed it (window `tttio albani, bolzano, 1740 `, tail starts "28 4449"). Not reproduced with the old or new code; the one remaining miss is Aegedius Kloz, which the product does not output at all.
+- The mechanism is real in principle (the window is as long as the needle, so a longer OCR heading shifts it; with a few more OCR characters it would eat the "2"). It cannot happen now because the reference is read from the entry's own pageLabel (tail text inside the same entry only when there is no pageLabel). Unit test uses a longer OCR heading.
+- MISC-01: 0.909 (20/22, score 4) -> 0.955 (21/22, score 5). Band 5 needs the 21st item, which is the Boquay fix, not the Albani one.
+
+### 3. RES-01 two-line header: confirmed (the comparison, not the product), fixed
+- Page image (PDF p12 of the Hover file, 250 DPI crop): header is printed on three lines: group label "0.25c Position" spanning the three delta columns, then r/R, Twist, c, Sweep, delta X/Y/Z, Airfoil, then the unit line (a dash under r/R and Airfoil). The GT keeps two rows (group label repeated into each column; units second), which is a transcription choice of how to lay out lines. Our `header` is the printed lines joined per column ("r/R -", "Twist (deg)"), and `headerRows` has three rows (names, units, dash). The old harness compared the joined row against GT row 0 only and row 1 never matched: 17 cells lost for layout alone. Reading `headerRows` row by row would not be fair either (3 lines against 2 rows: the dash row misaligns).
+- Fix: the unit of comparison is the header per column. For `pdfmanager.tables` (the `header` field is the joined header; `Table.header_joined`) a GT table with `header_rows` > 1 is compared with its header rows joined per column the same way; cells are 237 -> 229. Tables read from plain CSV/JSON are compared as before. Applies to every tables goal with `header_rows` > 1 (NEWS-05 has one).
+- Still failing honestly in that table (75/80): c read as a cent sign, delta X/Y/Z read as "AX/AY/AZ" and the group label "0.25c Position" never emitted (it is missing from `headerRows` too), plus one body cell.
+- RES-01: 217/237 = 0.9156 (score 4) -> 221/229 = 0.9651 (score 5). Checked, not just accepted: per table, the 8 remaining misses are real product misses (t1 of Hover 3 cells, the table above 5), nothing passes by luck. Note the old 217 (not 220) means the claimed "233/237" was optimistic: the reading as two rows still loses the dash row and the group-label cells.
+
+### 4. MISC-03 stems and output tag: stem claim confirmed (comparison fixed), tag claim already fixed in round 3
+- Stems: page image of the 1905 index (PDF p2): sub-entries are printed indented with no stem ("Idea of Education" under "Catholic Church Becomes Protestant"; "Christmas and New Year Thoughts" under "Cramer (Mrs. Mary Grant), Address"; "Incidents", "Work" under "Christ's Mission Building"). The GT's "Catholic Church—Idea of Education", "Cramer—Portrait", "Christ's Mission—Work" use a stem the transcriber shortened by hand; where the stem IS printed (America—, Bible—, Catholics—, Confession—) the GT is the print. Our tool writes the parent heading in full, which is what the page supports, and failed the entry for that alone.
+- Fix: `tc_misc_03.same_entry`: equal as before, or the sub part matches (ratio >= 90) and the GT stem is the start of the output's parent stem. Another parent or another sub-entry still fails (unit tests). GT file untouched (nothing in it is wrong: it follows the documented "Heading—Sub" method).
+- Tag collision: real in the old code but already fixed in round 3 (`Ctx.unique_stem`); the product agent's tree predates it. This run writes 3 distinct output files (`...herita.json`, `-743064`, `-178397`), scoring was never affected (each output is read right after its own CLI call).
+- MISC-03: 0.884 (score 4) -> 0.920 (score 4); entry recall rises on the 1905 file (47 -> 62 of 81 by the quick check) and the 1912 file (63 -> 68 of 75).
+
+### What it taught
+- Why needed: three scorers compared a hand-normalised or layout-dependent ground truth shape against a tool's more literal output; each time the page image said both were fair readings.
+- Why not right first: matching was written against the first output seen (one heading, one header line).
+- Next time: when GT has a normalisation (stems, repeated group labels, header lines), write the rule that compares the printed content, and say it in the GT note and here; one-to-one whenever items can repeat.

@@ -17,6 +17,22 @@ def flatten(data):
     return out
 
 
+def same_entry(gt_text: str, out_text: str, thr: float = 90.0) -> bool:
+    """Review round 4: a sub-entry is printed indented under its main heading with no stem ("Idea of Education" under "Catholic
+    Church Becomes Protestant"), so the ground truth's "Heading—Sub" has a stem the transcriber shortened by hand ("Catholic
+    Church—Idea of Education") while the tool, correctly, writes the parent heading in full. Equal when the whole text matches
+    (as before), or when the sub part matches and the ground-truth stem is the start of the output's parent stem (a stem that
+    is printed in full, such as "America—Pope Appeals to", still has to match: it is a prefix of itself)."""
+    if fuzz.ratio(gt_text, out_text) >= thr:
+        return True
+    if "—" not in gt_text or "—" not in out_text:
+        return False
+    gs, _, gsub = gt_text.partition("—")
+    os_, _, osub = out_text.partition("—")
+    gs, os_ = gs.strip(), os_.strip()
+    return bool(gs) and os_.startswith(gs) and fuzz.ratio(gsub.strip(), osub.strip()) >= thr
+
+
 def run(ctx):
     sortc, rec, dup = [], [], []
     for f in R.gt_files(ctx, "index_groups"):
@@ -36,7 +52,7 @@ def run(ctx):
         for it in items:
             for e in it["entries"]:
                 et = M.norm_text(e["text"], True)
-                rec.append(1.0 if any(fuzz.ratio(et, g[0]) >= 90 and {str(p) for p in e.get("pages", [])} <= g[1] for g in allents) else 0.0)
+                rec.append(1.0 if any(same_entry(et, g[0]) and {str(p) for p in e.get("pages", [])} <= g[1] for g in allents) else 0.0)
     parts = [R.mean(sortc), R.mean(rec), 1.0 - (R.mean(dup) or 0.0)]
     parts = [p for p in parts if p is not None]
     return ctx.finish("group_quality", sum(parts) / len(parts) if parts else None,

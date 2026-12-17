@@ -147,14 +147,30 @@ def num_value(c: str):
         return None
 
 
-def match_table(gt_rows: list[list[str]], tables: list, numeric=False):
-    """Best extracted table for a GT table. Returns (cells_ok, cells_total, rows_ok, rows_total, col_consistent)."""
+def join_header_rows(gt_rows: list[list[str]], header_rows: int) -> list[list[str]]:
+    """GT rows with the first `header_rows` rows merged per column (joined with a space) into one header row."""
+    if header_rows is None or header_rows < 2 or len(gt_rows) < header_rows:
+        return gt_rows
+    width = max(len(r) for r in gt_rows[:header_rows])
+    joined = [" ".join(p for p in (str(r[c]).strip() if c < len(r) else "" for r in gt_rows[:header_rows]) if p) for c in range(width)]
+    return [joined] + gt_rows[header_rows:]
+
+
+def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_rows: int = 1):
+    """Best extracted table for a GT table. Returns (cells_ok, cells_total, rows_ok, rows_total, col_consistent).
+    Review round 4: a header printed on several lines is one header per column. pdfmanager.tables gives `header` as the printed
+    header lines joined per column, so against such a table a ground-truth table with `header_rows` > 1 is compared with its
+    header rows joined the same way (the cell count shrinks by (header_rows - 1) x columns); line-by-line splits (the
+    tool's headerRows, the ground truth's row 0 / row 1) are layout, not content. Tables read from plain CSV/JSON keep the rows as is."""
     from rapidfuzz import fuzz
     best = (0, 0, 0, 0, 0)
+    gt_all = gt_rows
     total = sum(len(r) for r in gt_rows)
     for t in tables:
         if not t.rows:
             continue
+        gt_rows = join_header_rows(gt_all, header_rows) if getattr(t, "header_joined", False) else gt_all
+        total_t = sum(len(r) for r in gt_rows)
         ok = rows_ok = cons = 0
         # review round 2: one-to-one assignment of GT rows to extracted rows that maximises the total row similarity
         # (a greedy pass in GT order let one garbled label take a neighbour's row). A pair needs similarity >= 50 as before,
@@ -186,8 +202,8 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False):
             ok += row_ok
             rows_ok += row_ok >= 0.9 * len(gr)
         if ok > best[0]:
-            best = (ok, total, rows_ok, len(gt_rows), cons)
-    return best if best[1] else (0, total, 0, len(gt_rows), 0)
+            best = (ok, total_t, rows_ok, len(gt_rows), cons)
+    return best if best[1] else (0, total, 0, len(gt_all), 0)
 
 
 def table_cells(ctx: Ctx, key: str, metric: str, numeric=False, row_metric=False, strip=False, cap_pages=8, extra=None) -> Record:
@@ -199,7 +215,7 @@ def table_cells(ctx: Ctx, key: str, metric: str, numeric=False, row_metric=False
         r = ctx.cli(key, sub, pages=len(pages), tag=Path(f["filename"]).stem[:24])
         tables = U.load_tables(r.out)
         for it in items:
-            a, b, c, d, e = match_table(it["rows"], tables, numeric)
+            a, b, c, d, e = match_table(it["rows"], tables, numeric, it.get("header_rows") or 1)
             ok += a; tot += b; rok += c; rtot += d; cons += e
     if not tot:
         raise NoGT("ground truth tables have no cells")

@@ -118,6 +118,7 @@ class Table:
     rows: list[list[str]]
     source: str = ""
     page: int | None = None
+    header_joined: bool = False   # rows[0] is the header with all printed header lines joined per column (pdfmanager.tables `header`)
 
 
 def load_tables(outdir: Path) -> list[Table]:
@@ -180,7 +181,7 @@ def pdfmanager_tables(data: dict, src: str) -> list[Table]:
         rows = [[_cell_text(c) for c in r] for r in t.get("rows", [])]
         if t.get("header"):
             rows = [[str(x) for x in t["header"]]] + rows
-        out.append(Table(rows, src, t.get("page")))
+        out.append(Table(rows, src, t.get("page"), header_joined=bool(t.get("header"))))
     return out
 
 
