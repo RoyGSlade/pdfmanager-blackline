@@ -90,7 +90,7 @@ export function contentEdges(vec: PageVectors): { lo: number; hi: number } {
   };
   const starts = tally(longH.map(r => r.from));
   const ends = tally(longH.map(r => r.to));
-  const need = longH.length >= 6 ? 3 : 2;
+  const need = 3;
   const lo = Math.min(...[...starts].filter(([, n]) => n >= need).map(([v]) => v), Infinity);
   const hi = Math.max(...[...ends].filter(([, n]) => n >= need).map(([v]) => v), -Infinity);
   return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : { lo: 0, hi: 0 };
@@ -185,7 +185,7 @@ function freeSlot(cell: Box, obstacles: Box[], minW: number, minH: number): Box 
   let end = 0;
   let words = rows[0].words;
   if (rows[0].top - cell.y <= 9) {
-    while (end + 1 < rows.length && end < 2 && rows[end + 1].top - rows[end].bottom < 4 && words + rows[end + 1].words <= 22) { end++; words += rows[end].words; }
+    while (end + 1 < rows.length && end < 3 && rows[end + 1].top - rows[end].bottom < 4 && words + rows[end + 1].words <= 60) { end++; words += rows[end].words; }
     const labelBottom = rows[end].bottom;
     const nextTop = end + 1 < rows.length ? rows[end + 1].top : bottom(cell);
     const band: Box = { x: cell.x, y: labelBottom + gap, w: cell.w, h: nextTop - labelBottom - 2 * gap };
@@ -291,7 +291,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     }
     // A tall column beside (or holding) a stack of "$" / numbered-line marks: one slot per line.
     if (b.h > 28 && b.w < 200) {
-      const near = [...leftOf(b, 70), ...inner];
+      const near = [...leftOf(b, 150), ...inner];
       const anchors = near.filter(w => (w.text === '$' || LINE_NO.test(w.text)) && w.box.x < b.x + b.w * 0.35 && w.box.y > b.y - 2 && bottom(w.box) < bottom(b) + 2);
       const others = inner.filter(w => !anchors.includes(w));
       const rowsAt: { cy: number; x: number }[] = [];
@@ -324,6 +324,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
     if (textWords.some(w => intersection(w.box, band) > 0.2 * area(w.box))) continue;
+    // The top edge of a cell or box (something enclosed directly below the rule) is not a write-on line.
+    if (faces.some(f => Math.abs(f.box.y - r.at) < 2 && Math.min(right(f.box), r.to) - Math.max(f.box.x, r.from) > 0.5 * Math.min(f.box.w, r.to - r.from))) continue;
     // A rule just under a row of other rules or boxes is a table divider, not a write-on line.
     if (vec.rules.some(o => o !== r && ((o.dir === 'h' && o.at > band.y + 1 && o.at < r.at - 1 && o.to > band.x + 8 && o.from < right(band) - 8) || (o.dir === 'v' && o.at > band.x + 1 && o.at < right(band) - 1 && o.to > band.y + 3 && o.from < r.at - 3)))) continue;
     if (vec.rects.some(o => isSolidFill(o, opts) && intersection(o, band) > 0.2 * area(band))) continue;
@@ -392,7 +394,7 @@ export function labelFor(f: DetectedField, words: Word[]): string {
       const picked: Word[] = [];
       let edge = right(b);
       for (const w of ordered) {
-        if (w.box.x - edge > 9 && picked.length) break;
+        if (w.box.x - edge > 14 && picked.length) break;
         if (picked.length >= 7) break;
         picked.push(w); edge = right(w.box);
       }
