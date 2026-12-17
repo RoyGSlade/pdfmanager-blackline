@@ -33,7 +33,18 @@ export function detectFurniture(pages: readonly StructurePage[], lines: readonly
       // Top/bottom of the page: the first and last two text rows count too (scans have wide margins).
       const rows = [...new Set(ls.map(l => l.row))].sort((a, b) => a - b);
       const rank = rows.indexOf(line.row);
-      const zone = cy < H * 0.13 || rank < 2 ? 'top' : cy > H * 0.88 || rank >= rows.length - 2 ? 'bottom' : undefined;
+      const fixedZone = cy < H * 0.13 ? 'top' : cy > H * 0.88 ? 'bottom' : undefined;
+      const rankZone = rank < 2 ? 'top' : rank >= rows.length - 2 ? 'bottom' : undefined;
+      // A row at the very edge of the text counts only when it stands apart from the body (scans have wide margins).
+      let apart = false;
+      if (!fixedZone && rankZone) {
+        const others = ls.filter(l => l.row !== line.row);
+        const nearest = rankZone === 'top'
+          ? others.filter(l => l.box.y > line.box.y).sort((a, b) => a.box.y - b.box.y)[0]
+          : others.filter(l => l.box.y < line.box.y).sort((a, b) => b.box.y - a.box.y)[0];
+        apart = !nearest || Math.abs(rankZone === 'top' ? nearest.box.y - (line.box.y + line.box.h) : line.box.y - (nearest.box.y + nearest.box.h)) > line.height * 1.2;
+      }
+      const zone = fixedZone ?? (apart ? rankZone : undefined);
       if (!zone) continue;
       const text = line.text.trim();
       let stripped = text;
@@ -53,12 +64,13 @@ export function detectFurniture(pages: readonly StructurePage[], lines: readonly
     }
   }
   // Repeated header/footer text across pages.
-  const need = pages.length <= 4 ? 2 : Math.max(2, Math.min(4, Math.round(pages.length * 0.15)));
-  const texts = cands.filter(c => c.stripped && normKey(c.stripped).length >= 4);
+  const need = pages.length <= 4 ? 2 : Math.max(3, Math.min(6, Math.round(pages.length * 0.12)));
+  // Chapter and part headings look alike on purpose; they are never running headers.
+  const texts = cands.filter(c => c.stripped && normKey(c.stripped).length >= 4 && !/^(chapter|part|book|section|article|appendix|lesson)\b/i.test(c.stripped.trim()));
   const used = new Set<Candidate>();
   for (const c of texts) {
     if (used.has(c)) continue;
-    const group = texts.filter(o => !used.has(o) && o.zone === c.zone && (o === c || similarity(o.stripped, c.stripped) >= 0.72));
+    const group = texts.filter(o => !used.has(o) && o.zone === c.zone && (o === c || similarity(o.stripped, c.stripped) >= 0.8));
     const pagesIn = new Set(group.map(g => g.page));
     if (pagesIn.size >= need) {
       for (const g of group) {
