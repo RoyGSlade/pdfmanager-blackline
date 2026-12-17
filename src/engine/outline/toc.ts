@@ -1,7 +1,8 @@
 import { normKey, similarity } from './lines';
 import { detectFurniture } from './furniture';
 import { buildLines } from './lines';
-import { NOT_HEADING, blocksHeadingSource, detectHeadings, heuristicHeadingSource, type HeadingOptions } from './headings';
+import { isBoilerplate } from './boilerplate';
+import { blocksHeadingSource, detectHeadings, heuristicHeadingSource, type HeadingOptions } from './headings';
 import type { HeadingCandidate, HeadingSource, StructurePage, TocEntry } from './types';
 
 export interface TocOptions {
@@ -59,7 +60,7 @@ export function collectHeadings(pages: readonly StructurePage[], options: TocOpt
 export function fallbackTitle(pages: readonly StructurePage[]): HeadingCandidate | undefined {
   const first = pages.find(p => p.words.length > 0);
   if (!first) return undefined;
-  const ls = buildLines(first).filter(l => normKey(l.text).length >= 3 && l.confidence >= 75 && !NOT_HEADING.test(l.text) && !(first.kind === 'scan' && /^\p{Ll}/u.test(l.text.trim())));
+  const ls = buildLines(first).filter(l => normKey(l.text).length >= 3 && l.confidence >= 75 && !isBoilerplate(l.text) && !(first.kind === 'scan' && /^\p{Ll}/u.test(l.text.trim())));
   if (!ls.length) return undefined;
   // Start at the biggest line in the top third, then take the lines stacked right under it.
   const top = ls.filter(l => l.box.y < first.height * 0.4);

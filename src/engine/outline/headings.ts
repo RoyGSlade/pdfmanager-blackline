@@ -8,6 +8,7 @@ import { capsRatio, buildLines, findGutter, letters, median, normKey, type Struc
 import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
 import { isKnownWord } from '../textclean/lexicon';
+import { isBoilerplate } from './boilerplate';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
 
 const KEYWORD_NUMBERED = /^(chapter|part|book|section|article|lesson|appendix|volume|title|canto|act|scene|plate|table of)\b\.?\s*([ivxlcdm]+\b|\d+\b|[a-z]\b|[a-z]-\d+\b)?/i;
@@ -53,15 +54,8 @@ export interface HeadingOptions {
 }
 
 /** Lines that are never headings: imprints, publisher and printer lines, library and scanner notices, archive stamps. */
-const CITY = '(?:new york|boston|london|chicago|philadelphia|cambridge|washington|edinburgh|paris)';
-export const NOT_HEADING = new RegExp(
-  `\\b(?:copyright|all rights reserved|printed (?:in|by|at)|published by|government printing office|digitized|digitised|internet archive|archive\\.org|date due|` +
-  `university libraries|historic[,.]?\\s+archive[d]?|archived document|advance copy|master negative|bibliographic irregularities|intentional second exposure|do not assume content|` +
-  `\\d+\\s*cents?)\\b|\\b(?:publishers?|press|printers?|company|co\\.)\\b[ ,.]*\\b${CITY}\\b|\\b${CITY}\\b[ ,.:]*(?:.{0,40}\\b(?:publishers?|press|printers?)\\b|d\\.?\\s?c\\b)`, 'i');
-/** Captions and plate labels. */
-const CAPTION_LINE = /^(?:fig(?:ure)?s?\.?|plate|illustration|photo(?:graph)?|view of)\b|[-\u2013\u2014]\s*(?:number|no\.?)\s*\d+\s*$|^[^.]{3,50}[\u2013\u2014]\s*$/i;
-/** A contents entry: leader dots or a trailing page number after a title. */
-const LEADER_ENTRY = /(?:\.\s?){3,}\s*\d{1,4}\s*$|[._\u2026]{3,}\s*[ivxlc\d]{1,6}\s*$/i;
+/** A caption lead-in: a short line that stops on a dash and has no sentence in it ("Posture of rest\u2014" over an italic caption text). */
+const CAPTION_LEAD_IN = /^[^.]{3,50}[\u2013\u2014]\s*$/;
 
 interface Scored { line: StructLine; page: number; score: number; signals: string[]; hint: number | undefined; rel: number }
 
@@ -307,7 +301,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           const kw = KEYWORD_NUMBERED.exec(text);
           const numbered0 = !!kw?.[2] || ROMAN_HEAD.test(text) || NUM_HEAD.test(text) || ALPHA_HEAD.test(text) || KEYWORD_STRUCT.test(text);
           // not headings: imprints and notices, captions, contents entries, one- and two-letter fragments, running heads with their page number
-          if (NOT_HEADING.test(text) || CAPTION_LINE.test(text) || LEADER_ENTRY.test(text)) return;
+          if (isBoilerplate(text) || CAPTION_LEAD_IN.test(text)) return;
           if (!numbered0 && wordsN <= 2 && line.words.every(w => letters(w.text).length <= 3)) return;
           // a number on the same row: beside a line at the top edge it is a running head with its page number; on a page where several rows end in a
           // number (a contents page) it is a contents entry
