@@ -18,6 +18,7 @@ Fails with a plain message when the PDF has no form fields (run make-fillable fi
 
 const command: CliCommand = {
   name: 'fill',
+  booleanFlags: ['synthetic'],
   summary: 'Fill a fillable PDF from a values JSON (or synthetic test values)',
   usage: USAGE,
 

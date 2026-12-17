@@ -42,6 +42,7 @@ async function run(ctx: CommandContext, input: string, outPath: string, flags: P
 
 const command: CliCommand = {
   name: 'clean',
+  booleanFlags: ['force', 'json'],
   summary: 'Deskew and tidy scanned pages, keep figures and vector pages intact',
   usage: USAGE,
   outputExtension: '.pdf',

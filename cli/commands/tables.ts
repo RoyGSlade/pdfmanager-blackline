@@ -18,6 +18,7 @@ ${COMMON_OPTIONS}
 
 export default makeWp3Command({
   name: 'tables',
+  booleanFlags: ['image-tables'],
   summary: 'Find tables and write JSON + CSV (cells keep signs, exponents, units)',
   usage: USAGE,
   recordType: 'pdfmanager.tables',

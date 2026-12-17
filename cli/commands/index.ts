@@ -19,6 +19,7 @@ ${COMMON_OPTIONS}
 
 export default makeWp3Command({
   name: 'index',
+  booleanFlags: ['dedupe'],
   summary: 'Parse an index into entries and group them A-Z with a duplicate and gap report',
   usage: USAGE,
   recordType: 'pdfmanager.index',

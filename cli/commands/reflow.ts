@@ -91,6 +91,7 @@ function writeFile(text: string, outPath: string, ctx: CommandContext) {
 
 const command: CliCommand = {
   name: 'reflow',
+  booleanFlags: ['page-markers', 'figure-markers', 'ads', 'clean', 'steps'],
   summary: 'Reflow into one reading stream: Markdown, HTML or text',
   usage: USAGE,
   outputExtension: '.md',

@@ -56,6 +56,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 const command: CliCommand = {
   name: 'make-fillable',
+  booleanFlags: ['replace'],
   summary: 'Turn a flat form into a fillable AcroForm PDF',
   usage: USAGE,
   outputExtension: '.pdf',

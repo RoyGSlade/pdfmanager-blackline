@@ -28,6 +28,7 @@ async function recover(input: string, outPath: string) {
 
 const command: CliCommand = {
   name: 'recover',
+  booleanFlags: ['json'],
   summary: 'Salvage the complete pages of a cut-off or damaged PDF',
   usage: USAGE,
   outputExtension: '.pdf',

@@ -45,6 +45,12 @@ export interface FileRunOptions {
 export interface CliCommand {
   /** Name typed after `pdfmanager`. */
   name: string;
+  /**
+   * Value-less flags of this command (`--merge`, `--resume`...). The parser never lets them
+   * take the next word as a value; `--no-x` and `--x=value` still work. Anything not listed
+   * here (or in the global json/help/quiet/force) takes the next word unless it starts with `--`.
+   */
+  booleanFlags?: string[];
   /** One line for the help list. */
   summary: string;
   /** Usage text shown by `pdfmanager <name> --help`. */

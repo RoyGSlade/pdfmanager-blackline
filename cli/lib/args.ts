@@ -1,9 +1,10 @@
 import { CliError, type ParsedArgs } from './types';
 
-/** Flags that never take a value. Everything else after `--name` consumes the next token unless it starts with `--`. */
+/** Flags that never take a value in any command. Commands add theirs with `booleanFlags`. Everything else after `--name` consumes the next token unless it starts with `--`. */
 const BOOLEAN_FLAGS = new Set(['json', 'help', 'quiet', 'force']);
 
-export function parseArgs(argv: string[]): ParsedArgs {
+export function parseArgs(argv: string[], booleanFlags: Iterable<string> = []): ParsedArgs {
+  const bools = new Set([...BOOLEAN_FLAGS, ...booleanFlags]);
   const positionals: string[] = [];
   const flags: ParsedArgs['flags'] = {};
   for (let i = 0; i < argv.length; i++) {
@@ -16,7 +17,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
       if (eq !== -1) { flags[name] = token.slice(eq + 1); continue; }
       if (name.startsWith('no-')) { flags[name.slice(3)] = false; continue; }
       const next = argv[i + 1];
-      if (BOOLEAN_FLAGS.has(name) || next === undefined || next.startsWith('--')) flags[name] = true;
+      if (bools.has(name) || next === undefined || next.startsWith('--')) flags[name] = true;
       else { flags[name] = next; i++; }
     } else if (token === '-h') flags.help = true;
     else positionals.push(token);

@@ -76,6 +76,7 @@ async function manifestFor(ctx: CommandContext, input: string, flags: FileRunOpt
 
 const command: CliCommand = {
   name: 'layout',
+  booleanFlags: ['image'],
   summary: 'Page layout: typed blocks with reading order as a JSON manifest',
   usage: USAGE,
   outputExtension: '.json',

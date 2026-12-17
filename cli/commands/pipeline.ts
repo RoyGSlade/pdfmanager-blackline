@@ -62,6 +62,7 @@ export function settingsFromFlags(flags: Record<string, string | boolean>): Pipe
 
 const command: CliCommand = {
   name: 'pipeline',
+  booleanFlags: ['resume', 'image'],
   summary: 'Batch pipeline: recover, searchable, text, layout, bookmarks, split on a folder, with provenance and a summary CSV',
   usage: USAGE,
 

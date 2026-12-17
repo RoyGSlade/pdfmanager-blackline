@@ -26,6 +26,7 @@ was archived and the page counts add up exactly.`;
 
 const command: CliCommand = {
   name: 'archive',
+  booleanFlags: ['merge', 'recover'],
   summary: 'Merge, split and normalise mixed PDFs into searchable archives with an exact manifest',
   usage: USAGE,
   async run(ctx) {

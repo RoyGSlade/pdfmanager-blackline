@@ -79,6 +79,7 @@ async function run(ctx: Parameters<CliCommand['run']>[0], input: string, flags: 
 
 const command: CliCommand = {
   name: 'ocr',
+  booleanFlags: ['columns', 'correct', 'deskew'],
   summary: 'OCR a scan with preprocessing and column-aware reading (text, markdown or word boxes)',
   usage: USAGE,
   outputExtension: '.txt',
