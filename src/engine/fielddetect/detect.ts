@@ -29,6 +29,8 @@ export interface DetectedField {
   name: string;
   /** The printed label the name came from (may be empty). */
   label: string;
+  /** The empty cell the slot sits in, when it came from one (used for naming). */
+  cell?: Box;
   /** Number of character cells for a comb box. */
   maxLength?: number;
   multiline?: boolean;
@@ -132,45 +134,74 @@ export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
   return faces;
 }
 
-const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : 0; };
 
-/** Largest empty strip of a cell once its printed words and inner marks are set aside. */
-function freeSlot(cell: Box, obstacles: Box[], minW: number, minH: number): Box | undefined {
-  if (!obstacles.length) return cell;
-  const top = Math.max(...obstacles.map(bottom));
-  const bot = Math.min(...obstacles.map(o => o.y));
-  const lft = Math.min(...obstacles.map(o => o.x));
-  const rgt = Math.max(...obstacles.map(right));
-  const gap = 0.6;
-  const cands: Box[] = [
-    { x: cell.x, y: top + gap, w: cell.w, h: bottom(cell) - top - gap }, // below everything
-    { x: cell.x, y: cell.y, w: cell.w, h: bot - cell.y - gap }, // above everything
-    { x: rgt + gap, y: cell.y, w: right(cell) - rgt - gap, h: cell.h }, // right of everything
-    { x: cell.x, y: cell.y, w: lft - cell.x - gap, h: cell.h }, // left of everything
-  ].map(clampBox).filter(c => c.w >= minW && c.h >= minH);
-  if (!cands.length) return undefined;
-  // Prefer the strip below the label (the usual place to write), then the biggest.
-  cands.sort((a, b) => area(b) * (b === cands[0] ? 1 : 1) - area(a));
-  const below = cands.find(c => c.y >= top && c.h >= minH && c.w >= cell.w * 0.9);
-  return below && area(below) >= area(cands[0]) * 0.5 ? below : cands[0];
+interface Row { top: number; bottom: number; left: number; right: number; words: number }
+
+/** Groups boxes into text rows (boxes whose vertical middles are close). */
+function toRows(boxes: Box[]): Row[] {
+  const sorted = [...boxes].sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2));
+  const rows: Row[] = [];
+  for (const b of sorted) {
+    const mid = b.y + b.h / 2;
+    const last = rows[rows.length - 1];
+    if (last && mid <= last.bottom - (last.bottom - last.top) * 0.35 && mid >= last.top) {
+      last.top = Math.min(last.top, b.y); last.bottom = Math.max(last.bottom, bottom(b));
+      last.left = Math.min(last.left, b.x); last.right = Math.max(last.right, right(b)); last.words++;
+    } else rows.push({ top: b.y, bottom: bottom(b), left: b.x, right: right(b), words: 1 });
+  }
+  return rows;
 }
 
-interface Ctx { words: Word[]; vec: PageVectors; opts: DetectOptions; page: number }
+/**
+ * The part of a cell meant for writing: the whole cell when it is empty,
+ * otherwise the empty band right under the printed label (or to the right of
+ * it when the label sits to the left).
+ */
+function freeSlot(cell: Box, obstacles: Box[], minW: number, minH: number): Box | undefined {
+  if (!obstacles.length) return cell;
+  const gap = 0.6;
+  const rows = toRows(obstacles);
+  // The label block: the first rows, tightly stacked, starting near the top of the cell.
+  let end = 0;
+  let words = rows[0].words;
+  if (rows[0].top - cell.y <= 9) {
+    while (end + 1 < rows.length && end < 2 && rows[end + 1].top - rows[end].bottom < 4 && words + rows[end + 1].words <= 22) { end++; words += rows[end].words; }
+    const labelBottom = rows[end].bottom;
+    const nextTop = end + 1 < rows.length ? rows[end + 1].top : bottom(cell);
+    const band: Box = { x: cell.x, y: labelBottom + gap, w: cell.w, h: nextTop - labelBottom - 2 * gap };
+    if (band.h >= minH && band.w >= minW) return band;
+    if (end + 1 < rows.length) return undefined;
+  }
+  // Labels on the left (or a "$"): write to the right of everything.
+  const rgt = Math.max(...obstacles.map(right));
+  const toRight: Box = { x: rgt + gap, y: cell.y, w: right(cell) - rgt - gap, h: cell.h };
+  if (toRight.w >= minW && toRight.h >= minH && toRight.w >= cell.w * 0.3) return toRight;
+  const lft = Math.min(...obstacles.map(o => o.x));
+  const toLeft: Box = { x: cell.x, y: cell.y, w: lft - cell.x - gap, h: cell.h };
+  if (toLeft.w >= minW && toLeft.h >= minH && toLeft.w >= cell.w * 0.3) return toLeft;
+  const top = Math.max(...obstacles.map(bottom));
+  const below: Box = { x: cell.x, y: top + gap, w: cell.w, h: bottom(cell) - top - gap };
+  return below.h >= minH && below.w >= minW ? below : undefined;
+}
 
-const BLANK_RUN = /^[_—–-]{3,}$|^\.{6,}$/;
+const BLANK_RUN = /^[_\u2014\u2013-]{3,}$|^\.{6,}$/;
+const LINE_NO = /^\d{1,2}[a-z]?(\([a-z0-9]\))?\.?$|^\([a-z0-9]\)$/i;
 
 export function detectFields(vec: PageVectors, words: Word[], page: number, opts: DetectOptions = {}): DetectedField[] {
   const minH = opts.minHeight ?? 7;
   const minW = opts.minWidth ?? 14;
-  const ctx: Ctx = { words, vec, opts, page };
   const faces = findFaces(vec, opts);
   const out: DetectedField[] = [];
   const pageArea = vec.width * vec.height;
+  const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
+  const contentW = longH.length ? Math.max(...longH.map(r => r.to)) - Math.min(...longH.map(r => r.from)) : vec.width;
 
   // Words that are only blank leaders (____ or ....) are not obstacles: they ARE the slot.
-  const textWords = words.filter(w => !BLANK_RUN.test(w.text));
-  const wordCenter = (w: Word) => ({ x: w.box.x + w.box.w / 2, y: w.box.y + w.box.h / 2 });
-  const inside = (b: Box, w: Word) => { const c = wordCenter(w); return c.x >= b.x - 0.5 && c.x <= right(b) + 0.5 && c.y >= b.y - 0.5 && c.y <= bottom(b) + 0.5; };
+  const textWords = words.filter(w => !BLANK_RUN.test(w.text) && !/^[.\u2022\u00b7]+$/.test(w.text));
+  const inside = (b: Box, w: Word) => {
+    const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2;
+    return cx >= b.x - 0.5 && cx <= right(b) + 0.5 && cy >= b.y - 0.5 && cy <= bottom(b) + 0.5;
+  };
 
   // 1. Small empty cells: tick boxes and comb runs.
   const small: Face[] = [];
@@ -182,14 +213,13 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     else larger.push(f);
   }
   const used = new Set<Face>();
-  // Comb runs: three or more equal neighbours on one row.
-  const rows = new Map<string, Face[]>();
+  const rowsMap = new Map<string, Face[]>();
   for (const f of small) {
     const key = `${Math.round(f.box.y * 2)}:${Math.round(f.box.h * 2)}`;
-    (rows.get(key) ?? rows.set(key, []).get(key)!).push(f);
+    (rowsMap.get(key) ?? rowsMap.set(key, []).get(key)!).push(f);
   }
   const runs: Face[][] = [];
-  for (const group of rows.values()) {
+  for (const group of rowsMap.values()) {
     group.sort((a, b) => a.box.x - b.box.x);
     let run: Face[] = [];
     for (const f of group) {
@@ -200,8 +230,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (run.length) runs.push(run);
   }
   for (const run of runs) {
-    const isComb = run.length >= 3 && run[0].box.h >= 9 && run[0].box.w <= 26;
-    if (isComb) {
+    if (run.length >= 3 && run[0].box.h >= 9 && run[0].box.w <= 26) {
       const x0 = run[0].box.x, x1 = right(run[run.length - 1].box);
       out.push({ kind: 'comb', page, box: { x: x0, y: run[0].box.y, w: x1 - x0, h: run[0].box.h }, name: '', label: '', maxLength: run.length, source: 'comb', confidence: 0.85 });
       run.forEach(f => used.add(f));
@@ -220,35 +249,77 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   }
 
   // 2. Larger empty cells: text slots.
+  const leftOf = (b: Box, reach: number) => textWords.filter(w => w.box.x + w.box.w <= b.x + 1 && w.box.x + w.box.w >= b.x - reach && w.box.y < bottom(b) - 2 && bottom(w.box) > b.y + 2);
   for (const f of larger) {
     const b = f.box;
     if (b.w < minW || b.h < minH || f.px < 0.85) continue;
     if (area(b) > pageArea * 0.35) continue;
     const inner = textWords.filter(w => inside(b, w));
+    if (inner.length > 40) continue;
     const marks: Box[] = inner.map(w => w.box);
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
-    const wordArea = inner.reduce((s, w) => s + area(w.box), 0);
-    if (inner.length > 14 || wordArea > area(b) * 0.4) continue;
+    if (!marks.length) {
+      // An empty cell needs a printed label to its left or just above, and is not a full-width gap between sections.
+      if (b.w > contentW * 0.85) continue;
+      const left = leftOf(b, 160);
+      const above = textWords.some(w => bottom(w.box) <= b.y + 1 && bottom(w.box) >= b.y - 14 && w.box.x < right(b) && w.box.x + w.box.w > b.x + b.w * 0.2);
+      // Or it belongs to a table: other empty cells line up with it in a row or a column.
+      const sameCol = larger.filter(o => o !== f && Math.abs(o.box.x - b.x) < 1.5 && Math.abs(o.box.w - b.w) < 1.5).length;
+      const sameRow = larger.filter(o => o !== f && Math.abs(o.box.y - b.y) < 1.5 && Math.abs(o.box.h - b.h) < 1.5).length;
+      if (!left.length && !above && sameCol < 1 && sameRow < 1) continue;
+    }
+    // A tall column beside (or holding) a stack of "$" / numbered-line marks: one slot per line.
+    if (b.h > 28 && b.w < 200) {
+      const near = [...leftOf(b, 70), ...inner];
+      const anchors = near.filter(w => (w.text === '$' || LINE_NO.test(w.text)) && w.box.x < b.x + b.w * 0.35 && w.box.y > b.y - 2 && bottom(w.box) < bottom(b) + 2);
+      const others = inner.filter(w => !anchors.includes(w));
+      const rowsAt: { cy: number; x: number }[] = [];
+      for (const a of anchors.sort((p, q) => p.box.y - q.box.y)) {
+        const cy = a.box.y + a.box.h / 2;
+        const last = rowsAt[rowsAt.length - 1];
+        if (!last || cy - last.cy > 5) rowsAt.push({ cy, x: right(a.box) });
+        else last.x = Math.max(last.x, right(a.box));
+      }
+      if (rowsAt.length >= 2 && others.length === 0) {
+        for (const row of rowsAt) {
+          const top = Math.max(b.y, row.cy - 6.5);
+          const x = Math.max(b.x, Math.min(row.x + 1, right(b) - minW));
+          out.push({ kind: 'text', page, box: { x, y: top, w: right(b) - x, h: Math.min(13, bottom(b) - top) }, cell: b, name: '', label: '', source: 'cell', confidence: 0.65 });
+        }
+        continue;
+      }
+    }
     const slot = freeSlot(b, marks, minW, minH);
     if (!slot) continue;
-    const multiline = slot.h > 26;
-    out.push({ kind: 'text', page, box: slot, name: '', label: '', multiline, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
+    out.push({ kind: 'text', page, box: slot, cell: b, name: '', label: '', multiline: slot.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
   }
 
   // 3. Write-on lines with empty space above and no cell around them.
   for (const r of vec.rules) {
-    if (r.dir !== 'h' || r.to - r.from < 30) continue;
+    if (r.dir !== 'h' || r.to - r.from < 30 || r.to - r.from > vec.width * 0.92) continue;
     const slotH = 13;
     const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
     if (textWords.some(w => intersection(w.box, band) > 0.2 * area(w.box))) continue;
-    // A rule that sits right under the next row of text (a table divider) is not a write-on line:
-    // the band must also be clear of other rules and shaded boxes.
+    // A rule just under a row of other rules or boxes is a table divider, not a write-on line.
     if (vec.rules.some(o => o !== r && ((o.dir === 'h' && o.at > band.y + 1 && o.at < r.at - 1 && o.to > band.x + 8 && o.from < right(band) - 8) || (o.dir === 'v' && o.at > band.x + 1 && o.at < right(band) - 1 && o.to > band.y + 3 && o.from < r.at - 3)))) continue;
     if (vec.rects.some(o => isSolidFill(o, opts) && intersection(o, band) > 0.2 * area(band))) continue;
-    // Skip rules that are the bottom edge of a heading block or the page frame (very long).
-    if (r.to - r.from > vec.width * 0.92) continue;
     out.push({ kind: 'text', page, box: band, name: '', label: '', source: 'underline', confidence: 0.6 });
+  }
+
+  // 3b. A "$" with open space to its right on the same row: an amount line with no printed box.
+  const contentRight = Math.max(...words.map(w => right(w.box)), ...longH.map(r => r.to), 0);
+  for (const w of words) {
+    if (w.text !== '$') continue;
+    const cy = w.box.y + w.box.h / 2;
+    const x0 = right(w.box) + 1;
+    let x1 = contentRight;
+    for (const o of words) if (o !== w && o.box.x >= x0 - 0.5 && Math.abs(o.box.y + o.box.h / 2 - cy) < 6 && !/^[.\u2022\u00b7]+$/.test(o.text)) x1 = Math.min(x1, o.box.x - 1);
+    for (const r of vec.rules) if (r.dir === 'v' && r.at > x0 + 2 && r.from < cy + 2 && r.to > cy - 2) x1 = Math.min(x1, r.at - 0.5);
+    if (x1 - x0 < 30) continue;
+    const box: Box = { x: x0, y: cy - 6.5, w: x1 - x0, h: 13 };
+    if (out.some(o => intersection(o.box, box) > 0.1 * area(box))) continue;
+    out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.5 });
   }
 
   // 4. Underscore / dot leader runs in the text.
@@ -259,20 +330,76 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.55 });
   }
 
-  void ctx;
-  return resolveOverlaps(out);
+  const kept = resolveOverlaps(out);
+  for (const f of kept) f.label = labelFor(f, textWords);
+  return kept;
 }
 
 /** Drops slots that overlap a stronger one, so no two widgets touch. */
 export function resolveOverlaps(fields: DetectedField[], tolerance = 0.5): DetectedField[] {
   const rank: Record<FieldKind, number> = { checkbox: 3, comb: 2, text: 1 };
+  const shrink = (b: Box): Box => ({ x: b.x + tolerance, y: b.y + tolerance, w: b.w - 2 * tolerance, h: b.h - 2 * tolerance });
   const order = [...fields].sort((a, b) => b.confidence - a.confidence || rank[b.kind] - rank[a.kind] || area(a.box) - area(b.box));
   const kept: DetectedField[] = [];
   for (const f of order) {
-    const shrunk = { x: f.box.x + tolerance, y: f.box.y + tolerance, w: f.box.w - 2 * tolerance, h: f.box.h - 2 * tolerance };
-    if (kept.some(k => intersection({ x: k.box.x + tolerance, y: k.box.y + tolerance, w: k.box.w - 2 * tolerance, h: k.box.h - 2 * tolerance }, shrunk) > 0)) continue;
+    const mine = shrink(f.box);
+    if (kept.some(k => intersection(shrink(k.box), mine) > 0)) continue;
     kept.push(f);
   }
   return kept.sort((a, b) => a.page - b.page || a.box.y - b.box.y || a.box.x - b.box.x);
 }
-export { median };
+
+// --- Labels -------------------------------------------------------------
+
+const wordsInReadingOrder = (ws: Word[]) => [...ws].sort((a, b) => Math.round(a.box.y / 4) - Math.round(b.box.y / 4) || a.box.x - b.box.x);
+
+/** The printed words that say what a slot is for: inside its cell above it, to its left, or just above it. */
+export function labelFor(f: DetectedField, words: Word[]): string {
+  const b = f.box;
+  const join = (ws: Word[]) => wordsInReadingOrder(ws).map(w => w.text).join(' ');
+  const overlapsX = (w: Word) => w.box.x < right(b) + 1 && w.box.x + w.box.w > b.x - 1;
+  if (f.kind === 'checkbox') {
+    const row = words.filter(w => w.box.x >= right(b) - 1 && w.box.x - right(b) < 40 && Math.abs(w.box.y + w.box.h / 2 - (b.y + b.h / 2)) < 7);
+    if (row.length) {
+      const ordered = [...row].sort((p, q) => p.box.x - q.box.x);
+      const picked: Word[] = [];
+      let edge = right(b);
+      for (const w of ordered) {
+        if (w.box.x - edge > 9 && picked.length) break;
+        if (picked.length >= 7) break;
+        picked.push(w); edge = right(w.box);
+      }
+      return join(picked);
+    }
+    const left = words.filter(w => right(w.box) <= b.x + 1 && b.x - right(w.box) < 60 && Math.abs(w.box.y + w.box.h / 2 - (b.y + b.h / 2)) < 7);
+    if (left.length) return join(left.slice(-5));
+  }
+  // Inside the cell, above the slot.
+  const cell = f.cell;
+  if (cell) {
+    const inCell = words.filter(w => w.box.y + w.box.h / 2 <= b.y + 1 && w.box.y >= cell.y - 1 && overlapsX(w) && w.box.x >= cell.x - 1 && right(w.box) <= right(cell) + 1);
+    if (inCell.length) return join(inCell.slice(0, 12));
+  }
+  // Just above the slot.
+  const above = words.filter(w => bottom(w.box) <= b.y + 1.5 && bottom(w.box) >= b.y - 14 && overlapsX(w));
+  if (above.length) {
+    const nearest = Math.max(...above.map(w => bottom(w.box)));
+    return join(above.filter(w => bottom(w.box) >= nearest - 3).slice(0, 12));
+  }
+  // To the left on the same row.
+  const rowWords = words.filter(w => right(w.box) <= b.x + 1.5 && b.x - right(w.box) < 260 && Math.abs(w.box.y + w.box.h / 2 - (b.y + b.h / 2)) < Math.max(5, b.h / 2));
+  if (rowWords.length) {
+    const ordered = [...rowWords].sort((p, q) => q.box.x - p.box.x);
+    const picked: Word[] = [];
+    let edge = b.x;
+    for (const w of ordered) {
+      if (edge - right(w.box) > 22 && picked.length) break;
+      picked.push(w); edge = w.box.x;
+    }
+    const tokens = picked.reverse().filter(w => !/^[.\u2022\u00b7$_]+$/.test(w.text));
+    const lineNo = [...tokens].reverse().find(w => LINE_NO.test(w.text));
+    const text = tokens.filter(w => w !== lineNo).slice(0, 8).map(w => w.text).join(' ');
+    return [lineNo?.text, text].filter(Boolean).join(' ');
+  }
+  return '';
+}
