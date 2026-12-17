@@ -1,0 +1,109 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-06",
+ "goal_id": "RES-06",
+ "kind": "figures",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 130-200 DPI pypdfium2 crops of 7 of the paper's ~42 figures (captions transcribed from the image, one file). Figure positions were located first by caption position then plot extents were estimated from pixel positions in the crops; box edges +-6-10 pt where noted. Hidden text only used to find where the captions sit, never as text truth.",
+ "files": [
+  {
+   "filename": "nasa_20030000845_Uncertainty_of_Videogrammetric_Tech.pdf",
+   "sha256": "ba52634ce6e47e54e009a42bca8c4dcc563a3a936cff3a2518c8844e6a0f574c",
+   "pages": 12,
+   "items": [
+    {
+     "id": "nasa_200300008-f07",
+     "page": 8,
+     "crop": [
+      70,
+      130,
+      300,
+      274
+     ],
+     "dpi": 150,
+     "caption": "Figure 7. Uncertainty in angle as ω is varied.",
+     "note": "line plot, axes omega (deg) 57-67 and Uncertainty in Angle (deg); box top edge approximate (+-6 pt)"
+    },
+    {
+     "id": "nasa_200300008-f08",
+     "page": 8,
+     "crop": [
+      70,
+      355,
+      300,
+      500
+     ],
+     "dpi": 150,
+     "caption": "Figure 8. Uncertainty in angle as a function of φ.",
+     "note": "line plot, phi (deg) -10..10"
+    },
+    {
+     "id": "nasa_200300008-f09",
+     "page": 8,
+     "crop": [
+      70,
+      565,
+      300,
+      714
+     ],
+     "dpi": 150,
+     "caption": "Figure 9. Uncertainty in angle as a function of κ.",
+     "note": "line plot, kappa (deg) -160..-20"
+    },
+    {
+     "id": "nasa_200300008-f19",
+     "page": 9,
+     "crop": [
+      70,
+      70,
+      300,
+      290
+     ],
+     "dpi": 200,
+     "caption": "Figure 19. 3rd order correction at α = 6° as a function of run set number over 2.5 months for outboard semispan stations η.",
+     "note": "three stacked scatter-line panels (eta = -0.05, 0.35, 0.62); top edge approximate (+-8 pt)"
+    },
+    {
+     "id": "nasa_200300008-f31",
+     "page": 10,
+     "crop": [
+      70,
+      400,
+      300,
+      600
+     ],
+     "dpi": 200,
+     "caption": "Figure 31. Differences, Δ, of the 1st corrected accelerometer measurements using the 2nd corrected accel as reference at M = 0.0, 0.3, 0.8, 0.9.",
+     "note": "stacked plots vs alpha, deg; top edge approximate (+-10 pt)"
+    },
+    {
+     "id": "nasa_200300008-f41",
+     "page": 11,
+     "crop": [
+      70,
+      90,
+      320,
+      285
+     ],
+     "dpi": 150,
+     "caption": "Figure 41. Change in angle as a function of horizontal oscillation frequency for videogrammetric and Optotrak angle measurements. Bottom plot is difference between video and Optotrak values.",
+     "note": "two stacked frequency plots; top edge approximate (+-8 pt)"
+    },
+    {
+     "id": "nasa_200300008-f42",
+     "page": 11,
+     "crop": [
+      70,
+      295,
+      320,
+      545
+     ],
+     "dpi": 200,
+     "caption": "Figure 42. Change in angle as a function of vertical oscillation frequency for videogrammetric and Optotrak angle measurements. Bottom plot is difference between video and Optotrak values.",
+     "note": "two stacked frequency plots"
+    }
+   ]
+  }
+ ]
+}
