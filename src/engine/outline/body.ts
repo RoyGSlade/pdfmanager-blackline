@@ -28,8 +28,16 @@ export interface BodyContext {
   signals: readonly string[];
 }
 
+/** Ablation switch for the independent check: PDFMANAGER_BODY_SKIP=table-row,unfinished,... turns single rules off. */
+const skipped = (): Set<string> => new Set((process.env.PDFMANAGER_BODY_SKIP ?? '').split(',').map(x => x.trim()).filter(Boolean));
+
 /** Reason a candidate line is body text, or undefined when it stands as a heading. */
 export function bodyReason(line: StructLine, c: BodyContext): string | undefined {
+  const r = bodyReasonAll(line, c);
+  return r && !skipped().has(r) ? r : undefined;
+}
+
+function bodyReasonAll(line: StructLine, c: BodyContext): string | undefined {
   const text = line.text.replace(/\s+/g, ' ').trim();
   const w = line.words.length;
   const caps = capsRatio(text);
@@ -78,15 +86,16 @@ const keyOf = (t: string) => normKey(t);
  */
 export function bodyFilter(headings: HeadingCandidate[], pages: readonly StructurePage[]): HeadingCandidate[] {
   const drop = new Set<HeadingCandidate>();
+  const off = skipped();
   const kwNum = (h: HeadingCandidate) => h.signals.includes('keyword+number');
   const byPage = new Map<number, HeadingCandidate[]>();
   for (const h of headings) { const a = byPage.get(h.page) ?? []; a.push(h); byPage.set(h.page, a); }
-  for (const hs of byPage.values()) { const k = hs.filter(kwNum); if (k.length >= 3) k.forEach(h => drop.add(h)); }
+  for (const hs of byPage.values()) { const k = hs.filter(kwNum); if (k.length >= 3 && !off.has('contents-list')) k.forEach(h => drop.add(h)); }
   const H = (h: HeadingCandidate) => pages.find(p => p.pageNumber === h.page)?.height ?? 0;
   const edge = (h: HeadingCandidate) => H(h) > 0 && (h.box.y < H(h) * 0.15 || h.box.y > H(h) * 0.85);
   const big = (h: HeadingCandidate) => h.signals.includes('larger') || h.signals.includes('slightly-larger');
   for (const h of headings) {
-    if (!edge(h) || kwNum(h) || big(h) || h.signals.includes('structural-word')) continue;
+    if (off.has('running-head-echo') || !edge(h) || kwNum(h) || big(h) || h.signals.includes('structural-word')) continue;
     const k = keyOf(h.text);
     if (k.length < 6) continue;
     // The source is a chapter heading or a heading set larger or off the page edge: the small copy at the edge is the running head.
