@@ -249,7 +249,8 @@ export function parseCatalogEntries(pages: IndexPageInput[]): CatalogEntry[] {
       const numRaw = m[1];
       // the keyword before the figure ("Number ...") is evidence enough to read an italic 1 that came out as r or t
       if ((numRaw.match(/\d/g) ?? []).length < 2) continue;
-      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : (repairDigits(numRaw.replace(/[rt]/g, '1')) ?? numRaw);
+      const asDigits = numRaw.replace(/[rt]/g, '1');
+      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : /^\d+$/.test(asDigits) ? asDigits : (repairDigits(asDigits) ?? numRaw);
       // heading: nearest line above that is not a price / description of the previous entry
       let heading = '';
       for (let k = i - 1; k >= Math.max(0, i - 2); k--) {
