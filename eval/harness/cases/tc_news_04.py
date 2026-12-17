@@ -1,0 +1,60 @@
+"""TC-NEWS-04: block manifest, macro F1 of (label, box) at IoU>=0.5."""
+from .. import recipes as R, metrics as M, pdfutil as U
+from ..core import Failed
+from pathlib import Path
+
+GOAL, TC = "NEWS-04", "TC-NEWS-04"
+ALIAS = {"advertisement": "ad", "ads": "ad", "page_number": "pagenumber", "title": "headline", "heading": "headline",
+         "paragraph": "body", "text": "body", "article": "body", "image": "figure", "photo": "figure", "illustration": "figure"}
+
+
+def norm_label(s: str) -> str:
+    s = str(s).lower().replace("-", "_").replace(" ", "_")
+    s = ALIAS.get(s, s)
+    return s.replace("_", "")
+
+
+def parse_blocks(data) -> list[dict]:
+    """Accepts [..blocks..], {blocks:[..]}, {pages:[{page, blocks:[..]}]}. A block: {page, box|bbox, label|type}."""
+    out = []
+    if isinstance(data, dict) and "pages" in data:
+        for pg in data["pages"]:
+            for b in pg.get("blocks", []):
+                out.append({**b, "page": b.get("page", pg.get("page", 1))})
+    elif isinstance(data, dict):
+        out = list(data.get("blocks", []))
+    elif isinstance(data, list):
+        out = data
+    res = []
+    for b in out:
+        box = b.get("box") or b.get("bbox")
+        lab = b.get("label") or b.get("type")
+        if box and lab and len(box) == 4:
+            res.append({"page": int(b.get("page", 1)), "box": [float(x) for x in box], "label": norm_label(lab)})
+    return res
+
+
+def run(ctx):
+    tp = fp = fn = 0
+    per: dict[str, list[int]] = {}
+    for f in R.gt_files(ctx, "blocks"):
+        items = f["items"]
+        pages = R.limit_pages(R.pages_of(items), 2)
+        sub, mp = ctx.subset(f["filename"], pages)
+        r = ctx.cli("NEWS-04", sub, pages=len(pages))
+        try:
+            pred = parse_blocks(U.load_json(r.out))
+        except Exception as e:
+            raise Failed(f"manifest is not valid JSON: {e}")
+        if not pred:
+            raise Failed("manifest has no usable blocks")
+        for orig, new in mp.items():
+            for lab in {norm_label(i["label"]) for i in items if i["page"] == orig} | {p["label"] for p in pred if p["page"] == new}:
+                t = [i["box"] for i in items if i["page"] == orig and norm_label(i["label"]) == lab]
+                p = [b["box"] for b in pred if b["page"] == new and b["label"] == lab]
+                a, b_, c, _ = M.match_boxes(t, p, 0.5)
+                s = per.setdefault(lab, [0, 0, 0]); s[0] += a; s[1] += b_; s[2] += c
+    gtlabels = [k for k, v in per.items() if v[0] + v[2] > 0]
+    f1s = {k: M.prf(*per[k])[2] for k in gtlabels}
+    ctx.note("F1 by label " + ", ".join(f"{k}={v:.2f}" for k, v in sorted(f1s.items())))
+    return ctx.finish("block_f1", R.mean(list(f1s.values())), {"labels": len(gtlabels)})
