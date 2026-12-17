@@ -2,6 +2,21 @@
 
 Branch `wp/r4-books`. Measured with `eval/run.py --goal <ID>` (run ids `fx-books-*`, not committed). Before = official round 3 run.
 
+## Final measured results (run ids fx-books-h-*, last code state)
+
+| Goal | Round 3 | Now | Score |
+|------|---------|-----|-------|
+| BOOK-06 | bookmark_f1 0.545 (n=6) | 1.000 | 2 -> 5 (indicative, LOW-N) |
+| BOOK-03 | tts_cleanliness 0.9008 | 0.9147 (noise_free 0.944 -> 0.972, sentence 0.857) | 3 -> 3 |
+| BOOK-01 | clean_flow 0.9359 | 0.9567 (continuity 0.917 -> 0.958) | 4 -> 5 |
+| BOOK-02 | clean_word_rate 0.9767, cap | 0.9820, unjoined_soft 0, no cap | 4 -> 5 |
+| MAN-01 | step_accuracy 0.9714 | 1.000 | 4 -> 5 |
+| MAN-04 | boundary_accuracy 0.8333 | 0.8333 | 4 -> 4 |
+| NEWS-04 | block_f1 0.0667 | 0.0663 | 1 -> 1 |
+Shared-function regression checks (layout/reflow/docx/split users): NEWS-03 0.7206 (4), RES-02 0.8074 (4), BOOK-04 0.9462 (5), RES-03 0.4 (2): all unchanged.
+A first version of the confidence-0 rescue in `usableWords` (any dictionary word) cost NEWS-03 0.7206 -> 0.6784 (score 4 -> 3) and NEWS-04 slightly; it was caught by re-running the layout users and narrowed to words with an inner apostrophe (what Tesseract actually mis-scores).
+Tests added are mostly regression tests; three of them (short misread box, footnote beside a footnote, run-in heading) do not fail when the fix is switched off in isolation because other code paths already cover the synthetic case; the real evidence for those fixes is the before/after of the harness items above.
+
 ## BOOK-06 bisect (regressed 3 -> 2, F1 0.667 -> 0.545)
 
 `git bisect run` between 2843a0d (good) and f6a6f62 (bad), test = BOOK-06 harness run, good when F1 > 0.6:
