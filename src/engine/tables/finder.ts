@@ -232,6 +232,14 @@ function buildTable(rowLines: Line[], rowSegs: Segment[][], allLines: Line[], st
     merged.push({ cells: [...row], header });
   }
   const headerRows = merged.filter(r => r.header).map(r => r.cells);
+  // A short label on the line right above the table that sits over several (not all) columns is a group header.
+  const group = groupLabelAbove(allLines, startIndex, h, edges, box);
+  if (group) {
+    headerRows.unshift(edges.map((_, c) => (c >= group.c0 && c <= group.c1 ? group.text : '')));
+    const top = Math.min(box.y, group.box.y);
+    box.h += box.y - top;
+    box.y = top;
+  }
   const dataRows = merged.filter(r => !r.header).map(r => r.cells);
   if (dataRows.length < minRows) return undefined;
   // 5. Numeric columns get OCR digit repair.
@@ -268,6 +276,7 @@ function buildTable(rowLines: Line[], rowSegs: Segment[][], allLines: Line[], st
   if (filledCells / cellsTotal < 0.55) return undefined;
   if (rows.flat().some(c => /[∫∑√]/u.test(c.text))) return undefined;
   if (numericShare < 0.5 && rows.flat().some(c => /[=≤≥]/.test(c.text))) return undefined;
+  if (!currencyContext(headerRows, dataRows)) for (const r of headerRows) for (let c = 0; c < r.length; c++) r[c] = fixHeaderGlyphs(r[c]);
   const header = new Array<string>(colCount).fill('').map((_, c) => headerRows.map(r => r[c]).filter(Boolean).join(' ').trim());
   // 7. Caption.
   const title = findCaption(allLines, startIndex, startIndex + rowLines.length - 1, h);
@@ -285,6 +294,64 @@ function buildTable(rowLines: Line[], rowSegs: Segment[][], allLines: Line[], st
     columnEdges: edges,
     numericShare: Math.round(numericShare * 1000) / 1000,
   };
+}
+
+/** True when the table talks about money, so a cent sign in a header is believed. */
+function currencyContext(headerRows: string[][], dataRows: string[][]): boolean {
+  const text = [...headerRows, ...dataRows].flat().join(' ');
+  return /[$£€]|\b(cents?|price|cost|dollars?)\b/i.test(text);
+}
+
+/**
+ * OCR reads an italic "c" (as in "0.25c" or a chord symbol "c") as a cent sign.
+ * In a table without any money in it a lone cent sign, or one right after a
+ * decimal number, is that letter.
+ */
+export function fixHeaderGlyphs(text: string): string {
+  return text
+    .split(' ')
+    .map(t => (t === '¢' ? 'c' : /^\d*\.\d+¢$/.test(t) ? t.slice(0, -1) + 'c' : t))
+    .join(' ');
+}
+
+export interface GroupLabel { text: string; c0: number; c1: number; box: Box }
+
+/**
+ * Looks for a group header: one short line directly above the table (nothing
+ * else on it) whose text sits over two or more, but not all, columns. The
+ * columns are the run of column bands the label overlaps whose joint centre is
+ * closest to the label's own centre (a centred label over three columns
+ * overlaps the outer two only partly).
+ */
+export function groupLabelAbove(allLines: Line[], startIndex: number, h: number, edges: Array<[number, number]>, tableBox: Box): GroupLabel | undefined {
+  const line = allLines[startIndex - 1];
+  if (!line || startIndex < 1 || edges.length < 3) return undefined;
+  const first = allLines[startIndex];
+  const gap = first.box.y - (line.box.y + line.box.h);
+  if (gap > h * 0.9 || gap < -h * 0.3) return undefined;
+  const text = line.text.trim();
+  const re = /^\s*(table|tab\.|schedule|chart|fig\.?|figure)\s+[\dIVXLC]+/i;
+  if (!text || line.words.length > 6 || re.test(text) || /[.:;,]$/.test(text) || /^[a-z]/.test(text)) return undefined;
+  if (lineSegments(line, Math.max(4, h * 0.8)).length !== 1) return undefined;
+  // The second line of a wrapped caption is not a group label.
+  for (let k = startIndex - 2; k >= Math.max(0, startIndex - 3); k--) if (re.test(allLines[k].text) && line.box.y - (allLines[k].box.y + allLines[k].box.h) < h * 1.5) return undefined;
+  const a = line.box.x, b = line.box.x + line.box.w;
+  if (a < tableBox.x - 2 || b > tableBox.x + tableBox.w + 2) return undefined;
+  const over = edges.map(([e0, e1]) => Math.min(b, e1) - Math.max(a, e0));
+  const hit = over.map((o, c) => (o >= 1.5 ? c : -1)).filter(c => c >= 0);
+  if (hit.length < 2) return undefined;
+  const lo = Math.min(...hit), hi = Math.max(...hit);
+  const centre = (a + b) / 2;
+  let best: { c0: number; c1: number; score: number } | undefined;
+  for (let c0 = lo; c0 <= hi; c0++) {
+    for (let c1 = c0 + 1; c1 <= hi; c1++) {
+      const x0 = edges[c0][0], x1 = edges[c1][1], width = x1 - x0;
+      const score = Math.abs((x0 + x1) / 2 - centre) / width;
+      if (score <= 0.2 && (b - a) >= width * 0.35 && (!best || score < best.score - 0.02 || (Math.abs(score - best.score) <= 0.02 && c1 - c0 > best.c1 - best.c0))) best = { c0, c1, score };
+    }
+  }
+  if (!best || (best.c0 === 0 && best.c1 === edges.length - 1)) return undefined;
+  return { text, c0: best.c0, c1: best.c1, box: line.box };
 }
 
 function wordsStayTogether(seg: Segment): boolean {
