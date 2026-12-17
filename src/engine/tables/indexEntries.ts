@@ -10,8 +10,10 @@ import { median, splitColumns, typicalHeight } from './geometry';
 import { mergeNumberColumns } from './leaders';
 
 export interface PageRef {
-  /** As printed, e.g. "144" or "21-25". */
+  /** As read, e.g. "144" or "21-25"; OCR letters read for digits are already turned into digits (the original is in `raw`). */
   text: string;
+  /** The reference as OCR returned it, only when it was repaired. */
+  raw?: string;
   from: number;
   to?: number;
   /** True when OCR letters were turned into digits to read it. */
@@ -63,19 +65,20 @@ export function parsePageRefs(text: string): PageRef[] | undefined {
     const p = part.trim();
     if (!p) continue;
     const range = /^(.+?)\s*[-–—]\s*(.+)$/.exec(p);
-    const one = (s: string): { n: number; repaired: boolean } | undefined => {
-      if (/^\d{1,4}$/.test(s)) return { n: Number(s), repaired: false };
+    const one = (s: string): { n: number; repaired: boolean; text: string } | undefined => {
+      if (/^\d{1,4}$/.test(s)) return { n: Number(s), repaired: false, text: s };
       const fixed = repairDigits(s);
-      return fixed && /^\d{1,4}$/.test(fixed) ? { n: Number(fixed), repaired: true } : undefined;
+      return fixed && /^\d{1,4}$/.test(fixed) ? { n: Number(fixed), repaired: true, text: fixed } : undefined;
     };
     if (range) {
       const a = one(range[1].trim()), b = one(range[2].trim());
       if (!a || !b) return undefined;
-      refs.push({ text: p, from: a.n, to: b.n, repaired: a.repaired || b.repaired || undefined });
+      const fixed = a.repaired || b.repaired;
+      refs.push({ text: fixed ? `${a.text}-${b.text}` : p, ...(fixed ? { raw: p } : {}), from: a.n, to: b.n, repaired: fixed || undefined });
     } else {
       const a = one(p);
       if (!a) return undefined;
-      refs.push({ text: p, from: a.n, repaired: a.repaired || undefined });
+      refs.push({ text: a.text, ...(a.repaired ? { raw: p } : {}), from: a.n, repaired: a.repaired || undefined });
     }
   }
   return refs.length ? refs : undefined;
