@@ -58,12 +58,19 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
     detect(pages) {
       const pageLines = pages.map(p => buildLines(p));
       const furniture = detectFurniture(pages, pageLines);
+      // A scanned book with a few born-digital pages: those are the scanner's own cover or notice pages, not book content.
+      const scanShare = pages.filter(p => p.kind !== 'digital').length / Math.max(1, pages.length);
+      const ignoreDigital = pages.length >= 6 && scanShare >= 0.6;
+      const tocPages = findTocPages(pages, pageLines, furniture.skip);
       // Body size per page (median height of lines with 5+ words) and for the document.
       const bodyPer = pageLines.map((ls, i) => median(ls.filter(l => l.words.length >= 5 && !furniture.skip[i].has(l)).map(l => l.height)));
       const docBody = median(bodyPer.filter(b => b > 0));
       const scored: Scored[] = [];
       pages.forEach((page, pi) => {
-        const ls = pageLines[pi].filter(l => !furniture.skip[pi].has(l));
+        if (ignoreDigital && page.kind === 'digital') return;
+        // Garbage pages (rotated plates, photographs): OCR finds a few noisy words, no real text.
+        if (page.kind === 'scan' && ((page.ocrMeanConfidence ?? 100) < 60 || page.words.length < 12)) return;
+        const ls = pageLines[pi].filter(l => !furniture.skip[pi].has(l) && !(tocPages.has(pi) && !/^(table of )?contents\b/i.test(l.text.trim())));
         if (!ls.length) return;
         const body = bodyPer[pi] > 0 ? (page.kind === 'digital' ? docBody || bodyPer[pi] : bodyPer[pi]) : docBody || median(ls.map(l => l.height));
         const lefts = ls.filter(l => l.words.length >= 5).map(l => l.box.x);
@@ -83,7 +90,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           const digits = (text.match(/\d/g) ?? []).length;
           const odd = (text.match(/[^\p{L}\p{N}\s.,;:'"()&\-–—]/gu) ?? []).length;
           if (odd / text.length > 0.2 || digits / text.length > 0.45) return;
-          if (line.confidence < 55 && page.kind === 'scan') return;
+          if (line.confidence < 60 && page.kind === 'scan') return;
           const kw = KEYWORD_NUMBERED.exec(text);
           const structKw = KEYWORD_STRUCT.test(text) && wordsN <= 6;
           const hint = levelHint(text, false);
@@ -115,12 +122,33 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           if (wordsN > 12) { score -= 1.5; signals.push('long'); }
           if (/[.]$/.test(text) && wordsN > 8 && caps < 0.8) { score -= 2; signals.push('sentence'); }
           if (line.confidence < 70 && page.kind === 'scan') { score -= 1; signals.push('low-confidence'); }
-          if (score >= threshold) scored.push({ line, page: pi, score, signals, hint, rel });
+          // A heading with no keyword and no numbering must also be read cleanly.
+          const plain = !signals.includes('keyword+number') && !signals.includes('numbered') && !signals.includes('structural-word');
+          if (plain && page.kind === 'scan' && line.confidence < 78) return;
+          if (score >= threshold + (plain ? 0.5 : 0)) scored.push({ line, page: pi, score, signals, hint, rel });
         });
       });
       return finish(pages, scored, pageLines, furniture.skip);
     },
   };
+}
+
+/** Pages that are a table of contents: a CONTENTS line near the top, then rows that end in page numbers. */
+export function findTocPages(pages: readonly StructurePage[], pageLines: StructLine[][], skip: Set<StructLine>[]): Set<number> {
+  const out = new Set<number>();
+  pages.forEach((page, pi) => {
+    if (out.has(pi)) return;
+    const ls = pageLines[pi].filter(l => !skip[pi].has(l));
+    const top = ls.slice(0, 5).some(l => /^(table of )?contents\.?$/i.test(l.text.trim().replace(/[^\p{L} ]/gu, '')) );
+    if (!top) return;
+    out.add(pi);
+    for (let k = pi + 1; k < Math.min(pages.length, pi + 4); k++) {
+      const rows = pageLines[k].filter(l => !skip[k].has(l));
+      const numbered = rows.filter(l => /(\d{1,3}|[ivxl]{1,5})\W*$/i.test(l.text.trim()) && /[._]{2,}|\s\d{1,3}$/.test(l.text)).length;
+      if (rows.length && numbered / rows.length >= 0.4) out.add(k); else break;
+    }
+  });
+  return out;
 }
 
 /** Joins stacked heading lines, assigns levels, cleans text. */
@@ -144,6 +172,7 @@ function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: St
       const next = ls[idx + 1];
       if (next && next.row !== first.line.row && next.box.y - (first.line.box.y + first.line.box.h) < first.line.height * 2.6 && next.words.length <= 10 && letters(next.text).length >= 3 && !/[a-z]{3,}[.,]\s+\p{Ll}/u.test(next.text)) {
         g.push({ line: next, page: first.page, score: 0, signals: ['title-under-keyword'], hint: undefined, rel: 1 });
+        for (let i = groups.length - 1; i >= 0; i--) if (groups[i] !== g && groups[i].length === 1 && groups[i][0].line === next) groups.splice(i, 1);
       }
     }
   }

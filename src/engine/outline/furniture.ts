@@ -30,7 +30,10 @@ export function detectFurniture(pages: readonly StructurePage[], lines: readonly
     const H = page.height;
     for (const line of ls) {
       const cy = line.box.y + line.box.h / 2;
-      const zone = cy < H * 0.13 ? 'top' : cy > H * 0.88 ? 'bottom' : undefined;
+      // Top/bottom of the page: the first and last two text rows count too (scans have wide margins).
+      const rows = [...new Set(ls.map(l => l.row))].sort((a, b) => a - b);
+      const rank = rows.indexOf(line.row);
+      const zone = cy < H * 0.13 || rank < 2 ? 'top' : cy > H * 0.88 || rank >= rows.length - 2 ? 'bottom' : undefined;
       if (!zone) continue;
       const text = line.text.trim();
       let stripped = text;
@@ -73,6 +76,16 @@ export function detectFurniture(pages: readonly StructurePage[], lines: readonly
 export function smoothPrinted(raw: (string | undefined)[]): (string | undefined)[] {
   const n = raw.length;
   const offsets: (number | undefined)[] = raw.map((r, i) => (r && /^\d+$/.test(r) ? Number(r) - (i + 1) : undefined));
+  // Printed numbers grow with the page: keep the longest increasing run of readings, drop OCR slips.
+  const idx = offsets.map((o, i) => (o === undefined ? -1 : i)).filter(i => i >= 0);
+  const val = (i: number) => Number(raw[i]);
+  const best: number[] = idx.map(() => 1);
+  const prev: number[] = idx.map(() => -1);
+  for (let a = 0; a < idx.length; a++) for (let b = 0; b < a; b++) if (val(idx[b]) < val(idx[a]) && best[b] + 1 > best[a]) { best[a] = best[b] + 1; prev[a] = b; }
+  let end = best.indexOf(Math.max(0, ...best));
+  const keepSet = new Set<number>();
+  while (end >= 0 && idx.length) { keepSet.add(idx[end]); end = prev[end]; }
+  idx.forEach(i => { if (!keepSet.has(i)) offsets[i] = undefined; });
   const known = offsets.filter((o): o is number => o !== undefined);
   const result: (string | undefined)[] = raw.map(r => (r && isRoman(r) && !/^\d+$/.test(r) ? r : undefined));
   if (!known.length) return result;
