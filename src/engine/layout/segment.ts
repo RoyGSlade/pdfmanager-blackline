@@ -9,6 +9,7 @@
  */
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
+import { isKnownWord } from '../textclean/lexicon';
 import { DisjointSet, median, overlap1d, right, bottom, xOverlap } from './geometry';
 import type { Rule } from './rules';
 
@@ -37,6 +38,12 @@ export interface SegmentStats {
   lineGap: number;
 }
 
+/** Letters with at most a possessive or trailing punctuation, and in the dictionary. */
+function realWordShape(text: string): boolean {
+  const m = /^[^A-Za-z]{0,2}([A-Za-z]{2,}(?:['’]s)?)[.,;:!?'’"”)]{0,2}$/.exec(text.trim());
+  return !!m && isKnownWord(m[1]);
+}
+
 /** Drops empty and obviously stray words (specks, single low-confidence marks). */
 export function usableWords(words: readonly Word[]): Word[] {
   const hs = words.filter(w => w.box.h > 0).map(w => w.box.h);
@@ -46,7 +53,8 @@ export function usableWords(words: readonly Word[]): Word[] {
     if (w.box.w <= 0 || w.box.h <= 0) return false;
     if (w.source === 'ocr') {
       if (hMed > 0 && w.box.h < hMed * 0.3) return false;
-      if (w.confidence < 20) return false;
+      // Tesseract reports 0 for some clean words (an apostrophe or a hyphen is enough): a dictionary word of real size is kept
+      if (w.confidence < 20 && !(realWordShape(w.text) && hMed > 0 && w.box.h >= hMed * 0.6)) return false;
       if (w.text.length === 1 && w.confidence < 45 && !/[A-Za-z0-9]/.test(w.text)) return false;
     }
     return true;
