@@ -55,6 +55,12 @@ export interface DetectOptions {
   whiteCells?: boolean;
   /** Make one slot per printed MM / DD / YYYY placeholder (default true). */
   datePlaceholders?: boolean;
+  /**
+   * In a tall cell, put the field on the printed entry line (a drawn rule, a dotted or underscore leader,
+   * or a "$" sitting on the cell's bottom row) when one is found in its lower part. Cells with no such
+   * line keep the whole cell (default true).
+   */
+  entryLines?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -238,6 +244,51 @@ function freeSlot(cell: Box, obstacles: Box[], minW: number, minH: number): Box 
   return below.h >= minH && below.w >= minW ? below : undefined;
 }
 
+/** Height of a one-line text field, points. */
+const LINE_FIELD_H = 12;
+/** A slot at least this tall holds more than one line of writing, so a printed entry line inside it means something. */
+const TALL_SLOT = 20;
+
+/**
+ * A tall slot with one printed entry line in its lower part: the field sits on that line.
+ * The line is a drawn horizontal rule, an underscore / dot leader, or a currency sign "$" whose row is
+ * the cell's bottom row (the amount is typed beside it). Returns the slot unchanged when there is none,
+ * when two or more rules make it a lined writing area, or when printed text sits on the line.
+ */
+export function placeOnEntryLine(slot: Box, vec: PageVectors, words: Word[], textWords: Word[], minW: number): Box {
+  if (slot.h < TALL_SLOT) return slot;
+  const lowFrom = slot.y + slot.h * 0.4;
+  const overlapX = (from: number, to: number) => Math.min(to, right(slot)) - Math.max(from, slot.x);
+  const within = (y: number) => y > slot.y + 1 && y <= bottom(slot) - 2;
+  // Drawn rules inside the slot (the cell's own walls are outside it).
+  const rules = vec.rules.filter(r => r.dir === 'h' && r.width < 1.6 && within(r.at) && overlapX(r.from, r.to) >= Math.max(minW, 0.3 * slot.w));
+  if (rules.length >= 2) return slot; // ruled writing area, not one entry line
+  const candidates: { at: number; x0: number; x1: number }[] = rules.filter(r => r.at >= lowFrom && r.at - slot.y >= 9).map(r => ({ at: r.at, x0: Math.max(slot.x, r.from), x1: Math.min(right(slot), r.to) }));
+  // Underscore or dot leaders.
+  for (const w of words) {
+    if (!BLANK_RUN.test(w.text) || w.box.w < 24) continue;
+    const at = bottom(w.box);
+    if (at >= lowFrom && at - slot.y >= 9 && within(at) && overlapX(w.box.x, right(w.box)) >= 0.7 * w.box.w) candidates.push({ at, x0: Math.max(slot.x, w.box.x), x1: Math.min(right(slot), right(w.box)) });
+  }
+  // A "$" on the bottom row, at the left edge of the slot or just outside it.
+  for (const w of words) {
+    if (w.text !== '$') continue;
+    const cy = w.box.y + w.box.h / 2;
+    const beside = w.box.x + w.box.w <= slot.x + slot.w * 0.35 && w.box.x + w.box.w >= slot.x - 8;
+    if (!beside || cy < lowFrom || cy > bottom(slot) + 1 || bottom(w.box) - slot.y < 9) continue;
+    const x0 = Math.max(slot.x, right(w.box) + 1);
+    candidates.push({ at: Math.min(bottom(slot) - 0.5, cy + LINE_FIELD_H / 2), x0, x1: right(slot) });
+  }
+  if (candidates.length !== 1 && !(candidates.length > 1 && candidates.every(c => Math.abs(c.at - candidates[0].at) < 3))) return slot;
+  const c = candidates[0];
+  if (c.x1 - c.x0 < Math.max(minW, 0.3 * slot.w)) return slot;
+  const h = Math.min(LINE_FIELD_H, c.at - slot.y);
+  const placed: Box = { x: c.x0, y: c.at - h, w: c.x1 - c.x0, h };
+  // Printed text on the line means it underlines a label, not an entry line.
+  if (textWords.some(w => intersection(w.box, placed) > 0.25 * area(w.box))) return slot;
+  return placed;
+}
+
 const BLANK_RUN = /^[_\u2014\u2013-]{3,}$|^\.{6,}$/;
 const LINE_NO = /^\d{1,2}[a-z]?(\([a-z0-9]\))?\.?$|^\([a-z0-9]\)$/i;
 
@@ -305,6 +356,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   }
 
   // 2. Larger empty cells: text slots.
+  const claimed: Box[] = [];
   const leftOf = (b: Box, reach: number) => textWords.filter(w => w.box.x + w.box.w <= b.x + 1 && w.box.x + w.box.w >= b.x - reach && w.box.y < bottom(b) - 2 && bottom(w.box) > b.y + 2);
   for (const f of larger) {
     const b = f.box;
@@ -348,7 +400,9 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (b.h > 2.2 * b.w && b.w < 45) continue; // a tall sliver (margin strip, vertical caption), not a slot
     const slot = freeSlot(b, marks, minW, minH);
     if (!slot) continue;
-    out.push({ kind: 'text', page, box: slot, cell: b, name: '', label: '', multiline: slot.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
+    const placed = opts.entryLines === false ? slot : placeOnEntryLine(slot, vec, words, textWords, minW);
+    if (placed !== slot) claimed.push(slot); // the rest of the cell is still this field's cell: no write-on line is made from its walls
+    out.push({ kind: 'text', page, box: placed, cell: b, name: '', label: '', multiline: placed.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
   }
 
   // 3. Write-on lines with empty space above and no cell around them.
@@ -358,6 +412,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     const slotH = 13;
     const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
+    if (claimed.some(c => intersection(c, band) > 0.15 * area(band))) continue;
     if (textWords.some(w => intersection(w.box, band) > 0.2 * area(w.box))) continue;
     // The top edge of a cell or box (something enclosed directly below the rule) is not a write-on line.
     if (faces.some(f => Math.abs(f.box.y - r.at) < 2 && Math.min(right(f.box), r.to) - Math.max(f.box.x, r.from) > 0.5 * Math.min(f.box.w, r.to - r.from))) continue;
