@@ -97,7 +97,12 @@ function toLines(words: Word[]): PairLine[] {
       const first = r[0], last = r[r.length - 1];
       return { label: cleanLabel(rest), ...(value !== undefined ? { value } : {}), x0: first.box.x, x1: last.box.x + last.box.w, words: r };
     });
-    out.push({ panels: collapsePanels(panels), box: line.box, y: line.box.y });
+    let kept = collapsePanels(panels);
+    // Stamps and margin marks to the right of the values ("LIBRARY", "RECEIVED") are not panels of their own.
+    const lastValued = kept.reduce((m, p, i) => (p.value !== undefined ? i : m), -1);
+    if (lastValued >= 0 && lastValued < kept.length - 1 && kept.slice(lastValued + 1).every(p => p.value === undefined && p.words.length <= 2)) kept = kept.slice(0, lastValued + 1);
+    if (lastValued < 0 && kept.length > 1 && kept[0].words.length > 2) kept = [kept[0], ...kept.slice(1).filter(p => p.words.length > 2)];
+    out.push({ panels: kept, box: line.box, y: line.box.y });
   }
   return out;
 }

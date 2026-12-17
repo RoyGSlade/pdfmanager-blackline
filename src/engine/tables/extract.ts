@@ -61,14 +61,21 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
     }
     // Label -> value lists (leader contents lists, typed blocks, side-by-side month panels) the gap-based finder does not see.
     const dims = { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height };
-    for (const t of findPairTables(pw.words, dims)) if (!found.some(f => overlap(f.box, t.box) > 0.3)) found.push(t);
-    if (!found.length && pw.source === 'ocr' && options.ocrService && options.listPass !== false) {
+    const listTables = new Set<Table>();
+    for (const t of findPairTables(pw.words, dims)) if (!found.some(f => overlap(f.box, t.box) > 0.3)) { found.push(t); listTables.add(t); }
+    if ((!found.length || pw.words.length < 1500) && pw.source === 'ocr' && options.ocrService && options.listPass !== false) {
       // Lists read badly in Tesseract's page-layout mode (numbers at the end of leader lines are dropped): read the page line by line once more.
       const pw6 = await getPageWords(doc, pageNumber, { ...options, psm: 6, stripLeaders: true, stripRules: false });
       const dims6 = { page: pageNumber, pageWidth: pw6.width, pageHeight: pw6.height };
       const stubs = findNumberRowTables(pw6.words, dims6);
-      found.push(...stubs);
-      for (const t of findPairTables(pw6.words, dims6)) if (!stubs.some(s => overlap(s.box, t.box) > 0.3)) found.push(t);
+      for (const t of [...stubs, ...findPairTables(pw6.words, dims6)]) {
+        const clash = found.filter(f => overlap(f.box, t.box) > 0.3);
+        // the line-by-line read replaces a list read from the page-layout pass when it got more of it
+        if (clash.every(f => listTables.has(f) && f.rows.length < t.rows.length)) {
+          for (const f of clash) found.splice(found.indexOf(f), 1);
+          found.push(t);
+        }
+      }
     }
     found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
     if (options.imageTables !== false && options.ocrService && pw.source === 'textLayer') {
