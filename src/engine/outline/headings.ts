@@ -99,7 +99,7 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
       const capsBoth = capsRatio(a.text) >= 0.85 && capsRatio(l.text) >= 0.85;
       const wrap = /-$/.test(a.text.trim()) && l.words.length <= 3 && /^\p{Ll}/u.test(l.text.trim());
       const centred = Math.abs(centre(l) - centre(a)) < blockW(c) * 0.06 && (isTitleCase(a.text) || smallOnly(a)) && (isTitleCase(l.text) || smallOnly(l)) && !sentence(a) && !sentence(l);
-      if (colOf(a) === c && a.row !== l.row && gap < a.height * 1.0 && gap > -a.height * 0.5 && sameH && short && (capsBoth || wrap || centred)) { group.push(l); continue; }
+      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && (capsBoth || wrap || centred)) { group.push(l); continue; }
       // A cover or title page: few lines, centred capitals set well apart still read as one title.
       const spread = sparse && capsBoth && short && a.confidence >= 70 && l.confidence >= 70 && gap < Math.max(a.height, l.height) * 6 && Math.abs(centre(l) - centre(a)) < blockW(c) * 0.12;
       if (colOf(a) === c && a.row !== l.row && spread) { group.push(l); continue; }
@@ -225,7 +225,6 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           // A heading with no keyword and no numbering must also be read cleanly.
           const plain = !signals.includes('keyword+number') && !signals.includes('numbered') && !signals.includes('structural-word');
           if (plain && page.kind === 'scan' && line.confidence < 78) return;
-          if (process.env.HEADDBG && page.pageNumber === Number(process.env.HEADDBG)) console.error(page.pageNumber, score.toFixed(1), signals.join('+'), '|', text.slice(0, 60));
           if (score >= threshold + (plain ? 0.5 : 0)) scored.push({ line, page: pi, score, signals, hint, rel });
         });
       });

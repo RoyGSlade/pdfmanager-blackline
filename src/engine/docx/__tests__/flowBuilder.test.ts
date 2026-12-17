@@ -118,4 +118,35 @@ describe('flow builder', () => {
     const flow = buildFlow([page], { headings: [] });
     expect(flow.blocks.some(b => b.kind === 'caption' && b.label === 'Figure')).toBe(true);
   });
+
+  it('sets brackets, commas and ellipses the way a typesetter would, and joins accents to their letters', () => {
+    // "y = [ y1 , y2 ,..., yN ]" as the text layer splits it; ĉ is "c" with a separate hat glyph above.
+    const w = (t: string, x: number, y = 300, h = 11, shift = 0) => word(t, x, y, h, { w: Math.max(3, t.length * 5), baselineShift: shift });
+    const words = [
+      ...para('B', 3, 72, 100),
+      w('y', 100), w('=', 110), w('[', 120), w('y', 126), w('1', 132, 304, 7, 3), w(',', 138), w('y', 144), w('2', 150, 304, 7, 3), w(',...,', 156), w('y', 175), w('N', 181, 304, 7, 3), w(']', 190),
+      w('=', 197), w('c', 207), w('ˆ', 208, 297, 11),
+    ];
+    const flow = buildFlow([makePage(1, words)], { headings: [] });
+    const text = flow.blocks.map(b => ('runs' in b && b.runs ? runsText(b.runs) : '')).join('\n');
+    expect(text).toContain('[y1, y2, ..., yN]');
+    expect(text).toContain('ĉ');
+  });
+
+  it('writes the summation sign as a capital sigma and reads "x10" after a number as a times sign in scans', () => {
+    const digital = buildFlow([makePage(1, [...para('B', 3, 72, 100), ...lineWords('a = ∑ b', 72, 200)])], { headings: [] });
+    expect(JSON.stringify(digital.blocks)).toContain('Σ');
+    const scanPage = { ...makePage(1, [...para('B', 4, 72, 100), ...lineWords('flux 3 x10 W per area', 72, 200)]), kind: 'scan' as const };
+    const flow = buildFlow([scanPage], { headings: [] });
+    expect(JSON.stringify(flow.blocks)).toContain('3 ×10');
+  });
+
+  it('puts a symbol and its meaning back on one line in a nomenclature list', () => {
+    const rows = [['b', 'wing span, ft'], ['V', 'airspeed, ft per second'], ['α', 'angle of attack, rad'], ['β', 'sideslip angle, rad']];
+    const words = rows.flatMap((r, i) => [...lineWords(r[0], 72, 300 + i * 16), ...lineWords(r[1], 150, 300 + i * 16)]);
+    const flow = buildFlow([makePage(1, [...para('B', 5, 72, 100), ...words])], { headings: [] });
+    const paras = texts(flow.blocks, 'paragraph');
+    expect(paras).toContain('b wing span, ft');
+    expect(paras).toContain('β sideslip angle, rad');
+  });
 });

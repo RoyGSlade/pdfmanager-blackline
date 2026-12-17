@@ -77,7 +77,8 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
 
     // Reading order with columns, and pictures slotted in by position.
     const pics: Box[] = [...(page.imageBoxes ?? []), ...(options.scanFigures?.get(page.pageNumber) ?? [])];
-    const items = orderItems(candidates.filter(l => !tableLines.has(l)), pics, page, blockL, blockR);
+    const ordered = orderItems(candidates.filter(l => !tableLines.has(l)), pics, page, blockL, blockR);
+    const { items, merged } = mergeDefinitionRows(ordered, page.width * (gutter === undefined ? 0.8 : 0.45), body);
     const tableAt = new Map<number, (typeof tables)[number]>();
     for (const t of tables) tableAt.set(Math.round(t.box.y), t);
 
@@ -170,6 +171,7 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       }
       if (it.kind === 'image') { flush(); pageBlocks.push({ kind: 'image', alt: `Figure on page ${page.pageNumber}`, page: page.pageNumber, box: it.box }); continue; }
       const line = it.line;
+      if (merged.has(line)) { flush(); emitParaWithQuote([line], it.col); continue; }
       const h = headFor(line);
       if (h) {
         flush();
@@ -275,6 +277,57 @@ function distinctRows(lines: readonly StructLine[]): number {
   return rows;
 }
 
+/**
+ * Symbol and meaning on one printed row ("δe  elevator deflection, rad"): a nomenclature or definition list. The two halves are
+ * split by the column-gap rule; three or more aligned rows in a row are put back together as one paragraph each.
+ */
+function mergeDefinitionRows(items: Item[], colWidth: number, body: number): { items: Item[]; merged: Set<StructLine> } {
+  const merged = new Set<StructLine>();
+  const byCol = new Map<number, Map<number, number[]>>();
+  items.forEach((it, i) => {
+    if (it.kind !== 'line') return;
+    const rows = byCol.get(it.col) ?? new Map<number, number[]>();
+    rows.set(it.line.row, [...(rows.get(it.line.row) ?? []), i]);
+    byCol.set(it.col, rows);
+  });
+  const drop = new Set<number>();
+  const replace = new Map<number, Item>();
+  for (const rows of byCol.values()) {
+    const ordered = [...rows.entries()].map(([row, idx]) => ({ row, idx, y: Math.min(...idx.map(i => (items[i] as { line: StructLine }).line.box.y)) })).sort((a, b) => a.y - b.y);
+    const pair = (r: (typeof ordered)[number]) => {
+      if (r.idx.length !== 2) return undefined;
+      const [a, b] = r.idx.map(i => (items[i] as { line: StructLine }).line).sort((p, q) => p.box.x - q.box.x);
+      if (a.words.length > 8 || b.words.length < 2 || a.box.w > colWidth * 0.5 || b.box.x < a.box.x + a.box.w) return undefined;
+      return { a, b, r };
+    };
+    let run: Array<NonNullable<ReturnType<typeof pair>>> = [];
+    const close = () => {
+      if (run.length >= 3) {
+        const bx = median(run.map(p => p.b.box.x));
+        const aligned = run.filter(p => Math.abs(p.b.box.x - bx) <= Math.max(body * 2, 6));
+        if (aligned.length >= 3) {
+          for (const p of aligned) {
+            const ws = [...p.a.words, ...p.b.words];
+            const line: StructLine = {
+              ...p.a, words: ws, text: ws.map(w => w.text).join(' '), box: unionBox([p.a.box, p.b.box]),
+              height: Math.max(p.a.height, p.b.height), size: Math.max(p.a.size, p.b.size), confidence: (p.a.confidence + p.b.confidence) / 2,
+            };
+            merged.add(line);
+            const idx = [...p.r.idx].sort((x, y) => x - y);
+            replace.set(idx[0], { kind: 'line', line, col: (items[idx[0]] as { col: 0 | 1 | 2 }).col });
+            drop.add(idx[1]);
+          }
+        }
+      }
+      run = [];
+    };
+    for (const r of ordered) { const pr = pair(r); if (pr) run.push(pr); else close(); }
+    close();
+  }
+  if (!merged.size) return { items, merged };
+  return { items: items.flatMap((it, i) => (drop.has(i) ? [] : [replace.get(i) ?? it])), merged };
+}
+
 /** Items in reading order: single column, or left-then-right between full-width lines. */
 function orderItems(lines: StructLine[], pics: Box[], page: StructurePage, blockL: number, blockR: number): Item[] {
   const all: Item[] = [
@@ -300,23 +353,55 @@ function orderItems(lines: StructLine[], pics: Box[], page: StructurePage, block
   return out;
 }
 
+const ACCENTS: Record<string, string> = { 'ˆ': '\u0302', '^': '\u0302', '˜': '\u0303', '¯': '\u0304', 'ˉ': '\u0304', '‾': '\u0304', '˙': '\u0307', '¨': '\u0308', 'ˇ': '\u030C', '´': '\u0301', '˘': '\u0306', '→': '\u20D7' };
+const SYMBOL_FIX: Record<string, string> = { '∑': 'Σ', '∏': 'Π', 'µ': 'μ' };
+
+/** True when no space belongs between `prev` and `next` in mathematical or ordinary typesetting. */
+export function tightJoin(prev: string, next: string): boolean {
+  if (/[([{]$/.test(prev)) return true;
+  if (/^[)\]},;:.!?%]/.test(next) && !/^\.{2,}/.test(next)) return true;
+  return false;
+}
+
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
 export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false): Run[] {
-  const toks: Array<{ text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; join: boolean }> = [];
-  lines.forEach((line, li) => {
+  type Tok = { text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; cx: number; w: number };
+  const toks: Tok[] = [];
+  const lineStart: number[] = [];
+  lines.forEach(line => {
+    lineStart.push(toks.length);
     const mainH = median(line.words.map(w => w.box.h));
     const ordered = [...line.words].sort((a, b) => a.box.x - b.box.x);
-    ordered.forEach((w, wi) => {
+    const row: Tok[] = [];
+    ordered.forEach(w => {
       const st = styleOf(page, w);
       let sub = false, sup = false;
       if (page.kind === 'digital' && mainH > 0) {
         const dy = w.baseline - line.baseline;
         if (w.box.h <= mainH * 0.97 && Math.abs(dy) >= mainH * 0.18) { if (dy > 0) sub = true; else sup = true; }
       }
-      toks.push({ text: w.text, bold: !!st?.bold, italic: !!st?.italic, sub, sup, join: false });
-      void wi; void li;
+      let text = w.text;
+      if (page.kind === 'digital') text = text.replace(/[∑∏µ]/g, c => SYMBOL_FIX[c] ?? c);
+      row.push({ text, bold: !!st?.bold, italic: !!st?.italic, sub, sup, cx: w.box.x + w.box.w / 2, w: w.box.w });
     });
+    // A lone accent mark (hat, bar, tilde) belongs to the letter under it: "c" + "ˆ" is "ĉ".
+    if (page.kind === 'digital') {
+      for (let i = row.length - 1; i >= 0; i--) {
+        const t = row[i];
+        const mark = ACCENTS[t.text];
+        if (!mark || t.text.length !== 1) continue;
+        let best = -1, bestD = Infinity;
+        row.forEach((o, j) => {
+          if (j === i || !/^\p{L}$/u.test(o.text)) return;
+          const d = Math.abs(o.cx - t.cx);
+          if (d < bestD) { bestD = d; best = j; }
+        });
+        if (best >= 0 && bestD <= Math.max(row[best].w, t.w) * 0.8) { row[best].text = (row[best].text + mark).normalize('NFC'); row.splice(i, 1); }
+      }
+    }
+    toks.push(...row);
   });
+  lineStart.push(toks.length);
   // De-hyphenate across line ends: "head-" + "quarters". Keep hyphens before capitals and numbers.
   const out: Run[] = [];
   const push = (t: string, tok: { bold: boolean; italic: boolean; sub: boolean; sup: boolean }, space: boolean) => {
@@ -326,8 +411,9 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
     else out.push({ text: (space && out.length && !tok.sub && !tok.sup ? ' ' : '') + t, ...(tok.bold ? { bold: true } : {}), ...(tok.italic ? { italic: true } : {}), ...(tok.sub ? { sub: true } : {}), ...(tok.sup ? { sup: true } : {}) });
   };
   let k = 0;
+  let prevText = '';
   for (let li = 0; li < lines.length; li++) {
-    const count = lines[li].words.length;
+    const count = lineStart[li + 1] - lineStart[li];
     for (let wi = 0; wi < count; wi++, k++) {
       const tok = toks[k];
       let text = tok.text;
@@ -336,10 +422,16 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
         const prev = out[out.length - 1];
         if (prev && /[A-Za-z]-$/.test(prev.text) && /^\p{Ll}/u.test(text)) { prev.text = prev.text.slice(0, -1); space = false; }
       }
-      // Sub/superscripts attach to the previous token without a space.
+      // Sub/superscripts attach to the previous token without a space; brackets and punctuation hug their neighbours.
       if (tok.sub || tok.sup) space = false;
-      if (math && (tok.sub || tok.sup)) space = false;
+      if (page.kind === 'digital' && space && tightJoin(prevText, text)) space = false;
+      // "..." strings between commas: ",...," reads ", ...,".
+      if (page.kind === 'digital') text = text.replace(/^,\.{3}(,?)$/, (_m, c) => `, ...${c}`);
+      // OCR reads the times sign of scientific notation as a letter: "3 x10" is 3 × 10.
+      if (page.kind === 'scan' && /^[xX]10/.test(text) && /^\d[\d.,]*$/.test(prevText)) text = '×' + text.slice(1);
+      else if (page.kind === 'scan' && /^[xX]$/.test(text) && /^\d[\d.,]*$/.test(prevText) && toks[k + 1] && /^10/.test(toks[k + 1].text)) text = '×';
       push(text, tok, space);
+      prevText = text;
     }
   }
   return out;
