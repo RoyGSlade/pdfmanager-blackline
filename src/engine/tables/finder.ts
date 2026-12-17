@@ -38,6 +38,8 @@ export interface Table {
   numericShare: number;
   /** True when the cell grid comes from ruling lines rather than word gaps. */
   ruled?: boolean;
+  /** True when the rows were parsed from a list-style block (entries split at full stops, fields at commas). */
+  records?: boolean;
 }
 
 export interface FindOptions {

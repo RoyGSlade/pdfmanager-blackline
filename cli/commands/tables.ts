@@ -15,17 +15,18 @@ Outputs: <stem>.tables.json (schema: pdfmanager.tables) and, with --out-dir,
 <stem>.table-<n>.csv for each table.
 ${COMMON_OPTIONS}
   --no-image-tables  do not OCR pictures that carry a "Table N" caption
-  --newspaper-columns  broadsheet scans: find the printed columns (rules and gutters) and look for tables inside each one (off by default: built on one page, not yet checked on others)`;
+  --newspaper-columns  broadsheet scans: find the printed columns (rules and gutters) and look for tables inside each one (off by default: built on one page, not yet checked on others)
+  --records  parse list-style blocks (shipping arrivals, vessels in port, notices: entries split at full stops, fields at commas, typed) into record tables; finds the printed columns for reading but only --newspaper-columns changes the ordinary table search (off by default: built on one page, not yet checked on others)`;
 
 export default makeWp3Command({
   name: 'tables',
-  booleanFlags: ['image-tables', 'newspaper-columns'],
+  booleanFlags: ['image-tables', 'newspaper-columns', 'records'],
   summary: 'Find tables and write JSON + CSV (cells keep signs, exponents, units)',
   usage: USAGE,
   recordType: 'pdfmanager.tables',
   defaults: { leaders: 'strip' },
   async build({ doc, pages, wordOptions, ctx }) {
-    const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false, newspaperColumns: ctx.args.flags['newspaper-columns'] === true });
+    const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false, newspaperColumns: ctx.args.flags['newspaper-columns'] === true, records: ctx.args.flags.records === true });
     const tables = result.tables.map((t, i) => ({
       id: `t${i + 1}`,
       page: t.page,
@@ -39,6 +40,7 @@ export default makeWp3Command({
       continued: t.continued,
       numericShare: t.numericShare,
       ...(t.ruled ? { ruled: true } : {}),
+      ...(t.records ? { records: true } : {}),
     }));
     return {
       json: {
