@@ -70,8 +70,7 @@ def _object_texts(obj, seen: set, depth: int = 0):
                 data = obj.read_raw_bytes()
             except Exception:
                 data = b""
-        if not _is_font_program(obj):
-            yield "stream", data
+        yield "stream", data
         if data[:5] == b"%PDF-":
             yield "embedded-pdf", data
         for k in list(obj.keys()):
@@ -98,18 +97,6 @@ def _object_texts(obj, seen: set, depth: int = 0):
         yield "name", str(obj).encode("utf-8", "ignore")
 
 
-def _is_font_program(obj) -> bool:
-    """Embedded font files (TrueType /Length1, Type1 /Length1-3, CFF /Subtype Type1C|CIDFontType0C, OpenType) are binary glyph
-    tables, which contain digit runs like 0123456789 by construction; a squashed 9-digit PII term matches them by chance.
-    They hold no page text, so they are not searched (found while wiring FORM-04: 6 false 'leaks' of EIN/SSN2)."""
-    try:
-        if any(k in obj.keys() for k in ("/Length1", "/Length2", "/Length3")):
-            return True
-        return str(obj.get("/Subtype", "")) in ("/Type1C", "/CIDFontType0C", "/OpenType")
-    except Exception:
-        return False
-
-
 def scan_objects(pdf_source, terms: list[str], _depth: int = 0) -> dict[str, list[str]]:
     """Search every object of a PDF (path or bytes) for the terms. Returns {term: [where, ...]} for leaked terms."""
     import io
@@ -122,7 +109,7 @@ def scan_objects(pdf_source, terms: list[str], _depth: int = 0) -> dict[str, lis
     with pdf:
         seen: set = set()
         # the trailer (Info, Root, ID) plus every numbered object, including those inside object streams
-        sources = [("trailer", pdf.trailer)] + [(f"obj {o.objgen[0]}", o) for o in pdf.objects if isinstance(o, pikepdf.Object)]  # indirect booleans/numbers arrive as plain Python values: no text in them
+        sources = [("trailer", pdf.trailer)] + [(f"obj {o.objgen[0]}", o) for o in pdf.objects]
         for label, obj in sources:
             for kind, data in _object_texts(obj, seen):
                 if kind == "embedded-pdf" and _depth < 2:
