@@ -231,8 +231,7 @@ describe('round 5 body-versus-heading model', () => {
     const flat = (on: boolean) => buildToc([chap, other, run], { headings: { bodyModel: on } }).headings.filter(h => h.page === 3).length;
     expect(flat(true)).toBe(0);
   });
-  it('a single capital word with no series is not a heading, a keyword word is', () => {
-    expect(withModel(scan(1, [...lineWords('STORY', 220, 150, 12), ...body(58, 180, 18)])).some(t => /STORY/.test(t))).toBe(false);
-    expect(without(scan(1, [...lineWords('STORY', 220, 150, 12), ...body(58, 180, 18)])).some(t => /STORY/.test(t))).toBe(true);
+  it('a one-word cover title is kept (a one-word veto removed such titles and was dropped)', () => {
+    expect(withModel(scan(1, [...lineWords('GRADUATION', 100, 100, 18), ...body(58, 300, 8)])).some(t => /GRADUATION/.test(t))).toBe(true);
   });
 });

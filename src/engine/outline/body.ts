@@ -75,7 +75,6 @@ const keyOf = (t: string) => normKey(t);
  * Document-level checks on the headings found, applied after the line scorer.
  * - A page that starts three or more chapters is a contents list: none of them is a chapter start.
  * - A heading near the top or bottom edge whose text is (part of) another heading a few pages away is a running head.
- * - A single-word heading with no keyword or number needs a series: at least four other centred capital headings of about its size on three pages.
  */
 export function bodyFilter(headings: HeadingCandidate[], pages: readonly StructurePage[]): HeadingCandidate[] {
   const drop = new Set<HeadingCandidate>();
@@ -94,13 +93,6 @@ export function bodyFilter(headings: HeadingCandidate[], pages: readonly Structu
     const echo = headings.find(o => o !== h && o.page !== h.page && Math.abs(o.page - h.page) <= 8 && keyOf(o.text).includes(k) && (kwNum(o) || k.length >= keyOf(o.text).length * 0.8) && (kwNum(o) || big(o) || !edge(o)));
     if (echo) drop.add(h);
   }
-  const series = headings.filter(h => h.signals.includes('caps') && h.signals.includes('centred') && !drop.has(h));
-  for (const h of headings) {
-    if (kwNum(h) || h.signals.includes('numbered') || h.signals.includes('structural-word')) continue;
-    if (h.text.trim().split(/\s+/).length !== 1 || /^(chapter|part|book|section|article|lesson|appendix|volume|canto|act|scene)\W*$/i.test(h.text.trim())) continue;
-    const peers = series.filter(o => o !== h && o.box.h > 0 && Math.abs(o.box.h - h.box.h) <= Math.max(o.box.h, h.box.h) * 0.3);
-    const centred = h.signals.includes('centred') && h.signals.includes('caps');
-    if (!(centred && peers.length >= 4 && new Set(peers.map(p => p.page)).size >= 3)) drop.add(h);
-  }
+  // A single capital word with no series (STORY, STREET) was tried as a veto and dropped: it removed one-word cover titles (GRADUATION, PROGRAMME).
   return headings.filter(h => !drop.has(h));
 }

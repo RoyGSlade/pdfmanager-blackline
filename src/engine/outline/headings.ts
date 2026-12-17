@@ -54,7 +54,7 @@ export interface HeadingOptions {
   reconcileRepeated?: boolean;
   /**
    * Body-versus-heading decision from structure (row sharing, paragraph continuation, full-width lines, contents lists, running-head
-   * echoes, one-word lines without a series; see body.ts). Default: BODY_MODEL_DEFAULT.
+   * echoes; see body.ts). Default: BODY_MODEL_DEFAULT.
    */
   bodyModel?: boolean;
 }
