@@ -8,6 +8,7 @@ import type { Box, Word } from '../doc/model';
 import { linesOf } from './geometry';
 import { findTables, mergeContinued, type Table } from './finder';
 import { findRuledTables } from './ruled';
+import { findPairTables } from './pairs';
 import { getPageWords, imageBoxes, type PageWordsOptions } from './pageWords';
 
 export interface ExtractTablesOptions extends PageWordsOptions {
@@ -17,6 +18,8 @@ export interface ExtractTablesOptions extends PageWordsOptions {
   imageTables?: boolean;
   /** Join tables continued over pages. Default true. */
   joinContinued?: boolean;
+  /** For scans with no table found, read the page again line by line (psm 6) for label -> value lists. Default true. */
+  listPass?: boolean;
   onPage?: (info: PageTableInfo) => void;
 }
 
@@ -55,6 +58,15 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
       const ruled = findRuledTables(pw.words, pw.rules, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
       found = [...found.filter(t => !ruled.some(r => overlap(r.box, t.box) > 0.4)), ...ruled];
     }
+    // Label -> value lists (leader contents lists, typed blocks, side-by-side month panels) the gap-based finder does not see.
+    const dims = { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height };
+    for (const t of findPairTables(pw.words, dims)) if (!found.some(f => overlap(f.box, t.box) > 0.3)) found.push(t);
+    if (!found.length && pw.source === 'ocr' && options.ocrService && options.listPass !== false) {
+      // Lists read badly in Tesseract's page-layout mode (numbers at the end of leader lines are dropped): read the page line by line once more.
+      const pw6 = await getPageWords(doc, pageNumber, { ...options, psm: 6, stripLeaders: true, stripRules: false });
+      for (const t of findPairTables(pw6.words, { page: pageNumber, pageWidth: pw6.width, pageHeight: pw6.height })) found.push(t);
+    }
+    found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
     if (options.imageTables !== false && options.ocrService && pw.source === 'textLayer') {
       found.push(...(await imageTablesOnPage(doc, pageNumber, pw.words, pw.width, pw.height, options)));
       found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);

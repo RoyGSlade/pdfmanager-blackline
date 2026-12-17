@@ -21,6 +21,7 @@ export default makeWp3Command({
   summary: 'Find tables and write JSON + CSV (cells keep signs, exponents, units)',
   usage: USAGE,
   recordType: 'pdfmanager.tables',
+  defaults: { leaders: 'strip' },
   async build({ doc, pages, wordOptions, ctx }) {
     const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false });
     const tables = result.tables.map((t, i) => ({

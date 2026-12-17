@@ -131,13 +131,13 @@ function joinDollarCents(cells: Cell[]): Cell[] {
 }
 
 /** Strips OCR junk glued to the front of a number ("«178,271"). */
-function cleanValueWord(w: Word): Word {
+export function cleanValueWord(w: Word): Word {
   const m = /^[^\w$]+(\$?\d[\d,.]*)$/.exec(w.text);
   return m ? { ...w, text: m[1] } : w;
 }
 
 /** Lines by vertical centre, tolerant of the offsets leader junk puts into OCR boxes. */
-function groupLines(words: Word[], h: number): Array<{ words: Word[]; box: Box }> {
+export function groupLines(words: Word[], h: number): Array<{ words: Word[]; box: Box }> {
   const sorted = [...words].sort((a, b) => a.box.y + a.box.h / 2 - (b.box.y + b.box.h / 2) || a.box.x - b.box.x);
   const groups: Array<{ cy: number; words: Word[] }> = [];
   for (const w of sorted) {
@@ -169,7 +169,7 @@ function mergeNumberColumns(cols: Column[]): Column[] {
   return out;
 }
 
-function isValueWord(w: Word): boolean {
+export function isValueWord(w: Word): boolean {
   const t = w.text.replace(/[.,;]+$/, '');
   return NUM_TOKEN.test(t) || /^[0-9OlIS][0-9OlIS,]{1,}$/.test(t) && /\d/.test(t);
 }
