@@ -26,14 +26,16 @@ import { estimateSkew, refineSkew } from './skew';
 export interface CleanOptions {
   /** Render resolution of re-rastered pages. Default 300. */
   dpi?: number;
-  /** Pages straighter than this many degrees are left untouched. Default 1 (under a degree is barely visible and within the natural tilt of most scans; every resample costs a little fidelity). */
+  /** Pages straighter than this many degrees are not rotated. Default 0.5 (half a degree is where a text line starts to visibly drift over a page; every resample costs a little fidelity). */
   minSkewDeg?: number;
   /** Largest skew searched, degrees. Default 6. */
   maxSkewDeg?: number;
   /** JPEG quality 1-100 for gray pages. Default 86. */
   quality?: number;
-  /** Re-raster every single-image scan even when level (whitens paper). Default false. */
+  /** Re-raster every single-image scan even when it is level, clean and compact (whitens paper). Default false: without it the page itself decides (measured skew, measured speckle, or a gray-looking JPEG scan that re-encodes at least `minSavingRatio` smaller). */
   force?: boolean;
+  /** A level, speckle-free gray JPEG scan is re-written only when the new image is at most this share of the old image's bytes. Default 0.75. */
+  minSavingRatio?: number;
   /** Restrict to these 1-based pages (others untouched). Default all. */
   pages?: number[];
   /** JPEG encoder (platform specific). Required only when a gray/color page needs re-rastering. */
@@ -50,6 +52,8 @@ export interface CleanPageReport {
   skewConfidence?: number;
   /** Figure / continuous-tone regions found (they are never thresholded). */
   figures: number;
+  /** Why the page was re-written: skew, speckle, oversized. */
+  reasons?: string[];
   note?: string;
 }
 
@@ -114,6 +118,29 @@ export function findFigureRegions(g: GrayImage, minAreaIn = 0.6): Rect[] {
   return boxes;
 }
 
+/** Share of the page's pixels that are specks (dark blobs under half the speckle limit): printed marks and dots of text are larger. */
+export function speckleFraction(g: GrayImage, dpi: number): number {
+  const copy: GrayImage = { ...g, data: g.data.slice() };
+  despeckle(copy, speckleLimit(dpi) / 2);
+  let changed = 0;
+  for (let i = 0; i < g.data.length; i++) if (copy.data[i] !== g.data[i]) changed++;
+  return changed / Math.max(1, g.data.length);
+}
+/** A page counts as speckled above this share of pixels (about 0.05%). */
+const SPECKLE_FRACTION = 0.0005;
+
+/** True when (almost) no pixel carries colour: a gray scan stored as RGB still counts, a colour page does not (re-writing it as gray would drop its colour). */
+function isColourFree(img: { width: number; height: number; getData(): Uint8ClampedArray | Uint8Array }): boolean {
+  const d = img.getData();
+  const n = img.width * img.height;
+  let coloured = 0;
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = d[j], g = d[j + 1], b = d[j + 2];
+    if (Math.abs(r - g) > 16 || Math.abs(g - b) > 16 || Math.abs(r - b) > 16) coloured++;
+  }
+  return coloured / Math.max(1, n) < 0.001;
+}
+
 function isNearlyBilevel(g: GrayImage): boolean {
   const h = histogram(g);
   let mid = 0;
@@ -158,7 +185,7 @@ function padRect(r: Rect, g: GrayImage, pad: number): Rect {
 
 const N = (s: string) => PDFName.of(s);
 
-interface ImageInfo { width: number; height: number; bilevel: boolean }
+interface ImageInfo { width: number; height: number; bilevel: boolean; /** JPEG (DCT) source */ jpeg: boolean; bytes: number }
 
 /** Images on a page: count (a form XObject counts as 2 so the page is treated as layered) and, for a single image, how it is stored. */
 function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?: ImageInfo } {
@@ -178,6 +205,8 @@ function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?
         width: Number(get('Width')) || 0,
         height: Number(get('Height')) || 0,
         bilevel: get('BitsPerComponent') === '1' || get('ImageMask') === 'true' || /CCITT|JBIG2/.test(filter),
+        jpeg: /DCTDecode/.test(filter),
+        bytes: o instanceof PDFRawStream ? o.contents.length : 0,
       };
     } else if (o instanceof PDFStream) n += 2; // a form XObject: treat the page as layered
   }
@@ -186,7 +215,8 @@ function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?
 
 export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options: CleanOptions = {}): Promise<CleanResult> {
   const dpi = options.dpi ?? 300;
-  const minSkew = options.minSkewDeg ?? 1.0;
+  const minSkew = options.minSkewDeg ?? 0.5;
+  const minSaving = options.minSavingRatio ?? 0.75;
   const quality = options.quality ?? 86;
   const visible = await pagesWithVisibleText(pdfBytes);
   const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
@@ -209,14 +239,21 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         const page = await pdfjsDoc.getPage(n);
         const canvas = await renderPageToCanvas(platform, page, pageDpi);
         page.cleanup();
+        const colourFree = isColourFree(platform.canvasToImage(canvas, pageDpi));
         let gray = canvasToGray(platform, canvas, pageDpi);
         const skew = estimateSkew(gray, options.maxSkewDeg ?? 6, { ink: 'local' });
         rep.skewDeg = Math.abs(skew.angle) >= 0.05 && skew.confidence > 1.3 ? skew.angle : 0;
         rep.skewConfidence = Math.round(skew.confidence * 100) / 100;
         rep.figures = findFigureRegions(gray).length;
-        if (Math.abs(rep.skewDeg) < minSkew && !options.force) { rep.action = 'untouched-level'; continue; }
-        if (doc.getPage(i).getRotation().angle !== 0) { rep.action = 'untouched-skipped'; rep.note = 'rotated page (/Rotate) is not re-rastered'; continue; }
         const sourceBilevel = info?.bilevel ?? isNearlyBilevel(gray);
+        // The page decides: rewrite when it is measurably skewed or speckled; a level, clean gray JPEG scan is only a candidate
+        // (re-written below when that saves real bytes); a level, clean, compact or bilevel scan is left exactly as it is.
+        const reasons: string[] = [];
+        if (Math.abs(rep.skewDeg) >= minSkew) reasons.push('skew');
+        if (sourceBilevel ? speckleFraction(gray, pageDpi) > SPECKLE_FRACTION : impulseNoiseFraction(gray) > 0.001) reasons.push('speckle');
+        const sizeTrial = reasons.length === 0 && !!info?.jpeg && info.bytes > 0 && colourFree;
+        if (reasons.length === 0 && !options.force && !sizeTrial) { rep.action = 'untouched-level'; continue; }
+        if (doc.getPage(i).getRotation().angle !== 0) { rep.action = 'untouched-skipped'; rep.note = 'rotated page (/Rotate) is not re-rastered'; continue; }
         // Speckle first, at the resolution it was made at (before any resampling smears it).
         if (sourceBilevel) despeckle(gray, speckleLimit(pageDpi) / 2); else if (impulseNoiseFraction(gray) > 0.001) removeImpulseNoise(gray); // only pages that are measurably speckled: on a clean scan the filter eats real detail
         let angle = Math.abs(rep.skewDeg) < minSkew ? 0 : rep.skewDeg;
@@ -229,8 +266,10 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         const gimage = async (g: GrayImage): Promise<PDFRef> => {
           if (!options.encodeJpeg) throw new Error('a JPEG encoder is needed for gray pages');
           const jpeg = await options.encodeJpeg(grayToCanvas(platform, g), quality);
+          newBytes += jpeg.length;
           return doc.context.register(PDFRawStream.of(doc.context.obj({ Type: 'XObject', Subtype: 'Image', Width: g.width, Height: g.height, ColorSpace: jpegComponents(jpeg) === 1 ? 'DeviceGray' : 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode', Length: jpeg.length }) as PDFDict, jpeg));
         };
+        let newBytes = 0;
         const xobjects: Record<string, PDFRef> = {};
         const draws: string[] = [];
         const pw = cropBox.width;
@@ -249,9 +288,14 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
           rep.action = 'rerastered-bilevel';
         } else {
           xobjects.ImClean = await gimage(gray);
+          if (sizeTrial && !options.force) {
+            if (newBytes > info!.bytes * minSaving) { rep.action = 'untouched-level'; rep.skewDeg = 0; rep.note = `re-encoding saves only ${Math.round((1 - newBytes / info!.bytes) * 100)}%`; continue; }
+            reasons.push('oversized');
+          }
           draws.push(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${cropBox.x.toFixed(3)} ${cropBox.y.toFixed(3)} cm /ImClean Do Q`);
           rep.action = 'rerastered-gray';
         }
+        rep.reasons = reasons;
         const target = doc.getPage(i);
         target.node.set(N('Contents'), doc.context.register(doc.context.flateStream(draws.join('\n'))));
         target.node.set(N('Resources'), doc.context.obj({ XObject: xobjects, ProcSet: ['PDF', 'ImageB', 'ImageC'] }));
