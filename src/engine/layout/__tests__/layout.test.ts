@@ -276,13 +276,13 @@ describe('round 4: spreads, text-as-rules, short boxes', () => {
     expect(out.blocks.length).toBe(1);
   });
 
-  it('keeps a line whose short misread box overlaps the line below by a point', () => {
-    const upper = makeColumn({ x: 30, y: 30, width: 150, lines: 1, h: 7, words: ['alpha', 'beta', 'gamma', 'delta'] });
-    const lower = makeColumn({ x: 30, y: 37, width: 150, lines: 1, h: 7, words: ['one', 'two', 'three', 'four'] });
-    // a misread word of the lower line with a 2 pt box that reaches up into the upper line's band
-    const odd: Word = { ...lower[3], box: { ...lower[3].box, y: 36, h: 2 }, baseline: lower[3].baseline };
-    const out = layoutPage({ pageNumber: 1, width: 200, height: 100, words: [...upper, ...lower.slice(0, 3), odd] }, { kind: 'book' });
+  it('keeps a line apart from its neighbour when a short misread box reaches into both', () => {
+    const w = (text: string, x: number, y: number, h: number, baseline: number): Word => ({ text, box: { x, y, w: text.length * 3.2, h }, confidence: 90, baseline, source: 'ocr' });
+    const upper = ['alpha', 'beta', 'gamma'].map((t, i) => w(t, 30 + i * 24, 60, 7, 64.7));
+    // lower line, 6 pt below; its third word is a misread 1.9 pt box that overlaps the upper line's band
+    const lower = [w('one', 30, 66, 6.7, 70.3), w('two', 54, 66, 6.7, 70.3), w('three', 96, 65.5, 1.9, 70.3), w('four', 120, 66, 6.7, 70.3)];
+    const out = layoutPage({ pageNumber: 1, width: 200, height: 100, words: [...upper, ...lower] }, { kind: 'book' });
     const lines = out.blocks.flatMap(b => b.lines.map(l => l.text));
-    expect(lines.some(l => /alpha/.test(l) && /four/.test(l))).toBe(false);
+    expect(lines.some(l => /alpha/.test(l) && /three/.test(l))).toBe(false);
   });
 });
