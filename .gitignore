@@ -24,4 +24,4 @@ eval/results/wire-*/
 eval/results/hr2-*/
 
 # OCR models are never committed (see docs/rubric/OCR-TRIAL.md)
-models/
+/models/
