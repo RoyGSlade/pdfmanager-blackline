@@ -24,7 +24,11 @@ import { PSM, type OcrService } from './service';
 void _unused;
 
 export interface DisplayOptions {
-  /** A line is read here only when the column pass would render its glyphs this many times the target size or more. Default 2. */
+  /** A column-pass reading at or above this mean confidence gets two extra votes. Default 90. */
+  trustConfidence?: number;
+  /** Votes the column pass's own reading of a line gets against each display read (1 vote each). Default 1.5. */
+  bodyVotes?: number;
+  /** A line is read here only when the column pass would render its glyphs this many times the target size or more. Default 1.25. */
   oversize?: number;
   /** Glyph height the column pass scales body text to (EnhancedOcrOptions.targetGlyphPx). Default 22. */
   bodyTargetGlyphPx?: number;
@@ -130,7 +134,7 @@ export function findDisplayLines(bin: GrayImage, options: DisplayOptions = {}, c
     // The column pass scales body type up to `bodyTarget`; a line it would render near that size is read well
     // already. Only lines it would blow up (or that it cannot cut out of the columns) need this pass.
     const asRead = glyph * Math.min(2.5, Math.max(1, bodyTarget / body));
-    if (asRead <= (options.targetGlyphPx ?? 28) * (options.oversize ?? 2)) continue;
+    if (asRead <= (options.targetGlyphPx ?? 28) * (options.oversize ?? 1.25)) continue;
     lines.push({ rect: { x: x0, y: y0, w, h }, glyph });
   }
   // Mixed-case type: the capitals and ascenders make the line, but its x-height letters (and a closing period)
@@ -207,6 +211,7 @@ export async function readDisplayBlocks(
   const target = options.targetGlyphPx ?? 28;
   const targets = options.targets ?? [Math.round(target * 0.75), target, Math.round(target * 1.5), target * 2];
   const minConf = options.minConfidence ?? 55;
+  const bodyVotes = options.bodyVotes ?? 1.5;
   const dpi = work.dpi;
   const k = 72 / dpi;
   const bin = binarize(work);
@@ -267,7 +272,7 @@ export async function readDisplayBlocks(
     if (old.length) cands.push({ words: old, conf: wordsConfidence(old), key: key(old), body: true });
     if (process.env.DISPLAY_DEBUG) console.log('LINE', JSON.stringify(area), l.glyph, cands.map(c => (c.body ? 'B:' : '') + c.words.map(w => w.text + '/' + Math.round(w.confidence)).join(' ')).join('  ||  '));
     const votes = new Map<string, number>();
-    for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? 2.5 : 1));
+    for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? (c.conf >= (options.trustConfidence ?? 90) ? bodyVotes + 2 : bodyVotes) : 1));
     const maxVotes = Math.max(...votes.values());
     let pool = cands;
     if (maxVotes >= 2) pool = cands.filter(c => votes.get(c.key) === maxVotes);
