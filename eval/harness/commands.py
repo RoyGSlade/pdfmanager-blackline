@@ -66,7 +66,7 @@ COMMANDS: dict[str, Cmd] = {
     "RES-03": C("docx", "{input}", "--out", "{out}", ext=".docx", note="WP4: DOCX is scored; the sibling .md ($$LaTeX$$) is reported as a secondary number"),
     "RES-04": C("searchable", "{input}", "--out", "{out}", ext=".pdf", note="WP1"),
     "RES-05": C("metadata", "{input}", "--out", "{out}", ext=".json", note="WP3: camelCase keys (reportNumber, reportId, ...)"),
-    "RES-06": C("clean", "{input}", "--out", "{out}", ext=".pdf", note="WP1: vector pages are copied untouched by default (no --keep-vector flag)"),
+    "RES-06": C("clean", "{input}", "--out", "{out}", "--force", ext=".pdf", note="review round 2: --force is the only way the CLI re-writes (compresses) a level scan; vector pages are still copied untouched"),
     # ---- misc
     "MISC-01": C("catalog", "{input}", "--out", "{out}", ext=".json", note="WP3: entries[] {heading, number, description, price, pageLabel, sourcePage}"),
     "MISC-02": C("listing", "{input}", "--out", "{out}", ext=".json", note="WP3: rows[] {page, column, label, values[], hadLeader}"),
@@ -87,6 +87,7 @@ BLOCKED_MARKERS = (
     "missing script", "no such command", "command not found", "is not a pdfmanager command",
 )
 
+EXTRA["RES-06:plain"] = C("clean", "{input}", "--out", "{out}", ext=".pdf", note="secondary pass-through check: default clean leaves level scans and vector pages untouched")
 EXTRA["DEGRADE:ocr"] = C("ocr", "{input}", "--out", "{out}", "--format", "text", ext=".txt")
 EXTRA["DEGRADE:deskew"] = C("clean", "{input}", "--out", "{out}", ext=".pdf", note="skew test: output page is rendered and its residual angle measured")
 EXTRA["DEGRADE:searchable"] = C("searchable", "{input}", "--out", "{out}", ext=".pdf")

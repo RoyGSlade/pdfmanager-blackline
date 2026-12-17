@@ -26,13 +26,25 @@ def module_for(tc: str):
     return importlib.import_module("harness.cases.tc_" + tc.lower().split("-", 1)[1].replace("-", "_"))
 
 
+def n_label(rec) -> str:
+    """n as the reviewer reads it: files and pages for the goals whose n is not a count of transcribed items."""
+    if rec.files_used:
+        return f"n={rec.files_used} files, {rec.pages_used} pages"
+    return f"n={rec.n}"
+
+
+def did_work_flags(records) -> list:
+    """Goals scored 4 or 5 whose run changed nothing (or lacked the feature artefact): the score may measure nothing."""
+    return [r for r in records if r.score >= 4 and r.did_work is False]
+
+
 def rollup(records, goals) -> tuple[list[dict], int, int]:
     cats: dict[str, dict] = {}
     for g in goals:
         c = cats.setdefault(g["category"], {"category": g["category"], "goals": 0, "total_weight": 0, "max_points": 0, "weighted_score": 0, "low_n": []})
         rec = next((r for r in records if r.goal_id == g["goal_id"]), None)
         if rec is not None and rec.low_n:
-            c["low_n"].append(f"{g['goal_id']}(n={rec.n})")
+            c["low_n"].append(f"{g['goal_id']}({n_label(rec)})")
         c["goals"] += 1
         c["total_weight"] += g["weight"]
         c["max_points"] += 5 * g["weight"]
@@ -85,7 +97,10 @@ def main(argv=None) -> int:
     (out / "results.json").write_text(json.dumps({
         "run_id": a.run_id, "generated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "commit": git_head(),
         "corpus": a.corpus, "total": total, "max": maxp, "label": "measured",
-        "records": [{**r.row(), "n": r.n, "low_n": r.low_n, "secondary": r.secondary, "label": r.label} for r in records], "rollup": rows, "robustness": robust}, indent=1))
+        "records": [{**r.row(), "n": r.n, "low_n": r.low_n, "secondary": r.secondary, "label": r.label, "did_work": r.did_work,
+                     "did_work_detail": r.did_work_detail, "files_used": r.files_used, "pages_used": r.pages_used,
+                     "indicative_only": r.indicative_only} for r in records],
+        "did_work_false_scored_4_or_5": [r.goal_id for r in did_work_flags(records)], "rollup": rows, "robustness": robust}, indent=1))
     with open(out / "results.csv", "w", newline="") as f:
         w = csv.DictWriter(f, CSV_FIELDS)
         w.writeheader()
@@ -108,8 +123,17 @@ def main(argv=None) -> int:
         print("robustness (corpus-damaged):", robust["summary"])
     low = [r for r in records if r.low_n]
     if low:
-        print(f"LOW-N: {len(low)} of {sum(1 for r in records if r.metric_value is not None)} measured goals scored on fewer than 20 items: "
-              + ", ".join(f"{r.goal_id}(n={r.n})" for r in low))
+        print(f"LOW-N: {len(low)} of {sum(1 for r in records if r.metric_value is not None)} measured goals scored on fewer than 20 items "
+              "(n is files and pages where the goal counts those; LOW-N is dropped there only when every sample file of the case was used): "
+              + ", ".join(f"{r.goal_id}({n_label(r)})" for r in low))
+    ind = [r for r in records if r.indicative_only]
+    if ind:
+        print("INDICATIVE ONLY (the corpus cannot supply more items for these goals; the score is a rough indication, not a measurement): "
+              + ", ".join(f"{r.goal_id}(n={r.n}, score {r.score})" for r in ind))
+    fl = did_work_flags(records)
+    ran = [r for r in records if r.did_work is not None]
+    print(f"DID_WORK: {sum(1 for r in ran if r.did_work)} of {len(ran)} goals with a CLI run changed their input and wrote the feature's output.")
+    print("DID_WORK FALSE and scored 4 or 5: " + (", ".join(f"{r.goal_id}(score {r.score}; {r.did_work_detail})" for r in fl) if fl else "none"))
     print(f"TOTAL {total} / {maxp}")
     return 0
 

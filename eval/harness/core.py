@@ -23,6 +23,13 @@ LOW_N_MIN = 20
 # secondary-metric keys that already count the items a test scored on (fallback when a test does not pass n=)
 N_KEYS = ("snippets", "phrases", "hyphen_sites", "codes", "entries", "cells", "lines", "values", "tokens", "charts",
           "figures", "terms", "links_checked", "anchors", "labels", "n")
+# Review round 2 item 4: goals whose "n" is files and pages (not transcribed items). LOW-N is dropped for them only when
+# every sample file of the test case was used.
+FILES_PAGES_GOALS = ("NEWS-06", "FORM-04", "FORM-05", "MISC-05", "MAN-05", "RES-06", "BOOK-05")
+# Goals the corpus cannot supply more ground-truth items for: the score is indicative only.
+INDICATIVE_GOALS = ("BOOK-04", "BOOK-06", "RES-05")
+# Goals whose feature artefact is a text layer in the output PDF (checked in did_work).
+TEXT_LAYER_GOALS = ("NEWS-02", "BOOK-05", "RES-04", "MISC-04")
 CSV_FIELDS = ["run_id", "goal_id", "test_case_id", "score", "status", "metric_name", "metric_value", "latency_sec_per_page", "notes"]
 
 
@@ -53,6 +60,11 @@ class Record:
     label: str = "measured"   # measured | unverified (thin or assumed inputs)
     n: int = 0                # ground-truth items the metric was computed on (also written into notes)
     low_n: bool = False       # measured on fewer than LOW_N_MIN items
+    did_work: bool | None = None    # review round 2: the tool changed its input and the feature's artefact exists (None = nothing ran)
+    did_work_detail: str = ""
+    files_used: str = ""      # "2/2": sample files of the test case the run used / sample files listed in the rubric
+    pages_used: int = 0       # pages handed to the CLI by this test
+    indicative_only: bool = False   # the corpus cannot supply more items: the score is indicative only
 
     def row(self) -> dict:
         d = asdict(self)
@@ -106,6 +118,9 @@ class Ctx:
         self.notes: list[str] = []
         self.thin = False
         self.n: int | None = None
+        self.runs: list[dict] = []          # one entry per CLI run: did the output differ from the input and exist
+        self.work_checks: list[tuple[bool, str]] = []   # explicit did_work verdicts a test gives (replace the generic ones)
+        self.files_used: set[str] = set()
 
     def begin(self, goal_id: str, tc: str):
         self.goal_id, self.tc = goal_id, tc
@@ -119,6 +134,7 @@ class Ctx:
 
     # ---- corpus ---------------------------------------------------------
     def pdf(self, name: str) -> Path:
+        self.files_used.add(name)
         hits = list(self.corpus.glob(f"*/{name}")) + list(self.corpus.glob(name))
         if not hits:
             raise Failed(f"corpus file missing: {name}")
@@ -197,8 +213,9 @@ class Ctx:
 
     # ---- CLI ------------------------------------------------------------
     def cli(self, key: str, input: Path | None = None, out_name: str | None = None, pages: int | None = None,
-            timeout: int | None = None, check: bool = True, **fmt: Any) -> CliResult:
-        """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails."""
+            timeout: int | None = None, check: bool = True, passthrough: bool = False, **fmt: Any) -> CliResult:
+        """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails.
+        passthrough=True marks a run whose output is EXPECTED to equal the input (a secondary check): it is left out of did_work."""
         cmd = cmdtab.COMMANDS.get(key) or cmdtab.EXTRA.get(key)
         if cmd is None:
             raise Blocked(f"no command mapped for {key} in commands.py")
@@ -252,7 +269,43 @@ class Ctx:
             if not hits:
                 raise Failed(f"CLI '{args[0]}' exit 0 but wrote no file matching {cmd.pick}")
             out = hits[0]
-        return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or folder, full, folder)
+        res = CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or folder, full, folder)
+        if not passthrough:
+            self.runs.append(self._work_of(input, res))
+        return res
+
+    @staticmethod
+    def _work_of(input: Path | None, res: CliResult) -> dict:
+        """Generic did_work evidence of one run: the output exists, is non-empty, and (file in, file out) differs from the input."""
+        out = res.out
+        files = [p for p in Path(out).rglob("*") if p.is_file()] if out is not None and Path(out).is_dir() else ([Path(out)] if out is not None and Path(out).is_file() else [])
+        nonempty = any(p.stat().st_size > 0 for p in files)
+        differs = True
+        if input is not None and Path(input).is_file() and out is not None and Path(out).is_file():
+            differs = sha256(Path(out)) != sha256(Path(input))
+        return {"out": out, "nonempty": nonempty, "differs": differs}
+
+    def work(self, ok: bool, detail: str):
+        """A test states its own did_work verdict (it knows the feature's artefact); when given, these replace the generic checks."""
+        self.work_checks.append((bool(ok), detail))
+
+    def did_work(self) -> tuple[bool | None, str]:
+        if self.work_checks:
+            ok = all(o for o, _ in self.work_checks)
+            return ok, "; ".join(d for _, d in self.work_checks)
+        if not self.runs:
+            return None, "no CLI run"
+        bad = []
+        for i, r in enumerate(self.runs):
+            if not r["nonempty"]:
+                bad.append(f"run {i + 1}: empty or no output")
+            elif not r["differs"]:
+                bad.append(f"run {i + 1}: output identical to input")
+            elif self.goal_id in TEXT_LAYER_GOALS and r["out"] is not None and Path(r["out"]).suffix == ".pdf":
+                from .pdfutil import text_chars
+                if text_chars(Path(r["out"])) == 0:
+                    bad.append(f"run {i + 1}: no text layer in output")
+        return (not bad), ("; ".join(bad) if bad else f"{len(self.runs)} run(s) changed the input and wrote output")
 
     # ---- result ---------------------------------------------------------
     def resolve_n(self, n: int | None, secondary: dict) -> int:
@@ -265,6 +318,12 @@ class Ctx:
                     n = int(v)
                     break
         return int(n or 0)
+
+    def sample_files(self) -> list[str]:
+        if not hasattr(self, "_samples"):
+            rub = json.loads((EVAL / "rubric.json").read_text())
+            self._samples = {t["goal_id"]: t.get("sample_files", []) for t in rub["test_cases"]}
+        return self._samples.get(self.goal_id, [])
 
     def finish(self, metric_name: str, value: float | None, secondary: dict | None = None, notes: str = "",
                n: int | None = None) -> Record:
@@ -280,8 +339,21 @@ class Ctx:
             rec.notes = "; ".join([head] + self.notes + [notes or "no metric value"])
             return rec
         rec.low_n = rec.n < LOW_N_MIN
+        samples = self.sample_files()
+        if self.goal_id in FILES_PAGES_GOALS and samples:
+            used = len(self.files_used & set(samples))
+            rec.files_used = f"{used}/{len(samples)}"
+            rec.pages_used = self.cli_pages
+            head = f"n={used}/{len(samples)} files, {self.cli_pages} pages"
+            rec.low_n = used < len(samples)   # LOW-N stays only when a sample file of the test case was not used
+        if self.goal_id in INDICATIVE_GOALS:
+            rec.indicative_only = True
+            head += "; indicative only (the corpus cannot supply more items)"
         if rec.low_n:
             head += "; LOW-N"
+        rec.did_work, rec.did_work_detail = self.did_work()
+        if rec.did_work is False:
+            head += f"; did_work=false ({rec.did_work_detail})"
         rec.metric_value = round(float(value), 6)
         score = map_score(float(value), band)
         score, hits = apply_caps(score, band, secondary)
