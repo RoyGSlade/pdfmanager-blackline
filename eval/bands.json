@@ -398,7 +398,7 @@
      "op": ">=",
      "value": 0.5,
      "max_score": 3,
-     "why": "review round 2: output still skewed by 0.5 degrees or more against the clean original after registration"
+     "why": "review round 2: review round 3: the output page's own skew (absolute, from its content, not relative to a possibly tilted original) is 0.5 degrees or more"
     }
    ],
    "pass": 4

@@ -1,7 +1,7 @@
 """TC-MAN-05 (review round 2): the tool must do real work. The input is a DEGRADED copy of the clean scan pages
 (skew +-3 degrees alternating by page, plus 0.5 % speckle; built deterministically by the harness, cached under
 eval/.cache). The cleaned OUTPUT is registered onto the CLEAN ORIGINAL page and the ground-truth figure crops are
-compared (SSIM, 150 DPI). Residual skew of the output against the original above 0.5 degrees caps the score at 3.
+compared (SSIM, 150 DPI). Residual skew (the output page's own skew, absolute) above 0.5 degrees caps the score at 3.
 Secondary checks: the unchanged level scan and a generated vector page must pass through untouched, and captions
 found in the original's text layer must survive."""
 from pathlib import Path
@@ -12,15 +12,18 @@ GOAL, TC = "MAN-05", "TC-MAN-05"
 
 
 def measure(ref_pdf: Path, other: Path, items, mp) -> tuple[list[float], list[float]]:
-    """(figure ssims, per-page rotation in degrees) of `other` registered onto `ref_pdf`, per ground-truth page."""
+    """(figure ssims, per-page skew in degrees) of `other`, per ground-truth page. The SSIM is taken after registering `other` onto `ref_pdf`
+    (so a shifted but good page is not punished). The skew is the page's OWN skew measured from its content (review round 3, degscan.page_skew),
+    not the registration angle: against a clean original that is itself tilted (the first page of the manual is a book plate photographed
+    about 1.5 deg crooked) a correctly levelled page would show a 1.5 deg 'residual'. 'Deskewed' means the output is level."""
     ss, angs = [], []
     by_page: dict[int, list] = {}
     for it in items:
         by_page.setdefault(mp[it["page"]], []).append(it["crop"])
     for p, boxes in sorted(by_page.items()):
-        s, a = G.page_ssim(ref_pdf, p, other, p, boxes)
+        s, _ = G.page_ssim(ref_pdf, p, other, p, boxes)
         ss += s
-        angs.append(a)
+        angs.append(G.page_skew(U.render(other, p, 100)))
     return ss, angs
 
 

@@ -158,3 +158,40 @@ def content_streams_equal(a: Path, b: Path) -> bool:
             return False
         return all(p.Contents.read_bytes() == q.Contents.read_bytes() for p, q in zip(x.pages, y.pages)
                    if not isinstance(p.Contents, pikepdf.Array) and not isinstance(q.Contents, pikepdf.Array))
+
+
+# ------------------------------------------------------------------ absolute skew (review round 3)
+def page_skew(im: Image.Image, max_deg: float = 5.0) -> float:
+    """The page's OWN skew in degrees (positive = content rotated counter-clockwise), from the page content alone: no reference page.
+    Ink is binarised (Otsu), big blobs (seals, plates, scan edges: over 1.2 % of the page) are dropped, the rest is rotated through a
+    range of angles and the angle whose row profile is sharpest (largest variance of the row sums) wins; coarse 0.25 deg steps, then 0.02 deg.
+    Review round 3: the residual of MAN-05 is this value on the OUTPUT page, so a tool that levels a page that was tilted in the original
+    is not charged for the original's tilt."""
+    import cv2
+    g = np.asarray(im.convert("L"))
+    scale = 1000.0 / max(g.shape)
+    if scale < 1.0:
+        g = cv2.resize(g, (int(g.shape[1] * scale), int(g.shape[0] * scale)), interpolation=cv2.INTER_AREA)
+    # local threshold: a grey photographed cover has no global ink/paper split, but print is darker than its own neighbourhood
+    bw = cv2.adaptiveThreshold(cv2.GaussianBlur(g, (0, 0), 0.8), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 31, 12)
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(bw, connectivity=8)
+    big = stats[:, cv2.CC_STAT_AREA] > 0.012 * bw.size
+    big[0] = False
+    bw = np.where(big[lab], 0, bw).astype(np.uint8)
+    # a margin of the page edge is scanner shadow: ignore it
+    m = int(0.04 * min(bw.shape))
+    bw = bw[m:-m, m:-m]
+    h, w = bw.shape
+    if int(bw.sum()) < 255 * 200:
+        return 0.0
+    ctr = (w / 2.0, h / 2.0)
+
+    def sharp(a: float) -> float:
+        M = cv2.getRotationMatrix2D(ctr, -a, 1.0)       # a > 0: content is rotated counter-clockwise, rotate it back
+        r = cv2.warpAffine(bw, M, (w, h), flags=cv2.INTER_LINEAR).sum(axis=1, dtype=np.float64)
+        return float(np.var(np.diff(r)))
+
+    coarse = np.arange(-max_deg, max_deg + 1e-9, 0.25)
+    best = max(coarse, key=sharp)
+    fine = np.arange(best - 0.25, best + 0.25 + 1e-9, 0.02)
+    return float(max(fine, key=sharp))

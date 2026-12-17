@@ -37,8 +37,12 @@ def wer(ref: str, hyp: str) -> float:
     return min(1.0, float(jiwer.wer(ref, hyp)))
 
 
-def locate(needle: str, haystack: str, min_score: float = 50.0) -> tuple[int, int, float] | None:
-    """Best fuzzy window of haystack for needle: (start, end, score 0-100) or None."""
+def locate(needle: str, haystack: str, min_score: float = 50.0, after: int | None = None, near: int | None = None) -> tuple[int, int, float] | None:
+    """Best fuzzy window of haystack for needle: (start, end, score 0-100) or None.
+    Offsets are into norm_text(haystack), NOT the raw haystack (slice that with norm_text(haystack)).
+    Review round 3: equal-score windows are ties and used to be settled by luck (the first one). `after` (an offset the item
+    is expected to come after, e.g. the previous step) prefers the first tied window starting at or beyond it; `near` prefers the
+    tied window closest to that offset; with neither, the first, as before."""
     from rapidfuzz import fuzz
     needle, haystack = norm_text(needle), norm_text(haystack)
     if not needle or not haystack:
@@ -46,7 +50,33 @@ def locate(needle: str, haystack: str, min_score: float = 50.0) -> tuple[int, in
     al = fuzz.partial_ratio_alignment(needle, haystack)
     if al is None or al.score < min_score:
         return None
-    return al.dest_start, al.dest_end, float(al.score)
+    best = (al.dest_start, al.dest_end, float(al.score))
+    if after is None and near is None:
+        return best
+    # rapidfuzz reports one best window, not the first: split around each hit and keep every window that ties the best score
+    cands, half = {}, max(1, len(needle) // 2)
+
+    def scan(lo: int, hi: int) -> None:
+        if hi - lo < max(1, len(needle) // 2) or len(cands) >= 60:
+            return
+        w = fuzz.partial_ratio_alignment(needle, haystack[lo:hi])
+        if w is None or w.score < best[2] - 1e-9:
+            return
+        ws = lo + w.dest_start
+        cands[ws] = (ws, lo + w.dest_end, float(w.score))
+        scan(lo, ws + half)
+        scan(ws + half, hi)
+
+    scan(0, len(haystack))
+    cands = sorted(cands.values())
+    cands = cands or [best]
+    if after is not None:
+        later = [c for c in cands if c[0] >= after]
+        if later:
+            return later[0]
+    if near is not None:
+        return min(cands, key=lambda c: abs(c[0] - near))
+    return cands[0]
 
 
 def window_for(needle: str, haystack: str, min_score: float = 50.0) -> str | None:

@@ -121,6 +121,7 @@ class Ctx:
         self.runs: list[dict] = []          # one entry per CLI run: did the output differ from the input and exist
         self.work_checks: list[tuple[bool, str]] = []   # explicit did_work verdicts a test gives (replace the generic ones)
         self.files_used: set[str] = set()
+        self._stems: set[str] = set()       # output stems used by this test (see unique_stem)
 
     def begin(self, goal_id: str, tc: str):
         self.goal_id, self.tc = goal_id, tc
@@ -212,6 +213,20 @@ class Ctx:
         return data
 
     # ---- CLI ------------------------------------------------------------
+    def unique_stem(self, stem: str, input: Path | None) -> str:
+        """Review round 3: two files whose tags share a prefix (filename[:20]) wrote to the same output path, so only the last output survived in
+        results/<run>/outputs. A stem already used in this run gets a short hash of the input's name (then a counter) appended."""
+        used = self._stems
+        cand, n = stem, 1
+        if cand in used:
+            h = hashlib.sha1((input.name if input else "").encode()).hexdigest()[:6]
+            cand = f"{stem}-{h}"
+        while cand in used:
+            n += 1
+            cand = f"{stem}-{n}"
+        used.add(cand)
+        return cand
+
     def cli(self, key: str, input: Path | None = None, out_name: str | None = None, pages: int | None = None,
             timeout: int | None = None, check: bool = True, passthrough: bool = False, **fmt: Any) -> CliResult:
         """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails.
@@ -222,6 +237,7 @@ class Ctx:
         if self._cli_ok is False:
             raise Blocked("npm run cli is not available")
         stem = out_name or (self.tc + (("-" + str(fmt.get("tag"))) if fmt.get("tag") else ""))
+        stem = self.unique_stem(stem, input)
         out = None
         outdir = self.outdir / f"{stem}.d"
         if cmd.out_ext == ".d":
