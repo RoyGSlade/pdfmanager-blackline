@@ -63,6 +63,7 @@ async function run(ctx: CommandContext, input: string, outPath: string, flags: P
 
 const command: CliCommand = {
   name: 'searchable',
+  booleanFlags: ['force', 'keep-existing-text'],
   summary: 'Add an invisible OCR text layer to a scanned PDF (no image re-encoding)',
   usage: USAGE,
   outputExtension: '.pdf',

@@ -23,6 +23,7 @@ Targets: --pii <list|all>  --keywords <list>  --keywords-file <f>  --regex <expr
 
 const command: CliCommand = {
   name: 'annotate',
+  booleanFlags: ['whole-word'],
   summary: 'Highlight or add callout notes on keyword / pattern matches',
   usage: USAGE,
 

@@ -54,6 +54,8 @@ export interface Wp3Spec {
   summary: string;
   usage: string;
   recordType: string;
+  /** Value-less flags this command adds to --no-validate (see CliCommand.booleanFlags). */
+  booleanFlags?: string[];
   /** Default Tesseract mode and leader handling for this command. */
   defaults?: { psm?: number; leaders?: 'strip' | 'keep'; rules?: 'strip' | 'keep'; maxPages?: number };
   build(env: Wp3Env): Promise<Wp3Result>;
@@ -134,6 +136,7 @@ async function runOne(ctx: CommandContext, spec: Wp3Spec, input: string, flags: 
 export function makeWp3Command(spec: Wp3Spec): CliCommand {
   return {
     name: spec.name,
+    booleanFlags: ['validate', ...(spec.booleanFlags ?? [])],
     summary: spec.summary,
     usage: spec.usage,
     outputExtension: '.json',

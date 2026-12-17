@@ -122,3 +122,15 @@ describe('pdfmanager batch', { timeout: 30_000 }, () => {
     expect(out).toMatch(/batch/);
   });
 });
+
+describe('bare boolean flags before positionals', () => {
+  it('--resume before the folder does not swallow it (batch)', () => {
+    const out = path.join(dir, 'bres-out');
+    const inDir = path.join(dir, 'bres-in');
+    fs.mkdirSync(inDir, { recursive: true });
+    fs.copyFileSync(textPdf, path.join(inDir, 'a.pdf'));
+    const r = cli('batch', 'analyze', '--resume', inDir, '--out', out);
+    expect(r.stderr).not.toMatch(/Give a command and a folder/);
+    expect(r.status).toBe(0);
+  });
+});

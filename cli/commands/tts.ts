@@ -44,6 +44,7 @@ function writeFile(text: string, outPath: string, ctx: CommandContext) {
 
 const command: CliCommand = {
   name: 'tts',
+  booleanFlags: ['include-captions'],
   summary: 'Text-to-speech stream: clean prose in sentence-safe chunks',
   usage: USAGE,
   outputExtension: '.txt',

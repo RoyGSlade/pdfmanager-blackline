@@ -141,4 +141,22 @@ describe('WP6 archive', () => {
     expect(again.status).toBe(0);
     expect(again.stderr).toMatch(/already done/);
   }, 60_000);
+
+  it('reads pages in threads with the same result as one reader (any --workers)', async () => {
+    const input = path.join(dir, 'in-multi');
+    fs.mkdirSync(input);
+    const one = await PDFDocument.load(await makeScanPdf(['The quick brown fox', 'jumps over the lazy dog']));
+    const two = await PDFDocument.load(await makeScanPdf(['Second page of the file', 'has other words here']));
+    const merged = await PDFDocument.create();
+    for (const [d, i] of [[one, 0], [two, 0], [one, 0], [two, 0]] as const) merged.addPage((await merged.copyPages(d, [i]))[0]);
+    fs.writeFileSync(path.join(input, 'multi.pdf'), await merged.save({ useObjectStreams: false }));
+    const a = path.join(dir, 'multi-w1'), b = path.join(dir, 'multi-w4');
+    expect(cli('pipeline', input, '--out', a, '--workers', '1').status).toBe(0);
+    expect(cli('pipeline', input, '--out', b, '--workers', '4').status).toBe(0);
+    const txt = (o: string) => fs.readFileSync(path.join(o, 'multi', 'multi.txt'), 'utf8');
+    expect(txt(a)).toBe(txt(b));
+    expect(txt(b).toLowerCase()).toContain('second page');
+    const blocks = (o: string) => fs.readFileSync(path.join(o, 'multi', 'multi.blocks.json'), 'utf8');
+    expect(blocks(a)).toBe(blocks(b));
+  }, 170_000);
 });

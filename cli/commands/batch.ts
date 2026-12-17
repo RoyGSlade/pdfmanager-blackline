@@ -18,6 +18,7 @@ SHA-256, outputs, error; deterministic). Exit code is 0 only if every file succe
 
 const command: CliCommand = {
   name: 'batch',
+  booleanFlags: ['resume'],
   summary: 'Run a command on every PDF in a folder, with a run log',
   usage: USAGE,
 

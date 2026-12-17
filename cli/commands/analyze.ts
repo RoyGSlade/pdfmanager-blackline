@@ -79,6 +79,7 @@ function render(result: AnalyzeOutput, flags: FileRunOptions['flags'], outPath?:
 
 const command: CliCommand = {
   name: 'analyze',
+  booleanFlags: ['json'],
   summary: 'Read a PDF into the document model (text layer and OCR words)',
   usage: USAGE,
   outputExtension: '.json',

@@ -76,6 +76,7 @@ async function convert(ctx: CommandContext, input: string, flags: FileRunOptions
 
 const command: CliCommand = {
   name: 'parquet',
+  booleanFlags: ['text', 'validate'],
   summary: 'Read a newspaper Parquet shard into page records and structured rows',
   usage: USAGE,
   outputExtension: '.json',

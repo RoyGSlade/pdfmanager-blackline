@@ -65,6 +65,7 @@ function buildSpec(args: { positionals: string[]; flags: Record<string, string |
 
 const command: CliCommand = {
   name: 'redact',
+  booleanFlags: ['signatures', 'whole-word', 'keep-metadata'],
   summary: 'Truly redact PII, keywords, expressions, boxes or signatures (verified)',
   usage: USAGE,
 

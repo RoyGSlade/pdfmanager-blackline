@@ -37,7 +37,14 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   try {
-    const args = parseArgs(rest);
+    let bools = command.booleanFlags ?? [];
+    if (command.name === 'batch') {
+      // batch passes its options to the inner command, so that command's flags are value-less here too.
+      const innerName = rest.find(t => /^[a-z][a-z0-9-]*$/.test(t));
+      const inner = innerName && innerName !== 'batch' ? await loadCommand(innerName) : undefined;
+      bools = [...bools, ...(inner?.booleanFlags ?? [])];
+    }
+    const args = parseArgs(rest, bools);
     if (args.flags.help) { writeAll(1, command.usage + '\n'); return 0; }
     const { nodePlatform } = await import('../src/engine/platform/node');
     const ctx: CommandContext = {
