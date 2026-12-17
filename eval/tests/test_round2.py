@@ -275,3 +275,23 @@ def test_res03_raw_comparison_matches_unicode_tokens_but_not_flattened_ones():
     tok = "y = [y1, y2]ᵀ and 0.008 m³/s"
     assert tok in R3._ws("y =  [y1, y2]ᵀ\nand 0.008 m³/s")
     assert tok not in R3._ws("y = [y1, y2]T and 0.008 m3/s")
+
+
+# ------------------------------------------------------------------ coordinator defect: greedy row matching in match_table
+def test_match_table_assigns_rows_one_to_one_not_greedily():
+    from harness import recipes as RC
+    gt = [["Chapter 1", "5"], ["Chapter 2", "9"]]
+    t = SimpleNamespace(rows=[["Chapter 2", "9"]])
+    ok, total, rows_ok, rows_total, _ = RC.match_table(gt, [t])
+    assert (ok, total, rows_ok) == (2, 4, 1)      # the single extracted row goes to the GT row it actually equals
+    # an extracted row is never matched twice
+    t2 = SimpleNamespace(rows=[["Chapter 1", "5"]])
+    ok2, *_ = RC.match_table([["Chapter 1", "5"], ["Chapter 1", "5"]], [t2])
+    assert ok2 == 2
+
+
+def test_match_table_per_cell_rule_unchanged():
+    from harness import recipes as RC
+    t = SimpleNamespace(rows=[["Introdvction", "5"], ["Chapter 2", "9"]])
+    ok, total, rows_ok, _, _ = RC.match_table([["Introduction", "5"], ["Chapter 2", "9"]], [t])
+    assert ok == 3 and total == 4 and rows_ok == 1      # a garbled label is still a wrong cell
