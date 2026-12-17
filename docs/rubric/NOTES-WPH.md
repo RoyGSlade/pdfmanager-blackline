@@ -293,3 +293,61 @@ Registration recovers a rotated input's content (that is the point of registerin
 
 ### Addendum (Fable review round 4 ruling): pass-through no longer scores 3
 After the merge of the rotation fix, `eval/bands.json` has two more caps on MAN-05 and RES-06, both max score 2, why "Fable review round 4": `did_work` < 1 (the tool did not change its input and write the artefact) and `residual_skew_deg` >= 2 (the output page's own skew, absolute). They sit beside the earlier caps and use the same `apply_caps`; `core.Ctx.finish` now passes `did_work` (1/0) into the cap inputs, and RES-06 now reports `residual_skew_deg` (page_skew of its output pages, absolute). Real data: pass-through of the degraded input measured 0.871 = band 3, now capped to 2; the current tool output (0.923 MAN-05, 0.974 RES-06, did_work true, skew 0.01) is not capped: MAN-05 4 -> 4, RES-06 5 -> 5 (runs `hr4c-cap-*`). Tests in `eval/tests/test_round4c.py`: pass-through capped at 2, 3 deg un-levelled output capped at 2 (both goals), levelled / good output not capped.
+
+## Review round 4d: held-out bookmark rules
+
+Question (Fable): do the three round-4 bookmark rules in `src/engine/outline/headings.ts` (a: `reconcileRepeatedDisplay`, floor 0.7; b: comma continuation; c: cover-title stacking across junk lines) hold on books they were not tuned on? Method: `npm run -s cli -- bookmarks <pdf> --out <dir>` (as `tc_book_06.py` does) on 19 corpus-full files, none of the four BOOK-06 files. Product code was NOT changed: a temporary local patch (not committed; saved outside git as `~/Desktop/pdfmanager-data/_tools/heldout/instrument.diff`) logged every swap (a), every comma continuation (b) and every stack that spans a junk line (c) to stderr, and had an env switch to turn each rule off. Page images were rendered at 150 DPI under `~/Desktop/pdfmanager-data/_tools/heldout/` (outside git) and read by me. For the 4 big books only pages 1-40 (+41-end for 3 of them) were run; `heandshe` 1-40 only. All numbers are "measured (own check)", judged by one reader; a few bookmark judgments (marked below) come from the title text plus a neighbouring page, not their own page image.
+
+Files: books: hannahjane, headgear (all 63 pages), hawncourse (all 99), heandsheorapoet (1-40), henryclewsrevolu, henrygeorgeecono, motherhomeheaven, helperforfurnacerepairs; manuals/pamphlets: manualinteriorg (all 94), nationalforestm, staffmanual, handbookgrain, handbookforunite, supplementtocowt359, CAT11098984033, CAT11098984045, CAT11099675064, CAT11099675082, CAT31368063012.
+
+### Rule events (every one, judged against the page)
+| rule | file | page | before | after / action | printed | verdict |
+|---|---|---|---|---|---|---|
+| a | henrygeorge | 13 | `HUNRY GEOHGF` (conf 66) | `HENRY GEORGE` (sim 0.73) | HENRY GEORGE (line of a pamphlet-title list) | right (text), no bookmark involved |
+| a | nationalforest | 4 | `VASHINGTON` (conf 68) | `WASHINGTON.` (sim 0.90) | WASHINGTON: (imprint, first letter cut off) | right (text), no bookmark involved |
+| a | CAT11099675082 | 3 | `DISTRIBUTION: A, B` (conf 67) | `DISTRIBUTTON: A,` (sim 0.86) | DISTRIBUTION: A, B (page footer) | WRONG: the line was already read correctly; the "well-read" reference (conf >= 88) was itself a misread, and the swap drops the "B" and adds a typo |
+| b | all 19 files | | no comma continuation fired anywhere | | | untested: 0 events |
+| c | henryclews | 5 | stack `con-` + `reports. that famine` across junk `dorraacs` | | two lines of justified body text | WRONG stack |
+| c | henrygeorge | 2 | `Library of Congress` + `Copyright A 400273` across `HB171.G3F4` | | catalogue card lines on a scanner target | WRONG (not headings) |
+| c | staffmanual | 10 | `mmands may be accompanied by press corre-` + `sr` | | last body line of the page | WRONG stack |
+| c | staffmanual | 23 | `telegraph serv-` + `igeons` | | body text | WRONG stack |
+
+Counts: rule a 2 right / 1 wrong (3 swaps); rule b 0 / 0; rule c 0 right / 4 wrong (4 stacks). Effect on the written bookmarks: with all three rules switched off the outline was identical on henrygeorge, henryclews, staffmanual, nationalforest and CAT11099675082 (the files with events). So on held-out data no bookmark was added or changed by (a), (b) or (c): the wrong events were all invisible. That is luck, not safety: each wrong event had the same ingredients (low-confidence body-size line, a junk line, a hyphen end) that on a cover would produce a bad heading.
+
+### Wrong bookmarks overall (precision), per file
+Right = a real printed heading (a merged heading, e.g. two lines of one title, counts as right; a running head, a letterhead, a page number line, a scanner target, a caption, a table-of-contents line or a body paragraph counts as wrong). Contents-page lines `CHAPTER IV ...` bookmarked on the contents page are wrong (not chapter starts).
+| file (pages run) | bookmarks | right | wrong | what the wrong ones are |
+|---|---|---|---|---|
+| hannahjane (50) | 8 | 3 | 5 | ILLUSTRATED, publisher line, copyright line, DATE DUE, STANFORD LIBRARIES |
+| headgear (63) | 18 | 4 | 14 | title page fragments (AND, COMPILED AND EDITED, WADLEIGH., BOSTON), Her, Act II. Scene 1., advert fragments |
+| hawncourse (99) | 49 | 27 | 22 | 4 contents-page lines, FOREWORD running head, ~16 running heads and photo captions (INTERPRETATIVE GESTURES, GESTURES of DIRECTION, Gesture of Direction-Number 27, NYPL stamp); the real italic sub-heads on pages 83 and 87 were partly missed |
+| manualinteriorg (94) | 45 | 31 | 14 | letterhead lines, 41./7. FRONT. body lines, circular header lines, drill commands `3. MARCH.` |
+| heandsheorapoet (1-40) | 7 | 2 | 5 | STORY, library stamp, imprint, OR, A |
+| handbookgrain (12) | 7 | 3 | 4 | agency line, imprint, running head GRAIN, price line |
+| handbookforunite (16) | 20 | 12 | 8 | Advance Copy, certificate text, SERVICE, Brown Buys, PERSONNEL. x2 |
+| supplementtocowt (6) | 2 | 1 | 1 | Historic, archived document notice |
+| henrygeorge (16) | 13 | 3 | 10 | scanner target lines, publisher lines, epigraph, adverts |
+| henryclews (9) | 2 | 0 | 2 | STREET, [INTENTIONAL SECOND (the real sub-heads such as "A Revolution Threatened." are missed) |
+| motherhomeheaven (6) | 1 | 1 | 0 | (title, judged from text only) |
+| nationalforestm (25) | 17 | 14 | 3 | judged from text: SECRETARY line, `section 5388 of the`, letterhead |
+| staffmanual (32) | 34 | 30 | 4 | printing office, `Appendix A, Diagram...` (body note), `21. The regulations...`, `ORDNANCE (ENGINEER) (ORDNANCE)` |
+| CAT11098984033 | 3 | 2 | 1 | Historic notice |
+| CAT11098984045 | 4 | 1 | 3 | notice, Fowl, Capons (table rows) |
+| CAT11099675064 | 2 | 0 | 2 | notice, `D FI` |
+| CAT11099675082 | 8 | 1 | 7 | notice, NUMBER 215, running-head fragments, REVISED, a body line |
+| CAT31368063012 | 2 | 0 | 2 | letterhead, `Facts on U` |
+| helperforfurnace | 1 | 0 | 1 | letterhead fragment of a handwritten letter |
+| total | 243 | 135 | 108 | 44 % wrong, precision about 0.56 |
+
+Precision is poor on held-out books and none of this comes from rules a-c: it comes from the base heading scorer (running heads, front-matter and imprint lines, scanner notices, captions, contents lines). Best files are the ones with large, centred, capitalised headings and regular numbering (staffmanual, nationalforest, interior, handbook). Recall is also poor on the book-like files (hawncourse italic sub-heads, clews sub-heads, hannah, headgear chapters). BOOK-06's 1.000 on its own six items should not be read as a general figure: on this set the unmatched-bookmark rate is far above the roughly 0 of BOOK-06.
+
+### Verdict and what the evidence supports (per Fable: a rule that produces a wrong result on held-out files must be gated or dropped)
+- (c) junk-line stacking: 4 events, 4 wrong, 0 right. All four were body text or catalogue-card lines on full pages; the rule was meant for a sparse cover. Gate it: apply the junk skip only when `sparse` is true (page with <= 12 confident lines) AND both stacked lines are capitals/title case (`capsBoth`/`centred`), never when either line ends in a hyphen or holds a lowercase sentence fragment. Without a gate, drop it. The evidence does not show it ever helping on held-out data; its only proven case is the Henry Wilson cover.
+- (a) `reconcileRepeatedDisplay`: 2 right, 1 wrong. The wrong one has sim 0.86, so moving the floor does not separate them: right cases are 0.73 and 0.90, the wrong one 0.86. Raising the floor to 0.9 would keep only the natforest swap and lose the one BOOK-06 case (0.70); lowering it gains nothing. Leave 0.7 (do not lower it) but add gates: (1) only swap lines that are heading candidates (do the swap after scoring, so footers, imprints and distribution lines can never change), (2) require display size (clearly larger than the body size) for both target and reference, as the three events were all body-size lines, and (3) require the reference to be a different spelling of a word that appears at least twice or in a dictionary, or require the target to have no dictionary words (the wrong swap replaced a correctly read dictionary word by a misread one). n = 3, so these are the gates the events point to, not tuned thresholds.
+- (b) comma continuation: never fired in 19 files, so it neither helped nor hurt. Keep (it is narrow), but it is untested outside one file; leave a unit test and re-check when a masthead-style file turns up.
+- Not done (outside scope): no change to product code or scoring in this round.
+
+### What this round taught
+- Why needed: three rules were tuned on two files and reported as BOOK-06 1.000 with n = 6.
+- Why it was not right the first time: the rules had no held-out check and no logging of when they fire, so the only evidence was the target case.
+- Next: keep the instrument (`instrument.diff`) idea as a permanent debug env var for any rule keyed to a handful of files, and require a held-out event list (what fired, was it right) before the rule's number counts.
