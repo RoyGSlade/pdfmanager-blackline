@@ -29,6 +29,10 @@ export interface XyCutOptions {
   minColumnHeightIn?: number;
   /** A column-wide dip counts as a gutter when its ink is at most this share of the median text density of the region. Default 0.6. */
   valleyRatio?: number;
+  /** A strip narrower than this (inches) is never cut out as a column of its own. Default 0.8. */
+  minColumnWidthIn?: number;
+  /** Valley gutters are used only when at least this many are found in a region (so 4+ columns). Default 3. */
+  minValleyGutters?: number;
 }
 
 /** Bilevel copy of the page (0 ink, 255 paper) with column rules and borders erased. */
@@ -138,6 +142,8 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
   const minColumnHeightIn = options.minColumnHeightIn ?? 1.2;
   const minAreaSqIn = options.minAreaSqIn ?? 0.02;
   const valleyRatio = options.valleyRatio ?? 0.6;
+  const minValleyGutters = options.minValleyGutters ?? 3;
+  const minColumnWidthIn = options.minColumnWidthIn ?? 0.8;
   return {
     split(page) {
       const bin = binarizeWithoutRules(page);
@@ -178,25 +184,42 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
         c = cols(y0, y1, x0, x1);
         const width = x1 - x0;
         const height = y1 - y0;
+        // Column gutters of a scanned page are rarely empty: rules, specks and headlines that
+        // cross them leave some ink. Besides truly blank gutters, accept clear valleys far below
+        // the typical text density of the region, but only when they reveal four or more real
+        // columns (strips narrower than a column are read with their neighbour, not cut out).
+        const strictColRuns = () => blankRuns(c.map(n => n <= blankShare * height), minGutter);
+        const valleyColRuns = (): Array<[number, number]> => {
+          const sorted = c.filter(n => n > 0).sort((a2, b2) => a2 - b2);
+          if (sorted.length < 20) return [];
+          const limit = Math.max(blankShare * height, valleyRatio * sorted[Math.floor(sorted.length / 2)]);
+          const runs = blankRuns(c.map(n => n <= limit), minGutter);
+          for (;;) {
+            let from = 0;
+            let drop = -1;
+            for (let i = 0; i <= runs.length; i++) {
+              const end = i < runs.length ? runs[i][0] : c.length;
+              if (end > from && (end - from) * cellIn < minColumnWidthIn) { drop = i < runs.length ? i : i - 1; break; }
+              if (i < runs.length) from = runs[i][1];
+            }
+            if (drop < 0 || runs.length === 0) break;
+            runs.splice(drop, 1);
+          }
+          return runs.length >= minValleyGutters ? runs : [];
+        };
         const tryAxis = (axis: 'x' | 'y'): boolean => {
           if (axis === 'x' && height * cellIn < minColumnHeightIn) return false;
-          // Gutters of a scanned page are rarely empty: rules, specks and headlines that
-          // cross them leave some ink. For columns also accept a clear valley, far below
-          // the typical text density of the region.
-          let colLimit = blankShare * height;
-          if (axis === 'x') {
-            const sorted = c.filter(n => n > 0).sort((a, b) => a - b);
-            if (sorted.length >= 20) colLimit = Math.max(colLimit, valleyRatio * sorted[Math.floor(sorted.length / 2)]);
+          let runs: Array<[number, number]>;
+          if (axis === 'y') runs = blankRuns(r.map(n => n <= blankShare * width), minRow);
+          else {
+            runs = valleyColRuns();
+            if (runs.length === 0) runs = strictColRuns();
           }
-          const blank = axis === 'y'
-            ? r.map(n => n <= blankShare * width)
-            : c.map(n => n <= colLimit);
-          const runs = blankRuns(blank, axis === 'y' ? minRow : minGutter);
           if (runs.length === 0) return false;
           let from = 0;
           const parts: Array<[number, number]> = [];
           for (const [s, e] of runs) { parts.push([from, s]); from = e; }
-          parts.push([from, blank.length]);
+          parts.push([from, (axis === 'y' ? r.length : c.length)]);
           for (const [a, b] of parts) {
             if (b <= a) continue;
             if (axis === 'y') cut(x0, y0 + a, x1, y0 + b, depth + 1, 'y');
@@ -218,7 +241,7 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
           for (const [s0, e0] of runs) { bounds.push([from, s0]); from = e0; }
           bounds.push([from, r.length]);
           for (const [a, b] of bounds) if ((b - a) * cellIn < minColumnHeightIn) shortRows += Math.max(0, b - a);
-          if (runs.length > 0 && shortRows > 0.5 * height) order = ['x', 'y'];
+          if (runs.length > 0 && shortRows > 0.5 * height && valleyColRuns().length > 0) order = ['x', 'y'];
         }
         for (const axis of order) if (tryAxis(axis)) return;
         leaves.push([x0, y0, x1, y1]);
