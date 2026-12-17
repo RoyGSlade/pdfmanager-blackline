@@ -49,10 +49,11 @@ function takeValue(words: Word[]): { value?: string; rest: Word[] } {
 
 function cleanLabel(all: Word[]): string {
   // Leader remains read as short low-confidence words at the end of a label.
-  let words = all;
+  let words = all.map(w => (/[_]$/.test(w.text) ? { ...w, text: w.text.replace(/_+$/, '') } : w));
   while (words.length > 1) {
     const w = words[words.length - 1];
-    if (w.confidence < 40 && (w.text.replace(/[^A-Za-z0-9]/g, '').length <= 4 || /[^A-Za-z0-9.,]/.test(w.text))) words = words.slice(0, -1);
+    const core = w.text.replace(/[^A-Za-z0-9]/g, '').length;
+    if ((w.confidence < 40 && (core <= 4 || /[^A-Za-z0-9.,]/.test(w.text))) || (w.confidence < 60 && core <= 3) || core === 0) words = words.slice(0, -1);
     else break;
   }
   const text = stripLeaders(words.map(w => w.text).join(' ')).text.replace(/[\s.,:;·_-]+$/, '').trim();
