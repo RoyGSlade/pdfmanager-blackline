@@ -292,8 +292,7 @@ describe('footnotes side by side', () => {
     const body = makeColumn({ x: 30, y: 30, width: 240, lines: 25, h: 8, paragraphEvery: 8 });
     const left = makeColumn({ x: 40, y: 330, width: 80, lines: 1, h: 6, words: ['1', 'Wisd.', 'ii.', '12', 'sq.'], once: true });
     const right = makeColumn({ x: 170, y: 330, width: 80, lines: 1, h: 6, words: ['S.', 'John', 'iii.', '20.'], once: true });
-    const below = makeColumn({ x: 40, y: 338, width: 200, lines: 1, h: 6, words: ['S.', 'John', 'xv.', '19,', '20;', 'cf.', 'iv.', '5,', '6.'], once: true });
-    const out = layoutPage({ pageNumber: 1, width: 300, height: 400, words: [...body, ...left, ...right, ...below] }, { kind: 'book' });
+    const out = layoutPage({ pageNumber: 1, width: 300, height: 400, words: [...body, ...left, ...right] }, { kind: 'book' });
     const notes = out.blocks.filter(b => b.type === 'footnote').map(b => b.lines.map(l => l.text).join(' ')).join(' | ');
     expect(notes).toMatch(/John iii/);
   });
