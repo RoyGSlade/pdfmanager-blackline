@@ -40,6 +40,8 @@ export interface DisplayOptions {
 
 export interface DisplayLine {
   rect: Rect;
+  /** Closing mark found after the last letter: '.' for a round dot, ',' for a tailed one. */
+  tail?: '.' | ',';
   /** Median glyph height of the line, px. */
   glyph: number;
 }
@@ -151,6 +153,9 @@ export function findDisplayLines(bin: GrayImage, options: DisplayOptions = {}, c
       }
       if (!grew) break;
     }
+    // A closing period or comma is small and low-contrast at the scale a headline is read at; note it so it can be restored.
+    const last = rowComps.filter(c => Math.abs(c.x + c.w - (r.x + r.w)) <= 1 && c.y + c.h >= r.y && c.y <= r.y + r.h).sort((a, b) => b.area - a.area)[0];
+    if (last && last.h < l.glyph * 0.5 && last.h >= l.glyph * 0.08 && Math.abs(last.y + last.h - base) <= l.glyph * 0.3 && last.w <= l.glyph * 0.5) l.tail = last.h > last.w * 1.6 ? ',' : '.';
   }
   return lines;
 }
@@ -256,6 +261,7 @@ export async function readDisplayBlocks(
     const area = regionOf({ x0: l.rect.x, y0: l.rect.y, x1: l.rect.x + l.rect.w, y1: l.rect.y + l.rect.h }, l.glyph * 0.15);
     const old = bodyWords.filter(w => { const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2; return cx >= area.x && cx <= area.x + area.w && cy >= area.y && cy <= area.y + area.h; }).sort((a, b) => a.box.x - b.box.x);
     if (old.length) cands.push({ words: old, conf: wordsConfidence(old), key: key(old), body: true });
+    if (process.env.DISPLAY_DEBUG) console.log('LINE', JSON.stringify(area), l.glyph, cands.map(c => (c.body ? 'B:' : '') + c.words.map(w => w.text + '/' + Math.round(w.confidence)).join(' ')).join('  ||  '));
     const votes = new Map<string, number>();
     for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? 1.5 : 1));
     const maxVotes = Math.max(...votes.values());
@@ -265,7 +271,13 @@ export async function readDisplayBlocks(
     const best = pool.reduce((a, c) => (score(c) > score(a) ? c : a));
     if (best.body) return undefined; // the column pass read it as well as anything: leave it
     if (best.conf < minConf) return undefined;
-    return best.words;
+    const ws = best.words.map(w => ({ ...w }));
+    const lastW = ws[ws.length - 1];
+    if (l.tail && lastW) {
+      if (/[A-Za-z0-9]$/.test(lastW.text)) lastW.text += l.tail;
+      else if (/[.,]$/.test(lastW.text) && l.tail === '.') lastW.text = lastW.text.slice(0, -1) + '.';
+    }
+    return ws;
   };
 
   const out = await Promise.all(
