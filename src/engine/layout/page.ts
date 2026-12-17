@@ -9,6 +9,7 @@ import { groupLines, bottom, median, right, roundBox, weightedMedian, xOverlap }
 import { readingOrder } from './order';
 import { deskewBox, deskewWords, estimateSkew, reskewBox, type Rotation } from './skew';
 import type { Frame, Rule } from './rules';
+import { detectNewspaperColumns, type NewspaperColumns } from './newspaper';
 import { buildBlocks, buildSegments, findRivers, lineGapOf, measure, usableWords, type RawBlock, type Segment } from './segment';
 
 export type PageKind = 'auto' | 'newspaper' | 'book' | 'paper' | 'manual';
@@ -24,6 +25,11 @@ export interface LayoutOptions {
   inkRegions?: readonly Box[];
   /** Allow a masthead on this page. Default: page number 1 for newspapers. */
   allowMasthead?: boolean;
+  /**
+   * Newspaper pages: find the printed column grid (vertical rules and white gutters) and join the pieces of each column's running
+   * text into one block per stretch between headlines. Default off until it is checked on pages it was not built on.
+   */
+  columnGrid?: boolean;
 }
 
 export interface PageLayout {
@@ -242,6 +248,10 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
   demoteFragments(finalCands, bodyHeight);
+  if (kind === 'newspaper' && options.columnGrid) {
+    const grid = detectNewspaperColumns(undefined, textWords, page.width, page.height, { ruleXs: vRules.filter(r => r.box.h >= page.height * 0.12).map(r => r.box.x + r.box.w / 2) });
+    if (grid) mergeByColumnGrid(finalCands, grid, bodyHeight, options.rules ?? [], makeLines);
+  }
   mergeColumnStacks(finalCands, bodyHeight, options.rules ?? []);
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
@@ -346,6 +356,45 @@ function demoteFragments(cands: Cand[], bodyHeight: number): void {
     const host = regular.find(r => xOverlap(r.box, c.box) >= 0.8 * c.box.w && c.box.w < r.box.w * 0.65 && c.box.y > r.box.y - bodyHeight * 8 && bottom(c.box) < bottom(r.box) + bodyHeight * 8);
     if (host) c.type = 'body';
   }
+}
+
+/**
+ * Newspaper column grid: the body pieces inside one printed column that follow each other down the page, with no headline, ad,
+ * table or ruling line between them, are one block of running text.
+ */
+function mergeByColumnGrid(cands: Cand[], grid: NewspaperColumns, bodyHeight: number, rules: readonly Rule[], makeLines: (ws: Word[]) => Line[]): void {
+  const hRules = rules.filter(r => r.orientation === 'h');
+  const edges = [-Infinity, ...grid.gutters, Infinity];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const x0 = edges[i], x1 = edges[i + 1];
+    const width = Number.isFinite(x0) && Number.isFinite(x1) ? x1 - x0 : grid.period;
+    const inCol = (c: Cand) => { const cx = c.box.x + c.box.w / 2; return cx >= x0 && cx < x1 && c.box.w <= width * 1.1; };
+    const column = cands.filter(c => c.words >= 0 && inCol(c)).sort((a, b) => a.box.y - b.box.y);
+    // a short line or two set in the middle of the column is a sub-head, whatever the OCR made of its size
+    for (const c of column) {
+      if (c.type !== 'body' || c.lines.length > 2 || c.words < 2 || c.words > 14) continue;
+      const mid = c.box.x + c.box.w / 2, colMid = (Number.isFinite(x0) ? x0 : mid - width / 2) + width / 2;
+      if (c.box.w >= width * 0.3 && c.box.w <= width * 0.92 && Math.abs(mid - colMid) <= width * 0.1 && c.lines.every(l => l.words.length >= 2)) c.type = 'headline';
+    }
+    const others = column.filter(c => c.type !== 'body');
+    const body = column.filter(c => c.type === 'body');
+    let group: Cand | undefined;
+    for (const c of body) {
+      if (!group) { group = c; continue; }
+      const gap = c.box.y - bottom(group.box);
+      const brokenBy = others.some(o => o.box.y + o.box.h / 2 > group!.box.y + group!.box.h * 0.5 && o.box.y < c.box.y + c.box.h * 0.5 && o.box.y + o.box.h / 2 > bottom(group!.box) - bodyHeight && o.box.y < c.box.y + bodyHeight * 0.5);
+      const ruled = hRules.some(r => r.box.y + r.box.h / 2 > bottom(group!.box) - bodyHeight && r.box.y + r.box.h / 2 < c.box.y + bodyHeight && xOverlap(r.box, c.box) >= 0.5 * Math.min(r.box.w, c.box.w));
+      if (gap > bodyHeight * 2.2 || brokenBy || ruled) { group = c; continue; }
+      const ws = [...group.lines.flatMap(l => l.words), ...c.lines.flatMap(l => l.words)];
+      group.lines = makeLines(ws);
+      group.words = ws.length;
+      group.text = textOf(group.lines);
+      group.box = unionBox([group.box, c.box]);
+      group.h = median([group.h, c.h]);
+      c.words = -1;
+    }
+  }
+  for (let i = cands.length - 1; i >= 0; i--) if (cands[i].words < 0 && cands[i].type === 'body') cands.splice(i, 1);
 }
 
 /**

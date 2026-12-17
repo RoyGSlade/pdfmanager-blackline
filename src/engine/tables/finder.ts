@@ -48,6 +48,8 @@ export interface FindOptions {
   gapFactor?: number;
   /** Fewest data rows. Default 2. */
   minRows?: number;
+  /** x positions (points) of newspaper column gutters found from the page image; the table search then runs inside each column. */
+  gutters?: number[];
 }
 
 interface Region { words: Word[]; x0: number; x1: number }
@@ -57,7 +59,7 @@ export function findTables(words: readonly Word[], options: FindOptions): Table[
   // Lone bars and brackets are ruling-line debris from OCR, not text.
   const usable = words.filter(w => w.text.trim().length > 0 && !/^[|\\_[\]]+$/.test(w.text.trim()));
   if (usable.length < 8) return [];
-  const regions = pageRegions(usable, options.pageWidth);
+  const regions = options.gutters?.length ? gutterRegions(usable, options.gutters, options.pageWidth) : pageRegions(usable, options.pageWidth);
   const found: Table[] = [];
   for (const region of regions) found.push(...findInRegion(region, options));
   // Whole-page pass keeps only wide tables that straddle detected text columns.
@@ -86,6 +88,20 @@ function pageRegions(words: Word[], pageWidth: number): Region[] {
     return lines.length >= 6 && median(per) >= 4 && (c.x1 - c.x0) >= pageWidth * 0.22;
   });
   return prose ? cols.map(c => ({ words: c.words, x0: c.x0, x1: c.x1 })) : [{ words, x0: 0, x1: pageWidth }];
+}
+
+/** Text columns cut at known gutters (newspaper lattice); each word goes to the column holding its centre. */
+function gutterRegions(words: Word[], gutters: number[], pageWidth: number): Region[] {
+  const bounds = [0, ...[...gutters].sort((a, b) => a - b), pageWidth];
+  const out: Region[] = [];
+  for (let i = 0; i < bounds.length - 1; i++) {
+    const ws = words.filter(w => {
+      const cx = w.box.x + w.box.w / 2;
+      return cx >= bounds[i] && cx < bounds[i + 1];
+    });
+    if (ws.length) out.push({ words: ws, x0: bounds[i], x1: bounds[i + 1] });
+  }
+  return out.length ? out : [{ words, x0: 0, x1: pageWidth }];
 }
 
 function findInRegion(region: Region, options: FindOptions): Table[] {

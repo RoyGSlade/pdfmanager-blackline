@@ -15,6 +15,7 @@ import { rotateGray } from '../imaging/ops';
 import { estimateSkew } from '../imaging/skew';
 import { normalizeWords } from './normalizeWords';
 import { rereadNumbers } from './numberReread';
+import { detectNewspaperColumns, type NewspaperColumns } from '../layout/newspaper';
 import { stripLeadersFromCanvas, stripRulingLines, stripUnderlines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
@@ -39,6 +40,8 @@ export interface PageWordsOptions {
   deskewMinAngle?: number;
   /** Read figures the page reading was unsure of a second time, cut out of the page at several sizes, and let the readings vote (index, listing, catalog). Needs `platform`. */
   rereadNumbers?: boolean;
+  /** Look for the equal-width columns of a broadsheet scan (vertical rules and gutters) and report them in `newspaper`. Scans only. */
+  newspaperColumns?: boolean;
 }
 
 export interface PageWords {
@@ -56,6 +59,8 @@ export interface PageWords {
   skew?: number;
   /** Extra clockwise rotation (0, 90, 180, 270) applied to read a sideways scan. Word boxes are in the rotated page frame. */
   rotation: number;
+  /** Column lattice of a newspaper-style page (gutter x positions in points), when `newspaperColumns` was on and the page looked like one. */
+  newspaper?: NewspaperColumns;
 }
 
 type OpsTable = Record<string, number>;
@@ -161,15 +166,18 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
         return (await rereadNumbers(ws, options.ocrService!, { canvasAt }, { dpis: [dpi, Math.round(dpi * 1.5), dpi * 2] })).words;
       };
       let skew = 0;
+      let newspaper: NewspaperColumns | undefined;
       if (options.platform) {
         const raw = await renderRotatedCanvas(options.platform, page, dpi, 0);
         const lv = leveled(options.platform, raw, dpi, options.deskew !== false && isScan, options.deskewMinAngle);
         skew = lv.angle;
         const canvas = lv.canvas;
+        const columnGray = options.newspaperColumns && isScan ? canvasToGray(options.platform, canvas, dpi) : undefined;
         if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
         if (options.stripLeaders) { stripLeadersFromCanvas(options.platform, canvas, dpi); if (options.stripUnderlines !== false) stripUnderlines(canvas, options.platform.canvasToImage(canvas, dpi), dpi); }
         words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
         if (options.rereadNumbers) words = await reread(words, canvas, 0, skew);
+        if (columnGray) newspaper = detectNewspaperColumns(columnGray, words, width, height);
       } else {
         words = (await options.ocrService.ocrPage(page, { dpi, psm: options.psm })).words;
       }
@@ -193,10 +201,11 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
           words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
           if (options.rereadNumbers) words = await reread(words, canvas, best.rotation, skew);
           rotation = best.rotation;
+          newspaper = undefined;
           if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
         }
       }
-      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(skew ? { skew } : {}), ...(rules ? { rules } : {}) };
+      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(skew ? { skew } : {}), ...(rules ? { rules } : {}), ...(newspaper ? { newspaper } : {}) };
     }
     const words = normalizeWords(await extractTextLayerWords(page));
     return { pageNumber, width, height, words, source: 'textLayer', isScan, rotation: 0 };

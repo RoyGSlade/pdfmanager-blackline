@@ -16,6 +16,8 @@ export interface RunOptions {
   cores?: number;
   kind?: PageKind;
   imageEvidence?: boolean;
+  /** Newspaper column grid (opt-in). */
+  columnGrid?: boolean;
   note?: (message: string) => void;
 }
 
@@ -42,12 +44,13 @@ export async function openAndLayout(platform: Platform, bytes: Uint8Array, optio
       psm: options.psm,
       ocrService,
       imageEvidence: options.imageEvidence,
+      columnGrid: options.columnGrid,
       kind: options.kind,
       onPage: info => options.note?.(`page ${info.pageNumber}: ${info.words} words${info.scanned ? ' (OCR)' : ''}`),
     });
     const kind = options.kind && options.kind !== 'auto' ? options.kind : guessKind(pages);
-    if (!options.kind || options.kind === 'auto') pages = relayout(pages, kind);
-    else pages = relayout(pages, options.kind);
+    if (!options.kind || options.kind === 'auto') pages = relayout(pages, kind, { columnGrid: options.columnGrid });
+    else pages = relayout(pages, options.kind, { columnGrid: options.columnGrid });
     return {
       pageCount: doc.numPages,
       pages,

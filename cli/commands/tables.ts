@@ -14,17 +14,18 @@ Scans are read by OCR, never from their hidden text layer.
 Outputs: <stem>.tables.json (schema: pdfmanager.tables) and, with --out-dir,
 <stem>.table-<n>.csv for each table.
 ${COMMON_OPTIONS}
-  --no-image-tables  do not OCR pictures that carry a "Table N" caption`;
+  --no-image-tables  do not OCR pictures that carry a "Table N" caption
+  --newspaper-columns  broadsheet scans: find the printed columns (rules and gutters) and look for tables inside each one (off by default: built on one page, not yet checked on others)`;
 
 export default makeWp3Command({
   name: 'tables',
-  booleanFlags: ['image-tables'],
+  booleanFlags: ['image-tables', 'newspaper-columns'],
   summary: 'Find tables and write JSON + CSV (cells keep signs, exponents, units)',
   usage: USAGE,
   recordType: 'pdfmanager.tables',
   defaults: { leaders: 'strip' },
   async build({ doc, pages, wordOptions, ctx }) {
-    const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false });
+    const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false, newspaperColumns: ctx.args.flags['newspaper-columns'] === true });
     const tables = result.tables.map((t, i) => ({
       id: `t${i + 1}`,
       page: t.page,

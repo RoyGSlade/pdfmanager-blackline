@@ -51,6 +51,8 @@ export interface ReadPagesOptions {
   /** Resolution of the evidence render. Default 100. */
   evidenceDpi?: number;
   kind?: PageKind;
+  /** Newspaper pages: join each printed column's running text by the detected column grid (see LayoutOptions.columnGrid). Default off. */
+  columnGrid?: boolean;
   onPage?: (info: { pageNumber: number; scanned: boolean; words: number }) => void;
 }
 
@@ -66,9 +68,9 @@ export interface LaidOutPage {
 }
 
 /** Lays the pages out again with a different document kind (cheap: words and evidence are reused). */
-export function relayout(pages: LaidOutPage[], kind: PageKind): LaidOutPage[] {
+export function relayout(pages: LaidOutPage[], kind: PageKind, extra: Pick<LayoutOptions, 'columnGrid'> = {}): LaidOutPage[] {
   return pages.map(p => {
-    const layout = layoutPage(p.analysis, { ...p.evidence, kind });
+    const layout = layoutPage(p.analysis, { ...p.evidence, kind, ...extra });
     p.analysis.blocks = layout.blocks;
     return { ...p, layout };
   });
@@ -97,7 +99,7 @@ export async function layoutPages(doc: PDFDocumentProxy, platform: Platform, opt
       const rules = dropTextRules(detectRules(image), analysis.words);
       evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
     }
-    const layout = layoutPage(analysis, { ...evidence, kind: options.kind ?? 'auto' });
+    const layout = layoutPage(analysis, { ...evidence, kind: options.kind ?? 'auto', ...(options.columnGrid ? { columnGrid: true } : {}) });
     analysis.blocks = layout.blocks;
     page.cleanup();
     out.push({ analysis, layout, fromOcr, hiddenTextIgnored: hidden, evidence });
