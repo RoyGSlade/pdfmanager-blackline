@@ -1,0 +1,269 @@
+"""Harness core: context, CLI runner, ground-truth loader, records."""
+from __future__ import annotations
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+import traceback
+from dataclasses import dataclass, field, asdict
+from pathlib import Path
+from typing import Any
+
+from . import commands as cmdtab
+from .metrics import map_score, apply_caps
+
+ROOT = Path(os.environ.get("PDFM_CLI_ROOT", Path(__file__).resolve().parents[2]))
+EVAL = Path(__file__).resolve().parents[1]
+DEFAULT_CORPUS = Path.home() / "Desktop/pdfmanager-data/corpus-full"
+DAMAGED = Path.home() / "Desktop/pdfmanager-data/corpus-damaged"
+CSV_FIELDS = ["run_id", "goal_id", "test_case_id", "score", "status", "metric_name", "metric_value", "latency_sec_per_page", "notes"]
+
+
+class Blocked(Exception):
+    """Feature or command is not available yet."""
+
+
+class NoGT(Exception):
+    """Ground truth file missing, thin or inconsistent."""
+
+
+class Failed(Exception):
+    """The feature ran but did not produce usable output."""
+
+
+@dataclass
+class Record:
+    run_id: str
+    goal_id: str
+    test_case_id: str
+    score: int = 0
+    status: str = "Blocked"
+    metric_name: str = ""
+    metric_value: float | None = None
+    latency_sec_per_page: float | None = None
+    notes: str = ""
+    secondary: dict = field(default_factory=dict)
+    label: str = "measured"   # measured | unverified (thin or assumed inputs)
+
+    def row(self) -> dict:
+        d = asdict(self)
+        return {k: d[k] for k in CSV_FIELDS}
+
+
+@dataclass
+class CliResult:
+    returncode: int
+    stdout: str
+    stderr: str
+    elapsed: float
+    out: Path | None
+    cmd: list[str]
+
+
+def sha256(p: Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def load_bands(path: Path | None = None) -> dict:
+    return json.loads((path or EVAL / "bands.json").read_text())["goals"]
+
+
+class Ctx:
+    def __init__(self, run_id: str, corpus: Path, bands: dict, gt_dir: Path | None = None, cache: Path | None = None,
+                 results_dir: Path | None = None, timeout: int | None = None):
+        self.run_id = run_id
+        self.corpus = Path(corpus)
+        self.bands = bands
+        self.gt_dir = gt_dir or EVAL / "ground_truth"
+        self.cache = cache or EVAL / ".cache"
+        self.cache.mkdir(parents=True, exist_ok=True)
+        self.results_dir = results_dir or EVAL / "results" / run_id
+        self.timeout = timeout or int(os.environ.get("PDFM_EVAL_TIMEOUT", "1800"))
+        self.goal_id = ""
+        self.tc = ""
+        self._reset()
+        self._gt_cache: dict[str, dict] = {}
+        self._cli_ok: bool | None = None
+
+    # ---- per-test state -------------------------------------------------
+    def _reset(self):
+        self.cli_seconds = 0.0
+        self.cli_pages = 0
+        self.notes: list[str] = []
+        self.thin = False
+
+    def begin(self, goal_id: str, tc: str):
+        self.goal_id, self.tc = goal_id, tc
+        self._reset()
+        self.outdir = self.results_dir / "outputs" / tc
+        shutil.rmtree(self.outdir, ignore_errors=True)
+        self.outdir.mkdir(parents=True, exist_ok=True)
+
+    def note(self, s: str):
+        self.notes.append(s)
+
+    # ---- corpus ---------------------------------------------------------
+    def pdf(self, name: str) -> Path:
+        hits = list(self.corpus.glob(f"*/{name}")) + list(self.corpus.glob(name))
+        if not hits:
+            raise Failed(f"corpus file missing: {name}")
+        return hits[0]
+
+    def page_count(self, p: Path) -> int:
+        from pypdf import PdfReader
+        try:
+            return len(PdfReader(str(p), strict=False).pages)
+        except Exception:
+            return 0
+
+    def subset(self, name: str, pages: list[int], strip_text: bool = False) -> tuple[Path, dict[int, int]]:
+        """Copy selected 1-based pages into a small PDF (cached). Returns (path, {orig_page: new_page}).
+        strip_text removes every text-showing operator from the page content, so scans that carry a
+        hidden Internet Archive / Google text layer cannot pass a text test without real OCR."""
+        from pypdf import PdfReader, PdfWriter
+        src = self.pdf(name)
+        total = self.page_count(src)
+        pages = sorted({p for p in pages if 1 <= p <= total}) or [1]
+        key = hashlib.sha1((name + str(src.stat().st_size) + ",".join(map(str, pages)) + str(strip_text)).encode()).hexdigest()[:16]
+        dst = self.cache / "subsets" / f"{Path(name).stem[:40]}-{key}.pdf"
+        mapping = {p: i + 1 for i, p in enumerate(pages)}
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            r = PdfReader(str(src), strict=False)
+            w = PdfWriter()
+            for p in pages:
+                w.add_page(r.pages[p - 1])
+            tmp = dst.with_suffix(".tmp")
+            with open(tmp, "wb") as f:
+                w.write(f)
+            if strip_text:
+                from .pdfutil import strip_text_layer
+                strip_text_layer(tmp, dst)
+                tmp.unlink()
+            else:
+                tmp.rename(dst)
+        return dst, mapping
+
+    # ---- ground truth ---------------------------------------------------
+    def gt(self, tc: str | None = None, min_items: int = 1) -> dict:
+        tc = tc or self.tc
+        if tc in self._gt_cache:
+            return self._gt_cache[tc]
+        p = self.gt_dir / f"{tc}.json"
+        if not p.exists():
+            raise NoGT(f"no ground truth file {p.name}")
+        from .validate_gt import validate_file
+        problems = validate_file(p, self.corpus if self.corpus.exists() else None)
+        if problems:
+            raise NoGT(f"ground truth invalid: {problems[0]}")
+        data = json.loads(p.read_text())
+        n = sum(len(f["items"]) for f in data["files"])
+        if n < min_items:
+            raise NoGT(f"ground truth has {n} items, need {min_items}")
+        if n < 10:
+            self.thin = True
+            self.note(f"thin ground truth ({n} items)")
+        self._gt_cache[tc] = data
+        return data
+
+    # ---- CLI ------------------------------------------------------------
+    def cli(self, key: str, input: Path | None = None, out_name: str | None = None, pages: int | None = None,
+            timeout: int | None = None, check: bool = True, **fmt: Any) -> CliResult:
+        """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails."""
+        cmd = cmdtab.COMMANDS.get(key) or cmdtab.EXTRA.get(key)
+        if cmd is None:
+            raise Blocked(f"no command mapped for {key} in commands.py")
+        if self._cli_ok is False:
+            raise Blocked("npm run cli is not available")
+        stem = out_name or (self.tc + (("-" + str(fmt.get("tag"))) if fmt.get("tag") else ""))
+        out = None
+        outdir = self.outdir / f"{stem}.d"
+        if cmd.out_ext == ".d":
+            outdir.mkdir(parents=True, exist_ok=True)
+        elif cmd.out_ext:
+            out = self.outdir / f"{stem}{cmd.out_ext}"
+        elif "{outdir}" in " ".join(cmd.args):
+            outdir.mkdir(parents=True, exist_ok=True)
+        if "{outdir}" in " ".join(cmd.args):
+            outdir.mkdir(parents=True, exist_ok=True)
+        values = dict(fmt)
+        values.update(input=str(input) if input else "", out=str(out) if out else "", outdir=str(outdir))
+        args = [a.format(**values) for a in cmd.args]
+        full = ["npm", "run", "--silent", "cli", "--"] + args
+        t0 = time.monotonic()
+        try:
+            cp = subprocess.run(full, cwd=ROOT, capture_output=True, text=True, timeout=timeout or self.timeout,
+                                stdin=subprocess.DEVNULL, env={**os.environ, "NO_COLOR": "1"})
+        except subprocess.TimeoutExpired:
+            self.cli_seconds += time.monotonic() - t0
+            raise Failed(f"timeout after {timeout or self.timeout}s: {' '.join(args[:2])}")
+        except FileNotFoundError as e:
+            self._cli_ok = False
+            raise Blocked(f"cannot run npm: {e}")
+        el = time.monotonic() - t0
+        text = (cp.stdout or "") + "\n" + (cp.stderr or "")
+        if cp.returncode != 0:
+            low = text.lower()
+            if any(m in low for m in cmdtab.BLOCKED_MARKERS):
+                if "missing script" in low:
+                    self._cli_ok = False
+                raise Blocked(f"CLI command '{args[0]}' not available")
+            self.cli_seconds += el
+            if not check:
+                return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out if out is not None and out.exists() else outdir, full)
+            raise Failed(f"CLI '{args[0]}' exit {cp.returncode}: {(cp.stderr or cp.stdout).strip()[-200:]}")
+        self.cli_seconds += el
+        if pages:
+            self.cli_pages += pages
+        if out is not None and not out.exists():
+            raise Failed(f"CLI '{args[0]}' exit 0 but wrote no output file")
+        return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or (outdir if cmd.out_ext == ".d" or "{outdir}" in " ".join(cmd.args) else None), full)
+
+    # ---- result ---------------------------------------------------------
+    def finish(self, metric_name: str, value: float | None, secondary: dict | None = None, notes: str = "") -> Record:
+        secondary = {k: (round(v, 6) if isinstance(v, float) else v) for k, v in (secondary or {}).items()}
+        band = self.bands[self.goal_id]
+        rec = Record(self.run_id, self.goal_id, self.tc, metric_name=metric_name, secondary=secondary)
+        if value is None:
+            rec.status, rec.score = "Failed", 0
+            rec.notes = "; ".join(self.notes + [notes or "no metric value"])
+            return rec
+        rec.metric_value = round(float(value), 6)
+        score = map_score(float(value), band)
+        score, hits = apply_caps(score, band, secondary)
+        rec.score = score
+        rec.status = "Passed" if score >= band["pass"] else "Failed"
+        if self.cli_pages and self.cli_seconds:
+            rec.latency_sec_per_page = round(self.cli_seconds / self.cli_pages, 3)
+        if self.thin:
+            rec.label = "unverified"
+        extra = ", ".join(f"{k}={v}" for k, v in secondary.items())
+        rec.notes = "; ".join([n for n in ([notes] + self.notes + hits + ([extra] if extra else [])) if n])
+        return rec
+
+
+def blank(ctx_run: str, goal: str, tc: str, status: str, notes: str) -> Record:
+    return Record(ctx_run, goal, tc, 0, status, notes=notes)
+
+
+def run_case(ctx: Ctx, module) -> Record:
+    ctx.begin(module.GOAL, module.TC)
+    try:
+        return module.run(ctx)
+    except Blocked as e:
+        return blank(ctx.run_id, module.GOAL, module.TC, "Blocked", str(e))
+    except NoGT as e:
+        return blank(ctx.run_id, module.GOAL, module.TC, "NoGroundTruth", str(e))
+    except Failed as e:
+        r = blank(ctx.run_id, module.GOAL, module.TC, "Failed", str(e))
+        return r
+    except Exception as e:  # harness bug or unexpected output shape: never crash the run
+        tb = traceback.format_exc().strip().splitlines()[-1]
+        return blank(ctx.run_id, module.GOAL, module.TC, "Failed", f"harness error: {type(e).__name__}: {tb[:200]}")

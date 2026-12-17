@@ -54,7 +54,7 @@ Optional on any item: `checked_by` (second reader), `note`.
 | headings | BOOK-04, BOOK-06, MAN-04 | `title, level (1..4), page`, optional `printed_page`, `role` (chapter/section/front/back) | whole printed table of contents and every chapter start found in the first 60 pages, or all if fewer |
 | codes | MAN-03 | `page, crop, dpi, text, code_type` (part/catalog/section/measure/fm/other) | 25+ per file, exact characters (0 vs O, 1 vs l matter) |
 | figures | MAN-05, RES-06 | `page, crop, dpi, caption` (caption text as printed, may be empty) | 3+ per file |
-| redaction_targets | MAN-06 | `text, page, crop, dpi, occurrences` (count of occurrences of that exact string anywhere in the file, optional) | 10 distinct strings per file, mix of names, numbers, words |
+| redaction_targets | MAN-06 | `text, page, crop, dpi` (all required; crop = box around that string), optional `occurrences` (count of occurrences of that exact string anywhere in the file, optional) | 10 distinct strings per file, mix of names, numbers, words |
 | form_lines | FORM-03 | `page, line_id` (as printed, e.g. "1a", "7"), `label` (printed label text, first 60 chars), `crop` | all numbered lines on 2 pages per form |
 | metadata | RES-05 | one item per file: `title, authors[], report_number, date (YYYY-MM-DD or YYYY), abstract, source` (e.g. "NTRS record 19930092590") | all fields; from NTRS record or the PDF cover page |
 | index_entries | MISC-01 | `page, crop, dpi, entry, page_refs[]` (strings as printed) | 25 per file |
