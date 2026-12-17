@@ -4,15 +4,16 @@
  * the HeadingSource interface so layout blocks from WP2 can replace it:
  * `blocksHeadingSource` already reads 'headline' blocks when a page has them.
  */
-import { capsRatio, buildLines, letters, median, type StructLine } from './lines';
+import { capsRatio, buildLines, findGutter, letters, median, type StructLine } from './lines';
+import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
 
 const KEYWORD_NUMBERED = /^(chapter|part|book|section|article|lesson|appendix|volume|title|canto|act|scene|plate|table of)\b\.?\s*([ivxlcdm]+\b|\d+\b|[a-z]\b|[a-z]-\d+\b)?/i;
 const KEYWORD_STRUCT = /^(preface|prefatory note|foreword|introduction|contents|table of contents|index|bibliography|glossary|abstract|summary|references|conclusions?|acknowledg(?:e)?ments?|appendix|appendices|epilogue|prologue|errata|dedication|list of (?:figures|tables|illustrations)|notes|nomenclature|symbols|introductory|general (?:principles|provisions|information)|definitions)\b/i;
-const ROMAN_HEAD = /^([IVXLC]{1,7})\s*[.)\]]\s*\S/;
+const ROMAN_HEAD = /^([IVXLC]{1,7})\s*[.)\]]\s*(?!\p{Lu}\.\s)\S/u;
 const NUM_HEAD = /^(?:(\d{1,3}(?:\.\d{1,3}){1,3})\.?|(\d{1,3})[.)])\s+\p{Lu}/u;
-const ALPHA_HEAD = /^([A-Z])[.)]\s+\p{Lu}/u;
+const ALPHA_HEAD = /^([A-Z])[.)]\s+(?!\p{Lu}\.)\p{Lu}/u;
 
 export interface HeadingOptions {
   /** Lowest score to accept. Default 3. */
@@ -50,6 +51,73 @@ function levelHint(text: string, partsPresent: boolean): number | undefined {
   return undefined;
 }
 
+
+/** Weak, short words at the ends of a scanned line are ornament and edge noise ("Cl LIST OF GRADUATES. OY,"): drop them. */
+export function trimNoise(line: StructLine): StructLine {
+  const ws = [...line.words];
+  const weak = (w: StructLine['words'][number]) => w.confidence < 65 && (w.text.length <= 3 || !/^\p{L}{3,}[.,;:]?$/u.test(w.text));
+  let changed = false;
+  while (ws.length > 1 && weak(ws[ws.length - 1])) { ws.pop(); changed = true; }
+  while (ws.length > 1 && weak(ws[0])) { ws.shift(); changed = true; }
+  if (!changed) return line;
+  return {
+    ...line, words: ws, text: ws.map(w => w.text).join(' '), box: unionBox(ws.map(w => w.box)),
+    confidence: ws.reduce((a, w) => a + w.confidence, 0) / ws.length,
+  };
+}
+
+/** Lines that stack into one heading (a title over several lines, a heading that wraps). Same column, tight, alike. */
+function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean): StructLine[] {
+  const order = [...ls].sort((a, b) => colOf(a) - colOf(b) || a.box.y - b.box.y || a.box.x - b.box.x);
+  const out: StructLine[] = [];
+  let group: StructLine[] = [];
+  const smallOnly = (l: StructLine) => l.words.length <= 2 && l.words.every(w => SMALL.has(w.text.toLowerCase().replace(/[^\p{L}]/gu, '')));
+  const flush = () => {
+    // A "By" or "and" line closing the stack belongs to what follows (the byline), not to the title.
+    const tail: StructLine[] = [];
+    while (group.length > 1 && smallOnly(group[group.length - 1])) tail.unshift(group.pop()!);
+    if (group.length > 1) {
+      const ws = group.flatMap(l => l.words);
+      out.push({
+        ...group[0], words: ws, text: group.map(l => l.text).join(' '), box: unionBox(group.map(l => l.box)),
+        height: median(group.map(l => l.height)), size: median(group.map(l => l.size)), confidence: group.reduce((a, l) => a + l.confidence, 0) / group.length,
+        bold: group.reduce((a, l) => a + l.bold, 0) / group.length, italic: 0,
+      });
+    } else if (group.length === 1) out.push(group[0]);
+    out.push(...tail);
+    group = [];
+  };
+  const centre = (l: StructLine) => l.box.x + l.box.w / 2;
+  const sentence = (l: StructLine) => /[.!?]$/.test(l.text.trim()) && l.words.length > 6;
+  for (const l of order) {
+    const a = group[group.length - 1];
+    if (a) {
+      const c = colOf(l);
+      const gap = l.box.y - (a.box.y + a.box.h);
+      const sameH = Math.abs(l.height - a.height) <= Math.max(a.height, l.height) * 0.35 || Math.abs(l.size - a.size) <= Math.max(a.size, l.size) * 0.25;
+      const short = a.words.length <= 9 && l.words.length <= 9 && group.length < 4;
+      const capsBoth = capsRatio(a.text) >= 0.85 && capsRatio(l.text) >= 0.85;
+      const wrap = /-$/.test(a.text.trim()) && l.words.length <= 3 && /^\p{Ll}/u.test(l.text.trim());
+      const centred = Math.abs(centre(l) - centre(a)) < blockW(c) * 0.06 && (isTitleCase(a.text) || smallOnly(a)) && (isTitleCase(l.text) || smallOnly(l)) && !sentence(a) && !sentence(l);
+      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && (capsBoth || wrap || centred)) { group.push(l); continue; }
+      // A cover or title page: few lines, centred capitals set well apart still read as one title.
+      const spread = sparse && capsBoth && short && a.confidence >= 70 && l.confidence >= 70 && gap < Math.max(a.height, l.height) * 6 && Math.abs(centre(l) - centre(a)) < blockW(c) * 0.12;
+      if (colOf(a) === c && a.row !== l.row && spread) { group.push(l); continue; }
+    }
+    flush();
+    group = [l];
+  }
+  flush();
+  return out.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+}
+
+/** A scan page that OCR could not read (rotated plate, photograph): little confident text. A noisy cover with a clear title is not garbage. */
+export function isGarbagePage(page: StructurePage): boolean {
+  const sure = page.words.filter(w => w.confidence >= 85 && /\p{L}{2,}/u.test(w.text)).length;
+  if (sure >= 6) return false;
+  return (page.ocrMeanConfidence ?? 100) < 60 || page.words.length < 12;
+}
+
 /** The built-in heuristic. */
 export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSource {
   const threshold = options.threshold ?? 3;
@@ -63,30 +131,53 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
       const ignoreDigital = pages.length >= 6 && scanShare >= 0.6;
       const tocPages = findTocPages(pages, pageLines, furniture.skip);
       // Body size per page (median height of lines with 5+ words) and for the document.
-      const bodyPer = pageLines.map((ls, i) => median(ls.filter(l => l.words.length >= 5 && !furniture.skip[i].has(l)).map(l => l.height)));
+      const bodyPer = pageLines.map((ls, i) => median(ls.filter(l => l.words.length >= 5 && !furniture.skip[i].has(l)).map(l => l.size)));
       const docBody = median(bodyPer.filter(b => b > 0));
       const scored: Scored[] = [];
       pages.forEach((page, pi) => {
         if (ignoreDigital && page.kind === 'digital') return;
         // Garbage pages (rotated plates, photographs): OCR finds a few noisy words, no real text.
-        if (page.kind === 'scan' && ((page.ocrMeanConfidence ?? 100) < 60 || page.words.length < 12)) return;
-        const ls = pageLines[pi].filter(l => !furniture.skip[pi].has(l) && !(tocPages.has(pi) && !/^(table of )?contents\b/i.test(l.text.trim())));
+        if (page.kind === 'scan' && isGarbagePage(page)) return;
+        const kept = pageLines[pi].filter(l => !furniture.skip[pi].has(l) && !(tocPages.has(pi) && !/^(table of )?contents\b/i.test(l.text.trim())));
+        const trimmed = page.kind === 'scan' ? kept.map(trimNoise) : kept;
+        if (!trimmed.length) return;
+        // Two text columns (or a two-page spread): neighbours, margins and centring are measured inside the line's own column.
+        const gx = findGutter(trimmed, page);
+        const colOf = (l: StructLine): number => (gx === undefined ? 0 : l.box.x < gx - 4 && l.box.x + l.box.w > gx + 4 ? 0 : l.box.x + l.box.w / 2 < gx ? 1 : 2);
+        const body = bodyPer[pi] > 0 ? (page.kind === 'digital' ? docBody || bodyPer[pi] : bodyPer[pi]) : docBody || median(trimmed.map(l => l.size));
+        const extents = new Map<number, { l: number; w: number }>();
+        for (const c of [0, 1, 2]) {
+          const long = trimmed.filter(l => l.words.length >= 5 && (c === 0 || colOf(l) === c));
+          const lefts = long.map(l => l.box.x), rights = long.map(l => l.box.x + l.box.w);
+          const l0 = lefts.length >= 3 ? median(lefts) : median(trimmed.filter(l => l.words.length >= 5).map(l => l.box.x)) || page.width * 0.12;
+          const r0 = rights.length >= 3 ? median(rights) : median(trimmed.filter(l => l.words.length >= 5).map(l => l.box.x + l.box.w)) || page.width * 0.88;
+          extents.set(c, { l: l0, w: Math.max(1, r0 - l0) });
+        }
+        const pitches = new Map<number, number>();
+        for (const c of [0, 1, 2]) {
+          const col = trimmed.filter(l => colOf(l) === c && l.words.length >= 4).sort((a, b) => a.box.y - b.box.y);
+          const d: number[] = [];
+          for (let k = 1; k < col.length; k++) { const dy = col[k].box.y - col[k - 1].box.y; if (dy > 0 && dy < Math.max(col[k].height, col[k - 1].height) * 2.2) d.push(dy); }
+          pitches.set(c, d.length >= 5 ? median(d) : 0);
+        }
+        const pitchOf = (c: number) => pitches.get(c) ?? 0;
+        const sparse = trimmed.filter(l => l.confidence >= 70).length <= 12;
+        const ls = stackHeadingLines(trimmed, colOf, c => extents.get(c)!.w, sparse);
         if (!ls.length) return;
-        const body = bodyPer[pi] > 0 ? (page.kind === 'digital' ? docBody || bodyPer[pi] : bodyPer[pi]) : docBody || median(ls.map(l => l.height));
-        const lefts = ls.filter(l => l.words.length >= 5).map(l => l.box.x);
-        const rights = ls.filter(l => l.words.length >= 5).map(l => l.box.x + l.box.w);
-        const blockL = lefts.length ? median(lefts) : page.width * 0.12;
-        const blockR = rights.length ? median(rights) : page.width * 0.88;
-        const blockW = Math.max(1, blockR - blockL);
+        const stacked = new Set(ls.filter(l => l.words.length > 0 && trimmed.every(t => t !== l)));
         ls.forEach((line, i) => {
+          const col = colOf(line);
+          const { l: blockL, w: blockW } = extents.get(col)!;
+          const sameCol = (o: StructLine) => col === 0 || colOf(o) === 0 || colOf(o) === col;
           const text = textOf(line);
           const lt = letters(text);
           const wordsN = line.words.length;
+          const isStack = stacked.has(line);
           if (lt.length < 3 || wordsN > 16) return;
           const signals: string[] = [];
           let score = 0;
           const caps = capsRatio(text);
-          const rel = body > 0 ? line.height / body : 1;
+          const rel = body > 0 ? line.size / body : 1;
           const digits = (text.match(/\d/g) ?? []).length;
           const odd = (text.match(/[^\p{L}\p{N}\s.,;:'"()&\-–—]/gu) ?? []).length;
           if (odd / text.length > 0.2 || digits / text.length > 0.45) return;
@@ -101,21 +192,30 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
             else { score += 1.5; signals.push('numbered'); }
           }
           const commas = (text.match(/,/g) ?? []).length;
-          if (caps >= 0.85 && wordsN <= 10 && (lt.length >= 5 || wordsN > 1 || kw || structKw)) { score += 1.5; signals.push('caps'); }
+          if (caps >= 0.85 && wordsN <= (isStack ? 14 : 10) && (lt.length >= 5 || wordsN > 1 || kw || structKw)) { score += 1.5; signals.push('caps'); }
+          if (isStack && caps >= 0.85) { score += 1; signals.push('stacked-caps'); }
           if (rel >= 1.35) { score += 2; signals.push('larger'); }
           else if (rel >= 1.15) { score += 1; signals.push('slightly-larger'); }
           if (line.bold >= 0.7 && (body === 0 || rel >= 0.95)) { score += 1; signals.push('bold'); }
           // White space around the line, in line heights.
-          const prev = ls.slice(0, i).reverse().find(o => o.box.y + o.box.h <= line.box.y + line.box.h * 0.5 && Math.abs(o.row - line.row) > 0);
-          const next = ls.slice(i + 1).find(o => o.box.y >= line.box.y + line.box.h * 0.5 && o.row !== line.row);
-          const gapAbove = prev ? (line.box.y - (prev.box.y + prev.box.h)) / Math.max(1, line.height) : 3;
-          const gapBelow = next ? (next.box.y - (line.box.y + line.box.h)) / Math.max(1, line.height) : 3;
+          const prev = ls.filter(o => sameCol(o) && o !== line && o.box.y + o.box.h <= line.box.y + line.box.h * 0.5 && o.row !== line.row).sort((a, b) => b.box.y - a.box.y)[0];
+          const next = ls.filter(o => sameCol(o) && o !== line && o.box.y >= line.box.y + line.box.h * 0.5 && o.row !== line.row).sort((a, b) => a.box.y - b.box.y)[0];
+          let gapAbove = prev ? (line.box.y - (prev.box.y + prev.box.h)) / Math.max(1, line.height) : 3;
+          let gapBelow = next ? (next.box.y - (line.box.y + line.box.h)) / Math.max(1, line.height) : 3;
+          // Small type with tight leading: a gap that is much wider than the column's own line pitch counts as white space.
+          const pitch = pitchOf(col);
+          if (pitch > 0) {
+            if (prev && line.box.y - prev.box.y >= pitch * 1.5) gapAbove = Math.max(gapAbove, 1.0);
+            if (next && next.box.y - line.box.y >= pitch * 1.45) gapBelow = Math.max(gapBelow, 0.8);
+          }
           if (gapAbove >= 1.0) { score += 1; signals.push('space-above'); }
           if (gapBelow >= 0.8 && gapAbove >= 1.0) { score += 0.5; signals.push('space-below'); }
           const cx = line.box.x + line.box.w / 2;
           if (Math.abs(cx - (blockL + blockW / 2)) < blockW * 0.06 && line.box.w < blockW * 0.8) { score += 0.5; signals.push('centred'); }
-          if (wordsN <= 6 && isTitleCase(text) && !/[.,;:!?]$/.test(text) && !/[:\d]/.test(text) && gapAbove >= 1.0 && gapBelow >= 0.35 && next && next.words.length >= 4 && next.box.x <= blockL + blockW * 0.12) { score += 2; signals.push('title-case-isolated'); }
+          if (wordsN <= (isStack ? 10 : 7) && isTitleCase(text) && !/[.,;:!?]$/.test(text) && !/[:\d]/.test(text) && gapAbove >= 1.0 && gapBelow >= 0.35 && next && next.words.length >= 4 && next.box.x <= blockL + blockW * 0.12) { score += 2; signals.push('title-case-isolated'); }
           // Penalties.
+          if (rel < 0.85 && body > 0 && caps < 0.85) { score -= 1.5; signals.push('smaller'); }
+          if (prev && /^by\b/i.test(textOf(prev)) && prev.words.length <= 3) { score -= 3; signals.push('byline'); }
           if (commas >= 2 && caps < 0.8) { score -= 2; signals.push('commas'); }
           if (/[,;]$/.test(text) && caps < 0.8) { score -= 2; signals.push('ends-comma'); }
           if (/^\p{Ll}/u.test(text) && !hint) { score -= 1.5; signals.push('lowercase-start'); }
@@ -194,12 +294,24 @@ function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: St
     return { text, box, page: first.page, score: Math.max(...g.map(s => s.score)), hint: first.hint, rel: first.rel, signals: [...new Set(g.flatMap(s => s.signals))] };
   }).filter(h => letters(h.text).length >= 3);
   const parts = raw.some(h => /^(part|book|volume)\b/i.test(h.text));
-  const hinted = raw.some(h => (parts ? levelHint(h.text, true) : h.hint) === 1);
-  // Style classes among headings with no level hint: bigger and capitalised ranks higher.
-  const styleKey = (h: (typeof raw)[number]) => (h.rel >= 1.35 ? 2 : h.rel >= 1.15 ? 1 : 0) * 10 + (h.signals.includes('caps') ? 4 : 0) + (h.signals.includes('bold') ? 2 : 0);
-  const classes = [...new Set(raw.filter(h => (parts ? levelHint(h.text, true) : h.hint) === undefined).map(styleKey))].sort((a, b) => b - a);
+  // A word like "Introduction" is a hint, not proof: in a book of ordinary sub-headings it is one of them. It only counts as a
+  // level-1 hint when it is not in the style most headings share.
+  const SOFT = /^(introduction|introductory|summary|conclusions?|notes|definitions|general\b|nomenclature|symbols|abstract|references)\b/i;
+  const numbered = (h: (typeof raw)[number]) => h.signals.includes('keyword+number') || h.signals.includes('numbered');
+  const unhinted = (h: (typeof raw)[number]) => (parts ? levelHint(h.text, true) : h.hint) === undefined;
+  const isSoft = (h: (typeof raw)[number]) => !numbered(h) && SOFT.test(h.text);
+  const plainCount = raw.filter(h => unhinted(h) || isSoft(h)).length;
+  const useStyle = (h: (typeof raw)[number]) => unhinted(h) || (isSoft(h) && plainCount >= 3);
+  const hinted = raw.some(h => !useStyle(h) && (parts ? levelHint(h.text, true) : h.hint) === 1);
+  // Size classes: sizes within about 20% of each other are one class (OCR heights jitter), bigger classes rank higher.
+  const rels = raw.filter(useStyle).map(h => h.rel).sort((a, b) => b - a);
+  const centres: number[] = [];
+  for (const r of rels) if (!centres.length || r < centres[centres.length - 1] / 1.2) centres.push(r);
+  const sizeRank = (rel: number) => { const i = centres.findIndex(c => rel >= c / 1.2); return i < 0 ? centres.length : i; };
+  const styleKey = (h: (typeof raw)[number]) => sizeRank(h.rel) * 2 + (h.signals.includes('caps') ? 0 : 1);
+  const classes = [...new Set(raw.filter(useStyle).map(styleKey))].sort((a, b) => a - b);
   const out: HeadingCandidate[] = raw.map(h => {
-    let level = parts ? levelHint(h.text, true) : h.hint;
+    let level = useStyle(h) ? undefined : parts ? levelHint(h.text, true) : h.hint;
     if (level === undefined) level = Math.min(3, classes.indexOf(styleKey(h)) + (hinted ? 2 : 1));
     return {
       page: pages[h.page].pageNumber, text: h.text, level, box: h.box,
@@ -215,6 +327,7 @@ export function clean(text: string): string {
     .replace(/[_·•]{2,}/g, ' ')
     .replace(/\.{2,}.*$/, '')
     .replace(/\s+/g, ' ')
+    .replace(/(\p{L})- (\p{Ll})/gu, '$1$2')
     .replace(/\s+\d{1,4}$/, m => (/^\s+\d{1,4}$/.test(m) && /\p{L}/u.test(text) && text.length > 12 ? '' : m))
     .replace(/^[\s|\\/'"‘’“”`~*•\-—–_]+/, '')
     .replace(/[\s|\\/_]+$/, '')
