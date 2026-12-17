@@ -30,7 +30,7 @@ import { makeSearchable, pagesWithVisibleText } from '../../../engine/searchable
 import { checkCoverage, planSections, slugify } from '../../../engine/split/sections';
 import { loadSource, writeSectionPdf } from '../../../engine/split/writer';
 import { extractTables } from '../../../engine/tables/extract';
-import { openPdf, pdfOps, platform, sha256, kb, withOcr } from './shared';
+import { newOcrService, openPdf, pdfOps, platform, sha256, kb, withOcr } from './shared';
 import { parsePages, raceAbort, stemOf, throwIfCancelled, CancelledError, type ToolContext, type ToolFile, type ToolOptions, type ToolResult } from './types';
 
 export interface InputFile { name: string; bytes: Uint8Array }
@@ -382,7 +382,7 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
       if (steps.searchable || steps.text) {
         const visible = await pagesWithVisibleText(bytes);
         const results: { pageNumber: number; words: never; groups: never; skewDeg: number }[] = [];
-        let service = (await import('./shared')).newOcrService();
+        let service = newOcrService();
         const stop = () => { void service.close().catch(() => {}); };
         ctx.signal.addEventListener('abort', stop, { once: true });
         try {
@@ -408,7 +408,7 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
               row.pagesTimedOut++;
               row.status = 'partial';
               void service.close().catch(() => {});
-              service = (await import('./shared')).newOcrService();
+              service = newOcrService();
             }
             page.cleanup();
           }

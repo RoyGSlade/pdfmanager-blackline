@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Download, Loader2, XCircle } from 'lucide-react';
 import type { ToolDef, InputFile } from './runners/tools';
 import { CancelledError, type ToolFile, type ToolOptions, type ToolResult } from './runners/types';
@@ -12,11 +12,15 @@ function defaults(tool: ToolDef): ToolOptions {
 }
 
 function DownloadLink({ file }: { file: ToolFile }) {
-  const url = useMemo(() => URL.createObjectURL(new Blob([file.data as BlobPart], { type: file.mime })), [file]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    const made = URL.createObjectURL(new Blob([file.data as BlobPart], { type: file.mime }));
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
   const size = typeof file.data === 'string' ? file.data.length : file.data.length;
   return (
-    <a href={url} download={file.name} className={`${secondary} w-full justify-start sm:w-auto`}>
+    <a href={url || undefined} download={file.name} className={`${secondary} w-full justify-start sm:w-auto`}>
       <Download size={16} aria-hidden="true" />
       <span className="min-w-0 truncate">{file.name}</span>
       <span className="shrink-0 text-xs text-white/50">{size >= 1_000_000 ? `${(size / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1000))} KB`}</span>
