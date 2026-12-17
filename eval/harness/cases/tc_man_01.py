@@ -24,16 +24,22 @@ def run(ctx):
         sub, mp = ctx.subset(f["filename"], pages, strip_text=True)
         r = ctx.cli("MAN-01", sub, pages=len(pages), tag=f["filename"][:20])
         text = U.read_text_output(r.out)
+        ntext = M.norm_text(text)     # locate() offsets are into the NORMALISED text: slice that, never the raw text (review round 3)
+        floor = 0                     # items come in document order: a step is expected after the previous found step
         for it in items:
-            pos = []
+            pos, item_start = [], None
             for s in it["steps"]:
-                loc = M.locate(s.get("text_start") or s["number"], text, 80.0) if s.get("text_start") else None
+                loc = M.locate(s.get("text_start") or s["number"], text, 80.0, after=floor) if s.get("text_start") else None
                 pos.append(loc[0] if loc else None)
+                if loc:
+                    floor = loc[0] + 1
+                    if item_start is None:
+                        item_start = loc[0]
             for a, b in zip(pos, pos[1:]):
                 order.append(1.0 if a is not None and b is not None and a < b else 0.0)
             for c in it.get("callouts", []):
-                loc = M.locate(c["text_start"], text, 80.0)
-                ok = bool(loc) and c["type"].lower() in text[max(0, loc[0] - 60):loc[0] + 5].lower()
+                loc = M.locate(c["text_start"], text, 80.0, after=item_start)
+                ok = bool(loc) and c["type"].lower() in ntext[max(0, loc[0] - 60):loc[0] + 5].lower()
                 callouts.append(1.0 if ok else 0.0)
     a, b = R.mean(order), R.mean(callouts)
     parts = [x for x in (a, b) if x is not None]
