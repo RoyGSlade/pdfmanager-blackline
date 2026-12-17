@@ -49,12 +49,12 @@ COMMANDS: dict[str, Cmd] = {
     "MAN-03": C("ocr", "{input}", "--out", "{out}", "--format", "text", ext=".txt"),
     "MAN-04": C("split", "{input}", "--outdir", "{outdir}", "--index", "{outdir}/index.json", ext=".d", note="one file per section plus index.json [{title,start_page,end_page,file}]"),
     "MAN-05": C("clean", "{input}", "--out", "{out}", ext=".pdf", note="deskew + compress without binarising figures"),
-    "MAN-06": C("redact", "{input}", "--out", "{out}", "--terms-file", "{terms}", ext=".pdf", note="terms file: one literal per line"),
+    "MAN-06": C("redact", "{input}", "--out", "{out}", "--keywords-file", "{terms}", ext=".pdf", note="terms file: one literal per line"),
     # forms
     "FORM-01": C("fillable", "{input}", "--out", "{out}", ext=".pdf", note="input is the harness-flattened IRS form"),
     "FORM-02": C("fillable", "{input}", "--out", "{out}", ext=".pdf", note="then Playwright fill/save/re-read of the output"),
     "FORM-03": C("form-schema", "{input}", "--out", "{out}", ext=".json", note="JSON {fields:[{line_id,label,...}]}"),
-    "FORM-04": C("redact", "{input}", "--out", "{out}", "--pii", "ssn,ein,account,routing", ext=".pdf"),
+    "FORM-04": C("redact", "{input}", "--out", "{out}", "--pii", "all", ext=".pdf"),
     "FORM-05": C("convert", "{input}", "--out", "{out}", ext=".pdf", note="conversion/flatten that must keep the page background"),
     "FORM-06": C("flatten", "{input}", "--out", "{out}", "--values-json", "{out}.values.json", ext=".pdf"),
     # research
