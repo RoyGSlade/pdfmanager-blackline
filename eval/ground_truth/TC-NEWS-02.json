@@ -1,0 +1,356 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-02",
+ "goal_id": "NEWS-02",
+ "kind": "phrases",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Phrases read from 300 DPI renders of the page image; boxes drawn by eye in PDF points (origin top-left) and verified by overlaying them on the render. Box accuracy about +-4 pt. No text layer or OCR used.",
+ "files": [
+  {
+   "filename": "oakland-tribune-1898-11-25_1898-11-25.pdf",
+   "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+   "pages": 6,
+   "items": [
+    {
+     "text": "Oakland Tribune",
+     "category": "name",
+     "page": 1,
+     "box": [
+      257,
+      33,
+      826,
+      91
+     ],
+     "note": "masthead, blackletter",
+     "id": "NEWS-02-oakland-trib-001"
+    },
+    {
+     "text": "OAKLAND, CALIFORNIA, FRIDAY EVENING, NOVEMBER 25, 1898.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      283,
+      109,
+      808,
+      124
+     ],
+     "note": "dateline",
+     "id": "NEWS-02-oakland-trib-002"
+    },
+    {
+     "text": "VOL. XXXXV",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      35,
+      109,
+      116,
+      124
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-003"
+    },
+    {
+     "text": "NO. 616",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      1000,
+      109,
+      1043,
+      124
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-004"
+    },
+    {
+     "text": "Weather Forecast",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      33,
+      36,
+      149,
+      51
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-005"
+    },
+    {
+     "text": "MORE MONEY IS ASKED FOR PHILIPPINES.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      25,
+      134,
+      312,
+      293
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-006"
+    },
+    {
+     "text": "AGED WIDOW FALLS INTO A FIREPLACE.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      775,
+      134,
+      1065,
+      290
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-007"
+    },
+    {
+     "text": "Louise Hastings",
+     "category": "name",
+     "page": 1,
+     "box": [
+      774,
+      315,
+      926,
+      344
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-008"
+    },
+    {
+     "text": "THANKSGIVING DAY OBSERVED IN FAR MANILLA.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      322,
+      138,
+      471,
+      239
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-009"
+    },
+    {
+     "text": "COL. BURNS FOR THE UNITED STATES SENATE.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      475,
+      138,
+      620,
+      239
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-010"
+    },
+    {
+     "text": "CLAIMS HER SON IS DUKE OF PORTLAND.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      623,
+      138,
+      768,
+      246
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-011"
+    },
+    {
+     "text": "PACIFIC MAIL COMPANY HAS A COMPETITOR.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      322,
+      605,
+      471,
+      667
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-012"
+    },
+    {
+     "text": "HARD AT WORK ON THE MESSAGE.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      322,
+      848,
+      467,
+      899
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-013"
+    },
+    {
+     "text": "QUIET AFTER LAST NIGHT'S BLOODY WORK.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      22,
+      909,
+      170,
+      1014
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-014"
+    },
+    {
+     "text": "TRAGIC END OF A NIGHT OF PLEASURE.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      174,
+      909,
+      315,
+      1014
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-015"
+    },
+    {
+     "text": "STORIES OF HARDSHIPS IN CUBA DENIED.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      772,
+      703,
+      917,
+      804
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-016"
+    },
+    {
+     "text": "FRENCH LAWS FOR INSPECTING OUR LIVE STOCK.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      623,
+      804,
+      765,
+      880
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-017"
+    },
+    {
+     "text": "BRANDES BREAKS DOWN AND WEEPS LIKE A CHILD",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      623,
+      1047,
+      917,
+      1130
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-018"
+    },
+    {
+     "text": "MASSACHUSETTS LEAGUE OPPOSES OUR NEW POLICY.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      174,
+      1214,
+      315,
+      1279
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-019"
+    },
+    {
+     "text": "DEATH ROLL OF PORTO RICO AND SANTIAGO.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      322,
+      1214,
+      464,
+      1279
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-020"
+    },
+    {
+     "text": "Spaniards Want to Know if We Will Give Them a Hundred Million.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      22,
+      314,
+      320,
+      404
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-021"
+    },
+    {
+     "text": "An Army Chaplain Says the Management Was Good.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      772,
+      827,
+      897,
+      885
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-022"
+    },
+    {
+     "text": "Two Negro Soldiers Killed in a Riot at Anniston.",
+     "category": "phrase",
+     "page": 1,
+     "box": [
+      22,
+      1033,
+      169,
+      1095
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-023"
+    },
+    {
+     "text": "DR. C. H. WALKER.",
+     "category": "name",
+     "page": 1,
+     "box": [
+      950,
+      1030,
+      1040,
+      1040
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-024"
+    },
+    {
+     "text": "WM. J. DINGEE",
+     "category": "name",
+     "page": 1,
+     "box": [
+      945,
+      1381,
+      1054,
+      1399
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-025"
+    },
+    {
+     "text": "CHAS. H. WOOD",
+     "category": "name",
+     "page": 1,
+     "box": [
+      980,
+      1089,
+      1038,
+      1099
+     ],
+     "note": "",
+     "id": "NEWS-02-oakland-trib-026"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,858 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-03",
+ "goal_id": "MAN-03",
+ "kind": "codes",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of the content pages (the only pages with text; page 1 is a notice page, others blank). Codes transcribed character by character. Boxes in PDF points estimated from crops, +-3 pt. These five files are USDA administrative instructions, not parts catalogs, so only 8-20 codes per file exist; far below the 25 target.",
+ "files": [
+  {
+   "filename": "CAT11098984033_1956-01-01.pdf",
+   "sha256": "7fc0554a07988aa60f694f6b09a6e744241c781f3e3f31e86a8b37059e625c21",
+   "pages": 4,
+   "items": [
+    {
+     "page": 3,
+     "text": "AMS INSTRUCTION No. 371-2",
+     "code_type": "fm",
+     "crop": [
+      372,
+      59,
+      522,
+      73
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-001",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "AUX. 1",
+     "code_type": "fm",
+     "crop": [
+      485,
+      72,
+      523,
+      82
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-002",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "371-2",
+     "code_type": "fm",
+     "crop": [
+      162,
+      255,
+      220,
+      265
+     ],
+     "note": "in body: \"AMS Instruction No. 371-2\"",
+     "id": "MAN-03-CAT110989840-003",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "A,D1,D2,D5,M",
+     "code_type": "other",
+     "crop": [
+      180,
+      629,
+      253,
+      638
+     ],
+     "note": "distribution codes, printed \"A,D1,D2,D5,M\"",
+     "id": "MAN-03-CAT110989840-004",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "7-30-56",
+     "code_type": "other",
+     "crop": [
+      487,
+      629,
+      529,
+      638
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-005",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "AUG 13 1957",
+     "code_type": "other",
+     "crop": [
+      320,
+      576,
+      389,
+      591
+     ],
+     "note": "rubber date stamp, grey",
+     "id": "MAN-03-CAT110989840-006",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "280.39",
+     "code_type": "catalog",
+     "crop": [
+      28,
+      15,
+      72,
+      28
+     ],
+     "note": "handwritten library number, top-left; medium confidence",
+     "id": "MAN-03-CAT110989840-007",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "134A",
+     "code_type": "catalog",
+     "crop": [
+      28,
+      28,
+      72,
+      42
+     ],
+     "note": "handwritten, second line; medium confidence",
+     "id": "MAN-03-CAT110989840-008",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "CAT11098984045_1955-01-01.pdf",
+   "sha256": "c454c312af344083d4e876bba26e1dae1e5df887310cac7594144d25580351c7",
+   "pages": 4,
+   "items": [
+    {
+     "page": 3,
+     "text": "AMS PY-INSTRUCTION NO. 910",
+     "code_type": "fm",
+     "crop": [
+      352,
+      88,
+      509,
+      100
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-001",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "(Poultry Grading)-1",
+     "code_type": "fm",
+     "crop": [
+      388,
+      101,
+      503,
+      112
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-002",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "SUPPLEMENT NO. 2",
+     "code_type": "fm",
+     "crop": [
+      394,
+      125,
+      490,
+      135
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-003",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "AUG 13 1957",
+     "code_type": "other",
+     "crop": [
+      205,
+      65,
+      275,
+      78
+     ],
+     "note": "date stamp partly overprinted by typing; medium confidence",
+     "id": "MAN-03-CAT110989840-004",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "No. 910",
+     "code_type": "fm",
+     "crop": [
+      459,
+      282,
+      501,
+      292
+     ],
+     "note": "body: \"AMS PY-Instruction No. 910\"",
+     "id": "MAN-03-CAT110989840-005",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "XVIII",
+     "code_type": "section",
+     "crop": [
+      483,
+      343,
+      513,
+      352
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-006",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "§70.133",
+     "code_type": "section",
+     "crop": [
+      87,
+      366,
+      135,
+      377
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-007",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "§70.131 (b)",
+     "code_type": "section",
+     "crop": [
+      441,
+      402,
+      506,
+      414
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-008",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "12/14 Turkeys",
+     "code_type": "measure",
+     "crop": [
+      267,
+      596,
+      344,
+      607
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-009",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "14/16 Turkeys",
+     "code_type": "measure",
+     "crop": [
+      267,
+      607,
+      344,
+      619
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-010",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "600 lbs.",
+     "code_type": "measure",
+     "crop": [
+      393,
+      549,
+      440,
+      559
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-011",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "Page 28a",
+     "code_type": "other",
+     "crop": [
+      463,
+      696,
+      512,
+      705
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-012",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "11-18-55",
+     "code_type": "other",
+     "crop": [
+      463,
+      707,
+      512,
+      718
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110989840-013",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "CAT11099675064_1948-01-01.pdf",
+   "sha256": "5cb71582f375560e95b70ae679c6e177ae9549c14e9fb604dd39510cd45b956b",
+   "pages": 4,
+   "items": [
+    {
+     "page": 3,
+     "text": "PMA A-36",
+     "code_type": "other",
+     "crop": [
+      77,
+      61,
+      128,
+      71
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-001",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "8-25-47",
+     "code_type": "other",
+     "crop": [
+      77,
+      48,
+      121,
+      58
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-002",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "Number 158",
+     "code_type": "fm",
+     "crop": [
+      295,
+      67,
+      356,
+      77
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-003",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "101.7",
+     "code_type": "section",
+     "crop": [
+      62,
+      139,
+      93,
+      148
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-004",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "8-20-47",
+     "code_type": "other",
+     "crop": [
+      62,
+      151,
+      104,
+      161
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-005",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "103.2",
+     "code_type": "section",
+     "crop": [
+      62,
+      199,
+      92,
+      208
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-006",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "12-18-47",
+     "code_type": "other",
+     "crop": [
+      62,
+      211,
+      110,
+      220
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-007",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "446.1",
+     "code_type": "section",
+     "crop": [
+      428,
+      210,
+      457,
+      220
+     ],
+     "note": "in \"PMA Instruction 446.1\"",
+     "id": "MAN-03-CAT110996750-008",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "454.1",
+     "code_type": "section",
+     "crop": [
+      158,
+      222,
+      194,
+      232
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-009",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "113.1",
+     "code_type": "section",
+     "crop": [
+      62,
+      282,
+      92,
+      291
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-010",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "7-22-48",
+     "code_type": "other",
+     "crop": [
+      63,
+      307,
+      104,
+      316
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-011",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "347.1",
+     "code_type": "section",
+     "crop": [
+      64,
+      354,
+      93,
+      364
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-012",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "3-6-47",
+     "code_type": "other",
+     "crop": [
+      64,
+      366,
+      99,
+      375
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-013",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "112.2",
+     "code_type": "section",
+     "crop": [
+      63,
+      473,
+      93,
+      482
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-014",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "2-20-46",
+     "code_type": "other",
+     "crop": [
+      63,
+      485,
+      105,
+      494
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-015",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "112.3",
+     "code_type": "section",
+     "crop": [
+      63,
+      533,
+      94,
+      543
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-016",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "6-17-46",
+     "code_type": "other",
+     "crop": [
+      63,
+      545,
+      105,
+      554
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-017",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "CAT11099675082_1950-01-01.pdf",
+   "sha256": "2cb3463cb8e97f83bb767617ce80403c6ba46700cf204922ec7f44435b01a87c",
+   "pages": 6,
+   "items": [
+    {
+     "page": 4,
+     "text": "PMA PROCEDURE TRANSMITTAL NO. 215",
+     "code_type": "fm",
+     "crop": [
+      185,
+      40,
+      382,
+      51
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-001",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "212.1",
+     "code_type": "section",
+     "crop": [
+      63,
+      78,
+      92,
+      87
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-002",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "218.1",
+     "code_type": "section",
+     "crop": [
+      63,
+      125,
+      92,
+      134
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-003",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "9-22-49",
+     "code_type": "other",
+     "crop": [
+      63,
+      137,
+      104,
+      147
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-004",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "218.2",
+     "code_type": "section",
+     "crop": [
+      63,
+      220,
+      92,
+      230
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-005",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "9-2-49",
+     "code_type": "other",
+     "crop": [
+      62,
+      233,
+      97,
+      243
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-006",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "2-2-50",
+     "code_type": "other",
+     "crop": [
+      108,
+      268,
+      145,
+      278
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-007",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "352.1",
+     "code_type": "section",
+     "crop": [
+      61,
+      351,
+      90,
+      361
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-008",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "500.1",
+     "code_type": "section",
+     "crop": [
+      61,
+      449,
+      90,
+      458
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-009",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "1-30-50",
+     "code_type": "other",
+     "crop": [
+      60,
+      461,
+      103,
+      470
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-010",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "606.6",
+     "code_type": "section",
+     "crop": [
+      60,
+      567,
+      90,
+      577
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-011",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "2-3-50",
+     "code_type": "other",
+     "crop": [
+      60,
+      580,
+      97,
+      589
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-012",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "PMA 203.4",
+     "code_type": "section",
+     "crop": [
+      280,
+      589,
+      341,
+      600
+     ],
+     "note": "in \"(formerly PMA 203.4)\"",
+     "id": "MAN-03-CAT110996750-013",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "(B-15)",
+     "code_type": "other",
+     "crop": [
+      255,
+      542,
+      290,
+      552
+     ],
+     "note": "distribution code",
+     "id": "MAN-03-CAT110996750-014",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "Page 2",
+     "code_type": "other",
+     "crop": [
+      62,
+      668,
+      97,
+      677
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-015",
+     "dpi": 300
+    },
+    {
+     "page": 4,
+     "text": "2-20-50",
+     "code_type": "other",
+     "crop": [
+      61,
+      679,
+      103,
+      688
+     ],
+     "note": "",
+     "id": "MAN-03-CAT110996750-016",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "CAT31368063012_1956-01-01.pdf",
+   "sha256": "e6db5f6ffbfd1da23f3944d8e8c5d69a5a4f1cc11e0e5a19d18ed1cafcda0de5",
+   "pages": 4,
+   "items": [
+    {
+     "page": 3,
+     "text": "FAS FIELD INSTRUCTION NO. 13",
+     "code_type": "fm",
+     "crop": [
+      330,
+      107,
+      500,
+      117
+     ],
+     "note": "",
+     "id": "MAN-03-CAT313680630-001",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "May 11, 1956",
+     "code_type": "other",
+     "crop": [
+      330,
+      119,
+      403,
+      129
+     ],
+     "note": "",
+     "id": "MAN-03-CAT313680630-002",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "FAS Report 90",
+     "code_type": "fm",
+     "crop": [
+      108,
+      214,
+      191,
+      224
+     ],
+     "note": "",
+     "id": "MAN-03-CAT313680630-003",
+     "dpi": 300
+    },
+    {
+     "page": 3,
+     "text": "F76",
+     "code_type": "catalog",
+     "crop": [
+      51,
+      37,
+      88,
+      52
+     ],
+     "note": "handwritten top-left; medium confidence",
+     "id": "MAN-03-CAT313680630-004",
+     "dpi": 300
+    }
+   ]
+  }
+ ]
+}

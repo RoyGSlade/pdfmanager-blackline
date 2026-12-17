@@ -1,0 +1,201 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-BOOK-02",
+ "goal_id": "BOOK-02",
+ "kind": "hyphenation",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops; recorded only line-end hyphens (soft) and compound hyphens (true) clearly visible. THIN: low hyphen density on headgear (wide lines); henrygeorge pages other than 9 not yet done.",
+ "files": [
+  {
+   "filename": "henrygeorgeecono00fill_0_1914-01-01.pdf",
+   "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+   "pages": 16,
+   "items": [
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "digni-",
+     "next_fragment": "fied",
+     "joined": "dignified",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-001",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "Eco-",
+     "next_fragment": "nomy",
+     "joined": "Economy",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-002",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "un-",
+     "next_fragment": "conscious",
+     "joined": "unconscious",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-003",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "dis-",
+     "next_fragment": "proves",
+     "joined": "disproves",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-004",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      145,
+      216,
+      252
+     ],
+     "fragment": "funda-",
+     "next_fragment": "mental",
+     "joined": "fundamental",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-005",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      216,
+      38,
+      398,
+      145
+     ],
+     "fragment": "evolu-",
+     "next_fragment": "tion",
+     "joined": "evolution",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-006",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "headgearantique00hgoog_1879-01-01.pdf",
+   "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+   "pages": 63,
+   "items": [
+    {
+     "page": 22,
+     "crop": [
+      88,
+      132,
+      390,
+      385
+     ],
+     "fragment": "coif-",
+     "next_fragment": "fure",
+     "joined": "coiffure",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-headgearanti-001",
+     "dpi": 300
+    },
+    {
+     "page": 22,
+     "crop": [
+      88,
+      132,
+      390,
+      385
+     ],
+     "fragment": "Fong-",
+     "next_fragment": "whang",
+     "joined": "Fong-whang",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed as \"Fong-whang\".",
+     "id": "BOOK-02-headgearanti-002",
+     "dpi": 300
+    },
+    {
+     "page": 32,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "Anglo-",
+     "next_fragment": "Saxon",
+     "joined": "Anglo-Saxon",
+     "hyphen_type": "true",
+     "note": "Mid-line compound at start of line.",
+     "id": "BOOK-02-headgearanti-003",
+     "dpi": 300
+    },
+    {
+     "page": 32,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed with hyphen.",
+     "id": "BOOK-02-headgearanti-004",
+     "dpi": 300
+    },
+    {
+     "page": 26,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed \"head-dress.\"",
+     "id": "BOOK-02-headgearanti-005",
+     "dpi": 300
+    }
+   ]
+  }
+ ]
+}

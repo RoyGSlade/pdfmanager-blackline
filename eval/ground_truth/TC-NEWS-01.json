@@ -1,0 +1,207 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-01",
+ "goal_id": "NEWS-01",
+ "kind": "snippets",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of rendered pages with the Read tool and transcribed by eye; no text layer or OCR used. Damaged print noted per item; unreadable glyphs marked [illegible].",
+ "files": [
+  {
+   "filename": "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
+   "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+   "pages": 8,
+   "items": [
+    {
+     "page": 1,
+     "crop": [
+      350,
+      140,
+      690,
+      205
+     ],
+     "role": "headline",
+     "text": "'TIS NOT DEAD YET. ACTION DISAPPROVED.",
+     "note": "Two adjacent column headlines read left to right; first has a leading apostrophe.",
+     "id": "NEWS-01-hawaiian-gaz-001",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      350,
+      290,
+      520,
+      400
+     ],
+     "role": "lead",
+     "text": "Students of the Sun Will Call at Honolulu—Want to Determine Exact Longitude—Proceed to Japan After Ten Days in This City. WASHINGTON, April 3.—The Pacific cable project was once more the subject of discussion by the House",
+     "note": "Print has a speck before 'Call'. Last line of crop cut after 'House Commit-', text stops before it.",
+     "id": "NEWS-01-hawaiian-gaz-002",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      520,
+      290,
+      695,
+      380
+     ],
+     "role": "lead",
+     "text": "Answers Received From Washington. Position of Affairs Satisfactory to the Republic—No Social Relations Between Willis and Government. The attitude of the Government in",
+     "note": "Deck of the 'Action Disapproved' article.",
+     "id": "NEWS-01-hawaiian-gaz-003",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      345,
+      560,
+      520,
+      670
+     ],
+     "role": "body",
+     "text": "of these figures. The company has abandoned its intention to try and secure a mid-ocean station on the Marshall Islands, which are under the control of the German Government, and has fixed upon the Midway Islands,, which are uninhabited and belong to the United States.",
+     "note": "Double comma after Islands is as printed. Final line is slightly clipped by the crop top-line but legible; medium-high confidence.",
+     "id": "NEWS-01-hawaiian-gaz-004",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      695,
+      355,
+      860,
+      470
+     ],
+     "role": "body",
+     "text": "Forty-first Day. The Senate opened at 10 a. m. Prayer by Chaplain H. W. Peck. Minutes of the previous meeting were read and approved. After third reading and passage of the kerosene oil bill, the tax bill was taken up for consideration. When the clause referring to tax on barber shops was reached Senator",
+     "note": "First word of the body prints as 'Tho' (broken e); transcribed as the intended word 'The'.",
+     "id": "NEWS-01-hawaiian-gaz-005",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      860,
+      190,
+      1034,
+      300
+     ],
+     "role": "body",
+     "text": "Yesterday was a red letter day in the House of Representatives, for the appropriation bill was torn so as to be, in parts, unrecognizable. From the moment when the last echo of the amount appropriated to military pay rolls sped around the room and out of the windows, and Rep. Winston moved to lop off $3,000, there was a suspicion of unrest along the row of seats occupied by the Ministers.",
+     "note": "'Representatives' has a damaged e (prints as 'Representativ,s').",
+     "id": "NEWS-01-hawaiian-gaz-006",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      520,
+      385,
+      695,
+      470
+     ],
+     "role": "body",
+     "text": "relation to the actions of Minister Willis in declining to celebrate January 17th as an Hawaiian national holiday has been severely criticised by one section of the community, who favored Minister Willis for what they are pleased to consider his anti-Government sympathies.",
+     "note": "Sentence fragment: starts mid-sentence at top of column.",
+     "id": "NEWS-01-hawaiian-gaz-007",
+     "dpi": 300
+    }
+   ]
+  },
+  {
+   "filename": "portsmouth-daily-times-1894-06-05_1894-06-05.pdf",
+   "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+   "pages": 4,
+   "items": [
+    {
+     "page": 1,
+     "crop": [
+      10,
+      195,
+      185,
+      300
+     ],
+     "role": "headline",
+     "text": "Gov. McKinley Wired of Possible Need of Troops. Desperate Intentions Are Ascribed to Some of the Ohio Miners.",
+     "note": "Headline and deck, centred; small bold sub-deck below not included.",
+     "id": "NEWS-01-portsmouth-d-001",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      10,
+      290,
+      185,
+      380
+     ],
+     "role": "lead",
+     "text": "COLUMBUS, O., June 5.—The mining district in Lawrence county is the latest to develop mob law. Sheriff Ward telegraphed the governor Monday afternoon as follows:",
+     "note": "Dateline in small caps. Scratchy print, some letters broken.",
+     "id": "NEWS-01-portsmouth-d-002",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      485,
+      200,
+      645,
+      285
+     ],
+     "role": "body",
+     "text": "WASHINGTON, June 5.—Senator Gray, as chairman of the special committee to investigate the alleged operations of the sugar trust in connection with tariff legislation Monday submitted to the senate the second batch of testimony taken before that committee concerning the examination of all the democratic members of the finance committee, including Senators Voorhees,",
+     "note": "Line-end hyphens joined (testi-mony, com-mittee).",
+     "id": "NEWS-01-portsmouth-d-003",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      320,
+      195,
+      485,
+      300
+     ],
+     "role": "headline",
+     "text": "The Wildest Reports Come From That District. Coal Train Stopped and a Bridge Fired in Sight of the Militia.",
+     "note": "Headline and deck; bold sub-deck below not included.",
+     "id": "NEWS-01-portsmouth-d-004",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      636,
+      205,
+      800,
+      260
+     ],
+     "role": "headline",
+     "text": "Congressman Keifer's Plan for Settling Labor Troubles. A Board of Arbitration Consisting of Five Members To Be Created.",
+     "note": "Headline and deck.",
+     "id": "NEWS-01-portsmouth-d-005",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      636,
+      255,
+      800,
+      345
+     ],
+     "role": "lead",
+     "text": "The Board to Assemble in the Capitol of the State Where Difference Exist, Hear Evidence and Arbitrate the Matter—Its Decisions to Be Binding. WASHINGTON, June 5.—A plan for adjusting labor differences through a national board of arbitration has been",
+     "note": "'Difference Exist' as printed. Sub-deck is bold small type, a few letters damaged; medium confidence on it.",
+     "id": "NEWS-01-portsmouth-d-006",
+     "dpi": 300
+    }
+   ]
+  }
+ ]
+}

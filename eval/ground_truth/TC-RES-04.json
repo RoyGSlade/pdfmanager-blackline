@@ -1,0 +1,371 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-04",
+ "goal_id": "RES-04",
+ "kind": "phrases",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Cover/report-documentation pages rendered at 100-300 DPI and read by eye; boxes in PDF points (top-left origin) estimated from grid-overlaid renders, +-3 pt. Abstract terms given without box. Hidden text layer not used.",
+ "files": [
+  {
+   "filename": "nasa_19730022970_Analysis_of_a_water_table_simulatio.pdf",
+   "sha256": "cd8cba185175da3778bf26398233532905e93e3900db3dfd7508e517453e8571",
+   "pages": 27,
+   "items": [
+    {
+     "text": "NASA TM X-2884",
+     "category": "report_id",
+     "page": 1,
+     "note": "top right of cover",
+     "box": [
+      457,
+      113,
+      576,
+      130
+     ],
+     "id": "RES-04-nasa_1973002-001"
+    },
+    {
+     "text": "N74-31702",
+     "category": "report_id",
+     "page": 1,
+     "note": "handwritten accession no. above report no.; medium confidence",
+     "box": [
+      454,
+      91,
+      598,
+      111
+     ],
+     "id": "RES-04-nasa_1973002-002"
+    },
+    {
+     "text": "ANALYSIS OF A WATER TABLE SIMULATION OF A TRANSPIRATIONALLY COOLED NOZZLE",
+     "category": "phrase",
+     "page": 1,
+     "note": "title on cover",
+     "box": [
+      40,
+      526,
+      471,
+      576
+     ],
+     "id": "RES-04-nasa_1973002-003"
+    },
+    {
+     "text": "Albert F. Kascak",
+     "category": "author",
+     "page": 1,
+     "note": "",
+     "box": [
+      40,
+      606,
+      199,
+      626
+     ],
+     "id": "RES-04-nasa_1973002-004"
+    },
+    {
+     "text": "Lewis Research Center",
+     "category": "name",
+     "page": 1,
+     "note": "",
+     "box": [
+      42,
+      640,
+      209,
+      656
+     ],
+     "id": "RES-04-nasa_1973002-005"
+    },
+    {
+     "text": "1973",
+     "category": "year",
+     "page": 1,
+     "note": "in OCTOBER 1973 on cover",
+     "box": [
+      540,
+      711,
+      584,
+      725
+     ],
+     "id": "RES-04-nasa_1973002-006"
+    },
+    {
+     "text": "E-7524",
+     "category": "report_id",
+     "page": 2,
+     "note": "performing organization report no., box 8",
+     "box": [
+      379,
+      139,
+      412,
+      150
+     ],
+     "id": "RES-04-nasa_1973002-007"
+    },
+    {
+     "text": "Albert F. Kascak",
+     "category": "author",
+     "page": 2,
+     "note": "",
+     "box": [
+      56,
+      143,
+      137,
+      153
+     ],
+     "id": "RES-04-nasa_1973002-008"
+    },
+    {
+     "text": "Water table",
+     "category": "term",
+     "page": 2,
+     "note": "key words box 17",
+     "box": [
+      57,
+      583,
+      110,
+      593
+     ],
+     "id": "RES-04-nasa_1973002-009"
+    },
+    {
+     "text": "Transpiration",
+     "category": "term",
+     "page": 2,
+     "note": "",
+     "box": [
+      57,
+      597,
+      121,
+      606
+     ],
+     "id": "RES-04-nasa_1973002-010"
+    },
+    {
+     "text": "Nozzle",
+     "category": "term",
+     "page": 2,
+     "note": "",
+     "box": [
+      57,
+      611,
+      88,
+      620
+     ],
+     "id": "RES-04-nasa_1973002-011"
+    },
+    {
+     "text": "Heat transfer",
+     "category": "term",
+     "page": 2,
+     "note": "",
+     "box": [
+      57,
+      624,
+      118,
+      634
+     ],
+     "id": "RES-04-nasa_1973002-012"
+    },
+    {
+     "text": "Technical Memorandum",
+     "category": "phrase",
+     "page": 2,
+     "note": "box 13 type of report",
+     "id": "RES-04-nasa_1973002-013"
+    },
+    {
+     "text": "boundary layer",
+     "category": "term",
+     "page": 2,
+     "note": "abstract: \"complete-mixing boundary layer\"",
+     "id": "RES-04-nasa_1973002-014"
+    },
+    {
+     "text": "inviscid flow",
+     "category": "term",
+     "page": 2,
+     "note": "abstract",
+     "id": "RES-04-nasa_1973002-015"
+    }
+   ]
+  },
+  {
+   "filename": "nasa_19750006642_Investigation_of_the_Kline-Fogleman.pdf",
+   "sha256": "71ad02f3622dba7fa70b48b47537127809da8617f0753a01db8380264621b1b4",
+   "pages": 26,
+   "items": [
+    {
+     "text": "AE-74-1054-1",
+     "category": "report_id",
+     "page": 2,
+     "note": "",
+     "box": [
+      437,
+      166,
+      506,
+      177
+     ],
+     "id": "RES-04-nasa_1975000-001"
+    },
+    {
+     "text": "Investigation of the Kline-Fogleman Airfoil Section for Rotor Blade Applications",
+     "category": "phrase",
+     "page": 2,
+     "note": "title page",
+     "box": [
+      160,
+      225,
+      450,
+      273
+     ],
+     "id": "RES-04-nasa_1975000-002"
+    },
+    {
+     "text": "Kline-Fogleman",
+     "category": "term",
+     "page": 2,
+     "note": "",
+     "box": [
+      279,
+      225,
+      358,
+      236
+     ],
+     "id": "RES-04-nasa_1975000-003"
+    },
+    {
+     "text": "Edward Lumsdaine",
+     "category": "author",
+     "page": 2,
+     "note": "",
+     "box": [
+      256,
+      502,
+      347,
+      512
+     ],
+     "id": "RES-04-nasa_1975000-004"
+    },
+    {
+     "text": "William S. Johnson",
+     "category": "author",
+     "page": 2,
+     "note": "",
+     "box": [
+      250,
+      514,
+      353,
+      524
+     ],
+     "id": "RES-04-nasa_1975000-005"
+    },
+    {
+     "text": "Lynn M. Fletcher",
+     "category": "author",
+     "page": 2,
+     "note": "",
+     "box": [
+      256,
+      526,
+      347,
+      536
+     ],
+     "id": "RES-04-nasa_1975000-006"
+    },
+    {
+     "text": "Judith E. Peach",
+     "category": "author",
+     "page": 2,
+     "note": "",
+     "box": [
+      262,
+      538,
+      347,
+      548
+     ],
+     "id": "RES-04-nasa_1975000-007"
+    },
+    {
+     "text": "Semi-Annual Report",
+     "category": "phrase",
+     "page": 2,
+     "note": "",
+     "box": [
+      250,
+      379,
+      353,
+      389
+     ],
+     "id": "RES-04-nasa_1975000-008"
+    },
+    {
+     "text": "National Aeronautics and Space Administration",
+     "category": "name",
+     "page": 2,
+     "note": "",
+     "box": [
+      171,
+      679,
+      428,
+      689
+     ],
+     "id": "RES-04-nasa_1975000-009"
+    },
+    {
+     "text": "NSG 1054",
+     "category": "report_id",
+     "page": 2,
+     "note": "Research Grant NSG 1054",
+     "box": [
+      310,
+      714,
+      365,
+      724
+     ],
+     "id": "RES-04-nasa_1975000-010"
+    },
+    {
+     "text": "December 15, 1974",
+     "category": "year",
+     "page": 2,
+     "note": "",
+     "box": [
+      251,
+      749,
+      348,
+      760
+     ],
+     "id": "RES-04-nasa_1975000-011"
+    },
+    {
+     "text": "The University of Tennessee",
+     "category": "name",
+     "page": 1,
+     "note": "cover; printed THE UNIVERSITY OF TENNESSEE",
+     "box": [
+      222,
+      735,
+      482,
+      752
+     ],
+     "id": "RES-04-nasa_1975000-012"
+    },
+    {
+     "text": "N75-14714",
+     "category": "report_id",
+     "page": 1,
+     "note": "dot-matrix NTIS line at foot of cover; medium confidence",
+     "box": [
+      491,
+      780,
+      552,
+      791
+     ],
+     "id": "RES-04-nasa_1975000-013"
+    }
+   ]
+  }
+ ]
+}

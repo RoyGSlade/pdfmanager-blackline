@@ -1,0 +1,270 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-FORM-03",
+ "goal_id": "FORM-03",
+ "kind": "form_lines",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI renders of irs_f1040s3.pdf page 1 (2026 Schedule 3). Line ids and label text transcribed from the printed form; label first 60 chars. Only this one form is covered.",
+ "files": [
+  {
+   "filename": "irs_f1040s3.pdf",
+   "sha256": "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c",
+   "pages": 1,
+   "items": [
+    {
+     "page": 1,
+     "line_id": "1",
+     "label": "Foreign tax credit. Attach Form 1116 if required",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-001"
+    },
+    {
+     "page": 1,
+     "line_id": "2",
+     "label": "Credit for child and dependent care expenses from Form 2441,",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-002"
+    },
+    {
+     "page": 1,
+     "line_id": "3",
+     "label": "Education credits from Form 8863, line 19",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-003"
+    },
+    {
+     "page": 1,
+     "line_id": "4",
+     "label": "Retirement savings contributions credit. Attach Form 8880",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-004"
+    },
+    {
+     "page": 1,
+     "line_id": "5a",
+     "label": "Residential clean energy credit from Form 5695, line 3",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-005"
+    },
+    {
+     "page": 1,
+     "line_id": "5b",
+     "label": "Reserved for future use",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-006"
+    },
+    {
+     "page": 1,
+     "line_id": "6",
+     "label": "Other nonrefundable credits:",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-007"
+    },
+    {
+     "page": 1,
+     "line_id": "6a",
+     "label": "General business credit. Attach Form 3800",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-008"
+    },
+    {
+     "page": 1,
+     "line_id": "6b",
+     "label": "Credit for prior year minimum tax. Attach Form 8801",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-009"
+    },
+    {
+     "page": 1,
+     "line_id": "6c",
+     "label": "Adoption credit. Attach Form 8839",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-010"
+    },
+    {
+     "page": 1,
+     "line_id": "6d",
+     "label": "Credit for the elderly or disabled. Attach Schedule R",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-011"
+    },
+    {
+     "page": 1,
+     "line_id": "6e",
+     "label": "Reserved for future use",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-012"
+    },
+    {
+     "page": 1,
+     "line_id": "6f",
+     "label": "Clean vehicle credit. Attach Form 8936",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-013"
+    },
+    {
+     "page": 1,
+     "line_id": "6g",
+     "label": "Mortgage interest credit. Attach Form 8396",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-014"
+    },
+    {
+     "page": 1,
+     "line_id": "6h",
+     "label": "District of Columbia first-time homebuyer credit. Attach For",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-015"
+    },
+    {
+     "page": 1,
+     "line_id": "6i",
+     "label": "Qualified electric vehicle credit. Attach Form 8834",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-016"
+    },
+    {
+     "page": 1,
+     "line_id": "6j",
+     "label": "Alternative fuel vehicle refueling property credit. Attach F",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-017"
+    },
+    {
+     "page": 1,
+     "line_id": "6k",
+     "label": "Credit to holders of tax credit bonds. Attach Form 8912",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-018"
+    },
+    {
+     "page": 1,
+     "line_id": "6l",
+     "label": "Amount on Form 8978, line 14. See instructions",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-019"
+    },
+    {
+     "page": 1,
+     "line_id": "6m",
+     "label": "Credit for previously owned clean vehicles. Attach Form 8936",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-020"
+    },
+    {
+     "page": 1,
+     "line_id": "6z",
+     "label": "Other nonrefundable credits. List type and amount:",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-021"
+    },
+    {
+     "page": 1,
+     "line_id": "7",
+     "label": "Total other nonrefundable credits. Add lines 6a through 6z",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-022"
+    },
+    {
+     "page": 1,
+     "line_id": "8",
+     "label": "Add lines 1 through 4, 5a, and 7. Enter here and on Form 104",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-023"
+    },
+    {
+     "page": 1,
+     "line_id": "9",
+     "label": "Net premium tax credit. Attach Form 8962",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-024"
+    },
+    {
+     "page": 1,
+     "line_id": "10",
+     "label": "Amount paid with request for extension to file (see instruct",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-025"
+    },
+    {
+     "page": 1,
+     "line_id": "11",
+     "label": "Excess social security and tier 1 RRTA tax withheld",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-026"
+    },
+    {
+     "page": 1,
+     "line_id": "12",
+     "label": "Credit for federal tax on fuels. Attach Form 4136",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-027"
+    },
+    {
+     "page": 1,
+     "line_id": "13",
+     "label": "Other payments or refundable credits:",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-028"
+    },
+    {
+     "page": 1,
+     "line_id": "13a",
+     "label": "Form 2439",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-029"
+    },
+    {
+     "page": 1,
+     "line_id": "13b",
+     "label": "Section 1341 credit for repayment of amounts included in inc",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-030"
+    },
+    {
+     "page": 1,
+     "line_id": "13c",
+     "label": "Net elective payment election amount from Form 3800, Part II",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-031"
+    },
+    {
+     "page": 1,
+     "line_id": "13d",
+     "label": "Deferred amount of net 965 tax liability (see instructions)",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-032"
+    },
+    {
+     "page": 1,
+     "line_id": "13e",
+     "label": "Total section 1062 applicable net tax liability. Enter amoun",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-033"
+    },
+    {
+     "page": 1,
+     "line_id": "13z",
+     "label": "Other refundable credits (see instructions):",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-034"
+    },
+    {
+     "page": 1,
+     "line_id": "14",
+     "label": "Total other payments or refundable credits. Add lines 13a th",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-035"
+    },
+    {
+     "page": 1,
+     "line_id": "15",
+     "label": "Add lines 9 through 12 and 14. Enter here and on Form 1040, ",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-036"
+    }
+   ]
+  }
+ ]
+}
