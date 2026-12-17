@@ -9,7 +9,7 @@ OCR uses at most `--workers` Tesseract workers (default min(cores-1, 4)).
 
 ```
 pdfmanager ocr <pdf> [--format text|markdown|words|json] [--pages 1-3] [--out file]
-               [--dpi 300] [--psm N] [--workers N] [--no-deskew] [--no-columns] [--no-correct]
+               [--dpi 300] [--psm N] [--splitter xycut|layout] [--workers N] [--no-deskew] [--no-columns] [--no-correct]
                [--min-confidence 25]
 ```
 - Reads page IMAGES only (an existing text layer is ignored): deskew, paper clean-up, upscale of
@@ -23,7 +23,7 @@ pdfmanager ocr <pdf> [--format text|markdown|words|json] [--pages 1-3] [--out fi
 ## searchable
 
 ```
-pdfmanager searchable <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--workers N]
+pdfmanager searchable <pdf> --out <file.pdf> [--pages 1-3] [--dpi N] [--workers N]
                       [--keep-existing-text] [--force] [--stats stats.json] [same OCR flags as ocr]
 ```
 - Adds an invisible text layer (render mode 3, Helvetica, one positioned run per word) read from the

@@ -11,7 +11,7 @@ import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type CommandContext, type FileResult, type FileRunOptions, type ParsedArgs } from '../lib/types';
 import { ocrOptionsFromFlags } from './ocr';
 
-const USAGE = `pdfmanager searchable <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--workers N]
+const USAGE = `pdfmanager searchable <pdf> --out <file.pdf> [--pages 1-3] [--dpi N] [--workers N]
                       [--keep-existing-text] [--force] [--no-deskew] [--no-columns] [--no-correct]
 
 Adds an invisible, positioned text layer (render mode 3) read from the page

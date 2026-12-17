@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { ocrPages } from '../../src/engine/imaging/runOcr';
 import type { EnhancedOcrOptions, EnhancedOcrResult } from '../../src/engine/imaging/ocr';
+import { layoutColumnSplitter } from '../../src/engine/imaging/columns';
+import { splitColumnsFromImage } from '../../src/engine/layout';
 import { createOcrService } from '../../src/engine/ocr/service';
 import { PdfOpenError } from '../../src/engine/platform/types';
 import { intFlag, parsePageRange, stringFlag } from '../lib/args';
@@ -22,6 +24,7 @@ code-aware correction, and writes the text.
   --dpi      working resolution, 100-600 (default 300, lowered so the page is at most 3000 px wide)
   --psm      force one Tesseract page-segmentation mode for every block
   --workers  most OCR workers (default min(cores-1, 4))
+  --splitter xycut (default, built in) | layout (WP2's column finder)
   --no-deskew / --no-columns / --no-correct  switch a step off
   --out      write to a file instead of stdout`;
 
@@ -31,6 +34,8 @@ export function ocrOptionsFromFlags(flags: ParsedArgs['flags']): EnhancedOcrOpti
   if (flags.psm !== undefined) o.psm = intFlag(flags, 'psm', 3, 0, 13);
   if (flags.deskew === false) o.deskew = false;
   if (flags.columns === false) o.columns = false;
+  else if (flags.splitter === 'layout') o.columns = layoutColumnSplitter(img => splitColumnsFromImage(img));
+  else if (flags.splitter !== undefined && flags.splitter !== 'xycut') throw new CliError('--splitter must be xycut or layout.', 2);
   if (flags.correct === false) o.postCorrect = false;
   if (flags['min-confidence'] !== undefined) o.minConfidence = intFlag(flags, 'min-confidence', 25, 0, 100);
   return o;

@@ -241,3 +241,20 @@ export function orderBlocks(rects: Rect[], dpi: number): Rect[] {
     .sort((a, b) => a.c - b.c || a.r.y - b.r.y || a.r.x - b.r.x)
     .map(e => e.r);
 }
+
+/**
+ * Adapter for WP2's bitmap column finder (`splitColumnsFromImage`): same
+ * `ColumnSplitter` interface, so it can replace `xyCutSplitter` unchanged.
+ * Its boxes are full-height columns in points; they are converted to pixels.
+ */
+export function layoutColumnSplitter(find: (image: import('../doc/model').PageImage) => import('../doc/model').Box[]): ColumnSplitter {
+  return {
+    split(page) {
+      const image = { width: page.width, height: page.height, dpi: page.dpi, getData: () => { const d = new Uint8ClampedArray(page.width * page.height * 4); for (let i = 0; i < page.data.length; i++) { const v = page.data[i]; d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } return d; } };
+      const k = page.dpi / 72;
+      const boxes = find(image);
+      if (boxes.length === 0) return [{ x: 0, y: 0, w: page.width, h: page.height }];
+      return boxes.map(b => ({ x: Math.max(0, b.x * k), y: Math.max(0, b.y * k), w: b.w * k, h: b.h * k }));
+    },
+  };
+}
