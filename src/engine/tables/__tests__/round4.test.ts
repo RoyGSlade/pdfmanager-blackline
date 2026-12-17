@@ -63,3 +63,21 @@ describe('ditto marks in listings', () => {
     expect(p.rows[3].label).toBe('Lumber, board measure, (ft.)');
   });
 });
+
+describe('newspaper column gutters', () => {
+  it('looks for tables inside each printed column', async () => {
+    const { findTables } = await import('../finder');
+    // two prose-less columns side by side; a table sits in the right one only
+    const left = wordsFromRows(Array.from({ length: 12 }, () => [['one two three four five six', 10] as [string, number]]), { y0: 100 });
+    const right = wordsFromRows([
+      [['Name', 220], ['Date', 300], ['Qty', 340]],
+      [['Alpha', 220], ['Feb. 1', 300], ['12', 340]],
+      [['Beta', 220], ['Feb. 3', 300], ['40', 340]],
+      [['Gamma', 220], ['Feb. 6', 300], ['7', 340]],
+    ], { y0: 100 });
+    const t = findTables([...left, ...right], { page: 1, pageWidth: 400, pageHeight: 900, gutters: [200] });
+    expect(t.length).toBe(1);
+    expect(t[0].box.x).toBeGreaterThanOrEqual(200);
+    expect(t[0].rows.map(r => r[0].text)).toEqual(expect.arrayContaining(['Alpha', 'Beta', 'Gamma']));
+  });
+});

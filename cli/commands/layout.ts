@@ -22,6 +22,7 @@ top-left), reading index and text.
              (a scan's hidden text layer is ignored) | force: OCR every page | off: use the text layer as is
   --dpi      OCR resolution (default 300)
   --workers  OCR workers (default 2)
+  --column-grid  newspapers: join each printed column's running text by the detected column grid (off by default: built on one page, not yet checked on others)
   --no-image skip the page render used for rules, frames and pictures
   --out      write the JSON to a file instead of stdout
 Put the PDF path before the options.`;
@@ -52,6 +53,7 @@ export async function runPipelineFromFlags(ctx: CommandContext, input: string, f
     workers: intFlag(flags, 'workers', 2, 1, 4),
     cores: os.availableParallelism(),
     imageEvidence: flags.image !== false,
+    columnGrid: flags['column-grid'] === true,
     note: m => ctx.note(m),
   });
   if (pages && result.pages.length === 0) throw new CliError(`"${input}" has ${result.pageCount} page(s); --pages ${pagesFlag} selects none of them.`, 2);
@@ -76,7 +78,7 @@ async function manifestFor(ctx: CommandContext, input: string, flags: FileRunOpt
 
 const command: CliCommand = {
   name: 'layout',
-  booleanFlags: ['image'],
+  booleanFlags: ['image', 'column-grid'],
   summary: 'Page layout: typed blocks with reading order as a JSON manifest',
   usage: USAGE,
   outputExtension: '.json',

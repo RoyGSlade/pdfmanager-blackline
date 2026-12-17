@@ -53,7 +53,7 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
   for (const pageNumber of [...new Set(pageNumbers)].sort((a, b) => a - b)) {
     const pw = await getPageWords(doc, pageNumber, options);
     heights[pageNumber] = pw.height;
-    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height, ...(pw.newspaper ? { gutters: pw.newspaper.gutters } : {}) });
     if (pw.rules) {
       // A grid of ruling lines beats word gaps: ruled tables replace gap-based ones that sit on the same spot.
       const ruled = findRuledTables(pw.words, pw.rules, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
