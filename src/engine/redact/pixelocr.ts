@@ -39,23 +39,28 @@ export function inkBox(canvas: PlatformCanvas, threshold = 215): { x: number; y:
  * Reads a page, or regions of it (`crops` in display points; undefined = the whole page), in several passes each.
  * Returns, per crop, the words of each pass in display points. The page is rendered once, capped to a size OCR can afford.
  */
-export async function readPixels(platform: Platform, service: OcrService, page: PDFPageProxy, crops: (Box | undefined)[], dpiWanted = 300): Promise<Word[][][]> {
+export async function readPixels(platform: Platform, service: OcrService, page: PDFPageProxy, crops: (Box | undefined)[], dpiWanted = 300, extraDpis: number[] = []): Promise<Word[][][]> {
   const base = page.getViewport({ scale: 1 });
-  const dpi = Math.min(dpiWanted, (4500 * 72) / Math.max(base.width, base.height));
-  const canvas = await renderPageToCanvas(platform, page, dpi);
-  const k = dpi / 72;
-  const ink = inkBox(canvas);
-  const result: Word[][][] = [];
-  for (const requested of crops) {
-    if (!ink) { result.push([]); continue; }
-    const area = requested ? { x: requested.x * k, y: requested.y * k, w: requested.w * k, h: requested.h * k } : { x: 0, y: 0, w: canvas.width, h: canvas.height };
-    const x0 = Math.max(area.x, ink.x), y0 = Math.max(area.y, ink.y);
-    const x1 = Math.min(area.x + area.w, ink.x + ink.w), y1 = Math.min(area.y + area.h, ink.y + ink.h);
-    if (x1 - x0 < 4 || y1 - y0 < 4) { result.push([]); continue; }
-    const crop: Box = { x: x0 / k, y: y0 / k, w: (x1 - x0) / k, h: (y1 - y0) / k };
-    const passes: Word[][] = [];
-    for (const psm of PIXEL_PASSES) passes.push(await service.recognizeCanvas(canvas, dpi, { psm, crop }));
-    result.push(passes);
+  const cap = (4500 * 72) / Math.max(base.width, base.height);
+  const result: Word[][][] = crops.map(() => []);
+  // Tesseract reads the same ink differently at different sizes (a low-resolution scan enlarged to 300 dpi can read worse than the page at its own
+  // resolution), so each extra size adds its passes to the same lists.
+  const sizes = [dpiWanted, ...extraDpis.filter(d => Math.abs(d - dpiWanted) > 0.15 * dpiWanted)];
+  for (const wanted of sizes) {
+    const dpi = Math.min(wanted, cap);
+    const canvas = await renderPageToCanvas(platform, page, dpi);
+    const k = dpi / 72;
+    const ink = inkBox(canvas);
+    for (let ci = 0; ci < crops.length; ci++) {
+      const requested = crops[ci];
+      if (!ink) continue;
+      const area = requested ? { x: requested.x * k, y: requested.y * k, w: requested.w * k, h: requested.h * k } : { x: 0, y: 0, w: canvas.width, h: canvas.height };
+      const x0 = Math.max(area.x, ink.x), y0 = Math.max(area.y, ink.y);
+      const x1 = Math.min(area.x + area.w, ink.x + ink.w), y1 = Math.min(area.y + area.h, ink.y + ink.h);
+      if (x1 - x0 < 4 || y1 - y0 < 4) continue;
+      const crop: Box = { x: x0 / k, y: y0 / k, w: (x1 - x0) / k, h: (y1 - y0) / k };
+      for (const psm of PIXEL_PASSES) result[ci].push(await service.recognizeCanvas(canvas, dpi, { psm, crop }));
+    }
   }
   return result;
 }

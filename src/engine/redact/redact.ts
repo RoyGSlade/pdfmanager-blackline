@@ -302,7 +302,7 @@ async function redactOnce(bytes: Uint8Array, spec: RedactSpec, options: RedactOp
       if (service && targets.length && regions.length) {
         pdfjsDoc ??= await platform.loadPdf(bytes);
         const jsPage = await pdfjsDoc.getPage(i + 1);
-        const read = await readPixels(platform, service, jsPage, regions);
+        const read = await readPixels(platform, service, jsPage, regions, 300, [200, 150]);
         regions.forEach((crop, ri) => {
           const perTarget: Record<string, number> = {};
           const seenBoxes = new Set<string>();
