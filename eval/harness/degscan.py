@@ -6,6 +6,7 @@ Review round 2: an output identical to the input measures nothing, so the tool i
 Everything is cached under eval/.cache/degraded (gitignored) and keyed by the source file, pages and recipe.
 """
 from __future__ import annotations
+import time
 import hashlib
 from pathlib import Path
 
@@ -31,7 +32,10 @@ def page_count(path: Path) -> int:
 def write_scan_pdf(images: list[Image.Image], path: Path, dpi: int, quality: int) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     ims = [i.convert("L") for i in images]
-    ims[0].save(path, "PDF", resolution=float(dpi), quality=quality, save_all=True, append_images=ims[1:])
+    # Fixed dates: Pillow otherwise stamps the current time, so the same input gave different bytes.
+    fixed = time.gmtime(946684800)  # 2000-01-01T00:00:00Z
+    ims[0].save(path, "PDF", resolution=float(dpi), quality=quality, save_all=True, append_images=ims[1:],
+                creationDate=fixed, modDate=fixed)
     return path
 
 
