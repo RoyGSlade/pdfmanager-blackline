@@ -6,10 +6,13 @@
  *  - vector / born-digital page (visible text, or no image): untouched.
  *  - layered page (more than one image, e.g. MRC text mask + background): untouched.
  *  - single-image scan that is level (skew below `minSkewDeg`): untouched, original image bytes kept.
- *  - single-image scan that is skewed: rendered, rotated level, paper whitened
- *    (never thresholding halftones or line art: bilevel sources stay bilevel at
- *    the same resolution, gray sources stay 8-bit gray as JPEG), and written back
- *    as the page's only image, drawn over the whole page.
+ *  - single-image scan that is skewed (or `force`): rendered at the scan's own
+ *    resolution, speckle removed where the page measurably has it, rotated level
+ *    (angle refined to ~0.02 degrees; dark edges, photos and seals are ignored when
+ *    measuring), paper whitened if it is already light, and written back drawn over the
+ *    whole page. A 1-bit source keeps its text and line art 1-bit, with photo / halftone
+ *    boxes carried as gray JPEG images on top (never thresholded); every other source
+ *    becomes one 8-bit JPEG image. Nothing is binarised unless the scan already was.
  */
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream } from 'pdf-lib';
 import type { Platform, PlatformCanvas } from '../platform/types';
@@ -27,7 +30,7 @@ export interface CleanOptions {
   minSkewDeg?: number;
   /** Largest skew searched, degrees. Default 6. */
   maxSkewDeg?: number;
-  /** JPEG quality 1-100 for gray pages. Default 80. */
+  /** JPEG quality 1-100 for gray pages. Default 86. */
   quality?: number;
   /** Re-raster every single-image scan even when level (whitens paper). Default false. */
   force?: boolean;
@@ -184,7 +187,7 @@ function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?
 export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options: CleanOptions = {}): Promise<CleanResult> {
   const dpi = options.dpi ?? 300;
   const minSkew = options.minSkewDeg ?? 1.0;
-  const quality = options.quality ?? 80;
+  const quality = options.quality ?? 86;
   const visible = await pagesWithVisibleText(pdfBytes);
   const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
   const pdfjsDoc = await platform.loadPdf(pdfBytes);

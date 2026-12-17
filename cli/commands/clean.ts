@@ -8,13 +8,14 @@ import { readInput } from '../lib/files';
 import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type CommandContext, type FileResult, type FileRunOptions, type ParsedArgs } from '../lib/types';
 
-const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1.5] [--quality 80] [--force] [--json]
+const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1] [--quality 86] [--force] [--json]
 
 Straightens and tidies scanned pages without damaging figures.
   - born-digital / vector pages and pages made of several image layers: copied untouched
-  - single-image scans that are level (skew below --min-skew degrees (default 1.5)): original image kept byte for byte
-  - skewed single-image scans: rotated level and re-written as ONE image; bilevel scans stay bilevel at
-    the same resolution (no thresholding, so figures keep their halftone), gray scans stay 8-bit gray (JPEG)
+  - single-image scans that are level (skew below --min-skew degrees (default 1)): original image kept byte for byte
+  - skewed single-image scans: rotated level (angle measured to about 0.02 degrees, big dark edges and photos ignored),
+    speckle removed when the page measurably has it, re-written at the scan's own resolution. 1-bit scans stay
+    1-bit for text, with photo / halftone boxes kept as gray JPEG on top; gray and colour-source scans become one 8-bit image (JPEG)
   - --force also re-writes level scans (whitens the paper)
 An existing hidden text layer on a re-written page is dropped; run \`searchable\` afterwards to add a new one.
 Rotated pages (/Rotate) are left untouched. Prints one line per run, or JSON with --json.`;
