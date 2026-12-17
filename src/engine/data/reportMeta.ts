@@ -231,44 +231,52 @@ function segmentsOf(line: Line, minGap: number): string[] {
 }
 
 /** Report number candidates, most specific first. */
-const NUMBER_PATTERNS: Array<{ re: RegExp; build: (m: RegExpExecArray) => { printed: string; id: string } }> = [
+const NUMBER_PATTERNS: Array<{ re: RegExp; build: (m: RegExpExecArray) => { printed: string; id: string } | undefined }> = [
   {
     re: /\bNASA[\s/-]*(TM|TP|CR|SP|TN|TT|CP|RP|TR)[\s—–/-]*(X[-\s]?)?(\d{3,}[A-Za-z]?(?:-\d+)?)/,
     build: m => ({ printed: m[0].trim(), id: `NASA-${m[1]}-${m[2] ? 'X-' : ''}${m[3]}` }),
   },
   {
-    re: /\b(ARR|ACR|MR|WR|TN|TR|RM|TM)\s*(?:No[.,]?|Number)?\s*([A-Z1|]\s?[0-9ilOS]\s?[A-Z]\s?[0-9ilO]{1,3}[a-z]?)\b/,
-    build: m => ({ printed: m[0].trim(), id: `NACA-${m[1]}-${fixNaca(m[2])}` }),
+    re: /\b(ARR|ACR|MR|WR|TN|TR|RM|TM)\s*(?:No[.,]?|Number)?\s*([A-Z1|]{1,2}\s?[0-9ilOS]\s?[A-Z]\s?[0-9ilO]{1,3}[a-z]?)\b/,
+    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim(), id: `NACA-${m[1]}-${f}` } : undefined; },
   },
   {
-    re: /\bAdvance\s+(Restricted|Confidential)\s+Report\s+([A-Z1|][0-9ilOS][A-Z][0-9ilO]{1,3}[a-z]?)\b/,
-    build: m => ({ printed: m[0].trim(), id: `NACA-${/^R/i.test(m[1]) ? 'ARR' : 'ACR'}-${fixNaca(m[2])}` }),
+    re: /\bAdvance\s+(Restricted|Confidential)\s+Report\s+([A-Z1|]{1,2}[0-9ilOS][A-Z][0-9ilO]{1,3}[a-z]?)\b/,
+    build: m => { const f = fixNaca(m[2]); return f ? { printed: m[0].trim(), id: `NACA-${/^R/i.test(m[1]) ? 'ARR' : 'ACR'}-${f}` } : undefined; },
   },
   { re: /\bPaper\s*ID\s*:?\s*([A-Za-z0-9][A-Za-z0-9-]{3,})/, build: m => ({ printed: m[0].trim(), id: m[1] }) },
   { re: /\b(AIAA)[\s-]*(?:Paper\s*)?(\d{4}[-\s]\d{3,5})\b/, build: m => ({ printed: m[0].trim(), id: `AIAA-${m[2].replace(/\s/g, '-')}` }) },
   { re: /\b([A-Z]{2,4}-\d{2}-\d{3,5}(?:-\d+)?)\b/, build: m => ({ printed: m[1], id: m[1] }) },
 ];
 
-function fixNaca(raw: string): string {
-  const s = raw.replace(/\s+/g, '');
+function fixNaca(raw: string): string | undefined {
+  let s = raw.replace(/\s+/g, '');
+  if (/^[A-Z]{2}[0-9ilOS][A-Z]/.test(s) && s[0] === s[1]) s = s.slice(1); // "LL4H11": the first letter was read twice
   const m = /^([A-Z1|])([0-9ilOS])([A-Z])([0-9ilO]{1,3})([a-z])?$/.exec(s);
-  if (!m) return s;
+  if (!m) return undefined;
   const dig = (c: string) => c.replace(/[lI]/g, '1').replace(/O/g, '0').replace(/i/g, '1').replace(/S/g, '5');
-  const lab = m[1] === '1' || m[1] === '|' ? 'L' : m[1];
-  return `${lab}${dig(m[2])}${m[3]}${dig(m[4])}${m[5] ?? ''}`;
+  const lab = m[1] === '1' || m[1] === '|' || m[1] === 'I' ? 'L' : m[1];
+  const out = `${lab}${dig(m[2])}${m[3]}${dig(m[4])}${m[5] ?? ''}`;
+  return /^[LAEWS][0-9][A-Z][0-9]{1,2}[a-z]?$/.test(out) ? out : undefined;
 }
 
+/** Patterns that name the same kind of number share a priority group (NACA "ARR No." and "Advance Restricted Report"). */
+const PATTERN_GROUP = [0, 1, 1, 2, 3, 4];
+
 function findReportNumber(texts: string[]): { printed: string; id: string } | undefined {
-  const tally = new Map<string, { printed: string; id: string; n: number; order: number }>();
+  const tally = new Map<string, { printed: string; id: string; n: number; order: number; clean: boolean }>();
   texts.forEach((text, order) => {
-    for (const [pi, p] of NUMBER_PATTERNS.entries()) {
+    for (const [pIndex, p] of NUMBER_PATTERNS.entries()) {
+      const pi = PATTERN_GROUP[pIndex];
       const re = new RegExp(p.re.source, 'g' + (p.re.flags.includes('i') ? 'i' : ''));
       let m: RegExpExecArray | null;
       while ((m = re.exec(text))) {
         const r = p.build(m);
+        if (!r) continue;
         const key = `${pi}|${r.id}`;
         const prev = tally.get(key);
-        if (prev) prev.n++; else tally.set(key, { ...r, n: 1, order: pi * 1000 + order });
+        const clean = !/[ilOS|1]/.test(r.printed.replace(/^.*?(?:No[.,]?|Report)\s*/, '').replace(/[0-9]/g, '')) ;
+        if (prev) prev.n++; else tally.set(key, { ...r, n: 1, order: pi * 1000 + order, clean });
       }
     }
   });
@@ -276,7 +284,7 @@ function findReportNumber(texts: string[]): { printed: string; id: string } | un
   // Specific patterns win; inside one pattern the most repeated spelling wins (running headers repeat the number).
   if (!ranked.length) return undefined;
   const bestPattern = Math.floor(ranked[0].order / 1000);
-  const same = ranked.filter(r => Math.floor(r.order / 1000) === bestPattern).sort((a, b) => b.n - a.n || a.order - b.order);
+  const same = ranked.filter(r => Math.floor(r.order / 1000) === bestPattern).sort((a, b) => b.n - a.n || Number(b.clean) - Number(a.clean) || a.order - b.order);
   return { printed: same[0].printed, id: same[0].id };
 }
 

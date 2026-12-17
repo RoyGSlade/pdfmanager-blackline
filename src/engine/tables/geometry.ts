@@ -36,7 +36,7 @@ export function splitColumns(words: readonly Word[], pageWidth: number, options:
   // A gutter is a strip that is empty, or nearly (stray OCR words), compared with the text on either side.
   const sortedCover = [...spanCover].sort((a, b) => a - b);
   const p90 = sortedCover[Math.floor(sortedCover.length * 0.9)] ?? 0;
-  const tolerance = Math.max(1, Math.floor(real.length * 0.004), Math.floor(p90 * 0.07));
+  const tolerance = Math.max(1, Math.floor(real.length * 0.004), Math.floor(p90 * 0.22));
   const gutters: Array<[number, number]> = [];
   let start = -1;
   for (let i = 0; i <= n; i++) {
