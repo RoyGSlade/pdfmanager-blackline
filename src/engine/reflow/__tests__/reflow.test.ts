@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Block, Line, Word } from '../../doc/model';
 import { groupWordsIntoLines } from '../../doc/model';
-import { buildReflow, continuesParagraph, parseMarker, splitParagraphs } from '../build';
+import { buildReflow, continuesParagraph, dropMarkAfterHyphen, mergeParagraphText, parseMarker, splitParagraphs } from '../build';
 import { renderHtml, renderMarkdown, renderText, buildManifest } from '../render';
 import { detectRunningParts, headKey, isPageNumberText, type ReflowPage } from '../running';
 
@@ -175,5 +175,15 @@ describe('fix round: reflow and speech', () => {
     const { tidySpacing } = await import('../build');
     expect(tidySpacing('hair\u2014 what a mass')).toBe('hair\u2014what a mass');
     expect(tidySpacing('simulated \u2014 Residual gas')).toBe('simulated \u2014 Residual gas');
+  });
+});
+
+describe('stray mark after a line-end hyphen', () => {
+  it('drops the mark so the word can be joined', () => {
+    expect(dropMarkAfterHyphen('purpose of con-~')).toBe('purpose of con-');
+    expect(dropMarkAfterHyphen('a well-known thing')).toBe('a well-known thing');
+    const stats = { joined: 0, kept: 0 };
+    expect(mergeParagraphText('for the purpose of con-~', 'fusion. By aid', stats)).toBe('for the purpose of confusion. By aid');
+    expect(stats.joined).toBe(1);
   });
 });
