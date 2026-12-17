@@ -92,3 +92,41 @@ or 5 without doing real work.
 One regression: RES-05 metadata fell from 4 to 2. Title, report number and date
 extraction got worse (title 1.00→0.54, report number 0.50→0.00, date 1.00→0.50). The cause
 is not yet identified, and it goes first in round 3.
+
+## Round 3 — four groups (imaging, layout, data, OCR) plus harness review fixes
+
+What changed:
+- Data: RES-05 regression traced by bisection to round 2's table work, which made the shared
+  getPageWords deskew every scan tilted 0.25° or more. Metadata now asks for 1.0° (new
+  `deskewMinAngle` option). MISC-03 and MAN-02 table/index fixes.
+- Imaging: cleaner keeps figures as greyscale instead of thresholding them; per-page prep CPU
+  on a broadsheet fell from 10.6 s to 3.3 s.
+- Layout: footnote and running-header handling for BOOK-03; NEWS-04 ad match restored.
+- OCR: a sparse-text sweep for pages the column pass nearly emptied (BOOK-05), a large-glyph
+  headline pass that reads display lines at their own scale (NEWS-02), and document-vocabulary
+  correction. Each text-layer word now ends with a space, so search finds wide-spaced titles.
+- Harness (Fable's review): MAN-01 compared normalised against raw text offsets and broke ties
+  arbitrarily (test bug, 1→4); MAN-05 now measures the output's own skew; output stems are
+  unique so saved artefacts no longer overwrite each other.
+
+- Why it was needed: round 2 left 15 goals failing, one regression (RES-05) with no known
+  cause, and Fable's review named three harness defects.
+- Why it could not have been right the first time: the RES-05 regression came from a change to
+  a shared function (getPageWords) that was tested only against the goals of the group that
+  changed it. The MAN-01 test bug only shows when a ground-truth item is traced end to end
+  through the alignment, which nobody had done for that goal.
+- What makes the next attempt a large step better:
+  - A change to a shared engine function (getPageWords, prep, the OCR pipeline) re-runs every
+    goal that calls it before merge, not just the owner's goals.
+  - Bisect a regression before guessing: it took one agent under an hour once it bisected.
+  - The OCR group measured that the remaining misses on MAN-03, MISC-04, RES-04 and NEWS-02
+    are letter-level reading errors. The next big step there is the reader itself (the trial
+    Donaven approved on 2026-12-17), not more heuristics.
+
+Result (official run round3-full): 318/430 (74%), up from 281 (+37). Damaged corpus still
+clean, did_work true for all 36 goals, no pass-through scores. Up: BOOK-05 2→5, RES-05 2→5,
+RES-06 4→5, MAN-01 1→4, BOOK-03 2→3, MAN-02 3→4, MISC-03 3→4, RES-04 3→4, NEWS-02 1→2,
+MISC-04 1→2, MAN-05 1→2. One regression: BOOK-06 bookmarks 3→2 (F1 0.667→0.545, n=6,
+indicative only); cause not yet identified, it goes first in round 4. NEWS-01 CER rose
+0.0705→0.0885 (score unchanged at 3): the cost of the headline pass trusting the column
+reading only above 90% confidence.
