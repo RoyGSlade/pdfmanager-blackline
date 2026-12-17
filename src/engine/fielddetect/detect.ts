@@ -31,6 +31,8 @@ export interface DetectedField {
   label: string;
   /** The empty cell the slot sits in, when it came from one (used for naming). */
   cell?: Box;
+  /** The slot as a PDF user-space rectangle [x1, y1, x2, y2] (origin bottom-left, unrotated page). Set by `detectPage`. */
+  pdfRect?: [number, number, number, number];
   /** Number of character cells for a comb box. */
   maxLength?: number;
   multiline?: boolean;
@@ -74,6 +76,26 @@ const isSolidFill = (r: Rect, opts: DetectOptions): boolean => {
   return luma < 238 && sat < 0.12;
 };
 
+/**
+ * The left and right edges of the page's ruled content: the outermost places where
+ * at least three long rules start (or end). A stray short rule does not move them.
+ */
+export function contentEdges(vec: PageVectors): { lo: number; hi: number } {
+  const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
+  if (longH.length < 2) return { lo: 0, hi: 0 };
+  const tally = (values: number[]) => {
+    const counts = new Map<number, number>();
+    for (const v of values) counts.set(Math.round(v * 2) / 2, (counts.get(Math.round(v * 2) / 2) ?? 0) + 1);
+    return counts;
+  };
+  const starts = tally(longH.map(r => r.from));
+  const ends = tally(longH.map(r => r.to));
+  const need = longH.length >= 6 ? 3 : 2;
+  const lo = Math.min(...[...starts].filter(([, n]) => n >= need).map(([v]) => v), Infinity);
+  const hi = Math.max(...[...ends].filter(([, n]) => n >= need).map(([v]) => v), -Infinity);
+  return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : { lo: 0, hi: 0 };
+}
+
 /** Paints the rules and shaded boxes into a bitmap and returns the empty regions between them. */
 export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
   const scale = opts.scale ?? 3;
@@ -92,10 +114,8 @@ export function findFaces(vec: PageVectors, opts: DetectOptions = {}): Face[] {
     else fillRect(r.at * scale - half, r.from * scale - ext, r.at * scale + half, r.to * scale + ext);
   }
   // Many forms leave the outer side of a table open. Close the page at the left and right ends of its ruled content.
-  const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
-  if (longH.length >= 2) {
-    const lo = Math.min(...longH.map(r => r.from));
-    const hi = Math.max(...longH.map(r => r.to));
+  const { lo, hi } = contentEdges(vec);
+  if (hi > lo) {
     fillRect(lo * scale - 1, 0, lo * scale + 1, H);
     fillRect(hi * scale - 1, 0, hi * scale + 1, H);
   }
@@ -194,7 +214,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   const out: DetectedField[] = [];
   const pageArea = vec.width * vec.height;
   const longH = vec.rules.filter(r => r.dir === 'h' && r.to - r.from >= 40);
-  const contentW = longH.length ? Math.max(...longH.map(r => r.to)) - Math.min(...longH.map(r => r.from)) : vec.width;
+  const edges = contentEdges(vec);
+  const contentW = edges.hi > edges.lo ? edges.hi - edges.lo : vec.width;
 
   // Words that are only blank leaders (____ or ....) are not obstacles: they ARE the slot.
   const textWords = words.filter(w => !BLANK_RUN.test(w.text) && !/^[.\u2022\u00b7]+$/.test(w.text));
@@ -289,6 +310,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
         continue;
       }
     }
+    if (b.h > 2.2 * b.w && b.w < 45) continue; // a tall sliver (margin strip, vertical caption), not a slot
     const slot = freeSlot(b, marks, minW, minH);
     if (!slot) continue;
     out.push({ kind: 'text', page, box: slot, cell: b, name: '', label: '', multiline: slot.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
@@ -296,7 +318,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
 
   // 3. Write-on lines with empty space above and no cell around them.
   for (const r of vec.rules) {
-    if (r.dir !== 'h' || r.to - r.from < 30 || r.to - r.from > vec.width * 0.92) continue;
+    // Heavy or very long rules are headings and section dividers, not write-on lines.
+    if (r.dir !== 'h' || r.to - r.from < 30 || r.to - r.from > vec.width * 0.92 || r.width >= 1 || r.to - r.from > contentW * 0.8) continue;
     const slotH = 13;
     const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
@@ -331,7 +354,11 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   }
 
   const kept = resolveOverlaps(out);
-  for (const f of kept) f.label = labelFor(f, textWords);
+  for (const f of kept) {
+    f.label = labelFor(f, textWords);
+    // Pull each slot in a hair so neighbours that share a printed border never touch.
+    if (f.box.w > 4 && f.box.h > 4) f.box = { x: f.box.x + 0.5, y: f.box.y + 0.5, w: f.box.w - 1, h: f.box.h - 1 };
+  }
   return kept;
 }
 
