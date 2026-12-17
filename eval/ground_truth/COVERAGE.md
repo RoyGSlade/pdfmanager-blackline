@@ -38,3 +38,27 @@ BOOK-05, NEWS-06, MISC-05, MISC-06, FORM-01/02/04/05/06 need no ground-truth fil
 - Hyphenated line ends are written joined; a few snippets keep a source quirk in `note` (print damage, broken letters).
 - Spots read with less than full confidence are flagged "medium" in the item note (handwritten accession numbers, dot-matrix NTIS line, stamped dates).
 - The corpus 'cut-off' flag in the manifest was ignored when the corpus-full copy opened; page counts come from corpus-full.
+
+## Thickening (2C) — groundtruth-agent-2c, 2026-12-16
+Method as above (300 DPI renders read by eye; no text layer, OCR or PDFManager output). Every new item carries made_by, sha256, page, crop (points), dpi, date and confidence. Existing items were not changed (one noted discrepancy below).
+
+| test case | file | items before -> after | added |
+|---|---|---|---|
+| TC-NEWS-01 | hawaiian-gazette-1896-04-14 | 7 -> 18 | 11 body snippets of 300-520 chars (page 1, columns 3 and 4) |
+| TC-NEWS-01 | portsmouth-daily-times-1894-06-05 | 6 -> 17 | 11 body snippets of 311-524 chars (page 1, columns 1 and 2); total 12 incl. one older body snippet |
+| TC-NEWS-02 | oakland-tribune-1898-11-25 | 26 -> 122 | 96 boxed phrases on PDF pages 2 and 3 (headlines, ad display lines, mastheads); boxes by eye, overlay-checked, about +-6 pt, not +-4 |
+| TC-BOOK-01 | gospelwoeslents01hallgoog_1891 (second book) | - -> 19 | 3 header patterns, page numbers, 15 continuations over 22 consecutive PDF pages (28-49). NOT in the test case sample_files; the harness reads files from the GT file so this works, but rubric.json still lists henryclews |
+| TC-BOOK-02 | henrygeorgeecono00fill | 6 -> 29 | passages 1,762 words (printed pp. 8-13, PDF 9-11), 25 soft + 4 true sites |
+| TC-BOOK-02 | headgearantique00hgoog | 5 -> 40 | passages 1,853 words (13 pages), 18 soft + 22 true sites |
+| TC-MISC-02 | censusstatistic00maingoog | 2 -> 8 | 6 more tables (PDF pages 36, 37, 38; printed 31-33), 132 rows total |
+| TC-MISC-03 | sim_christian-heritage_1912_29 | - -> 6 groups | letters A-F, 75 entries from the first index page |
+
+### Gaps and uncertainties
+- BOOK-02 soft-hyphen count is 25 (george) and 18 (headgear) against the target of 30 soft per file; the 1914 text has few line-end hyphens in the pages chosen and headgear has wide lines. True hyphens: 4 (george, target 10) and 22 (headgear). Passages are per PDF page (george pages hold two printed pages); the page-break word controversy is kept whole on page 9.
+- BOOK-02 existing george item "Eco-/nomy" is printed "Econ-/omy"; left unchanged (joined word is right, but the split-check regex will not catch an unjoined "Econ- omy").
+- BOOK-02 "straight-/forwardly" read as a soft split (closed compound) with medium confidence.
+- BOOK-01: continuations were only taken where both the last body line and the next page's first line fit the read strips; PDF 38 to 39, 35 to 36 and 48 to 49 are not listed (footnote overflow, new paragraphs).
+- MISC-03: the 1912 index pages 1 and 2 are the same page imaged twice; only letters A-F (first page) done, the 3 further index pages (G to Z) not transcribed. One page number under a library stamp read as 426 (medium).
+- MISC-02: "Staves" value read 62,376,000 (separator faint); "Looms" printed 15.971.
+- NEWS-01: Hawaiian Gazette scan is skewed so crops shift left by about 12 pt lower in a column; one snippet contains the printed damage "It I sestimated". NEWS-01 snippets are column slices that start and end on line boundaries.
+- NEWS-02 phrases are display text only (no body-text phrases) because body type is too small to box reliably by eye.
