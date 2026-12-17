@@ -94,3 +94,50 @@ CPU seconds are Node profiler busy samples summed over all threads (SMT inflates
 
 Reading: Tesseract is 87 % of busy CPU (one LSTM kernel alone is 558 s, the next 191 s). All imaging preparation together (conversion, background, skew, columns) is about 50 s, 2.1 s per page, 2.8 %; render about 0.5 s per page; PDF/text writing under 1 s per page. Block encoding and hand-off is 3.3 %. The wall per page (8.6 s) is therefore about one third reading CPU spread over the readers that were actually scheduled (about 9 cores busy on average, 1785 busy s / 206 s) and the rest waiting for cores under the other jobs.
 Method limits: profiler self-time by source file; pdf.js wasm/native render time sits in the 'program' and native buckets (7.8 s) and is not split from the canvas conversions; no code was changed to take the numbers.
+
+## NEWS-06 fewer reads
+
+Method: a temporary counter in `OcrService.recognizeCanvas` (kind taken from the calling file; removed again, not in the branch) run under each harness goal; pages counted from the column pass. "calls" are Tesseract recognitions.
+
+### Calls per path, before (integration df23c61) -> after (this branch)
+| goal (command) | pages | column chunks | headline (display) | sweep | other | total calls/page |
+| --- | --- | --- | --- | --- | --- | --- |
+| NEWS-01 (ocr) | 38 | 322 -> 235 | 448 -> 274 | 72 -> 72 | | 22.2 -> 15.3 |
+| NEWS-02 (searchable) | 3 | 235 -> 187 | 2564 -> 1625 | 0 | | 933 -> 604 |
+| MAN-03 (ocr) | 5 | 69 | 416 -> 326 | 0 | | 97 -> 79 |
+| MISC-04 (searchable) | 2 | 55 -> 44 | 264 -> 199 | 0 | | 160 -> 122 |
+| RES-04 (searchable) | 4 | 112 -> 94 | 236 -> 227 | 0 | | 87 -> 80 |
+| BOOK-05 (searchable) | 10 | 18 -> 17 | 132 -> 129 | 20 | | 17 -> 17 |
+| NEWS-06 (batch pipeline, 24 pages) | 24 | 4470 -> 3717 | not run on this path | not run | | 186 -> 155 |
+| MISC-01 (catalog) | | | | | 330 number re-reads, 5 page reads | unchanged (tables code, not touched) |
+| MISC-03 (index) | | | | | 1764 number re-reads, 3 page reads | unchanged |
+| MISC-02, NEWS-05 | | | | | 4 and 1 page reads | unchanged |
+| MAN-06 (redact, 6 pages x 2 variants) | 12 | | | | 153 pixel re-reads, 14 image, 13 verify | unchanged (15 per page) |
+| FORM-04 (redact, 6 pages x 2 variants) | 12 | | | | 72 pixel re-reads, 9 image, 6 verify, 3 field detection | unchanged (7.5 per page) |
+Findings: the headline pass is 82 to 92 % of all reads on the `ocr` and `searchable` paths (NEWS-02: 2564 of 2799 calls, 4 sizes per candidate line, about 130 candidate lines a page). The batch path runs only the column pass (186 chunk reads a page on these 5 files; it never runs headline, sweep or re-reads). Number re-reads (tables) are 99 % of MISC-01/03 and belong to the data agent; redaction re-reads are the sizes added in this round (3 reads per size per scanned page, only for images under 240 ppi).
+
+### Cuts (both general, both with unit tests)
+1. Staged headline reads (`display.ts`, option `staged`, default true): a line's sizes are read one at a time and the rest are skipped when the column pass's own reading leads the vote by more than the reads still to come (its 3.5 votes against 1 vote per size). Nothing else changes: same vote, same selection. Calls: NEWS-02 2564 -> 1625 (-37 %), NEWS-01 448 -> 274, MAN-03 416 -> 326, MISC-04 264 -> 199. A first version that also stopped when a display reading led took 2564 -> 1568 but moved NEWS-01 CER 0.0885 -> 0.0888 (punctuation of the kept spelling), so it was narrowed to the column-leads case; this one still gave 0.0888 on its own, see the note below.
+2. Column chunks of 3 inches instead of 1.5 (`maxChunkIn` default 3, same cut rule at the emptiest row): NEWS-01 CER 0.0885 (staged, 1.5 in: 0.0888) -> 0.0704, every other OCR goal identical, column reads -27 % on NEWS-01 and -20 % on NEWS-02/RES-04. Measured with everything else held, each goal run separately: NEWS-02 0.3525 (2), MAN-03 0.6207 (2), MISC-04 0.5476 (2), RES-04 0.8571 (4), BOOK-05 1.0 (5) are the same to the last digit.
+Tried and rejected: skipping empty column chunks. 19 of 107 chunks on a broadsheet come back empty but 12 of those have a few glyph-like marks and real short lines (page numbers, datelines) sit in blocks that look just as empty (0 glyph-sized marks, 3 to 39 components, 1 to 5 words read), so there is no safe trigger.
+
+### Accuracy (harness, final code, no goal lower than before; scores identical)
+| goal | before | after |
+| --- | --- | --- |
+| NEWS-01 CER | 0.0885 (3) | 0.0704 (3) |
+| NEWS-02 | 0.3525 (2) | 0.3525 (2) |
+| MAN-03 | 0.6207 (2) | 0.6207 (2) |
+| MISC-04 | 0.5476 (2) | 0.5476 (2) |
+| RES-04 | 0.8571 (4) | 0.8571 (4) |
+| BOOK-05 | 1.0 (5) | 1.0 (5) |
+| MISC-01 / MISC-03 / MISC-02 / NEWS-05 | 0.9545 (5) / 0.9201 (4) / 0.9091 (4) / 0.0 (1) | same |
+| MAN-06 / FORM-04 | 1.0 (5) / 1.0 (5) | 1.0 (5) / 1.0 (5) |
+(NEWS-05 is 1 both before and after; not this group's.)
+Staged reads alone (chunks still 1.5 in) moved NEWS-01 by +0.0003 CER (two punctuation marks, "BUGS:" kept instead of "BUGS": a later size would have out-scored the column reading's spelling). With the 3-inch chunks the same goal is 0.0704, so the net is a gain; `staged: false` restores the exact old vote if that one mark matters.
+
+### Seconds per page (noisy: the machine was shared; load average beside each figure)
+- NEWS-06 batch, 5 files, 24 pages, MemoryMax 12G, one lane: before 8.58 s/page (load 13.6 to 18.8, 1622 user CPU s); after 7.97 s/page (load 9.4 at start, 14.6 at end, 1530 user CPU s). Calls 4470 -> 3717 (-17 %) but CPU only -6 %: batch cost follows the pixels read, not the call count.
+- Harness latency per page, before (load 11 to 25) -> after (load 5 to 9): NEWS-01 30.9 -> 15.9, NEWS-02 19.4 -> 14.3, MAN-03 5.8 -> 3.3, MISC-04 7.6 -> 4.6, RES-04 4.4 -> 3.1, BOOK-05 3.4 -> 3.1. The load difference accounts for part of that; the call counts above are the load-independent number.
+- NEWS-06 harness run on the final code: see the last line of this section.
+- The recogniser interface (`OcrService.recognizeCanvas` and its word/box/confidence output, `OcrWorker`) is unchanged, so wp/ocr-trial can merge beside this.
+- NEWS-06 harness run on the final code: 8.34 s/page (score 4, completion 1.0, deterministic), load average 4.5 at the start of the run and 14.0 at its end; round 3 official was 6.81 (quiet machine), so only the official quiet-machine run can say whether the cap of 5 is met.
