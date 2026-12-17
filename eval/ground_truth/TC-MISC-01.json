@@ -5,7 +5,7 @@
  "kind": "index_entries",
  "made_by": "groundtruth-agent (vision transcription)",
  "date": "2026-12-16",
- "method": "Read 300 DPI crops of PDF pages 19,37-40 of the violin catalogue; entry = maker/place/year heading as printed (printed in small capitals, transcribed in title case), page_refs = printed page number from the running head (PDF page minus 8). Catalogue number and price recorded as extra fields. somenotesoncata00graygoog is an essay on catalogue making, with no catalogue entries, so it is not covered.",
+ "method": "Read 300 DPI crops of PDF pages 19,37-40 of the violin catalogue; entry = maker/place/year heading as printed (printed in small capitals, transcribed in title case), page_refs = printed page number from the running head. Catalogue number and price recorded as extra fields. somenotesoncata00graygoog is an essay on catalogue making, with no catalogue entries, so it is not covered.",
  "files": [
   {
    "filename": "catalograreoldv05healgoog_1916-01-01.pdf",
