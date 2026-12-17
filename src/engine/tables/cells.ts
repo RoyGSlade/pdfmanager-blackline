@@ -112,7 +112,7 @@ export function describeCell(raw: string): Cell {
 }
 
 /** Letter-to-digit slips OCR makes inside numbers. */
-const DIGIT_FIX: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', l: '1', I: '1', '|': '1', i: '1', '!': '1', S: '5', s: '5', B: '8', Z: '2', z: '2', g: '9', G: '6' };
+const DIGIT_FIX: Record<string, string> = { O: '0', o: '0', D: '0', Q: '0', l: '1', I: '1', '|': '1', i: '1', '!': '1', S: '5', s: '5', B: '8', Z: '2', z: '2', g: '9', G: '6', '§': '5', '&': '8' };
 
 /**
  * Repairs OCR letter-for-digit slips in one token that is "almost" a number:

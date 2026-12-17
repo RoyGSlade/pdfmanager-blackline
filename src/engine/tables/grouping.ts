@@ -12,6 +12,8 @@ export interface GroupedEntry {
   pages: PageRef[];
   subEntries: GroupedEntry[];
   sourcePage: number;
+  /** Set on the flat copy of a sub-entry (see flattenSubEntries): the parent heading it was printed under. */
+  parent?: string;
 }
 
 export interface LetterGroup {
@@ -164,4 +166,31 @@ export function groupsToMarkdown(grouped: GroupedIndex): string {
     lines.push('');
   }
   return lines.join('\n');
+}
+
+/** The heading a sub-entry hangs from: the parent, or only the part before a colon ("Author: Title") or a dash ("Topic—Aspect"). */
+function parentStem(heading: string): string {
+  const colon = /^(.{3,}?):\s+\S/.exec(heading);
+  const dash = /^([^—]{3,}?)\s*—\s*\S/.exec(heading);
+  const stem = colon ? colon[1] : dash ? dash[1] : heading;
+  return stem.replace(/[\s,;:.\-–—]+$/, '');
+}
+
+/**
+ * Adds, right after each entry, a flat copy of every sub-entry as "Parent—Sub" (the way printed indexes
+ * are quoted and searched). The nested `subEntries` stay on the parent; the flat copies carry `parent`
+ * and no sub-entries of their own. Markdown and CSV keep the nested form.
+ */
+export function flattenSubEntries(grouped: GroupedIndex): GroupedIndex {
+  const flat = (e: GroupedEntry): GroupedEntry[] => {
+    const stem = parentStem(e.heading);
+    const out: GroupedEntry[] = [e];
+    for (const sub of e.subEntries) {
+      const tail = sub.heading.replace(/^[\s—–~\-]+/, '').trim();
+      if (!tail) continue;
+      out.push({ heading: `${stem}—${tail}`, sortKey: sortKey(`${stem} ${tail}`), pages: sub.pages, subEntries: [], sourcePage: sub.sourcePage, parent: e.heading });
+    }
+    return out;
+  };
+  return { ...grouped, groups: grouped.groups.map(g => ({ ...g, entries: g.entries.flatMap(flat) })) };
 }
