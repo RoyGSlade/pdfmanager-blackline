@@ -231,7 +231,7 @@ export interface CatalogEntry {
   sourcePage: number;
 }
 
-const NUMBER_LINE = /^(?:number|no\.?|item|lot|cat(?:alog)?\.?\s*no\.?)\s*[:.]?\s*([0-9OlI]{2,6}[A-Za-z]?)\b[.:,]?\s*(.*)$/i;
+const NUMBER_LINE = /^(?:number|no\.?|item|lot|cat(?:alog)?\.?\s*no\.?)\s*[:.]?\s*([0-9OlIrt|!]{2,6}[A-Za-z]?)\b[.:,]?\s*(.*)$/i;
 const PRICE = /\b(price|pr\.?)\s*[:.]?\s*(\$?\s?[0-9][0-9,.]*)/i;
 
 /** Parses numbered catalog items (rare book / instrument dealers' catalogs). */
@@ -244,7 +244,9 @@ export function parseCatalogEntries(pages: IndexPageInput[]): CatalogEntry[] {
       const m = NUMBER_LINE.exec(lines[i].t);
       if (!m) continue;
       const numRaw = m[1];
-      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : (repairDigits(numRaw) ?? numRaw);
+      // the keyword before the figure ("Number ...") is evidence enough to read an italic 1 that came out as r or t
+      if ((numRaw.match(/\d/g) ?? []).length < 2) continue;
+      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : (repairDigits(numRaw.replace(/[rt]/g, '1')) ?? numRaw);
       // heading: nearest line above that is not a price / description of the previous entry
       let heading = '';
       for (let k = i - 1; k >= Math.max(0, i - 2); k--) {
