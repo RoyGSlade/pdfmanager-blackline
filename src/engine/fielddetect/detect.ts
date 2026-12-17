@@ -175,13 +175,15 @@ export function addWhiteCells(faces: Face[], vec: PageVectors, opts: DetectOptio
     if (vec.rects.some(t => isSolidFill(t, opts) && intersection(t, b) > 0.3 * area(b))) continue;
     cells.push(b);
   }
-  // A region the rules leave undivided but the white boxes split in two or more is several cells, not one.
+  // A region that white boxes split, or that holds a white entry box among its label, is several cells (or the box), not one.
   for (let i = faces.length - 1; i >= 0; i--) {
     const f = faces[i].box;
     const parts = cells.filter(c => intersection(f, c) > 0.9 * area(c) && area(c) < 0.8 * area(f));
-    if (parts.length >= 2) faces.splice(i, 1);
+    if (parts.length >= 1) faces.splice(i, 1);
   }
   for (const c of cells) {
+    // A white label cell with a smaller white entry box inside it: the entry box is the cell.
+    if (cells.some(o => o !== c && area(o) < 0.8 * area(c) && intersection(c, o) > 0.9 * area(o))) continue;
     if (faces.some(f => intersection(f.box, c) > 0.5 * Math.min(area(f.box), area(c)))) continue;
     faces.push({ box: c, px: 1 });
   }
