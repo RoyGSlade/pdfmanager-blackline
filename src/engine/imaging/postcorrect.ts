@@ -51,6 +51,9 @@ export function correctToken(token: string, prev?: string, next?: string): strin
   if (!core) return token;
   if (isIdPattern(core)) return token;
 
+  // A hyphen read as '=' or '~' between digits of a number-like token (371=2): make it a hyphen.
+  if (/^\d+[=~]\d+$/.test(core)) return lead + core.replace(/[=~]/, '-') + trail;
+
   // Lone look-alike between numbers: "12 l 5" -> "12 1 5"
   if (core.length === 1 && DIGIT_FOR[core] !== undefined && prev && next) {
     const p = splitPunct(prev)[1];

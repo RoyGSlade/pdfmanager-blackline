@@ -8,11 +8,11 @@ import { readInput } from '../lib/files';
 import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type CommandContext, type FileResult, type FileRunOptions, type ParsedArgs } from '../lib/types';
 
-const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1] [--quality 80] [--force] [--json]
+const USAGE = `pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1.5] [--quality 80] [--force] [--json]
 
 Straightens and tidies scanned pages without damaging figures.
   - born-digital / vector pages and pages made of several image layers: copied untouched
-  - single-image scans that are level (skew below --min-skew degrees): original image kept byte for byte
+  - single-image scans that are level (skew below --min-skew degrees (default 1.5)): original image kept byte for byte
   - skewed single-image scans: rotated level and re-written as ONE image; bilevel scans stay bilevel at
     the same resolution (no thresholding, so figures keep their halftone), gray scans stay 8-bit gray (JPEG)
   - --force also re-writes level scans (whitens the paper)

@@ -18,6 +18,9 @@ describe('code-aware post-correction', () => {
     expect(correctToken('(1O0)')).toBe('(100)');
     expect(correctToken('1,O00')).toBe('1,000');
   });
+  it('turns = between digits into a hyphen', () => {
+    expect(correctToken('371=2,')).toBe('371-2,');
+  });
   it('resolves a lone look-alike between numbers', () => {
     expect(correctText('page 12 l 15')).toBe('page 12 1 15');
     expect(correctText('a l b')).toBe('a l b');

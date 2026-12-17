@@ -39,10 +39,10 @@ pdfmanager searchable <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--worker
 ## clean
 
 ```
-pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1] [--quality 80] [--force] [--json]
+pdfmanager clean <pdf> --out <file.pdf> [--pages 1-3] [--dpi 300] [--min-skew 1.5] [--quality 80] [--force] [--json]
 ```
 - Vector / born-digital pages and multi-layer (MRC) pages: copied untouched. Level single-image
-  scans (skew < `--min-skew` degrees, default 1): original image bytes kept. Skewed single-image
+  scans (skew < `--min-skew` degrees, default 1.5.5): original image bytes kept. Skewed single-image
   scans: rotated level and re-written as one image; bilevel stays bilevel at the same
   resolution (no thresholding, so halftones and line art are not destroyed); gray stays 8-bit gray (JPEG).
   `--force` re-writes level scans too (whitens paper).

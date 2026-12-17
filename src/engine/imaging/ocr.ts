@@ -215,7 +215,7 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
 /** Renders a PDF.js page (capped at `maxPixels`) and reads it with `ocrGrayEnhanced`. */
 export async function ocrPageEnhanced(service: OcrService, platform: Platform, page: PDFPageProxy, options: EnhancedOcrOptions = {}): Promise<EnhancedOcrResult> {
   const vp = page.getViewport({ scale: 1 });
-  let dpi = options.dpi ?? Math.max(100, Math.min(300, Math.floor(3000 / (vp.width / 72))));
+  let dpi = options.dpi ?? Math.max(100, Math.min(300, Math.round(3000 / (vp.width / 72) / 50) * 50));
   const maxPixels = options.maxPixels ?? 40_000_000;
   const px = vp.width * vp.height * (dpi / 72) ** 2;
   if (px > maxPixels) dpi = Math.floor(dpi * Math.sqrt(maxPixels / px));

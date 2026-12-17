@@ -23,7 +23,7 @@ import { estimateSkew } from './skew';
 export interface CleanOptions {
   /** Render resolution of re-rastered pages. Default 300. */
   dpi?: number;
-  /** Pages straighter than this many degrees are left untouched. Default 1 (smaller skews are barely visible and every resample costs fidelity). */
+  /** Pages straighter than this many degrees are left untouched. Default 1.5 (smaller skews are barely visible and every resample costs fidelity). */
   minSkewDeg?: number;
   /** Largest skew searched, degrees. Default 6. */
   maxSkewDeg?: number;
@@ -142,7 +142,7 @@ function pageImages(doc: PDFDocument, pageIndex: number): number {
 
 export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options: CleanOptions = {}): Promise<CleanResult> {
   const dpi = options.dpi ?? 300;
-  const minSkew = options.minSkewDeg ?? 1.0;
+  const minSkew = options.minSkewDeg ?? 1.5;
   const quality = options.quality ?? 80;
   const visible = await pagesWithVisibleText(pdfBytes);
   const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
