@@ -8,6 +8,8 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Box, Word } from '../doc/model';
 import type { OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
+import type { Platform } from '../platform/types';
+import { renderRotatedCanvas } from './rotate';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
 
@@ -17,6 +19,8 @@ export interface PageWordsOptions {
   ocrService?: OcrService;
   dpi?: number;
   psm?: number;
+  /** Lets OCR try a sideways page (needs the platform that made the OCR service). Without it, sideways pages are read as they are. */
+  platform?: Platform;
 }
 
 export interface PageWords {
@@ -28,6 +32,8 @@ export interface PageWords {
   source: 'textLayer' | 'ocr';
   /** True when the page is mostly one big image. */
   isScan: boolean;
+  /** Extra clockwise rotation (0, 90, 180, 270) applied to read a sideways scan. Word boxes are in the rotated page frame. */
+  rotation: number;
 }
 
 type OpsTable = Record<string, number>;
@@ -98,12 +104,43 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
     const useOcr = mode === 'ocr' || (mode === 'auto' && isScan);
     if (useOcr) {
       if (!options.ocrService) throw new Error('This page is a scan and needs OCR, but no OCR service was given.');
-      const r = await options.ocrService.ocrPage(page, { dpi: options.dpi ?? 300, psm: options.psm });
-      return { pageNumber, width, height, words: r.words, source: 'ocr', isScan };
+      const dpi = options.dpi ?? 300;
+      const r = await options.ocrService.ocrPage(page, { dpi, psm: options.psm });
+      let words = r.words;
+      let rotation = 0;
+      let outW = width, outH = height;
+      if (options.platform && isScan && looksSideways(words)) {
+        const trial = [90, 270];
+        let best = { rotation: 0, score: qualityScore(words) };
+        for (const rot of trial) {
+          const canvas = await renderRotatedCanvas(options.platform, page, 150, rot);
+          const w = await options.ocrService.recognizeCanvas(canvas, 150, { psm: options.psm });
+          const score = qualityScore(w);
+          if (score > best.score * 1.5 && score > 20) best = { rotation: rot, score };
+        }
+        if (best.rotation) {
+          const canvas = await renderRotatedCanvas(options.platform, page, dpi, best.rotation);
+          words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
+          rotation = best.rotation;
+          if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
+        }
+      }
+      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation };
     }
     const words = await extractTextLayerWords(page);
-    return { pageNumber, width, height, words, source: 'textLayer', isScan };
+    return { pageNumber, width, height, words, source: 'textLayer', isScan, rotation: 0 };
   } finally {
     page.cleanup();
   }
+}
+
+/** Words that look like real words: 3+ letters, confident. A sideways page scores low. */
+function qualityScore(words: Word[]): number {
+  return words.filter(w => w.confidence >= 75 && /^[A-Za-z]{3,}[.,;:]?$/.test(w.text)).length;
+}
+
+/** True when a first OCR pass found plenty of words but few of them read as words. */
+function looksSideways(words: Word[]): boolean {
+  if (words.length < 40) return false;
+  return qualityScore(words) / words.length < 0.25;
 }

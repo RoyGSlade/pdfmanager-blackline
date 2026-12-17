@@ -33,7 +33,7 @@ export function normaliseSigns(text: string): string {
 
 const NUM = String.raw`[-+]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+)`;
 const EXP = String.raw`(?:[eE][-+]?\d+|\s*[x×*]\s*10\s*\^?\s*[-+]?\d+)`;
-const numberRe = new RegExp(`^\\(?(${NUM}|\\d+\\.)(${EXP})?\\)?%?$`);
+const numberRe = new RegExp(`^\\(?(${NUM})(${EXP})?\\)?%?$`);
 
 /** Parses a plain number token (also "1.5E-3", "3.24 x 10 6" and "(12)" negatives). Returns undefined if it is not one. */
 export function parseNumber(text: string): number | undefined {
@@ -41,8 +41,11 @@ export function parseNumber(text: string): number | undefined {
   if (!t) return undefined;
   const sci = /^([-+]?\d*\.?\d+)\s*[x×*]\s*10\s*\^?\s*([-+]?\d+)$/.exec(t);
   if (sci) return Number(sci[1]) * 10 ** Number(sci[2]);
+  // "(1,234)" is an accounting negative; "(13)" is an equation or footnote number, not a value.
   const paren = /^\((\d[\d,]*\.?\d*)\)$/.exec(t);
-  if (paren) return -Number(paren[1].replace(/,/g, ''));
+  if (paren) return /[.,]/.test(paren[1]) || paren[1].length >= 4 ? -Number(paren[1].replace(/,/g, '')) : undefined;
+  if (/^\d+\.$/.test(t)) return undefined; // list marker "2."
+  if (/^\(\d+\)$/.test(t)) return undefined;
   if (!numberRe.test(t)) return undefined;
   const cleaned = t.replace(/[()%]/g, '').replace(/,/g, '').replace(/\s+/g, '');
   const n = Number(cleaned);
@@ -96,7 +99,7 @@ export function describeCell(raw: string): Cell {
   const q = parseQuantity(text);
   if (q) return { text, kind: 'quantity', value: q.value, unit: q.unit };
   if (parseRange(text)) return { text, kind: 'range' };
-  if (/^\[?\s*[-+]?\d*\.?\d+(?:\s*,\s*[-+]?\d*\.?\d+)+\s*\]?$/.test(text)) return { text, kind: 'list' };
+  if (/^\[?\s*[-+]?\d*\.?\d+(?:\s*,\s*[-+]?\d*\.?\d+)+\s*,?\s*\]?$/.test(text)) return { text, kind: 'list' };
   return { text, kind: 'text' };
 }
 

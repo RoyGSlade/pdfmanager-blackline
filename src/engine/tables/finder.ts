@@ -104,9 +104,10 @@ function findInRegion(region: Region, options: FindOptions): Table[] {
       const gap = lines[j].box.y - (lines[j - 1].box.y + lines[j - 1].box.h);
       if (gap > h * 2.6) break;
       if (tabular[j]) { end = j; j++; continue; }
-      // allow one short stray line if a tabular line follows soon
-      const short = lines[j].words.length <= 4 && lines[j].words.length >= 1;
-      if (short && j + 1 < lines.length && tabular[j + 1] && lines[j + 1].box.y - (lines[j].box.y + lines[j].box.h) <= h * 2.2) { j++; continue; }
+      // A short wrapped line (one run of words) inside the table's width belongs to the row above.
+      const runBox = unionBox(lines.slice(i, end + 1).map(l => l.box));
+      const wrap = lines[j].words.length <= 8 && gap <= h * 1.1 && lines[j].box.x >= runBox.x - 2 && lines[j].box.x + lines[j].box.w <= runBox.x + runBox.w + 6;
+      if (wrap) { end = j; j++; continue; }
       break;
     }
     runs.push([i, end]);
@@ -215,7 +216,9 @@ function buildTable(rowLines: Line[], rowSegs: Segment[][], allLines: Line[], st
       const prev = merged[merged.length - 1];
       const c = row.findIndex(x => x !== '');
       const gapAbove = rowLines[k].box.y - (rowLines[k - 1].box.y + rowLines[k - 1].box.h);
-      if (describeCell(row[c]).kind === 'text' && gapAbove <= h * 0.9) {
+      const above = prev.cells[c] ?? '';
+      const unfinished = describeCell(row[c]).kind === 'text' || above.endsWith(',') || above.endsWith('-');
+      if (unfinished && above !== '' && gapAbove <= h * 1.1) {
         prev.cells[c] = (prev.cells[c] + ' ' + row[c]).trim();
         continue;
       }
@@ -258,6 +261,7 @@ function buildTable(rowLines: Line[], rowSegs: Segment[][], allLines: Line[], st
   const filledCells = rows.flat().filter(c => c.kind !== 'empty').length;
   if (filledCells / cellsTotal < 0.55) return undefined;
   if (rows.flat().some(c => /[∫∑√]/u.test(c.text))) return undefined;
+  if (numericShare < 0.5 && rows.flat().some(c => /[=≤≥]/.test(c.text))) return undefined;
   const header = new Array<string>(colCount).fill('').map((_, c) => headerRows.map(r => r[c]).filter(Boolean).join(' ').trim());
   // 7. Caption.
   const title = findCaption(allLines, startIndex, startIndex + rowLines.length - 1, h);
@@ -285,7 +289,13 @@ function findCaption(lines: Line[], from: number, to: number, h: number): string
   const re = /^\s*(table|tab\.|schedule|chart)\s+[\dIVXLC]+[A-Za-z]?[.:\s-]/i;
   for (let k = from - 1; k >= Math.max(0, from - 4); k--) {
     if (lines[from].box.y - (lines[k].box.y + lines[k].box.h) > h * 4) break;
-    if (re.test(lines[k].text)) return lines[k].text.trim();
+    if (re.test(lines[k].text)) {
+      // A caption may wrap onto the next line, as long as that line sits above the table.
+      let text = lines[k].text.trim();
+      const nxt = lines[k + 1];
+      if (nxt && k + 1 < from && nxt.box.y - (lines[k].box.y + lines[k].box.h) < h * 1.2 && nxt.words.length <= 8) text += ' ' + nxt.text.trim();
+      return text;
+    }
   }
   for (let k = to + 1; k <= Math.min(lines.length - 1, to + 2); k++) {
     if (re.test(lines[k].text)) return lines[k].text.trim();
