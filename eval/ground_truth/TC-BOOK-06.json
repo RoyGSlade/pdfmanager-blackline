@@ -1,0 +1,73 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-BOOK-06",
+ "goal_id": "BOOK-06",
+ "kind": "headings",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops (pypdfium2) of every page that carries a printed heading; page numbers are PDF page indices (1-based). Both files are tiny (a 6-page programme and a 4-page circular with one article), have no printed table of contents and no numbered sections, so the lists are short. No heading depth beyond level 1 exists in either file. No PDF outline or text layer used.",
+ "files": [
+  {
+   "filename": "henrywilsonschoo00unse_0_1896-01-01.pdf",
+   "sha256": "6518624c57e48adcbd1b08b24a0fd98cb7b58504f55f3072945e481e313b42f0",
+   "pages": 6,
+   "items": [
+    {
+     "id": "BOOK-06-henrywilson-001",
+     "title": "GRADUATION OF THE HENRY WILSON SCHOOL, NATICK",
+     "level": 1,
+     "page": 2,
+     "role": "front",
+     "note": "Printed cover/title: GRADUATION (large) / OF THE / HENRY WILSON SCHOOL, / NATICK, / June 17, 1896, at 8 o'clock."
+    },
+    {
+     "id": "BOOK-06-henrywilson-002",
+     "title": "PROGRAMME.",
+     "level": 1,
+     "page": 3,
+     "role": "chapter",
+     "note": "Ornamental heading over the first programme page."
+    },
+    {
+     "id": "BOOK-06-henrywilson-003",
+     "title": "PROGRAMME.",
+     "level": 1,
+     "page": 4,
+     "role": "chapter",
+     "note": "Same heading repeated on the second programme page."
+    },
+    {
+     "id": "BOOK-06-henrywilson-004",
+     "title": "LIST OF GRADUATES.",
+     "level": 1,
+     "page": 5,
+     "role": "back",
+     "note": "Ornamental heading over the three-column list of names."
+    }
+   ]
+  },
+  {
+   "filename": "movementofmexica00unit_1912-01-01.pdf",
+   "sha256": "ad1ca27769d2e7243f3d73a323fc5acc4cc89a86c044307a330b7fe23d48758a",
+   "pages": 4,
+   "items": [
+    {
+     "id": "BOOK-06-movement-001",
+     "title": "THE MOVEMENT OF THE MEXICAN COTTON BOLL WEEVIL IN 1911.",
+     "level": 1,
+     "page": 1,
+     "role": "chapter",
+     "note": "Article title on the circular's first page, followed by 'By W. D. Hunter, In Charge of Southern Field Crop Insect Investigations.'"
+    },
+    {
+     "id": "BOOK-06-movement-002",
+     "title": "United States Department of Agriculture, BUREAU OF ENTOMOLOGY.",
+     "level": 1,
+     "page": 1,
+     "role": "front",
+     "note": "Issuing-body masthead above the title (Circular No. 146, issued February 12, 1912); optional, arguably not a heading."
+    }
+   ]
+  }
+ ]
+}
