@@ -320,6 +320,8 @@ export interface BlockOptions {
   rules?: readonly Rule[];
 }
 
+const startsWithBullet = (g: Segment) => BULLET_MARK.test(g.words[0]?.text.trim() ?? '');
+
 /** Joins stacked segments into blocks. Deterministic. */
 export function buildBlocks(segments: readonly Segment[], options: BlockOptions = {}): RawBlock[] {
   const blocks: RawBlock[] = [];
@@ -342,8 +344,8 @@ export function buildBlocks(segments: readonly Segment[], options: BlockOptions 
       const ov = xOverlap(s.box, last.box);
       if (ov < 0.5 * Math.min(s.box.w, last.box.w)) continue;
       const blockW = Math.max(b.box.w, last.box.w);
-      // A one-line block says nothing about the column width: a short first line (a one-line bullet) may head a wider wrapped one.
-      const lone = b.segments.length === 1 && Math.abs(s.box.x - last.box.x) <= 0.5 * ref;
+      // A list item may be one short line; the next item (a bullet too, same left edge) can be wider than it.
+      const lone = b.segments.length === 1 && Math.abs(s.box.x - last.box.x) <= 0.5 * ref && startsWithBullet(s) && startsWithBullet(last);
       if (!lone && s.box.w > blockW * 1.3 + 3 * ref) continue;
       const tol = 2.5 * ref;
       const leftAligned = Math.abs(s.box.x - last.box.x) <= tol || Math.abs(s.box.x - b.box.x) <= tol;
