@@ -5,7 +5,7 @@ import { stringFlag } from '../lib/args';
 import { type CliCommand, type CommandContext, type FileRunOptions } from '../lib/types';
 import { asFileResult, buildFlowFor, COMMON_FLAGS_HELP, loadStructure, requireOne, resolveOut, writeOut } from './wp4-common';
 
-const USAGE = `pdfmanager docx <pdf> --out <dir|file.docx> [--pages 1-20] [--dpi N] [--workers 2] [--ocr auto|all] [--cache dir] [--repair-units]
+const USAGE = `pdfmanager docx <pdf> --out <dir|file.docx> [--pages 1-20] [--dpi N] [--workers 2] [--ocr auto|all] [--cache dir] [--repair-units] [--bracket-script-space]
 
 Rebuilds a PDF as an editable Word file: headings, paragraphs, italics and bold
 (born-digital text), block quotes, footnotes, tables, pictures. Technical papers:
@@ -15,6 +15,7 @@ that cannot be read cleanly is cropped as a picture with a placeholder number
 cropped pictures, and a small report JSON. Scans are read by OCR (the hidden
 text layer of a scan is ignored); born-digital pages use their own text.
   --repair-units  scans only (off by default): write dropped unit exponents back (0.008 m3/s -> m³/s). A guess about OCR mistakes.
+  --bracket-script-space  equations (off by default): a space after a bracket with a superscript (]⁻¹ P). Unproven outside one file.
   --out  a folder (writes <name>.docx, <name>.md, <name>.images/, <name>.docx.json) or a .docx path
 ${COMMON_FLAGS_HELP}`;
 
@@ -23,7 +24,7 @@ export interface DocxOutput { docx: string; md: string; report: string; sha256: 
 async function work(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], out: string): Promise<DocxOutput> {
   const loaded = await loadStructure(ctx, input, flags);
   {
-    const { flow } = await buildFlowFor(ctx, loaded, { repairScanUnits: flags['repair-units'] === true || flags['repair-units'] === 'true' });
+    const { flow } = await buildFlowFor(ctx, loaded, { repairScanUnits: flags['repair-units'] === true || flags['repair-units'] === 'true', bracketScriptSpace: flags['bracket-script-space'] === true || flags['bracket-script-space'] === 'true' });
     const docxPath = out.toLowerCase().endsWith('.docx') ? out : resolveOut(out, loaded.baseName, '.docx')!;
     const stem = docxPath.replace(/\.docx$/i, '');
     const imgDirName = path.basename(stem) + '.images';
@@ -54,7 +55,7 @@ const command: CliCommand = {
   name: 'docx',
   summary: 'Rebuild a PDF as an editable DOCX (plus Markdown) with headings, footnotes, tables, pictures',
   usage: USAGE,
-  booleanFlags: ['repair-units'],
+  booleanFlags: ['repair-units', 'bracket-script-space'],
   outputExtension: '.docx',
   async run(ctx) {
     const input = requireOne(ctx, USAGE);

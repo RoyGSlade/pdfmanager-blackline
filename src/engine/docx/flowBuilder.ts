@@ -4,7 +4,7 @@
  */
 import { mathDensity, hasMathSymbols, hasUnmappedGlyphs, toLatex, toUnicodeScript } from './math';
 import { detectTables } from './tables';
-import { attachAccents, layoutMath, type LaidToken } from './mathLayout';
+import { attachAccents, layoutMath, type LaidToken, type MathOptions } from './mathLayout';
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
 import { detectFurniture } from '../outline/furniture';
@@ -22,6 +22,8 @@ export interface FlowOptions {
    * is a guess about OCR mistakes, fitted on a few files, and waits for an independent check before it ships on.
    */
   repairScanUnits?: boolean;
+  /** Equation spacing after a bracket with a superscript; off by default (see MathOptions). */
+  bracketScriptSpace?: boolean;
 }
 
 type Item = { kind: 'line'; line: StructLine; col: 0 | 1 | 2 } | { kind: 'image'; box: Box; col: 0 | 1 | 2 };
@@ -33,6 +35,7 @@ const NOTE_MARK = /^([*†‡§¶]|\d{1,2}(?=\s?[.)]?\s))\s?[.)]?\s*/u;
 
 /** Builds the flow of the whole document (pages in order). */
 export function buildFlow(inputPages: readonly StructurePage[], options: FlowOptions): FlowDoc {
+  const mopts: MathOptions = { bracketScriptSpace: !!options.bracketScriptSpace };
   const pages = inputPages.map(attachAccents);
   const pageLines = pages.map(p => buildLines(p));
   const furniture = detectFurniture(pages, pageLines);
@@ -219,15 +222,15 @@ export function buildFlow(inputPages: readonly StructurePage[], options: FlowOpt
           usedEq.add(number);
           const box = unionBox(group.map(l => l.box));
           const rowsN = distinctRows(core);
-          const stacked = page.kind === 'digital' && !!layoutMath(page, core)?.stacked;
+          const stacked = page.kind === 'digital' && !!layoutMath(page, core, mopts)?.stacked;
           const clean = page.kind === 'digital' && !hasUnmappedGlyphs(text) && rowsN <= 1 && !stacked;
           if (clean) {
-            const runs = runsFor(page, core, true, true);
-            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, runs, latex: latexFor(page, core) });
+            const runs = runsFor(page, core, true, true, false, mopts);
+            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, runs, latex: latexFor(page, core, mopts) });
           } else {
             const readable = page.kind === 'digital' && !hasUnmappedGlyphs(text);
             const ordered = [...core].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, ...(readable ? { fallbackText: runsFor(page, ordered, true, true) } : {}) });
+            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, ...(readable ? { fallbackText: runsFor(page, ordered, true, true, false, mopts) } : {}) });
           }
           continue;
         }
@@ -438,9 +441,9 @@ export function tightJoin(prev: string, next: string): boolean {
 }
 
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
-export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false, repairUnits = false): Run[] {
+export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false, repairUnits = false, mathOptions: MathOptions = {}): Run[] {
   if (math && page.kind === 'digital') {
-    const laid = layoutMath(page, lines);
+    const laid = layoutMath(page, lines, mathOptions);
     if (laid) return runsFromLaid(laid.tokens, unicodeSup);
   }
   type Tok = { text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; cx: number; w: number };
@@ -550,8 +553,8 @@ function runsFromLaid(laid: readonly LaidToken[], unicodeSup: boolean | 'inline'
 }
 
 /** LaTeX for equation lines: _{..} and ^{..} for sub/superscripts, Greek and operators as commands. */
-function latexFor(page: StructurePage, lines: readonly StructLine[]): string {
-  const runs = runsFor(page, lines, true);
+function latexFor(page: StructurePage, lines: readonly StructLine[], mathOptions: MathOptions = {}): string {
+  const runs = runsFor(page, lines, true, false, false, mathOptions);
   let s = '';
   for (const r of runs) {
     const t = toLatex(r.text);
