@@ -30,6 +30,8 @@ export interface OcrWorker {
 export interface OcrWorkerOptions {
   /** Called with a status string and 0-1 progress while loading or reading. */
   onProgress?: (status: string, progress: number) => void;
+  /** Recogniser: 'tesseract' (default) or 'paddle' (Node only; models from local files). The PDFM_OCR_ENGINE variable sets the default. */
+  engine?: 'tesseract' | 'paddle';
 }
 
 /**

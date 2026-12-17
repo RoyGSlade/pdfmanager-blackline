@@ -101,6 +101,11 @@ export const nodePlatform: Platform = {
   },
 
   async createOcrWorker(options?: OcrWorkerOptions) {
+    // Optional second engine (PaddleOCR via onnxruntime-web). Default stays Tesseract.
+    if ((options?.engine ?? process.env.PDFM_OCR_ENGINE) === 'paddle') {
+      const { createPaddleWorker } = await import('./paddleNode');
+      return createPaddleWorker();
+    }
     const { createWorker, OEM } = await import('tesseract.js');
     const langPath = path.join(packageDir('@tesseract.js-data/eng'), '4.0.0_best_int');
     const worker = await createWorker('eng', OEM.LSTM_ONLY, {
