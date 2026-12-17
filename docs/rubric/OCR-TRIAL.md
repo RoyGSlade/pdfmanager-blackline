@@ -144,3 +144,7 @@ unchanged harness, one run each:
 
 The pair clears the pass line (30/50); neither change does alone (formatting alone 24/50, reader alone
 27/50 with the old formatting).
+
+Update (add7496): with the bracket-superscript spacing rule off by default (review round 5b), RES-03 is
+0.46 (23/50, score 2) with Tesseract and 0.60 (30/50, score 3, exactly on the pass line) with PP-OCRv6
+small. One token depended on that rule in each case.
