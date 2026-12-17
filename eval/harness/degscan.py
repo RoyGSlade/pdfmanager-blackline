@@ -95,12 +95,18 @@ def register(ref: Image.Image, mov: Image.Image) -> tuple[np.ndarray, float]:
     return warp, ang
 
 
-def apply_registration(mov: Image.Image, warp: np.ndarray, size) -> Image.Image:
+SNAP_DEG = 0.02   # review round 4c: below this angle only a whole-pixel shift is applied (0.02 deg is under 0.3 px across a 750 px crop)
+
+
+def apply_registration(mov: Image.Image, warp: np.ndarray, size, snap_deg: float = SNAP_DEG) -> Image.Image:
+    """Warp `mov` by the rigid registration (rotation + shift). Review round 4c: the rotation is ALWAYS applied unless it is under `snap_deg`.
+    The earlier cut-off of 0.15 deg threw away the rotation of a level output against a reference page that is itself tilted 0.05 to 0.15 deg
+    (two seal / small-print pages of the corpus), which cost about 0.3 SSIM per such page for nothing the tool did."""
     import cv2
     g = np.asarray(mov.convert("L").resize(size))
     ang = abs(float(np.degrees(np.arctan2(warp[1, 0], warp[0, 0]))))
-    if ang < 0.15:
-        # already level: only a whole-pixel shift, so a tool that did its job is not blurred by the registration itself
+    if ang < snap_deg:
+        # already aligned: only a whole-pixel shift, so a tool that did its job is not blurred by the registration itself
         warp = np.array([[1, 0, round(float(warp[0, 2]))], [0, 1, round(float(warp[1, 2]))]], dtype=np.float32)
         flag = cv2.INTER_NEAREST
     else:
@@ -115,14 +121,14 @@ def crop_px(im: Image.Image, box_pts, dpi: int) -> Image.Image:
     return im.crop((max(0, x0), max(0, y0), min(im.width, x1), min(im.height, y1)))
 
 
-def page_ssim(ref_pdf: Path, ref_page: int, other_pdf: Path, other_page: int, boxes, dpi: int = 150):
+def page_ssim(ref_pdf: Path, ref_page: int, other_pdf: Path, other_page: int, boxes, dpi: int = 150, snap_deg: float = SNAP_DEG):
     """Register the page of `other_pdf` onto the page of `ref_pdf`, then SSIM each box (PDF points).
     Returns ([ssim per box], residual_deg)."""
     from . import metrics as M
     ref = U.render(ref_pdf, ref_page, dpi).convert("L")
     mov = U.render(other_pdf, other_page, dpi).convert("L")
     warp, ang = register(ref, mov)
-    aligned = apply_registration(mov, warp, ref.size)
+    aligned = apply_registration(mov, warp, ref.size, snap_deg)
     return [M.ssim_images(crop_px(ref, b, dpi), crop_px(aligned, b, dpi)) for b in boxes], ang
 
 

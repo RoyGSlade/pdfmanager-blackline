@@ -14,6 +14,13 @@ def count_pattern(pattern: str, text: str) -> int:
     return len(re.findall(re.escape(pattern), text, flags=re.I))
 
 
+def leftover(it: dict, text: str, mp) -> int:
+    """Occurrences of a running-header pattern left in the output. Review round 5: a header string that is also the printed chapter title on a
+    section's first page (GT `keep_pages`, pages in the subset only) has to stay there as a heading; that occurrence is not a leftover header."""
+    keep = len([q for q in it.get("keep_pages", []) if q in mp])
+    return max(0, count_pattern(it["pattern"], text) - keep)
+
+
 def run(ctx):
     removal, cont = [], []
     for f in R.gt_files(ctx, "running_headers"):
@@ -30,7 +37,7 @@ def run(ctx):
                 cont.append(1.0 if M.contains_fuzzy(joined, flat, 92.0) else 0.0)
             else:
                 expected = max(1, len([p for p in it.get("pages", []) if p in mp]))
-                left = count_pattern(it["pattern"], text)
+                left = leftover(it, text, mp)
                 removal.append(max(0.0, 1.0 - min(1.0, left / expected)))
     a, b = R.mean(removal), R.mean(cont)
     parts = [x for x in (a, b) if x is not None]

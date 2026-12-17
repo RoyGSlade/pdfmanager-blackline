@@ -94,6 +94,41 @@ export function detectRules(image: PageImage, options: RuleOptions = {}): Rule[]
   return out.sort((p, q) => p.box.y - q.box.y || p.box.x - q.box.x || (p.orientation < q.orientation ? -1 : 1));
 }
 
+/**
+ * Rules that are really text. On small type at the evidence resolution, a line of words blurs into a long thin dark run and is
+ * reported as a rule; a real rule lies between lines, so no word centre sits on it. A "rule" whose length is mostly covered by
+ * the centres of words is dropped.
+ */
+export function dropTextRules(rules: readonly Rule[], words: readonly Word[]): Rule[] {
+  const hs = words.map(w => w.box.h).sort((p, q) => p - q);
+  const typical = hs.length ? hs[hs.length >> 1] : 0;
+  return rules.filter(r => {
+    // a stroke shorter than a few lines' worth of type is a letter stroke or a speck, not a separator
+    if (Math.max(r.box.w, r.box.h) < typical * 5) return false;
+    const horizontal = r.orientation === 'h';
+    const a0 = horizontal ? r.box.x : r.box.y;
+    const a1 = a0 + (horizontal ? r.box.w : r.box.h);
+    const mid = horizontal ? r.box.y + r.box.h / 2 : r.box.x + r.box.w / 2;
+    const spans: Array<[number, number]> = [];
+    for (const w of words) {
+      const lo = horizontal ? w.box.y : w.box.x, size = horizontal ? w.box.h : w.box.w;
+      // through the middle of a word, not under it (an underline) and not beside it
+      if (mid < lo + size * 0.15 || mid > lo + size * 0.85) continue;
+      const s0 = horizontal ? w.box.x : w.box.y, s1 = s0 + (horizontal ? w.box.w : w.box.h);
+      if (s1 > a0 && s0 < a1) spans.push([s0, s1]);
+    }
+    spans.sort((p, q) => p[0] - q[0]);
+    let covered = 0;
+    let end = -Infinity;
+    for (const [s0, s1] of spans) {
+      const lo = Math.max(s0, a0, end), hi = Math.min(s1, a1);
+      if (hi > lo) covered += hi - lo;
+      end = Math.max(end, s1);
+    }
+    return covered < 0.4 * (a1 - a0);
+  });
+}
+
 export interface Frame {
   /** Outer box of a closed rectangle drawn from rules, page points. */
   box: Box;

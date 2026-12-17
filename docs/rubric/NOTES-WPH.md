@@ -204,3 +204,219 @@ Three defect claims from fix agents, each checked against code and page images b
 - Why needed: a score computed from a window offset in one string and a slice of another can sit at 0 for rounds while the product is fine; a score stuck low with a hand check saying "present" is a measurement bug until proven otherwise.
 - Why not right the first time: round 2 fixed which pages were searched but not how the match was read back.
 - Next time: any helper returning offsets documents which string they index; put the page image next to the output before touching a metric.
+
+## Review round 4 (harness-r4 branch)
+
+Four claims from the tables/data product agent, each checked against code, ground truth, the page image and our output. Runs `hr4-0` (old harness) and `hr4-2` (new), same product build, not committed. 88 unit tests pass (`eval/tests/test_round4.py` is new, generated fixtures only). Rubric, bands and ground truth files untouched.
+
+### 1. MISC-01 duplicate "Jacques Boquay, Paris, 1732": confirmed, fixed
+- GT items 006 (page 37, ref 25) and 008 (page 38, ref 26) have the same heading. The output (data group's final run and ours) has BOTH entries (pageLabel 25 and 26). `tc_misc_01` located each item by the first fuzzy window in the whole flattened text, so both items hit the first Boquay and the second could never pass (it checked ref 26 against the text after the entry with label 25).
+- Fix: `score_entries` scores a structured catalog entry by entry, one-to-one (scipy optimal assignment on heading similarity, a matching page reference breaks ties between identical headings; threshold 85 as before). Plain text / unstructured JSON keep the old search.
+
+### 2. MISC-01 "Albani ends two characters late": rejected as a defect on current output, hardened anyway
+- On the data group's final output the Albani heading is "MartTtio ALBANI, BoLzaNo, 1740", pageLabel 28; old scorer already passed it (window `tttio albani, bolzano, 1740 `, tail starts "28 4449"). Not reproduced with the old or new code; the one remaining miss is Aegedius Kloz, which the product does not output at all.
+- The mechanism is real in principle (the window is as long as the needle, so a longer OCR heading shifts it; with a few more OCR characters it would eat the "2"). It cannot happen now because the reference is read from the entry's own pageLabel (tail text inside the same entry only when there is no pageLabel). Unit test uses a longer OCR heading.
+- MISC-01: 0.909 (20/22, score 4) -> 0.955 (21/22, score 5). Band 5 needs the 21st item, which is the Boquay fix, not the Albani one.
+
+### 3. RES-01 two-line header: confirmed (the comparison, not the product), fixed
+- Page image (PDF p12 of the Hover file, 250 DPI crop): header is printed on three lines: group label "0.25c Position" spanning the three delta columns, then r/R, Twist, c, Sweep, delta X/Y/Z, Airfoil, then the unit line (a dash under r/R and Airfoil). The GT keeps two rows (group label repeated into each column; units second), which is a transcription choice of how to lay out lines. Our `header` is the printed lines joined per column ("r/R -", "Twist (deg)"), and `headerRows` has three rows (names, units, dash). The old harness compared the joined row against GT row 0 only and row 1 never matched: 17 cells lost for layout alone. Reading `headerRows` row by row would not be fair either (3 lines against 2 rows: the dash row misaligns).
+- Fix: the unit of comparison is the header per column. For `pdfmanager.tables` (the `header` field is the joined header; `Table.header_joined`) a GT table with `header_rows` > 1 is compared with its header rows joined per column the same way; cells are 237 -> 229. Tables read from plain CSV/JSON are compared as before. Applies to every tables goal with `header_rows` > 1 (NEWS-05 has one).
+- Still failing honestly in that table (75/80): c read as a cent sign, delta X/Y/Z read as "AX/AY/AZ" and the group label "0.25c Position" never emitted (it is missing from `headerRows` too), plus one body cell.
+- RES-01: 217/237 = 0.9156 (score 4) -> 221/229 = 0.9651 (score 5). Checked, not just accepted: per table, the 8 remaining misses are real product misses (t1 of Hover 3 cells, the table above 5), nothing passes by luck. Note the old 217 (not 220) means the claimed "233/237" was optimistic: the reading as two rows still loses the dash row and the group-label cells.
+
+### 4. MISC-03 stems and output tag: stem claim confirmed (comparison fixed), tag claim already fixed in round 3
+- Stems: page image of the 1905 index (PDF p2): sub-entries are printed indented with no stem ("Idea of Education" under "Catholic Church Becomes Protestant"; "Christmas and New Year Thoughts" under "Cramer (Mrs. Mary Grant), Address"; "Incidents", "Work" under "Christ's Mission Building"). The GT's "Catholic Church—Idea of Education", "Cramer—Portrait", "Christ's Mission—Work" use a stem the transcriber shortened by hand; where the stem IS printed (America—, Bible—, Catholics—, Confession—) the GT is the print. Our tool writes the parent heading in full, which is what the page supports, and failed the entry for that alone.
+- Fix: `tc_misc_03.same_entry`: equal as before, or the sub part matches (ratio >= 90) and the GT stem is the start of the output's parent stem. Another parent or another sub-entry still fails (unit tests). GT file untouched (nothing in it is wrong: it follows the documented "Heading—Sub" method).
+- Tag collision: real in the old code but already fixed in round 3 (`Ctx.unique_stem`); the product agent's tree predates it. This run writes 3 distinct output files (`...herita.json`, `-743064`, `-178397`), scoring was never affected (each output is read right after its own CLI call).
+- MISC-03: 0.884 (score 4) -> 0.920 (score 4); entry recall rises on the 1905 file (47 -> 62 of 81 by the quick check) and the 1912 file (63 -> 68 of 75).
+
+### What it taught
+- Why needed: three scorers compared a hand-normalised or layout-dependent ground truth shape against a tool's more literal output; each time the page image said both were fair readings.
+- Why not right first: matching was written against the first output seen (one heading, one header line).
+- Next time: when GT has a normalisation (stems, repeated group labels, header lines), write the rule that compares the printed content, and say it in the GT note and here; one-to-one whenever items can repeat.
+
+## Review round 4b (harness-r4b branch)
+
+Fable's rulings on round 4: the per-column joined-header comparison for RES-01 stays, but the 5 does not, because the rubric's own anchors for RES-01 are about multi-level headers and the tool drops the printed group label "0.25c Position" (header and headerRows).
+- New cap in `eval/bands.json` for RES-01 and NEWS-05: `missing_group_labels > 0` -> max score 4, why "Fable review round 4". Rule (`recipes.group_labels`, `recipes.group_labels_missing`): for a GT table with `header_rows` > 1 a group/spanning label is (a) a non-empty cell of a header row other than the last whose following cells in that row are empty (spans to the next non-empty cell; NEWS-05 "ARRIVE", "LEAVE"), or (b) the whole-word prefix shared by two or more adjacent cells of a header row when each has more text after it (RES-01 "0.25c Position"). It counts as present when it matches (normalised, fuzzy 90, the harness `contains_fuzzy` default) the output's header text of at least one spanned column, taken from the joined `header` or any `headerRows` line (plain CSV/JSON tables: the first `header_rows` rows). No table found = all labels missing. Only RES-01 and NEWS-05 have GT with `header_rows` > 1 (checked every ground-truth file); other tables goals report the metric (0) but carry no cap.
+- Measured on the current build: RES-01 0.965 (score 5) -> 4; NEWS-05 stays 1 (row recovery 0.0; its two labels are missing too but the cap does not bind).
+- MAN-01 hand re-derivation: `docs/rubric/rederive.md` (34/36 agree; 2 disagreements, one cause: the product dropped "driver's" in one step, so the harness loses two pairs; by hand 1.0 = score 5, harness 0.971 = 4).
+- Tests: `eval/tests/test_round4.py` (generated fixtures).
+
+## Review round 4c (harness-r4c branch): MAN-05 registration against a slightly tilted reference
+
+Claim checked (imaging agent, NOTES-FIX-imaging4.md): the reference pages are tilted a fraction of a degree, the product levels them, and the comparison charges the tool about 0.3 SSIM per page. Runs `hr4c-old` / `hr4c-new-MAN-05` (same product build, same degraded input and output files; not committed). 7 new tests in `eval/tests/test_round4c.py` (generated fixtures). Rubric, ground truth, bands and thresholds untouched; the reference is not levelled by hand.
+
+### What the code actually did
+The registration was already rigid with rotation (coarse-to-fine ECC, Euclidean: rotation + shift). The defect was one line in `degscan.apply_registration`: a registration angle under 0.15 deg was thrown away and only a whole-pixel shift was applied ("already level"). That is exactly the range of the claim: the tool's output is level, the reference is tilted 0.05 to 0.15 deg, the registration finds the angle (ECC) and then discards it. Pages with an angle over 0.15 (both covers, 1.5 deg) were already registered with rotation.
+
+### 1. Reference skew, measured (not taken from the product's note)
+Own methods: (a) `page_skew` at 100 DPI (the harness estimator), (b) projection profile at 300 DPI on ink points rotated and split between rows (no image resampling, so no bias to angle 0), text plus rules, (c) HoughLinesP on long rules (0.1 deg resolution; coarse, shown for cover/rule pages only). Positive = counter-clockwise. "ECC" is the angle the registration finds between the tool's output and the reference.
+
+| figure page | reference skew (a) | reference (b) | output skew (a) / (b) | ECC angle out vs ref |
+| --- | --- | --- | --- | --- |
+| Manual of Interior Guard Duty p3 (cover plate) | -1.53 | -1.50 | 0.01 / +0.14 | -1.653 |
+| same manual p6 (seal / small print) | -0.01 | -0.21 (rule-weighted -0.25) | -0.01 / -0.07 | -0.126 |
+| same manual p31 | -0.01 | +0.07 | -0.01 / +0.07 | -0.001 |
+| National Forest Manual p2 (cover) | -1.49 | -1.51 | -0.01 / 0.00 | -1.442 |
+| same p4 (title page seal) | +0.01 | 0.00 (ink is mostly seal and large blobs: no usable lines) | -0.01 / 0.00 | +0.059 |
+
+Verdict on the claim: confirmed for the covers (1.5 deg, three independent methods) and for Manual p6 (reference 0.12 to 0.25 deg tilted by the 300 DPI profile and its long rules at -0.02 to -0.12; the output is level, ECC reads -0.126, i.e. the same size as the claimed 0.13 to 0.17). For NF p4 the evidence is only the ECC angle (+0.059): the page has no long rules and my estimators read 0; the imaging note's "0.13 to 0.17 on the Manual p2" lines up with Manual p6 here, not with NF p4 where the tilt is about 0.06. Both pages' real loss was the dropped rotation. Caveat: the 300 DPI profile is noisy at this level (+-0.07 on level outputs), so the per-page tilt of a reference is known only to about 0.1 deg; the ECC angle is the better single number and is what the registration uses.
+
+### 2. SSIM per figure, old (rotation dropped under 0.15 deg) vs new (rotation always, whole-pixel snap only under 0.02 deg)
+| figure | old | new |
+| --- | --- | --- |
+| Manual p3 | 0.963 | 0.963 |
+| Manual p6 | 0.681 | **0.951** |
+| Manual p31 | 0.968 | 0.968 |
+| NF p2 | 0.948 | 0.948 |
+| NF p4 | 0.545 | **0.785** |
+Interpolation: cubic vs linear vs Lanczos for the rotation changes the two recovered figures by under 0.01, so cubic stays. The two covers and p31 do not move (identical code path; they are checks that the change does not touch pages that were already right).
+
+### 3. MAN-05, same build
+Old: figure_ssim 0.8209, score 2. New: **0.9230, score 4** (band 4 is 0.905, band 5 needs 0.96; residual skew 0.01 deg, so no cap binds). RES-06 uses the same registration: 0.9741 / 5 before and after (run `hr4c-new-RES-06`, `hr4c-old-RES-06`).
+
+Fine-tooth comb on a result that moved 0.10: it moves only the two pages with a registration angle under 0.15 deg and by an amount the ECC angle explains; the other three are bit-identical; a rotation-resampled level page is not flattered (a blurred level output still scores under 0.8 in the test). NF p4 still scores 0.785 after the page-level registration. An oracle search around the ECC fit (angle +-0.3, shift +-1.5 px) on that figure reaches 0.951, so the rest is local drift of a seal against the page fit (about 1 px), not content. I did NOT add a per-figure local re-registration: it would lift MAN-05 to about 0.96 (band 5), but it is more freedom than the ruling gave (page-level rigid transform) and an extra, tunable stage between the tool and the score. If Fable wants it, it is a small addition; it is left as a decision, not done.
+
+### 4. Adversarial cases on the real corpus pages (old -> new registration)
+| output | per figure (new) | mean old -> new | score (caps applied) |
+| --- | --- | --- | --- |
+| the tool (level) | .963 .951 .968 .948 .785 | .821 -> .923 | 2 -> 4 |
+| pass-through of the degraded input (+-3 deg, speckle) | .939 .901 .850 .913 .750 | .871 -> .871 | 3 -> 3 (residual skew 3.14 deg caps it at 3; uncapped it would also be 3) |
+| thresholded black-and-white copy of the tool output (Otsu per page) | .642 .637 .965 .001 .636 | .558 -> .576 | 1 -> 1 |
+Registration recovers a rotated input's content (that is the point of registering), so pass-through is kept off the top bands by the absolute residual-skew cap in bands.json plus the `did_work` check, not by SSIM. In the tests (generated pages): a level output against a reference tilted 0.12 deg: old registration under 0.8, new over 0.9; a 3 deg tilt, -1.5 deg and shift still register; identical level page is 0.99+ (the snap keeps it unblurred); thresholded grain figure scores under 0.6 against a tilted reference while the same page in grey scores over 0.9; a blurred output stays under 0.8; a perfect-content output tilted 3 deg has SSIM of a 4 or better but is capped at 3 by the residual skew; the identity tool (pass-through) does no work and scores 3 or less.
+
+### What it taught
+- Why needed: the harness named "registration with rotation" in its docs while a cut-off silently turned rotations under 0.15 deg into a shift; the goal sat at 2 although every number the tool controls was right (levelled to 0.01 deg).
+- Why not right the first time: round 2's cut-off guarded against blurring a level page; it was checked on pages that are tilted by 0 or by whole degrees, never on a reference that is slightly crooked.
+- Next time: when a registration angle is dropped, log it. Any cut-off in a comparison step gets a test at both sides of it (0.12 deg reference here); when a product agent claims a harness penalty, print the registration angle per page next to the SSIM first.
+
+### Addendum (Fable review round 4 ruling): pass-through no longer scores 3
+After the merge of the rotation fix, `eval/bands.json` has two more caps on MAN-05 and RES-06, both max score 2, why "Fable review round 4": `did_work` < 1 (the tool did not change its input and write the artefact) and `residual_skew_deg` >= 2 (the output page's own skew, absolute). They sit beside the earlier caps and use the same `apply_caps`; `core.Ctx.finish` now passes `did_work` (1/0) into the cap inputs, and RES-06 now reports `residual_skew_deg` (page_skew of its output pages, absolute). Real data: pass-through of the degraded input measured 0.871 = band 3, now capped to 2; the current tool output (0.923 MAN-05, 0.974 RES-06, did_work true, skew 0.01) is not capped: MAN-05 4 -> 4, RES-06 5 -> 5 (runs `hr4c-cap-*`). Tests in `eval/tests/test_round4c.py`: pass-through capped at 2, 3 deg un-levelled output capped at 2 (both goals), levelled / good output not capped.
+
+## Review round 4d: held-out bookmark rules
+
+Question (Fable): do the three round-4 bookmark rules in `src/engine/outline/headings.ts` (a: `reconcileRepeatedDisplay`, floor 0.7; b: comma continuation; c: cover-title stacking across junk lines) hold on books they were not tuned on? Method: `npm run -s cli -- bookmarks <pdf> --out <dir>` (as `tc_book_06.py` does) on 19 corpus-full files, none of the four BOOK-06 files. Product code was NOT changed: a temporary local patch (not committed; saved outside git as `~/Desktop/pdfmanager-data/_tools/heldout/instrument.diff`) logged every swap (a), every comma continuation (b) and every stack that spans a junk line (c) to stderr, and had an env switch to turn each rule off. Page images were rendered at 150 DPI under `~/Desktop/pdfmanager-data/_tools/heldout/` (outside git) and read by me. For the 4 big books only pages 1-40 (+41-end for 3 of them) were run; `heandshe` 1-40 only. All numbers are "measured (own check)", judged by one reader; a few bookmark judgments (marked below) come from the title text plus a neighbouring page, not their own page image.
+
+Files: books: hannahjane, headgear (all 63 pages), hawncourse (all 99), heandsheorapoet (1-40), henryclewsrevolu, henrygeorgeecono, motherhomeheaven, helperforfurnacerepairs; manuals/pamphlets: manualinteriorg (all 94), nationalforestm, staffmanual, handbookgrain, handbookforunite, supplementtocowt359, CAT11098984033, CAT11098984045, CAT11099675064, CAT11099675082, CAT31368063012.
+
+### Rule events (every one, judged against the page)
+| rule | file | page | before | after / action | printed | verdict |
+|---|---|---|---|---|---|---|
+| a | henrygeorge | 13 | `HUNRY GEOHGF` (conf 66) | `HENRY GEORGE` (sim 0.73) | HENRY GEORGE (line of a pamphlet-title list) | right (text), no bookmark involved |
+| a | nationalforest | 4 | `VASHINGTON` (conf 68) | `WASHINGTON.` (sim 0.90) | WASHINGTON: (imprint, first letter cut off) | right (text), no bookmark involved |
+| a | CAT11099675082 | 3 | `DISTRIBUTION: A, B` (conf 67) | `DISTRIBUTTON: A,` (sim 0.86) | DISTRIBUTION: A, B (page footer) | WRONG: the line was already read correctly; the "well-read" reference (conf >= 88) was itself a misread, and the swap drops the "B" and adds a typo |
+| b | all 19 files | | no comma continuation fired anywhere | | | untested: 0 events |
+| c | henryclews | 5 | stack `con-` + `reports. that famine` across junk `dorraacs` | | two lines of justified body text | WRONG stack |
+| c | henrygeorge | 2 | `Library of Congress` + `Copyright A 400273` across `HB171.G3F4` | | catalogue card lines on a scanner target | WRONG (not headings) |
+| c | staffmanual | 10 | `mmands may be accompanied by press corre-` + `sr` | | last body line of the page | WRONG stack |
+| c | staffmanual | 23 | `telegraph serv-` + `igeons` | | body text | WRONG stack |
+
+Counts: rule a 2 right / 1 wrong (3 swaps); rule b 0 / 0; rule c 0 right / 4 wrong (4 stacks). Effect on the written bookmarks: with all three rules switched off the outline was identical on henrygeorge, henryclews, staffmanual, nationalforest and CAT11099675082 (the files with events). So on held-out data no bookmark was added or changed by (a), (b) or (c): the wrong events were all invisible. That is luck, not safety: each wrong event had the same ingredients (low-confidence body-size line, a junk line, a hyphen end) that on a cover would produce a bad heading.
+
+### Wrong bookmarks overall (precision), per file
+Right = a real printed heading (a merged heading, e.g. two lines of one title, counts as right; a running head, a letterhead, a page number line, a scanner target, a caption, a table-of-contents line or a body paragraph counts as wrong). Contents-page lines `CHAPTER IV ...` bookmarked on the contents page are wrong (not chapter starts).
+| file (pages run) | bookmarks | right | wrong | what the wrong ones are |
+|---|---|---|---|---|
+| hannahjane (50) | 8 | 3 | 5 | ILLUSTRATED, publisher line, copyright line, DATE DUE, STANFORD LIBRARIES |
+| headgear (63) | 18 | 4 | 14 | title page fragments (AND, COMPILED AND EDITED, WADLEIGH., BOSTON), Her, Act II. Scene 1., advert fragments |
+| hawncourse (99) | 49 | 27 | 22 | 4 contents-page lines, FOREWORD running head, ~16 running heads and photo captions (INTERPRETATIVE GESTURES, GESTURES of DIRECTION, Gesture of Direction-Number 27, NYPL stamp); the real italic sub-heads on pages 83 and 87 were partly missed |
+| manualinteriorg (94) | 45 | 31 | 14 | letterhead lines, 41./7. FRONT. body lines, circular header lines, drill commands `3. MARCH.` |
+| heandsheorapoet (1-40) | 7 | 2 | 5 | STORY, library stamp, imprint, OR, A |
+| handbookgrain (12) | 7 | 3 | 4 | agency line, imprint, running head GRAIN, price line |
+| handbookforunite (16) | 20 | 12 | 8 | Advance Copy, certificate text, SERVICE, Brown Buys, PERSONNEL. x2 |
+| supplementtocowt (6) | 2 | 1 | 1 | Historic, archived document notice |
+| henrygeorge (16) | 13 | 3 | 10 | scanner target lines, publisher lines, epigraph, adverts |
+| henryclews (9) | 2 | 0 | 2 | STREET, [INTENTIONAL SECOND (the real sub-heads such as "A Revolution Threatened." are missed) |
+| motherhomeheaven (6) | 1 | 1 | 0 | (title, judged from text only) |
+| nationalforestm (25) | 17 | 14 | 3 | judged from text: SECRETARY line, `section 5388 of the`, letterhead |
+| staffmanual (32) | 34 | 30 | 4 | printing office, `Appendix A, Diagram...` (body note), `21. The regulations...`, `ORDNANCE (ENGINEER) (ORDNANCE)` |
+| CAT11098984033 | 3 | 2 | 1 | Historic notice |
+| CAT11098984045 | 4 | 1 | 3 | notice, Fowl, Capons (table rows) |
+| CAT11099675064 | 2 | 0 | 2 | notice, `D FI` |
+| CAT11099675082 | 8 | 1 | 7 | notice, NUMBER 215, running-head fragments, REVISED, a body line |
+| CAT31368063012 | 2 | 0 | 2 | letterhead, `Facts on U` |
+| helperforfurnace | 1 | 0 | 1 | letterhead fragment of a handwritten letter |
+| total | 243 | 135 | 108 | 44 % wrong, precision about 0.56 |
+
+Precision is poor on held-out books and none of this comes from rules a-c: it comes from the base heading scorer (running heads, front-matter and imprint lines, scanner notices, captions, contents lines). Best files are the ones with large, centred, capitalised headings and regular numbering (staffmanual, nationalforest, interior, handbook). Recall is also poor on the book-like files (hawncourse italic sub-heads, clews sub-heads, hannah, headgear chapters). BOOK-06's 1.000 on its own six items should not be read as a general figure: on this set the unmatched-bookmark rate is far above the roughly 0 of BOOK-06.
+
+### Verdict and what the evidence supports (per Fable: a rule that produces a wrong result on held-out files must be gated or dropped)
+- (c) junk-line stacking: 4 events, 4 wrong, 0 right. All four were body text or catalogue-card lines on full pages; the rule was meant for a sparse cover. Gate it: apply the junk skip only when `sparse` is true (page with <= 12 confident lines) AND both stacked lines are capitals/title case (`capsBoth`/`centred`), never when either line ends in a hyphen or holds a lowercase sentence fragment. Without a gate, drop it. The evidence does not show it ever helping on held-out data; its only proven case is the Henry Wilson cover.
+- (a) `reconcileRepeatedDisplay`: 2 right, 1 wrong. The wrong one has sim 0.86, so moving the floor does not separate them: right cases are 0.73 and 0.90, the wrong one 0.86. Raising the floor to 0.9 would keep only the natforest swap and lose the one BOOK-06 case (0.70); lowering it gains nothing. Leave 0.7 (do not lower it) but add gates: (1) only swap lines that are heading candidates (do the swap after scoring, so footers, imprints and distribution lines can never change), (2) require display size (clearly larger than the body size) for both target and reference, as the three events were all body-size lines, and (3) require the reference to be a different spelling of a word that appears at least twice or in a dictionary, or require the target to have no dictionary words (the wrong swap replaced a correctly read dictionary word by a misread one). n = 3, so these are the gates the events point to, not tuned thresholds.
+- (b) comma continuation: never fired in 19 files, so it neither helped nor hurt. Keep (it is narrow), but it is untested outside one file; leave a unit test and re-check when a masthead-style file turns up.
+- Not done (outside scope): no change to product code or scoring in this round.
+
+### What this round taught
+- Why needed: three rules were tuned on two files and reported as BOOK-06 1.000 with n = 6.
+- Why it was not right the first time: the rules had no held-out check and no logging of when they fire, so the only evidence was the target case.
+- Next: keep the instrument (`instrument.diff`) idea as a permanent debug env var for any rule keyed to a handful of files, and require a held-out event list (what fired, was it right) before the rule's number counts.
+
+## Review round 4e: gated rules (a), (c) and the new precision filters
+
+Branch merged with `claude/project-thread-9qje7m` (081c2a9: rules a and c default OFF, flags `--reconcile-repeated`, `--stack-cover`; precision filters default ON). Same 19 files as round 4d (hawncourse, headgear, manualinteriorg now run whole; heandshe 1-40). Each file was run three times with a shared OCR cache: default, `--reconcile-repeated`, `--stack-cover`. A temporary patch again logged every swap and every stack across a junk line (saved outside git as `~/Desktop/pdfmanager-data/_tools/heldout/instrument4e.diff`, reverted, no product change). Every changed bookmark was compared with the default run and judged against the 150 DPI page image (images in `~/Desktop/pdfmanager-data/_tools/heldout/`). Measured (own check), one reader.
+
+### `--reconcile-repeated` (rule a)
+Events: 0 swaps on all 19 files. Changes to the outline: 0. Right 0, wrong 0. The wrong swap of round 4d (CAT11099675082 p3, `DISTRIBUTION: A, B` -> `DISTRIBUTTON: A,`) no longer happens (the dictionary-word and display-size gates stop it), and the two harmless swaps of 4d (HENRY GEORGE p13, WASHINGTON p4) are also gone, being body-size lines. Verdict: it meets Fable's bar (zero wrong changes), but there is no held-out case where it does anything, so its benefit rests on the one tuning case (the Henry Wilson programme). The bar allows on; my recommendation is stay off until a second real case exists, because turning it on is zero-risk but also zero-evidence.
+
+### `--stack-cover` (rule c)
+Events (junk line between stacked lines): 0. Changes to the outline: 1, and it is wrong.
+| file | page | default | with --stack-cover | printed | verdict |
+|---|---|---|---|---|---|
+| hawncourse | 7 | `HAWN COURSE in PUBLIC SPEAKING` | `HAWN COURSE` | title page: HAWN COURSE / in PUBLIC SPEAKING / for Self Instruction | WRONG: the italic `in PUBLIC SPEAKING` line (<= 3 words, confidence < 60) is treated as a junk speck and dropped from the title |
+Right 0, wrong 1. The four wrong stacks of round 4d (body lines on henryclews p5, staffmanual p10 and p23, catalogue card on henrygeorge p2) are not repeated: the sparse-page gate works. But the junk test (`confidence < 60 && words <= 3`) cannot tell a speck from a short low-confidence real title line on a sparse cover, and that is what happened here. Verdict: stay off. A gate the evidence supports: a junk line may be skipped only if it is not alphabetic text of >= 2 real words (specks have no dictionary word, `in PUBLIC SPEAKING` has two) and is small compared with the stacked lines (here the dropped line is the same size as its neighbours).
+
+### New default-on precision filters: did they remove a real heading?
+Compared the default run with the round-4d run on every file (all removals read against the page).
+Removed and correct to remove (about 37 of the 108 wrong bookmarks of 4d): imprint/publisher lines, copyright, DATE DUE, library stamps (hannah, george, grain, hawn), scanner target lines and `INTENTIONAL SECOND EXPOSURE` (george), `Historic, Archive Document` notices (4 CAT files and supplement), `D FI`, `Advance Copy`, `Riverside Press`, `OR, A`, `Her`, fragments, 12 running heads and photo captions in hawncourse, `WASHINGTON GOVERNMENT PRINTING OFFICE` and 3 circular letter lines in manualinteriorg.
+Real headings lost: 2, both on manualinteriorg p13 (printed headings INTERIOR GUARD. / CLASSIFICATION. / DETAILS AND ROSTERS.):
+- `CLASSIFICATION.` is no longer part of the bookmark (4d: `INTERIOR GUARD. CLASSIFICATION.`, now `INTERIOR GUARD.`).
+- `DETAILS AND ROSTERS.` is gone; the bookmark is now `7. At every`, the first words of the following paragraph, which is wrong. (Same result on pages 1-40 alone, so it is the code, not the page range.) Likely cause: the small bold centred line directly above a numbered paragraph is read as a run-in or fragment; not diagnosed (no product changes in this round).
+Not removed but weaker: headgear p11 `AND` was a title fragment (title still not found), unchanged in kind.
+New wrong bookmarks that appeared (about 10): hawncourse p7 `HAWN CORPORATION` (publisher imprint on the title page, not matched by the imprint list) and p77 `GESTURE of EMPHASIS` (running head, only above 2 pages); henrygeorge p2 `EXISTING` (leftover of the scanner-target line); manualinteriorg p13 `7. At every`, p14 `Appendix`, p21 `52. When a guard commanded by a noncommissioned`, p46 `192. If a person having the countersign approach`, p68 `VANCOUVER BARRACKS, W.T.,` and a variant of the circular line; headgear p55 `Cans. Turban` (was `Cans. Turban The`). New correct bookmarks: hawncourse p76 `Gesture of Emphasis`, p87 `Gestures of Impersonation`, p90 `Variety of Gesture`.
+Text-only changes of the same heading (OCR variation, not filter effects): mother p3 `JESUS,` -> `JESUS.`, staff p12 `5. The operations section.` -> `seotiomn.`.
+
+Net on the 19 files: 243 -> 221 bookmarks, wrong about 108 -> about 81 (44 % -> 37 %, estimate from the lists above, not a full re-judging of the unchanged ones). The filters are a clear gain; the two real headings lost are both the same pattern (a small centred heading over a numbered paragraph).
+
+### Verdicts
+- `--reconcile-repeated`: zero wrong changes, zero events; allowed on by the bar, recommended off until a second real case.
+- `--stack-cover`: one wrong change on held-out files; stay off; fix the junk test (not alphabetic words, smaller than neighbours) and re-run.
+- Filters: keep on, with two follow-ups: `HAWN CORPORATION`-type imprints (publisher name + address) and the small-centred-heading-over-paragraph loss on manualinteriorg p13.
+
+What it taught: gating by sparse page and display size fixed every round-4d wrong event, but the replacement junk test was only checked against the 4d wrong cases and not against short real title lines; a gate needs a counter-example from the same held-out set before it counts.
+
+## Review round 5 (harness-r5 branch): five claims from the books/forms agents
+
+Same build before and after (runs of BOOK-01, BOOK-03, FORM-01 with the default flags; run folders deleted afterwards). Page images were rendered and read by the reviewer. Measured (own check), one reader.
+
+| Goal | Before | After | Score |
+|---|---|---|---|
+| BOOK-03 tts_cleanliness | 0.9147 (noise 0.972, sentence 0.857, 24/28) | 0.9464 (noise 1.000, sentence 0.893, 25/28) | 3 -> 4 |
+| BOOK-01 clean_flow | 0.9567 (header_removal 0.955, continuity 0.958) | 1.000 (1.000, 1.000) | 5 -> 5 |
+| FORM-01 field_f1 | 0.8283 | 0.8283 (unchanged) | 4 |
+
+BOOK-03 crosses a band edge (3 -> 4) because of fixes 1 and 2 below: flagged for Fable. No band, rubric or product code was changed; the GT change is one end_text and two additive `keep_pages` fields, each read from the page image.
+
+### Claim 1, BOOK-03 noise items "1".."4": CONFIRMED (and the proposed fix needs one more step)
+`contains_exact` is a substring test over the whole text. The poem's page really prints `Norfolk, Va., Mar. 1, 1880.` and `Copyright, 1880`, so "1" can never be absent. A word-edge token match alone does not fix it: the dateline `Mar. 1,` is a standalone "1" too. The new `leaked()` treats a number of up to two digits as a leak only when it stands alone on a line or opens a line before a word ("1" / "1 MOTHER!"), which is how a stanza number appears in reflowed text; all other noise items keep the whole-text match, now on word edges ("PAGE" is no longer found in "PAGES"). In the current output no stanza number is present on its own line, so all four pass; noise_free 0.972 -> 1.000. Test: `test_book03_noise_stanza_number_is_not_found_inside_a_date` (fails on the old code). Honest limit: a stanza number glued into a sentence ("... brings 1 Tend'rest") would not be caught; the old test caught it only by accident.
+
+### Claim 2, BOOK-03 four sentence misses: THREE are OCR, ONE was a harness defect
+- hannahjane p18 "single s;" read as `8;`: OCR, confirmed (cer 0.016, the check also fails `unbroken` only through that word).
+- hannahjane p29 "I can't forget——Just at this point": the output has `forget Just`, no dash. The cer was fine (0.069); the miss came from `fold()`, which turned a dash into "-" with the spaces removed, so the first four words were `forget-Just` in the book and `forget Just` in the output. A missing dash is not a sentence break, and the same text with a dash read passes. DEFECT, fixed: a dash is now a plain word gap on both sides, and it no longer swallows the newline next to it, so a blank line or a page number beside a dash still counts as a break. Test: `test_book03_unbroken_treats_a_dash_as_a_word_gap_not_content` (fails on the old code).
+- motherhome p3 "Mem'ries, like a rising sea": output `ove: like a rising sea`; a plain word (not a drop cap, the agent's label is off) misread: OCR, cer 0.104.
+- motherhome p3 "crowns with matchless grace": output `crowns igh matchless grace`: a real misread, cer 0.041 (inside the 0.08 limit). It still fails because `unbroken` demands the first four words exactly, so one OCR error is penalised twice. Not changed (a judgement call, not a normalisation bug); if Fable wants it, let one word of each four-word anchor be a wildcard. It would turn 25/28 into 26/28 (0.9464 -> about 0.96).
+Remaining 3 of 28: all OCR.
+
+### Claim 3, BOOK-01 continuity item skipping "it by unhallowed means--by steering between": CONFIRMED, GT was incomplete
+PDF page 37 of the Gospel Woes book ends with the printed line `it by unhallowed means—by steering between`; page 38 starts `the Scylla and Charybdis of Yes and No—or ...`. The GT end_text stopped at "be led to seek" (the transcriber skipped the last printed line, the same slip corrected for two items in round 2). The joined needle lacked the middle, so the fuzzy match could not reach 92. Fixed in TC-BOOK-01.json (item gospelwoesle-013, note with the old text). Continuity 0.958 -> 1.000. The other 23 end_text lines were not re-read; only items that failed were examined, so a similar skipped line elsewhere could be hidden by a pass.
+
+### Claim 4, BOOK-01 header_removal 0.955: CONFIRMED, leftovers are headings
+PDF pages 16 and 29 of the Hawn book are first pages of Chapter I and Chapter III: `CHAPTER I / POISE, POSITION and GESTURE DEFINED` and `CHAPTER III / POSITION of the BODY`, centred display titles with no running head above them. GT already says pages 16 and 29 carry no header, so the GT header page lists are right; the metric simply counted the whole output, so the kept title (output has `# CHAPTER I` plus the title line and `### POSITION of the BODY`) looked like one unremoved header (1 of 4 and 1 of 3: 0.75 and 0.667, mean over 13 items 0.955). Fix: additive GT field `keep_pages` on the two items (16 and 29) and `leftover()` subtracts one occurrence per kept page that is in the subset; the product behaviour (title kept, headers removed) is exactly what the rubric wants. Test: `test_book01_a_chapter_title_kept_on_its_first_page_is_not_a_leftover_header` (also checks that a real extra leftover still counts, and that the allowance vanishes when the page is not in the subset). header_removal 0.955 -> 1.000.
+
+### Claim 5, FORM-01 "widgets the flat page never draws": REJECTED
+Counts: 278 truth fields (fw4 48, fw9 23, f1040 207; 189 text, 89 checkbox). Hidden or no-view widgets: 0. Overlapping truth pairs (IoU > 0.3): 0. Every one of the 278 has dark ink on a side of its box in the flat copy (checkboxes 89/89 a drawn square, text fields: 145 with a drawn box on three or more sides or an underline of at least 60 % width, none without), checked by pixel test and by overlaying the truth and predicted boxes on the flat render of fw4 p4, f1040 p1 and f1040 p2. The 44 missed text fields (36 f1040, 4 fw9, 4 fw4) are all visibly drawn: white entry boxes on the form's tint, rules after a `$`, comb-like date boxes. They are misses of the detector (thin outlines on a tinted ground, boxes that sit beside a label), not unreachable truth. The intent "detect fields on a flat form" makes all 278 fair. Scoring unchanged. Not examined: whether the two extra boxes predicted per page that match nothing (precision 0.815) are real fields the original form lacks.
+
+### What this round taught
+- Why needed: a product agent found three items that looked like harness defects; two were (a dash fold, a header count that included a legitimate title), one GT line was incomplete, one needed a fix different from the one suggested (a token match still matches the dateline), one was wrong (forms).
+- Why not right first time: the metrics matched on substrings and on whole-text counts, and the GT transcriber skipped last printed lines of pages.
+- Next: for any GT item that fails, render the page before blaming either side; when GT lists "pages that have X", also list "pages where the same string is a heading". Re-read all continuation end_text lines (the last printed line of each page) once, to find the rest of this class.

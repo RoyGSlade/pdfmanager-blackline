@@ -44,7 +44,11 @@
       23
      ],
      "note": "Odd printed pages of Chapter I (5..11): header then page number at RIGHT.",
-     "id": "BOOK-01-hawncoursein-002"
+     "id": "BOOK-01-hawncoursein-002",
+     "keep_pages": [
+      16
+     ],
+     "keep_note": "Review round 5 (harness reviewer, 2026-12-17): the same words are also the printed chapter title (CHAPTER I) at the top of PDF page 16, the first page of the chapter, which has no running header (read from the 300 DPI render). A title is a heading and must stay, so one occurrence per keep page is not a leftover header."
     },
     {
      "type": "header",
@@ -73,7 +77,11 @@
       35
      ],
      "note": "Printed pages 19, 21, 23.",
-     "id": "BOOK-01-hawncoursein-005"
+     "id": "BOOK-01-hawncoursein-005",
+     "keep_pages": [
+      29
+     ],
+     "keep_note": "Review round 5 (harness reviewer, 2026-12-17): the same words are also the printed chapter title (CHAPTER III) at the top of PDF page 29, the first page of the chapter, which has no running header (read from the 300 DPI render). A title is a heading and must stay, so one occurrence per keep page is not a leftover header."
     },
     {
      "type": "header",
@@ -406,9 +414,9 @@
     {
      "type": "continuation",
      "page": 37,
-     "end_text": "compromise. But if anyone be led to seek",
+     "end_text": "compromise. But if anyone be led to seek it by unhallowed means—by steering between",
      "next_start_text": "the Scylla and Charybdis of Yes and No—or acquiring a reputation for safety",
-     "note": "",
+     "note": " Review round 5 (harness reviewer, 2026-12-17): end_text corrected from the 300 DPI render of PDF page 37; the transcription had skipped the last printed line (\"it by unhallowed means—by steering between\"). Previous end_text: \"compromise. But if anyone be led to seek\"",
      "id": "BOOK-01-gospelwoesle-013",
      "made_by": "groundtruth-agent-2c (vision transcription)",
      "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",

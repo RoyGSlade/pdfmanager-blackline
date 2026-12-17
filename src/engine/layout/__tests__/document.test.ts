@@ -120,3 +120,16 @@ describe('column splitter from the image', () => {
     expect(cols[1].x).toBeGreaterThan(cols[0].x + cols[0].w - 1);
   });
 });
+
+describe('dropTextRules', () => {
+  it('drops a long thin run that lies through the middle of words and keeps a real rule between lines', async () => {
+    const { dropTextRules } = await import('../rules');
+    const w = (x: number, y: number, h = 6) => ({ text: 'word', box: { x, y, w: 20, h }, confidence: 90, baseline: y + h, source: 'ocr' as const });
+    const words = [w(10, 10), w(32, 10), w(54, 10), w(76, 10)];
+    const textRun = { orientation: 'h' as const, box: { x: 10, y: 12.5, w: 86, h: 0.7 } };
+    const realRule = { orientation: 'h' as const, box: { x: 10, y: 30, w: 86, h: 0.7 } };
+    const tiny = { orientation: 'h' as const, box: { x: 10, y: 40, w: 12, h: 0.7 } };
+    const kept = dropTextRules([textRun, realRule, tiny], words);
+    expect(kept).toEqual([realRule]);
+  });
+});

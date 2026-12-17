@@ -64,7 +64,7 @@ const CELL: Schema = obj(
 );
 
 const BOX: Schema = obj({ x: num, y: num, w: num, h: num });
-const PAGE_REF: Schema = obj({ text: str, from: int, to: int, repaired: bool }, ['text', 'from']);
+const PAGE_REF: Schema = obj({ text: str, raw: str, from: int, to: int, repaired: bool }, ['text', 'from']);
 
 const header = (recordType: string): Record<string, Schema> => ({
   recordType: { const: recordType },

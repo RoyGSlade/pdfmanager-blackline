@@ -253,6 +253,14 @@ export async function fillForm(doc: PDFDocument, values: Record<string, string |
       if (!report.failed.includes(name)) report.failed.push(name);
     }
   }
+  // A comb box draws only as many characters as it has cells. When the file already holds a longer answer, drawing the comb
+  // would hide the rest (and the flattened copy would lose it for good), so such a box is drawn as one plain line instead.
+  // The stored answer is never cut; the comb flag only matters to the drawing.
+  for (const field of fields) {
+    if (!(field instanceof PDFTextField) || !field.isCombed()) continue;
+    const max = field.getMaxLength();
+    if (max !== undefined && (field.getText() ?? '').length > max) field.disableCombing();
+  }
   fitAnswers(doc, fields, font, report);
 
   let faithful = true;

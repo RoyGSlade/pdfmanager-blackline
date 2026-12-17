@@ -10,7 +10,7 @@ import type { OcrService } from '../ocr/service';
 import { renderPageToCanvas } from '../platform/render';
 import type { Platform } from '../platform/types';
 import { layoutPage, type LayoutOptions, type PageKind, type PageLayout } from './page';
-import { detectRules, findFrames, findInkRegions } from './rules';
+import { detectRules, dropTextRules, findFrames, findInkRegions } from './rules';
 
 /**
  * pdf.js operator codes (stable across builds of the same version; a unit test
@@ -94,7 +94,7 @@ export async function layoutPages(doc: PDFDocumentProxy, platform: Platform, opt
       const dpi = options.evidenceDpi ?? 100;
       const canvas = await renderPageToCanvas(platform, page, dpi);
       const image = platform.canvasToImage(canvas, dpi);
-      const rules = detectRules(image);
+      const rules = dropTextRules(detectRules(image), analysis.words);
       evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
     }
     const layout = layoutPage(analysis, { ...evidence, kind: options.kind ?? 'auto' });

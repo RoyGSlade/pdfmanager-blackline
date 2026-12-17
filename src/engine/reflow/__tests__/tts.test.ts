@@ -106,3 +106,12 @@ describe('front matter, lists and debris are not read', () => {
     expect(t).toContain('quiet hills');
   });
 });
+
+describe('stray marks', () => {
+  it('drops a scrap of ornament with a stray number, keeps "Chapter 4" and real short lines', () => {
+    const t = buildTts(doc([para('Zx! 9 vrk.'), para('Chapter 4'), para('Oh, no!'), para('The evening came down over the quiet hills.')])).text;
+    expect(t).not.toMatch(/vrk/);
+    expect(t).toContain('Chapter 4');
+    expect(t).toContain('Oh, no!');
+  });
+});

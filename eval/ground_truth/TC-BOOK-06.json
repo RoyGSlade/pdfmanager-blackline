@@ -5,7 +5,7 @@
  "kind": "headings",
  "made_by": "groundtruth-agent-2a (vision transcription)",
  "date": "2026-12-16",
- "method": "Read 300 DPI crops (pypdfium2) of every page that carries a printed heading; page numbers are PDF page indices (1-based). Both files are tiny (a 6-page programme and a 4-page circular with one article), have no printed table of contents and no numbered sections, so the lists are short. No heading depth beyond level 1 exists in either file. No PDF outline or text layer used.",
+ "method": "Read 300 DPI crops (pypdfium2) of every page that carries a printed heading; page numbers are PDF page indices (1-based). Both files are tiny (a 6-page programme and a 4-page circular with one article), have no printed table of contents and no numbered sections, so the lists are short. No heading depth beyond level 1 exists in either file. No PDF outline or text layer used. Extended 2026-12-17 (agent gt-book06): two more books added from page images.",
  "files": [
   {
    "filename": "henrywilsonschoo00unse_0_1896-01-01.pdf",
@@ -68,6 +68,223 @@
      "note": "Issuing-body masthead above the title (Circular No. 146, issued February 12, 1912); optional, arguably not a heading."
     }
    ]
+  },
+  {
+   "filename": "gospelwoeslents01hallgoog_1891-01-01.pdf",
+   "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+   "pages": 107,
+   "items": [
+    {
+     "id": "BOOK-06-gospelwoes-001",
+     "title": "THE GOSPEL WOES",
+     "level": 1,
+     "page": 6,
+     "role": "front",
+     "note": "Title page; subtitle 'Lent Sermons', by Rev. A. C. A. Hall."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-002",
+     "title": "PREFACE.",
+     "level": 1,
+     "page": 8,
+     "role": "front"
+    },
+    {
+     "id": "BOOK-06-gospelwoes-003",
+     "title": "CONTENTS.",
+     "level": 1,
+     "page": 10,
+     "role": "front",
+     "note": "Printed contents lists sermons I-VI with pages 7, 21, 36, 49, 67, 82; PDF page = printed page + 5."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-004",
+     "title": "THE WOE ON WORLDLY EASE AND CONTENTMENT.",
+     "level": 1,
+     "page": 12,
+     "role": "chapter",
+     "printed_page": "7",
+     "note": "Sermon I. Numeral 'I.' printed on its own line above the title."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-005",
+     "title": "THE WOE ON WORLDLY POPULARITY.",
+     "level": 1,
+     "page": 26,
+     "role": "chapter",
+     "printed_page": "21",
+     "note": "Sermon II. Printed 'POPULAR-ITY.' broken across two lines; joined here."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-006",
+     "title": "THE WOE ON THE ABUSE OF RELIGIOUS PRIVILEGES.",
+     "level": 1,
+     "page": 41,
+     "role": "chapter",
+     "printed_page": "36",
+     "note": "Sermon III. Printed 'RE-LIGIOUS' broken across two lines; joined here."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-007",
+     "title": "THE WOE ON OFFENCES.",
+     "level": 1,
+     "page": 54,
+     "role": "chapter",
+     "printed_page": "49",
+     "note": "Sermon IV."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-008",
+     "title": "THE WOE ON HYPOCRISY.",
+     "level": 1,
+     "page": 72,
+     "role": "chapter",
+     "printed_page": "67",
+     "note": "Sermon V."
+    },
+    {
+     "id": "BOOK-06-gospelwoes-009",
+     "title": "THE WOE ON THE TRAITOR.",
+     "level": 1,
+     "page": 87,
+     "role": "chapter",
+     "printed_page": "82",
+     "note": "Sermon VI."
+    }
+   ],
+   "notes": "Read 150 DPI renders of PDF pages 1-12 individually and of pages 13-107 as contact sheets plus the first half of each sermon-start page. Printed contents on PDF page 10 (sermons I-VI). All sermon starts found at printed page + 5. No sub-headings inside sermons (running heads only, not counted). Advert page 'By the same author' near the end not counted. Uncertain: none; hyphenated heading breaks joined."
+  },
+  {
+   "filename": "nationalelectric00ayle_1922-01-01.pdf",
+   "sha256": "5a703ae39a99680885154a69bd395dbae78381226dacf0caff732ee2b10b0164",
+   "pages": 12,
+   "items": [
+    {
+     "id": "BOOK-06-nationalelec-001",
+     "title": "National Electrical Development and Its Effect Upon Utility Regulation",
+     "level": 1,
+     "page": 3,
+     "role": "front",
+     "note": "Printed paper cover: 'National Electrical Development and Its Effect Upon Utility Regulation', by M. H. Aylesworth."
+    },
+    {
+     "id": "BOOK-06-nationalelec-002",
+     "title": "National Electrical Development and Its Effect Upon Utility Regulation",
+     "level": 1,
+     "page": 4,
+     "role": "chapter",
+     "printed_page": "1",
+     "note": "Article title above the first text (printed page 1)."
+    },
+    {
+     "id": "BOOK-06-nationalelec-003",
+     "title": "Pioneer Electric Light and Power Stations",
+     "level": 2,
+     "page": 4,
+     "role": "section",
+     "printed_page": "1",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-004",
+     "title": "Introduction of Alternating Current",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "2",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-005",
+     "title": "Marvelous Growth of the Electrical Industry",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "2",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-006",
+     "title": "Consolidation of Power Companies",
+     "level": 2,
+     "page": 5,
+     "role": "section",
+     "printed_page": "3",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-007",
+     "title": "Formation of Holding Companies",
+     "level": 2,
+     "page": 6,
+     "role": "section",
+     "printed_page": "4",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-008",
+     "title": "Customer Ownership of Utilities",
+     "level": 2,
+     "page": 6,
+     "role": "section",
+     "printed_page": "5",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-009",
+     "title": "Formation of Super Power Systems Through Interconnection",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "6"
+    },
+    {
+     "id": "BOOK-06-nationalelec-010",
+     "title": "Electric Service No Longer Local But State-Wide",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "7",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-011",
+     "title": "Evolution of Regulation",
+     "level": 2,
+     "page": 7,
+     "role": "section",
+     "printed_page": "7",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-012",
+     "title": "Formation of Public Service Commissions",
+     "level": 2,
+     "page": 8,
+     "role": "section",
+     "printed_page": "8",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-013",
+     "title": "Bugaboo of Home Rule",
+     "level": 2,
+     "page": 8,
+     "role": "section",
+     "printed_page": "9",
+     "note": "Bold sub-heading."
+    },
+    {
+     "id": "BOOK-06-nationalelec-014",
+     "title": "Regulation Should Be Progressive as Well as Corrective",
+     "level": 2,
+     "page": 9,
+     "role": "section",
+     "printed_page": "11",
+     "note": "Bold sub-heading."
+    }
+   ],
+   "notes": "Read 220 DPI renders of PDF pages 3-12. Pages 5-10 are two-page spreads, so one PDF page carries two printed pages; `page` is the PDF page, `printed_page` the printed folio of the page the heading sits on. No printed contents. Pages 1-2 are microfilm targets, 11-12 are back cover/end-of-title. Two-line headings joined with a single space; 'State-Wide' and 'Corrective' (printed 'Cor-rective') as in whole words. Not counted: publisher imprint on back cover. Uncertain: none."
   }
  ]
 }

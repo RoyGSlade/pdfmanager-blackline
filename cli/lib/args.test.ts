@@ -36,5 +36,5 @@ describe('commands declare their value-less flags', () => {
       const declared = new Set([...(commands.get(name)?.booleanFlags ?? []), 'json', 'help', 'quiet', 'force']);
       for (const f of flags) expect(declared.has(f), `${name} --${f}`).toBe(true);
     }
-  });
+  }, 30_000); // imports every command module; slow under machine load
 });

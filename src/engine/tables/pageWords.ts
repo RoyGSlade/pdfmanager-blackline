@@ -14,6 +14,7 @@ import { canvasToGray, grayToCanvas } from '../imaging/gray';
 import { rotateGray } from '../imaging/ops';
 import { estimateSkew } from '../imaging/skew';
 import { normalizeWords } from './normalizeWords';
+import { rereadNumbers } from './numberReread';
 import { stripLeadersFromCanvas, stripRulingLines, stripUnderlines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
@@ -36,6 +37,8 @@ export interface PageWordsOptions {
   deskew?: boolean;
   /** Smallest skew (degrees) worth levelling. Default 0.25. Plain-text readers use a larger value: resampling a nearly level page blurs it and costs more OCR accuracy than the tilt does. */
   deskewMinAngle?: number;
+  /** Read figures the page reading was unsure of a second time, cut out of the page at several sizes, and let the readings vote (index, listing, catalog). Needs `platform`. */
+  rereadNumbers?: boolean;
 }
 
 export interface PageWords {
@@ -145,6 +148,18 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
       const dpi = options.dpi ?? 300;
       let words: Word[];
       let rules: PageWords['rules'];
+      // canvases for the second reading of figures: same levelling and leader erasing as the page reading, other resolutions
+      const reread = async (ws: Word[], base: PlatformCanvas, rot: number, angle: number): Promise<Word[]> => {
+        const platform = options.platform!;
+        const canvasAt = async (d: number): Promise<PlatformCanvas> => {
+          if (d === dpi) return base;
+          let c = await renderRotatedCanvas(platform, page, d, rot);
+          if (angle) c = grayToCanvas(platform, rotateGray(canvasToGray(platform, c, d), -angle));
+          if (options.stripLeaders) { stripLeadersFromCanvas(platform, c, d); if (options.stripUnderlines !== false) stripUnderlines(c, platform.canvasToImage(c, d), d); }
+          return c;
+        };
+        return (await rereadNumbers(ws, options.ocrService!, { canvasAt }, { dpis: [dpi, Math.round(dpi * 1.5), dpi * 2] })).words;
+      };
       let skew = 0;
       if (options.platform) {
         const raw = await renderRotatedCanvas(options.platform, page, dpi, 0);
@@ -154,6 +169,7 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
         if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
         if (options.stripLeaders) { stripLeadersFromCanvas(options.platform, canvas, dpi); if (options.stripUnderlines !== false) stripUnderlines(canvas, options.platform.canvasToImage(canvas, dpi), dpi); }
         words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
+        if (options.rereadNumbers) words = await reread(words, canvas, 0, skew);
       } else {
         words = (await options.ocrService.ocrPage(page, { dpi, psm: options.psm })).words;
       }
@@ -175,6 +191,7 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
           if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
           if (options.stripLeaders) { stripLeadersFromCanvas(options.platform, canvas, dpi); if (options.stripUnderlines !== false) stripUnderlines(canvas, options.platform.canvasToImage(canvas, dpi), dpi); }
           words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
+          if (options.rereadNumbers) words = await reread(words, canvas, best.rotation, skew);
           rotation = best.rotation;
           if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
         }

@@ -253,3 +253,29 @@ describe('line grouping and reading order for verse', () => {
     expect(readingOrder(boxes, { bodyHeight: 10, rowRuns: true })).toEqual([0, 2, 1]);
   });
 });
+
+describe('round 4: short boxes', () => {
+  const text = (blocks: Block[]) => blocks.map(b => b.lines.map(l => l.text).join(' ')).join(' | ');
+
+  it('does not join the words of two lines through a short misread box that reaches into both', async () => {
+    const { buildSegments, measure } = await import('../segment');
+    const w = (text: string, x: number, y: number, h: number, baseline: number): Word => ({ text, box: { x, y, w: text.length * 3.2, h }, confidence: 90, baseline, source: 'ocr' });
+    const upper = ['alpha', 'beta', 'gamma'].map((t, i) => w(t, 30 + i * 24, 60, 7, 64.7));
+    // lower line, 6 pt below; its third word is a misread 1.9 pt box that overlaps the upper line's band
+    const lower = [w('one', 30, 66, 6.7, 70.3), w('two', 54, 66, 6.7, 70.3), w('three', 96, 65.5, 1.9, 70.3), w('four', 120, 66, 6.7, 70.3)];
+    const words = [...upper, ...lower];
+    const segs = buildSegments(words, measure(words));
+    expect(segs.some(sg => sg.words.some(x => x.text === 'alpha') && sg.words.some(x => x.text === 'three'))).toBe(false);
+  });
+});
+
+describe('low-confidence words', () => {
+  it('keeps a dictionary word reported with confidence 0 and drops junk of the same confidence', async () => {
+    const { usableWords } = await import('../segment');
+    const w = (text: string, conf: number): Word => ({ text, box: { x: 10, y: 10, w: 30, h: 8 }, confidence: conf, baseline: 18, source: 'ocr' });
+    const kept = usableWords([w('seated', 95), w('seat.', 95), w("porter's", 0), w('xqzvk', 0), w('sq', 5), w('seated', 0)]).map(x => x.text);
+    expect(kept).toContain("porter's");
+    expect(kept).not.toContain('xqzvk');
+    expect(kept.filter(t => t === 'seated').length).toBe(1);
+  });
+});

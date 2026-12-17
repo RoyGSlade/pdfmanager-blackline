@@ -315,3 +315,35 @@ def test_book03_unbroken_folds_typography_and_tries_every_occurrence():
                            "He said wait for me and then\n\nhe left the house at once, quietly.")
     assert not B3.unbroken("He said wait for me and then he left the house at once, quietly.",
                            "He said wait for me and\n12\nthen he left the house at once, quietly.")
+
+
+def test_book03_noise_stanza_number_is_not_found_inside_a_date():
+    from harness.cases import tc_book_03 as B3
+    text = "Mother, Home.\n\nMOTHER! Name that ever brings\n\nNorfolk, Va., Mar. 1, 1880.\n—Copyright, 1880, by J. H. Dawson.\n"
+    for n in "1234":
+        assert not B3.leaked(n, text)                       # old substring test: "1" matched 1880 and could never pass
+    assert B3.leaked("1", "Mother\n1\nMOTHER! Name")        # stanza number on its own line
+    assert B3.leaked("2", "end of stanza\n2 HOME! What glowing visions rise!\nChildhood")   # number opening the line before a word
+    assert not B3.leaked("2", "Childhood, 2 days later\nHome")      # inside running text is not a stanza number
+    assert B3.leaked("PAGE", "x\nPAGE\ny") and not B3.leaked("PAGE", "see PAGES here")      # other items: whole-text match on word edges
+    assert B3.leaked("5983", "pencil 5983 L") and not B3.leaked("5983", "15983")
+
+
+def test_book03_unbroken_treats_a_dash_as_a_word_gap_not_content():
+    from harness.cases import tc_book_03 as B3
+    book = "I can't forget—— Just at this point another form appears,—"
+    assert B3.unbroken(book, "I can't forget Just at this point another form appears,")    # the dash was not read
+    assert B3.unbroken(book, "I can't forget—Just at this point another form appears,—")
+    # a break next to the dash still counts as a break
+    assert not B3.unbroken(book, "I can't forget—\n\nJust at this point another form appears,")
+    assert not B3.unbroken(book, "I can't forget—\n12\nJust at this point another form appears,")
+
+
+def test_book01_a_chapter_title_kept_on_its_first_page_is_not_a_leftover_header():
+    from harness.cases import tc_book_01 as B1
+    it = {"pattern": "POISE, POSITION and GESTURE DEFINED", "pages": [17, 19], "keep_pages": [16]}
+    title = "# CHAPTER I\n\nPOISE, POSITION and GESTURE DEFINED\n\nbody text\n"
+    assert B1.leftover(it, title, {16, 17, 19}) == 0                                          # the kept chapter title only
+    assert B1.leftover(it, title + "POISE, POSITION and GESTURE DEFINED\n", {16, 17, 19}) == 1   # plus a real leftover header
+    assert B1.leftover(it, title, {17, 19}) == 1                                              # page 16 not in the subset: no allowance
+    assert B1.leftover({"pattern": it["pattern"], "pages": [17]}, title, {16, 17}) == 1       # no keep_pages: unchanged behaviour

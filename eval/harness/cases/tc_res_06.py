@@ -21,7 +21,7 @@ def content_bbox(im):
 
 
 def run(ctx):
-    ss, base, ratios, clipped, angs = [], [], [], 0, []
+    ss, base, ratios, clipped, angs, own = [], [], [], 0, [], []
     pass_ss = []
     for f in R.gt_files(ctx, "figures"):
         items = f["items"]
@@ -38,6 +38,7 @@ def run(ctx):
             mov = U.render(r.out, p, 150).convert("L")
             warp, ang = G.register(ref, mov)
             angs.append(ang)
+            own.append(G.page_skew(U.render(r.out, p, 100)))   # the output page's own (absolute) skew, for the Fable round 4 cap
             al = G.apply_registration(mov, warp, ref.size)
             bl_im = U.render(bl, p, 150).convert("L")
             for b in boxes:
@@ -58,4 +59,4 @@ def run(ctx):
     ctx.work(ratio < 1.0, f"bloated input: output is {ratio:.2f}x the input bytes, figure ssim {R.mean(base):.3f} -> {R.mean(ss):.3f} vs the clean original")
     return ctx.finish("figure_ssim", R.mean(ss), {
         "clipped_borders": clipped, "charts": len(ss), "size_ratio": ratio, "unprocessed_input_ssim": R.mean(base),
-        "registration_skew_deg": max(abs(x) for x in angs), "passthrough_ssim": R.mean(pass_ss), "vector_untouched": 1 if vec_ok else 0})
+        "registration_skew_deg": max(abs(x) for x in angs), "residual_skew_deg": max(abs(x) for x in own), "passthrough_ssim": R.mean(pass_ss), "vector_untouched": 1 if vec_ok else 0})

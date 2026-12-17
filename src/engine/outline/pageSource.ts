@@ -5,10 +5,16 @@
  * Archive, Google Books) is deliberately ignored, the text comes from the pixels.
  */
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import type { Box, Word } from '../doc/model';
+import { meanConfidence, type Box, type Word } from '../doc/model';
+import { canvasToGray } from '../imaging/gray';
+import { normalizeBackground, suppressBleed } from '../imaging/ops';
+import { sparseSweep } from '../ocr/sweep';
+import { renderPageToCanvas } from '../platform/render';
 import { MIN_TEXT_LAYER_WORDS } from '../doc/analyze';
 import { extractTextLayerWords } from '../ocr/textLayer';
 import type { OcrService } from '../ocr/service';
+import { ocrPageFull } from '../ocr/pipeline';
+import type { Platform } from '../platform/types';
 import type { StructureDoc, StructurePage, StyleRun } from './types';
 
 /** The pdf.js operator numbers used here (pass `pdfjs.OPS`). */
@@ -37,6 +43,8 @@ export interface ReadStructureOptions {
   scanCoverage?: number;
   /** Treat every page as a scan (OCR everything). */
   forceOcr?: boolean;
+  /** Platform for the full reading pipeline (column pass, headline pass, sparse sweep). Without it the plain OCR service is used. */
+  platform?: Platform;
   onPage?: (page: StructurePage) => void;
 }
 
@@ -128,6 +136,26 @@ export function autoDpi(widthPt: number): number {
   return Math.max(150, Math.min(300, Math.round((1700 * 72) / Math.max(1, widthPt) / 10) * 10));
 }
 
+/** Pages with fewer confidently read words than this get the sparse-text sweep (covers, title pages, plates). */
+const SWEEP_BELOW_CONFIDENT_WORDS = 40;
+
+/**
+ * Full reading of a scanned page: column pass, headline pass, and the sparse-text sweep when the page has little
+ * confident text. Noise from ornaments counts as words, so the sweep is gated on confident words, not on all of them.
+ */
+async function readScanPage(service: OcrService, platform: Platform, page: PDFPageProxy, dpi: number) {
+  const first = await ocrPageFull(service, platform, page, { dpi, postCorrect: false, sweep: false });
+  const confident = first.words.filter(w => w.confidence >= 70 && /\p{L}{2,}/u.test(w.text)).length;
+  if (confident >= SWEEP_BELOW_CONFIDENT_WORDS) return first;
+  const canvas = await renderPageToCanvas(platform, page, dpi);
+  const gray = canvasToGray(platform, canvas, dpi);
+  const block = await sparseSweep(service, platform, suppressBleed(normalizeBackground(gray), 0.6), first.words, { maxExistingWords: Infinity });
+  if (!block) return first;
+  const blocks = [...first.blocks, block];
+  const words = blocks.flatMap(b => b.words);
+  return { ...first, blocks, words, meanConfidence: meanConfidence(words), text: blocks.map(b => b.text).join('\n\n') };
+}
+
 /** Reads the whole document (or the chosen pages) into StructurePages. */
 export async function readStructure(doc: PDFDocumentProxy, options: ReadStructureOptions = {}): Promise<StructureDoc> {
   const wanted = (options.pages ?? Array.from({ length: doc.numPages }, (_, i) => i + 1)).filter(n => n >= 1 && n <= doc.numPages);
@@ -147,9 +175,11 @@ export async function readStructure(doc: PDFDocumentProxy, options: ReadStructur
     if (isScan) {
       if (!options.ocrService) throw new Error('This PDF has scanned pages; an OCR service is needed to read them.');
       const dpi = options.dpi ?? autoDpi(width);
-      const result = await options.ocrService.ocrPage(page, { dpi, psm: options.psm });
+      const result = options.platform
+        ? await readScanPage(options.ocrService, options.platform, page, dpi)
+        : await options.ocrService.ocrPage(page, { dpi, psm: options.psm });
       const words: Word[] = result.words.filter(w => /[\p{L}\p{N}]/u.test(w.text));
-      out = { ...base, kind: words.length ? 'scan' : 'blank', hasTextLayer: false, words, ocrDpi: dpi, ocrPsm: result.psm };
+      out = { ...base, kind: words.length ? 'scan' : 'blank', hasTextLayer: false, words, ocrDpi: dpi, ocrPsm: options.psm ?? 3 };
       if (words.length) out.ocrMeanConfidence = Math.round(result.meanConfidence * 100) / 100;
     } else {
       const runs = await extractStyleRuns(page);

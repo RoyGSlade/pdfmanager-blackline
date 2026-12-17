@@ -130,3 +130,52 @@ MISC-04 1→2, MAN-05 1→2. One regression: BOOK-06 bookmarks 3→2 (F1 0.667�
 indicative only); cause not yet identified, it goes first in round 4. NEWS-01 CER rose
 0.0705→0.0885 (score unchanged at 3): the cost of the headline pass trusting the column
 reading only above 90% confidence.
+
+## Round 4 — books, imaging/forms, tables/data, reader trial, and five harness reviews
+
+What changed:
+- Books: BOOK-06 regression bisected to the one-pixel render change (`ceilPx`), which tipped a
+  borderline cover read; bookmarks now read scans with the full OCR pipeline. Layout fixes found by
+  reading output beside page images: small-type "rules" no longer split lines, baselines must agree
+  before row joins, a speck after a line-end hyphen no longer blocks de-hyphenation, confidence-0
+  apostrophe words are kept, side-by-side footnotes. Precision filters for bookmarks (running heads,
+  imprint/notice boilerplate in one documented list, captions, contents rows, fragments).
+- Imaging/forms: cleaner skew estimate on dark covers (MAN-05 residual 1.49° → 0.01°); comb fields keep
+  long answers (FORM-06); redaction re-reads low-resolution pages at 300/200/150 dpi (MAN-06); staged
+  headline reads and larger column chunks (17–35% fewer reader calls, NEWS-01 CER 0.088 → 0.070);
+  batch lanes respect the cgroup memory cap.
+- Tables/data: ditto marks kept (MISC-02), digits after "Number" (MISC-01), page-number re-reads
+  (MISC-03), spanning group header labels and cent-sign repair in table headers (RES-01).
+- Reader trial (branch wp/ocr-trial, not merged): PaddleOCR via onnxruntime-web reads better on every
+  reading-limited goal but lifts only MISC-04 and BOOK-06 a band (MAN-06 too, already fixed otherwise),
+  at 2–6x the CPU and about 30 MB compressed. Decision with Donaven. RES-03 needs no maths model.
+- Harness (independent reviewers, Fable's rulings): one-to-one entry matching (MISC-01), joined
+  multi-row headers plus a cap when a spanning group label is missing (RES-01, NEWS-05), stem-prefix
+  rule for index sub-entries (MISC-03), registration keeps sub-0.15° rotations (MAN-05; the reference
+  pages are themselves tilted, confirmed by three methods), pass-through and ≥2° residual skew capped
+  at 2 (MAN-05, RES-06). BOOK-06 answer key enlarged from 6 to 29 items with two books the builders
+  never saw; that is now the only BOOK-06 score. MAN-01 re-derived by hand (34/36 agree with the
+  harness; the two differences are a real misread, in the conservative direction).
+- Held-out check of the new bookmark rules on 19 other files: two rules were wrong there and ship off.
+
+- Why it was needed: round 3 left 15 goals under 4 and 13 at 4; the owner's target is 95%.
+- Why it could not have been right the first time: three of this round's biggest lessons only show
+  with data the builder does not tune on. BOOK-06 scored 5 on its 6 tuning items and 3 on the
+  enlarged key; two of three new bookmark rules were wrong on held-out files. A one-pixel render
+  change in shared code broke a goal two groups away. And two harness defects (sub-0.15° rotation
+  dropped, duplicate headings) only appeared when an independent reviewer checked a builder's claim
+  against page images.
+- What makes the next attempt a large step better:
+  - Every heuristic that is fitted on a few files gets a held-out check by a non-builder before it
+    ships on by default; the default is off until then.
+  - Answer keys get files the builders never open, from the start, for every goal with n < 20.
+  - Push gates use exit codes, not grepped output (a pushed red test this round came from that), and
+    unit tests carry a 20 s default timeout on this shared machine.
+  - Speed work starts from a per-stage profile: 87% of NEWS-06 CPU is the reader itself.
+
+Result (official run round4-full, commit 01a4d69, load 3.2 at start and 4.7 at end, none of my
+agents running; other jobs: a local LLM server, a game build, the Unreal multi-user server):
+345/430 (80.2%), up from 318 (+27). Damaged corpus 30/30 clean; did_work true on all 36; no
+pass-through scores. Up: BOOK-01, BOOK-02, MAN-01, FORM-06, RES-01, MISC-01 4→5; MAN-06 3→5;
+MAN-05 2→4; BOOK-06 2→3 (now on n=29). No score went down. NEWS-06 capped speed 6.95 s/page
+(round 3: 6.81). MISC-01 and MISC-03 run about twice as slow from the number re-reads.

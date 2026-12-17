@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { intFlag, parsePageRange, stringFlag } from '../lib/args';
 import { toolVersion, writeRunLog, type RunLog } from '../lib/runlog';
@@ -82,16 +83,34 @@ const command: CliCommand = {
     if (settings.cache) fs.mkdirSync(settings.cache, { recursive: true });
 
     const started = Date.now();
-    const results: PipelineFileResult[] = [];
-    for (const name of names) {
-      ctx.note(`[${results.length + 1}/${names.length}] ${name}`);
-      // Without --resume a file is always redone (its folder is cleared first); with it, done files are skipped.
-      const r = await processFile(ctx, path.join(dir, name), out, settings, resume);
-      ctx.note(`  ${r.status}${r.error ? `: ${r.error}` : ''}${r.status === 'ok' && r.pagesRead ? ` (${r.pagesRead} page(s), ${(r.ms / 1000 / Math.max(1, r.pagesRead)).toFixed(1)} s/page)` : ''}`);
-      results.push(r);
-    }
+    const results: PipelineFileResult[] = new Array(names.length);
+    // Two files at once: while one file's pages are being read by the OCR readers, the next file's pages are being prepared (page
+    // preparation is single-threaded JavaScript, and a file of 4 pages leaves most cores idle during it). Outputs of a file do not
+    // depend on what runs beside it; results keep the order of the names.
+    // (each file's readers need about the memory that `defaultWorkers` budgets for them, so two files at once only when twice that is free)
+    // Free memory is capped by the process's cgroup (a systemd scope with MemoryMax): os.freemem() alone ignores that cap and a
+    // second lane got the run OOM-killed in a 10 GB scope. Per-worker peak measured at about 850 MB (6.8 GB for one 8-worker lane).
+    const cap = typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0;
+    const available = cap > 0 && cap < os.totalmem() ? Math.min(os.freemem(), cap) : os.freemem();
+    const lanes = names.length > 1 && settings.workers >= 4 && available >= 2 * settings.workers * 900 * 1024 * 1024 ? 2 : 1;
+    let nextFile = 0;
+    const lane = async () => {
+      while (nextFile < names.length) {
+        const i = nextFile++;
+        const name = names[i];
+        ctx.note(`[${i + 1}/${names.length}] ${name}`);
+        // Without --resume a file is always redone (its folder is cleared first); with it, done files are skipped.
+        const r = await processFile(ctx, path.join(dir, name), out, settings, resume);
+        ctx.note(`  ${name}: ${r.status}${r.error ? `: ${r.error}` : ''}${r.status === 'ok' && r.pagesRead ? ` (${r.pagesRead} page(s), ${(r.ms / 1000 / Math.max(1, r.pagesRead)).toFixed(1)} s/page while sharing the machine with ${lanes - 1} other file(s))` : ''}`);
+        results[i] = r;
+      }
+    };
+    await Promise.all(Array.from({ length: lanes }, lane));
     const bad = results.filter(r => r.status === 'error' || r.status === 'partial');
-    const spp = secondsPerPage(results);
+    // Files overlap, so the speed is the whole run's wall time over the pages it read (not the sum of each file's own time).
+    const sums = secondsPerPage(results);
+    const wallSeconds = round((Date.now() - started) / 1000, 1);
+    const spp = { pages: sums.pages, seconds: wallSeconds, secondsPerPage: sums.pages ? round(wallSeconds / sums.pages, 2) : 0 };
 
     writeFileMkdir(path.join(out, 'summary.csv'), toCsv(SUMMARY_HEADER, results.map(summaryRow)));
     writeFileMkdir(path.join(out, 'timing.csv'), toCsv(['file', 'page', 'source', 'seconds', 'words'], results.flatMap(r => r.timings.map(t => [r.file, t.page, t.source, round(t.ms / 1000, 2), t.words]))));

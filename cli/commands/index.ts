@@ -23,7 +23,7 @@ export default makeWp3Command({
   summary: 'Parse an index into entries and group them A-Z with a duplicate and gap report',
   usage: USAGE,
   recordType: 'pdfmanager.index',
-  defaults: { psm: 6, leaders: 'strip' },
+  defaults: { psm: 6, leaders: 'strip', reread: true },
   async build({ doc, pages, wordOptions, ctx }) {
     const input = [];
     for (const p of pages) {

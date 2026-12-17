@@ -38,6 +38,9 @@ export interface LeaderParse {
 }
 
 const JUNK = /^[.\-_·•'`‘’“”"=,:;~*^|{}\\/!?]+$/;
+/** A ditto mark as OCR reads it: quote-like glyphs, sometimes with a stray 6 or o, or a small + or * when the mark is blotted. */
+const DITTO = /^[“”‘’"'¢«+*]{1,2}[6o]?$/;
+const DITTO_WITH_DIGIT = /^[“”‘’"'¢«]{1,2}[6o]$/;
 const NUM_TOKEN = /^[$]?[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^[$]?[-+]?\d+(?:\.\d+)?$/;
 
 /** Reads leader rows from pages of words. */
@@ -52,10 +55,10 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
       const dotsY = col.words.filter(w => JUNK.test(w.text) || /^\.+$/.test(w.text)).map(w => w.box.y + w.box.h / 2);
       // Leader dots read as tiny low-confidence "words" (eee, caen); real text is about the typical height.
       const textWords = col.words
-        .filter(w => /[A-Za-z0-9]/.test(w.text) && w.box.h >= h * 0.55)
+        .filter(w => /[A-Za-z0-9]/.test(w.text) && w.box.h >= h * 0.55 && !DITTO_WITH_DIGIT.test(w.text))
         .map(cleanValueWord);
       // Ditto marks sit small and apart from the label; attach them to the nearest label line below or level with them.
-      const dittos = col.words.filter(w => /^[“”‘’"'¢«]{1,2}[6o]?$/.test(w.text));
+      const dittos = col.words.filter(w => DITTO.test(w.text));
       const cand: Array<LeaderRow & { x: number; bottom: number; tail?: boolean }> = [];
       for (const line of groupLines(textWords, h)) {
         const words = line.words;
@@ -63,7 +66,11 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
         let k = words.length;
         while (k > 0 && isValueWord(words[k - 1])) k--;
         const valueWords = words.slice(k);
-        let labelText = stripLeaders(words.slice(0, k).map(w => w.text).join(' ')).text.replace(/[\s.,:;·-]+$/, '').trim();
+        const rawLabel = stripLeaders(words.slice(0, k).map(w => w.text).join(' ')).text;
+        let labelText = rawLabel.replace(/[\s.,:;·-]+$/, '').trim();
+        // a single closing full stop after a bracket ("(ft.)" read as "(ft.") or one comma after a word is part of the label, not leader residue
+        const closed = rawLabel.trimEnd();
+        if ((/\)\.$/.test(closed) || /[A-Za-z],$/.test(closed)) && !/[.,]\s*[.,]$/.test(closed)) labelText = closed;
         labelText = labelText.replace(/[’‘]/g, "'").replace(/^[“”‘’'"¢«]+\s*(?=[A-Za-z])/, '" ');
         if (!labelText || /^\d+$/.test(labelText)) continue;
         const cy = line.box.y + line.box.h / 2;
@@ -72,7 +79,18 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
         const tail = !hasValue && !hadLeader && /^[a-z]/.test(labelText);
         if (!hasValue && !hadLeader && !tail) continue;
         const first = words[0];
-        if (!labelText.startsWith('"') && dittos.some(d => d.box.x + d.box.w < first.box.x && first.box.x - d.box.x < h * 5 && Math.abs(d.box.y + d.box.h / 2 - cy) < h * 1.1)) labelText = `" ${labelText}`;
+        const lastLabel = words[k - 1] ?? first;
+        const firstValue = valueWords[0];
+        // Ditto marks level with the line: those before the label repeat the words above it, those after it
+        // (before the figures) stand for more repeated words ("Narrow " "").
+        const lineDittos = dittos
+          .filter(d => Math.abs(d.box.y + d.box.h / 2 - cy) < h * 1.1)
+          .sort((a, b) => a.box.x - b.box.x);
+        const lead = lineDittos.filter(d => d.box.x + d.box.w < first.box.x + 1 && first.box.x - d.box.x < h * 7);
+        const trail = lineDittos.filter(d => d.box.x > lastLabel.box.x + lastLabel.box.w && (!firstValue || d.box.x + d.box.w <= firstValue.box.x) && d.box.x - (lastLabel.box.x + lastLabel.box.w) < h * 8);
+        const leadMarks = labelText.startsWith('"') ? 0 : lead.length;
+        if (leadMarks) labelText = `${Array.from({ length: Math.min(3, leadMarks) }, () => '"').join(' ')} ${labelText}`;
+        if (trail.length) labelText = `${labelText} ${Array.from({ length: Math.min(3, trail.length) }, () => '"').join(' ')}`;
         cand.push({
           page: page.pageNumber,
           column: ci,

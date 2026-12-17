@@ -4,9 +4,11 @@
  * the HeadingSource interface so layout blocks from WP2 can replace it:
  * `blocksHeadingSource` already reads 'headline' blocks when a page has them.
  */
-import { capsRatio, buildLines, findGutter, letters, median, type StructLine } from './lines';
+import { capsRatio, buildLines, findGutter, letters, median, normKey, type StructLine } from './lines';
 import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
+import { isKnownWord } from '../textclean/lexicon';
+import { isBoilerplate } from './boilerplate';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
 
 const KEYWORD_NUMBERED = /^(chapter|part|book|section|article|lesson|appendix|volume|title|canto|act|scene|plate|table of)\b\.?\s*([ivxlcdm]+\b|\d+\b|[a-z]\b|[a-z]-\d+\b)?/i;
@@ -15,10 +17,45 @@ const ROMAN_HEAD = /^([IVXLC]{1,7})\s*[.)\]]\s*(?!\p{Lu}\.\s)\S/u;
 const NUM_HEAD = /^(?:(\d{1,3}(?:\.\d{1,3}){1,3})\.?|(\d{1,3})[.)])\s+\p{Lu}/u;
 const ALPHA_HEAD = /^([A-Z])[.)]\s+(?!\p{Lu}\.)\p{Lu}/u;
 
+/** A numbered side heading run into its paragraph: "5. The operations section.—This branch of ..." (manuals, regulations). */
+const RUN_IN = /^(\d{1,3})\.\s+(\p{Lu}[\p{L}'’ ,\-]{2,58}?)\.\s?[—–]\s?\p{L}/u;
+
+/** The words of a run-in heading and its text, when the line opens with one. */
+export function runInHeading(line: StructLine): { words: StructLine['words']; text: string } | undefined {
+  const m = RUN_IN.exec(line.text.replace(/\s+/g, ' ').trim());
+  if (!m || m[2].split(/\s+/).length > 8) return undefined;
+  const title = m[2].trim();
+  const upTo = m[0].length - 1; // the dash ends the heading, the first letter after it is the body
+  let pos = 0;
+  const words: StructLine['words'] = [];
+  for (const w of line.words) {
+    if (pos >= upTo - 1) break;
+    words.push(w);
+    pos += w.text.length + 1;
+  }
+  if (!words.length) return undefined;
+  return { words, text: `${m[1]}. ${title}.` };
+}
+
 export interface HeadingOptions {
   /** Lowest score to accept. Default 3. */
   threshold?: number;
+  /**
+   * Cover-title stacking across junk lines (a title set over several lines with specks between them). Off by default: on 19 held-out
+   * files it fired 4 times and was wrong 4 times. When on, junk is skipped only on sparse cover pages and only capital or title-case
+   * lines that do not end in a hyphen or start in lower case are stacked.
+   */
+  stackAcrossJunk?: boolean;
+  /**
+   * Repeated-display reconciliation (a badly read display line takes the text of a well-read twin). Off by default: wrong on 1 of 3 held-out
+   * events. When on, only display-size lines whose own text holds no dictionary word are changed.
+   */
+  reconcileRepeated?: boolean;
 }
+
+/** Lines that are never headings: imprints, publisher and printer lines, library and scanner notices, archive stamps. */
+/** A caption lead-in: a short line that stops on a dash and has no sentence in it ("Posture of rest\u2014" over an italic caption text). */
+const CAPTION_LEAD_IN = /^[^.]{3,50}[\u2013\u2014]\s*$/;
 
 interface Scored { line: StructLine; page: number; score: number; signals: string[]; hint: number | undefined; rel: number }
 
@@ -62,12 +99,17 @@ export function trimNoise(line: StructLine): StructLine {
   if (!changed) return line;
   return {
     ...line, words: ws, text: ws.map(w => w.text).join(' '), box: unionBox(ws.map(w => w.box)),
+    ...(line.bold === 0 && line.italic === 0 ? { size: median(ws.map(w => w.box.h)), height: Math.max(...ws.map(w => w.box.h)) } : {}),
     confidence: ws.reduce((a, w) => a + w.confidence, 0) / ws.length,
   };
 }
 
 /** Lines that stack into one heading (a title over several lines, a heading that wraps). Same column, tight, alike. */
-function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean): StructLine[] {
+export function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean, across = false): StructLine[] {
+  // Specks and ornament read as junk ("Fue", "oR") sit between the real lines of a stacked title; they neither join nor break it.
+  const junk = (l: StructLine) => across && sparse && l.confidence < 60 && l.words.length <= 3;
+  const noise = ls.filter(junk);
+  ls = ls.filter(l => !junk(l));
   const order = [...ls].sort((a, b) => colOf(a) - colOf(b) || a.box.y - b.box.y || a.box.x - b.box.x);
   const out: StructLine[] = [];
   let group: StructLine[] = [];
@@ -97,18 +139,82 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
       const sameH = Math.abs(l.height - a.height) <= Math.max(a.height, l.height) * 0.35 || Math.abs(l.size - a.size) <= Math.max(a.size, l.size) * 0.25;
       const short = a.words.length <= 9 && l.words.length <= 9 && group.length < 4;
       const capsBoth = capsRatio(a.text) >= 0.85 && capsRatio(l.text) >= 0.85;
+      // across junk only capital or title-case lines stack, never a hyphen-ended or lower-case fragment
+      const lineOk = (x: StructLine) => !/-$/.test(x.text.trim()) && !/^\p{Ll}/u.test(x.text.trim()) && (capsRatio(x.text) >= 0.85 || isTitleCase(x.text));
+      const gate = !across || (lineOk(a) && lineOk(l));
       const wrap = /-$/.test(a.text.trim()) && l.words.length <= 3 && /^\p{Ll}/u.test(l.text.trim());
       const centred = Math.abs(centre(l) - centre(a)) < blockW(c) * 0.06 && (isTitleCase(a.text) || smallOnly(a)) && (isTitleCase(l.text) || smallOnly(l)) && !sentence(a) && !sentence(l);
-      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && (capsBoth || wrap || centred)) { group.push(l); continue; }
+      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && gate && (capsBoth || wrap || centred)) { group.push(l); continue; }
       // A cover or title page: few lines, centred capitals set well apart still read as one title.
       const spread = sparse && capsBoth && short && a.confidence >= 70 && l.confidence >= 70 && gap < Math.max(a.height, l.height) * 6 && Math.abs(centre(l) - centre(a)) < blockW(c) * 0.12;
-      if (colOf(a) === c && a.row !== l.row && spread) { group.push(l); continue; }
+      if (colOf(a) === c && a.row !== l.row && spread && gate) { group.push(l); continue; }
     }
     flush();
     group = [l];
   }
   flush();
+  out.push(...noise);
   return out.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+}
+
+/**
+ * Lowest letter similarity (1 - edit distance / longer length) at which a badly read display line may take the text of a well-read
+ * one. 0.7 means at most 30 % of the letters differ. Chosen from the one case this was built on (an ornate letter read as three,
+ * similarity 0.70) and kept as high as that case allows; to be checked on held-out books before it is lowered.
+ */
+export const REPEATED_DISPLAY_MIN_SIMILARITY = 0.7;
+
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** A digit or roman-numeral token: part of a numbered series ("CHAPTER VII"), never to be "corrected" toward a neighbour. */
+function hasNumeral(text: string): boolean {
+  return text.split(/\s+/).some(t => { const w = t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''); return /\d/.test(w) || (w.length > 0 && isRoman(w.toLowerCase()) && /^[IVXLCDM]+$/.test(w)); });
+}
+
+/**
+ * A heading set in the same display type on several pages is one text. When OCR read one copy badly (ornate letters) and another
+ * copy well, the badly read line takes the well-read text. Needs a close match in letters, the same size and capitals. Never
+ * applied when either text holds a digit or a roman numeral: "CHAPTER VII" and "CHAPTER VIII" are different headings.
+ * Applied after furniture detection (identical lines on several pages would otherwise be treated as a running head).
+ */
+export function reconcileRepeatedDisplay(pages: readonly StructurePage[], pageLines: StructLine[][]): Map<StructLine, StructLine> {
+  const swaps = new Map<StructLine, StructLine>();
+  type Ref = { line: StructLine; key: string };
+  const refs: Ref[] = [];
+  const bodyOf = pageLines.map(ls => median(ls.filter(l => l.words.length >= 5).map(l => l.size)));
+  const isDisplay = (l: StructLine, i: number) => bodyOf[i] > 0 && l.size >= bodyOf[i] * 1.3;
+  const hasDictionaryWord = (text: string) => text.split(/\s+/).some(t => { const w = t.replace(/[^\p{L}]/gu, ''); return w.length >= 3 && isKnownWord(w); });
+  pages.forEach((p, i) => {
+    if (p.kind !== 'scan') return;
+    for (const raw of pageLines[i]) {
+      const l = trimNoise(raw);
+      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6 && !hasNumeral(l.text) && isDisplay(l, i)) refs.push({ line: l, key: normKey(l.text) });
+    }
+  });
+  if (!refs.length) return swaps;
+  pageLines.forEach((ls, i) => { if (pages[i].kind === 'scan') for (const raw of ls) {
+    const l = trimNoise(raw);
+    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6 || hasNumeral(l.text) || !isDisplay(l, i) || hasDictionaryWord(l.text)) continue;
+    const key = normKey(l.text);
+    let best: Ref | undefined;
+    let bestSim = 0;
+    for (const r of refs) {
+      if (r.key === key || Math.abs(r.line.size - l.size) > Math.max(r.line.size, l.size) * 0.5) continue;
+      const sim = 1 - editDistance(r.key, key) / Math.max(r.key.length, key.length);
+      if (sim > bestSim) { bestSim = sim; best = r; }
+    }
+    if (!best || bestSim < REPEATED_DISPLAY_MIN_SIMILARITY) continue;
+    swaps.set(raw, { ...l, words: best.line.words, text: best.line.text, confidence: Math.min(best.line.confidence, 85) });
+  } });
+  return swaps;
 }
 
 /** A scan page that OCR could not read (rotated plate, photograph): little confident text. A noisy cover with a clear title is not garbage. */
@@ -125,6 +231,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
     name: 'heuristic',
     detect(pages) {
       const pageLines = pages.map(p => buildLines(p));
+      const swaps = options.reconcileRepeated === true ? reconcileRepeatedDisplay(pages, pageLines) : new Map<StructLine, StructLine>();
       const furniture = detectFurniture(pages, pageLines);
       // A scanned book with a few born-digital pages: those are the scanner's own cover or notice pages, not book content.
       const scanShare = pages.filter(p => p.kind !== 'digital').length / Math.max(1, pages.length);
@@ -139,7 +246,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
         // Garbage pages (rotated plates, photographs): OCR finds a few noisy words, no real text.
         if (page.kind === 'scan' && isGarbagePage(page)) return;
         const kept = pageLines[pi].filter(l => !furniture.skip[pi].has(l) && !(tocPages.has(pi) && !/^(table of )?contents\b/i.test(l.text.trim())));
-        const trimmed = page.kind === 'scan' ? kept.map(trimNoise) : kept;
+        const trimmed = page.kind === 'scan' ? kept.map(l => trimNoise(swaps.get(l) ?? l)) : kept;
         if (!trimmed.length) return;
         // Two text columns (or a two-page spread): neighbours, margins and centring are measured inside the line's own column.
         const gx = findGutter(trimmed, page);
@@ -162,10 +269,19 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
         }
         const pitchOf = (c: number) => pitches.get(c) ?? 0;
         const sparse = trimmed.filter(l => l.confidence >= 70).length <= 12;
-        const ls = stackHeadingLines(trimmed, colOf, c => extents.get(c)!.w, sparse);
+        const contentsRows = new Set<number>(pageLines[pi].filter(o => /^\W*\d{1,3}\W*$/.test(o.text) && pageLines[pi].some(t => t !== o && t.row === o.row && t.box.x < o.box.x && t.words.length >= 2)).map(o => o.row));
+        if (contentsRows.size < 3) contentsRows.clear();
+        const ls = stackHeadingLines(trimmed, colOf, c => extents.get(c)!.w, sparse, options.stackAcrossJunk === true);
         if (!ls.length) return;
         const stacked = new Set(ls.filter(l => l.words.length > 0 && trimmed.every(t => t !== l)));
         ls.forEach((line, i) => {
+          const runIn = runInHeading(line);
+          if (runIn && (page.kind === 'digital' || line.confidence >= 75)) {
+            const hd = runIn;
+            const lineHead: StructLine = { ...line, words: hd.words, text: hd.text, box: unionBox(hd.words.map(w => w.box)) };
+            scored.push({ line: lineHead, page: pi, score: 4, signals: ['numbered', 'run-in'], hint: 2, rel: 1 });
+            return;
+          }
           const col = colOf(line);
           const { l: blockL, w: blockW } = extents.get(col)!;
           const sameCol = (o: StructLine) => col === 0 || colOf(o) === 0 || colOf(o) === col;
@@ -183,6 +299,14 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           if (odd / text.length > 0.2 || digits / text.length > 0.45) return;
           if (line.confidence < 60 && page.kind === 'scan') return;
           const kw = KEYWORD_NUMBERED.exec(text);
+          const numbered0 = !!kw?.[2] || ROMAN_HEAD.test(text) || NUM_HEAD.test(text) || ALPHA_HEAD.test(text) || KEYWORD_STRUCT.test(text);
+          // not headings: imprints and notices, captions, contents entries, one- and two-letter fragments, running heads with their page number
+          if (isBoilerplate(text) || CAPTION_LEAD_IN.test(text)) return;
+          if (!numbered0 && wordsN <= 2 && line.words.every(w => letters(w.text).length <= 3)) return;
+          // a number on the same row: beside a line at the top edge it is a running head with its page number; on a page where several rows end in a
+          // number (a contents page) it is a contents entry
+          const numberBeside = pageLines[pi].some(o => o !== line && o.row === line.row && /^\W*\d{1,3}\W*$/.test(o.text));
+          if (numberBeside && (line.box.y + line.box.h / 2 < page.height * 0.12 || contentsRows.has(line.row))) return;
           const structKw = KEYWORD_STRUCT.test(text) && wordsN <= 6;
           const hint = levelHint(text, false);
           if (kw && kw[2] && wordsN <= 10) { score += 3; signals.push('keyword+number'); }
@@ -274,6 +398,20 @@ function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: St
         g.push({ line: next, page: first.page, score: 0, signals: ['title-under-keyword'], hint: undefined, rel: 1 });
         for (let i = groups.length - 1; i >= 0; i--) if (groups[i] !== g && groups[i].length === 1 && groups[i][0].line === next) groups.splice(i, 1);
       }
+    }
+  }
+  // A heading whose line above is a centred display line ending in a comma continues it ("United States Department of Agriculture," over
+  // "BUREAU OF ENTOMOLOGY."): the comma says the sentence is not finished, the shared axis and tight spacing say it is one block.
+  for (const g of groups) {
+    const first = g[0];
+    const ls = pageLines[first.page].filter(l => !skip[first.page].has(l));
+    const prev = ls[ls.indexOf(first.line) - 1];
+    if (!prev || prev.row === first.line.row || scored.some(s => s.line === prev)) continue;
+    const pageW = pages[first.page].width;
+    const centred = Math.abs((prev.box.x + prev.box.w / 2) - (first.line.box.x + first.line.box.w / 2)) < pageW * 0.05;
+    const tight = first.line.box.y - (prev.box.y + prev.box.h) < Math.max(prev.height, first.line.height) * 1.2;
+    if (centred && tight && /,$/.test(prev.text.trim()) && prev.confidence >= 85 && prev.words.length >= 2 && prev.words.length <= 8 && prev.size >= first.line.size * 1.2 && first.line.box.y > prev.box.y) {
+      g.unshift({ line: prev, page: first.page, score: 0, signals: ['continues-above'], hint: undefined, rel: first.rel });
     }
   }
   // A page with five or more candidates is a table, a target card or a list, not a run of headings: keep only the numbered/keyword ones.

@@ -148,8 +148,13 @@ export function parseMarker(text: string, expected?: number): ParsedMarker | nul
   return null;
 }
 
+/** OCR sometimes follows a line-end hyphen with a speck read as a mark ("con-~"): the mark is dropped so the hyphen can be repaired. */
+export function dropMarkAfterHyphen(text: string): string {
+  return text.replace(/([A-Za-zÀ-ɏ][-‐¬])[~^`*_=]{1,2}\s*$/, '$1');
+}
+
 function joinLinesText(lines: Line[], stats: { joined: number; kept: number }): string {
-  const res = dehyphenateLines(lines.map(l => l.text));
+  const res = dehyphenateLines(lines.map(l => dropMarkAfterHyphen(l.text)));
   stats.joined += res.joined;
   stats.kept += res.kept;
   return res.lines.map(s => s.trim()).filter(Boolean).join(' ');
@@ -173,7 +178,7 @@ export function strayHyphenJoin(prev: string, next: string): { stem: string; wor
 
 /** Joins the text of two paragraphs that were one paragraph broken by a column or page. */
 export function mergeParagraphText(a: string, b: string, stats: { joined: number; kept: number }): string {
-  const left = a.trimEnd();
+  const left = dropMarkAfterHyphen(a.trimEnd());
   const right = b.trimStart();
   if (strayHyphenJoin(left, right)) {
     stats.joined++;
