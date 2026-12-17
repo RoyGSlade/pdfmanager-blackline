@@ -110,3 +110,51 @@ def test_run_shows_a_schema_failure_in_the_check_but_not_in_the_load_rate(tmp_pa
     assert abs(rec.secondary["parquet_check"] - 2 / 3) < 1e-9
     assert abs(rec.secondary["alt_mean_score"] - (0.9 + 2 / 3) / 2) < 1e-6
     assert "file_name" in rec.notes
+
+
+# ---- review round 5c, part 2: unscored rows and accepted alternates in the table comparison
+from harness import recipes as R   # noqa: E402
+
+
+def _tbl(rows, header_joined=False):
+    return SimpleNamespace(rows=rows, header_joined=header_joined, header_lines=None)
+
+
+GT = [["Vessel", "Master", "From"], ["Aloha", "Dabel", "Honolulu"], ["Mohican", "Saunders", "Callao"], ["Defender", "Hellingsen", "Seattle"]]
+
+
+def test_unscored_header_row_is_neither_scored_nor_counted():
+    out = _tbl([["x", "y", "z"], *GT[1:]])               # the header was not recovered (names differ)
+    base = R.match_table(GT, [out])
+    marked = R.match_table(GT, [out], unscored=[0])
+    assert base[:4] == (9, 12, 3, 4) and marked[:4] == (9, 9, 3, 3)
+    assert marked[4] == 3                                  # column count still checked on body rows
+    short = _tbl([["x", "y"], *[r[:2] for r in GT[1:]]])   # lost a column: still counts against the body
+    assert R.match_table(GT, [short], unscored=[0])[4] == 0
+
+
+def test_unscored_row_shifts_alternate_indices_and_header_rows():
+    rows, hr, alts = R.apply_marks(GT, 2, unscored=[0], alternates=[{"row": 2, "col": 2, "accepted": ["Kallao"]}])
+    assert len(rows) == 3 and hr == 1 and alts == {(1, 2): {"kallao"}}
+
+
+def test_accepted_alternate_matches_either_reading_and_nothing_else():
+    alt = [{"row": 2, "col": 2, "accepted": ["Cal'ao"], "note": "printed"}]
+    printed = _tbl([GT[0], GT[1], ["Mohican", "Saunders", "Cal'ao"], GT[3]])
+    intended = _tbl(GT)
+    other = _tbl([GT[0], GT[1], ["Mohican", "Saunders", "Callo"], GT[3]])
+    assert R.match_table(GT, [printed], alternates=alt)[0] == 12
+    assert R.match_table(GT, [intended], alternates=alt)[0] == 12
+    assert R.match_table(GT, [other], alternates=alt)[0] == 11
+    assert R.match_table(GT, [printed])[0] == 11            # without the list only the key's reading counts
+
+
+def test_alternates_work_on_numeric_cells_and_on_a_joined_header():
+    gt = [["Item", "Qty"], ["a", "10"], ["b", "7"]]
+    alt = [{"row": 2, "col": 1, "accepted": ["1"]}]
+    assert R.match_table(gt, [_tbl([["Item", "Qty"], ["a", "10"], ["b", "1"]])], numeric=True, alternates=alt)[0] == 6
+    two = [["", "Qty"], ["Item", "kg"], ["a", "10"], ["b", "7"]]
+    out = _tbl([["Item", "Qty kg"], ["a", "10"], ["b", "8"]], header_joined=True)
+    got = R.match_table(two, [out], header_rows=2, alternates=[{"row": 3, "col": 1, "accepted": ["8"]}])
+    assert got[:4] == (6, 6, 3, 3)
+    assert R.match_table(two, [out], header_rows=2)[0] == 5

@@ -222,7 +222,24 @@ def group_labels_missing(gt_rows: list[list[str]], header_rows: int, table, thre
     return len(labels), missing
 
 
-def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_rows: int = 1, report: dict | None = None):
+def apply_marks(gt_rows: list[list[str]], header_rows: int, unscored=(), alternates=None):
+    """Review round 5c. Ground-truth marks on a table item: `unscored_rows` (row indices whose cells are not scored, e.g. column names
+    the page does not print) and `alternates` ([{row, col, accepted: [...], note}]: values accepted for a cell besides the printed one).
+    Returns (rows without the unscored rows, header_rows reduced by the unscored header rows, {(row, col): set of normalised accepted values}
+    with row indices in the returned rows)."""
+    drop = {int(i) for i in (unscored or ())}
+    keep = [i for i in range(len(gt_rows)) if i not in drop]
+    new = {old: n for n, old in enumerate(keep)}
+    hr = max(0, (header_rows or 1) - sum(1 for i in drop if i < (header_rows or 1)))
+    alts: dict = {}
+    for a in alternates or []:
+        r = int(a["row"])
+        if r in new:
+            alts.setdefault((new[r], int(a["col"])), set()).update(cell_norm(v) for v in a["accepted"])
+    return [gt_rows[i] for i in keep], hr, alts
+
+
+def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_rows: int = 1, report: dict | None = None, unscored=(), alternates=None):
     """Best extracted table for a GT table. Returns (cells_ok, cells_total, rows_ok, rows_total, col_consistent).
     Review round 4: a header printed on several lines is one header per column. pdfmanager.tables gives `header` as the printed
     header lines joined per column, so against such a table a ground-truth table with `header_rows` > 1 is compared with its
@@ -231,12 +248,16 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_ro
     from rapidfuzz import fuzz
     best = (0, 0, 0, 0, 0)
     best_table = None
+    gt_rows, header_rows, alts = apply_marks(gt_rows, header_rows, unscored, alternates)
     gt_all = gt_rows
     total = sum(len(r) for r in gt_rows)
     for t in tables:
         if not t.rows:
             continue
-        gt_rows = join_header_rows(gt_all, header_rows) if getattr(t, "header_joined", False) else gt_all
+        joined = getattr(t, "header_joined", False) and header_rows >= 2
+        gt_rows = join_header_rows(gt_all, header_rows) if joined else gt_all
+        shift = (lambda r: r - header_rows + 1 if r >= header_rows else None) if joined else (lambda r: r)
+        t_alts = {(shift(r), c): v for (r, c), v in alts.items() if shift(r) is not None}
         total_t = sum(len(r) for r in gt_rows)
         ok = rows_ok = cons = 0
         # review round 2: one-to-one assignment of GT rows to extracted rows that maximises the total row similarity
@@ -265,6 +286,8 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_ro
                     good = (a is not None and b is not None and abs(a - b) < 1e-9) or (a is None and cell_norm(g) == cell_norm(e))
                 else:
                     good = cell_norm(g) == cell_norm(e)
+                if not good and (gi, c) in t_alts:
+                    good = cell_norm(e) in t_alts[(gi, c)] or (numeric and num_value(e) is not None and any(num_value(x) == num_value(e) for x in t_alts[(gi, c)]))
                 row_ok += good
             ok += row_ok
             rows_ok += row_ok >= 0.9 * len(gr)
@@ -289,7 +312,7 @@ def table_cells(ctx: Ctx, key: str, metric: str, numeric=False, row_metric=False
         tables = U.load_tables(r.out)
         for it in items:
             rep: dict = {}
-            a, b, c, d, e = match_table(it["rows"], tables, numeric, it.get("header_rows") or 1, rep)
+            a, b, c, d, e = match_table(it["rows"], tables, numeric, it.get("header_rows") or 1, rep, it.get("unscored_rows"), it.get("alternates"))
             glabels += rep.get("group_labels", 0); gmissing += len(rep.get("missing", []))
             missing_names += [f"{it.get('id')}: {m}" for m in rep.get("missing", [])]
             ok += a; tot += b; rok += c; rtot += d; cons += e

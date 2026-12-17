@@ -209,6 +209,7 @@
       "text",
       "text"
      ],
+     "alternates": [{"row": 13, "col": 3, "accepted": ["Mar. 31"], "note": "Page 8, foreign mail table, Alameda leave date: printed 'Mdr. 31'; the intended reading is 'Mar. 31' (round 5c, Fable ruling)."}],
      "note": "FOREIGN MAIL SERVICE table. Printed 'Mdr. 31' for Alameda leave date (Review round 5c: was 'Mar. 31'; the print reads 'Mdr.', now kept as printed, the harness does not normalise letters); last leave row Warrimoo date read as Apr. 13 (medium confidence)."
     },
     {
@@ -290,7 +291,7 @@
        "Br. bk.",
        "Gwinedd",
        "Davies",
-       "Liverpool, via Callao",
+       "Liverpool, via Cal'ao",
        "January 9"
       ],
       [
@@ -385,6 +386,9 @@
       "text",
       "text"
      ],
+     "unscored_rows": [0],
+     "alternates": [{"row": 9, "col": 3, "accepted": ["Liverpool, via Callao"], "note": "Page 8, vessels in port, Gwinedd: printed 'Cal'ao' (damaged l, stray mark); the intended reading is 'Callao' (round 5c, Fable ruling)."}],
+     "unscored_note": "Row 0 (Rig/Vessel/Master/From/Date) is column names the page does not print; its cells are not scored, body cells and column count are.",
      "note": "SHIPPING INTELLIGENCE > VESSELS IN PORT > MERCHANTMEN. Print wraps each entry over two lines; Gwinedd printed with the master and a 'via Callao' remark. Naval entries (Bennington, Baltimore) not included. Review round 5c (2026-12-17, independent re-read at 200-400 DPI): Aloha rig was 'Am. schr.', printed 'Am schr' (no periods); Andrew Welch rig was 'Haw. bk.', printed 'Haw bk.'; S. N. Castle vessel was 'S. N. Castle', printed 'S, N .Castle' (comma and spacing kept as printed). 'Callao' kept although the print shows a stray mark in 'Cal'ao' (damaged l)."
     },
     {
@@ -508,6 +512,8 @@
       "text",
       "text"
      ],
+     "unscored_rows": [0],
+     "unscored_note": "Row 0 (Date/Vessel/Master/From) is column names the page does not print; not scored.",
      "note": "ARRIVALS list; the day heading (Friday, Saturday ...) is a centred line over each group and is repeated here per row. Each entry is printed 'Vessel, Master, from Place.'; 'from' dropped. Waialeale is printed 'Waialeale'; print is clear (no normalisation needed). Review round 5c: the Date column is the printed day heading above each group (stated on the page, not inferred); 'from' dropped as before."
     },
     {
@@ -613,6 +619,8 @@
       "text",
       "text"
      ],
+     "unscored_rows": [0],
+     "unscored_note": "Row 0 (Date/Vessel/Master/For) is column names the page does not print; not scored.",
      "note": "DEPARTURES list. Medium confidence on destinations that wrap over a hyphenated line end (Kapaa, Punaluu, Honomu, Hanamaulu) and on 'Puuiki'. Waialeale is printed 'Waialeale'/'Walaleale' inconsistently; Waialeale used here. Review round 5c: Date column is the printed day heading above each group; 'for' dropped."
     }
    ]
