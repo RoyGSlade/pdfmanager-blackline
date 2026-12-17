@@ -64,7 +64,7 @@ describe('speech stream', () => {
     expect(t.text).not.toMatch(/\*|~|Fig\./);
     const notesAt = t.text.indexOf('Notes.');
     expect(notesAt).toBeGreaterThan(t.text.indexOf('page twelve'));
-    expect(notesAt).toBeLessThan(t.text.indexOf('Chapter two'));
+    expect(notesAt).toBeLessThan(t.text.indexOf('Chapter Two'));
     expect(t.notesMoved).toBe(1);
     expect(t.skipped).toMatchObject({ captions: 1, figures: 1 });
     expect(lintTts(t)).toEqual([]);
