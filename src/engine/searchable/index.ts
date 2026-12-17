@@ -100,6 +100,8 @@ export function buildTextOps(font: PDFFont, words: Word[], rotation: number, box
   for (const line of lines) {
     const heights = line.words.map(w => w.box.h).sort((a, b) => a - b);
     const size = Math.max(1, Math.round(heights[Math.floor(heights.length / 2)] * 0.9 * 10) / 10);
+    const bases = line.words.map(w => w.baseline).sort((a, b) => a - b);
+    const lineBase = bases[Math.floor(bases.length / 2)];
     for (const w of line.words) {
       const text = toWinAnsi(font, w.text);
       if (!text) continue;
@@ -107,7 +109,8 @@ export function buildTextOps(font: PDFFont, words: Word[], rotation: number, box
       if (natural <= 0) continue;
       const tz = Math.max(5, Math.min(2000, (w.box.w / natural) * 100));
       // Baseline start in display space; fall back to 80% of the box height when the baseline is implausible.
-      let by = w.baseline;
+      // On a level page every word of a line shares the line's median baseline, so readers keep the line together.
+      let by = tilt === 0 ? lineBase : w.baseline;
       if (!(by > w.box.y && by < w.box.y + w.box.h * 1.6)) by = w.box.y + w.box.h * 0.8;
       const [px, py] = toUser(w.box.x, by);
       const [rx, ry] = toUser(w.box.x + c, by - s);
@@ -151,6 +154,30 @@ function readContent(doc: PDFDocument, page: PDFPage): Uint8Array | undefined {
   let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
+}
+
+/** For each page (0-based), whether its content stream draws visible text (a born-digital page). Undecodable streams count as false. */
+export async function pagesWithVisibleText(pdfBytes: Uint8Array): Promise<boolean[]> {
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
+  return doc.getPages().map(p => {
+    const c = readContent(doc, p);
+    return c ? hasVisibleText(c) : false;
+  });
+}
+
+/** Registers the OCR font under /PmOcr in the page's resources (shared resource dictionaries just gain one more font entry). */
+function addFontResource(doc: PDFDocument, page: PDFPage, font: PDFFont): void {
+  let res = page.node.Resources();
+  if (!res) {
+    res = doc.context.obj({}) as PDFDict;
+    page.node.set(PDFName.of('Resources'), res);
+  }
+  let fonts = res.lookup(PDFName.of('Font'));
+  if (!(fonts instanceof PDFDict)) {
+    fonts = doc.context.obj({}) as PDFDict;
+    res.set(PDFName.of('Font'), fonts);
+  }
+  (fonts as PDFDict).set(PDFName.of(FONT_TAG), font.ref);
 }
 
 const enc = new TextEncoder();
@@ -210,7 +237,7 @@ export async function makeSearchable(pdfBytes: Uint8Array, pages: PageText[], op
     const { ops, count } = buildTextOps(font, pt.words, page.getRotation().angle, visibleBox(page), pt.skewDeg ?? 0);
     const closers = depth > 0 ? 'Q\n'.repeat(depth) : '';
     const layer = enc.encode(`${closers}q\n${ops}Q\n`);
-    page.node.newFontDictionary(FONT_TAG, font.ref);
+    addFontResource(doc, page, font);
     if (newBase) {
       // Rewrite the page's content as one stream: original (hidden text removed) + new layer.
       const merged = new Uint8Array(newBase.length + layer.length);

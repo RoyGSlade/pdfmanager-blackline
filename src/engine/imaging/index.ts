@@ -4,3 +4,4 @@ export * from './skew';
 export * from './columns';
 export * from './postcorrect';
 export * from './ocr';
+export * from './runOcr';
