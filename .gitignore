@@ -11,3 +11,12 @@ test-results/
 .env*
 !.env.example
 .collab-reports/
+
+# Corpus files never live in git (they are in ~/Desktop/pdfmanager-data)
+corpus/
+corpus-*/
+*.corpus.pdf
+__pycache__/
+.venv/
+eval/.cache/
+eval/results/**/outputs/
