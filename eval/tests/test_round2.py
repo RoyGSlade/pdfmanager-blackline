@@ -250,3 +250,13 @@ def test_rollup_prints_files_pages_and_did_work(tmp_path, capsys):
     rows, _, _ = runmod.rollup([rec], rub["goals"])
     man = next(r for r in rows if "MAN-05(n=1/2 files, 4 pages)" in r["low_n"])
     assert man
+
+
+# ------------------------------------------------------------------ BOOK-02: soft hyphen left with a displaced second half
+def test_book02_counts_unjoined_soft_hyphen_even_when_next_fragment_is_displaced():
+    from harness.cases import tc_book_02 as B2
+    item = {"hyphen_type": "soft", "joined": "disproves", "fragment": "dis-", "next_fragment": "proves"}
+    good, un = B2.site_results([item], "an unconscious proves this. All history dis-No one is more desirous")
+    assert good == [0.0] and un == 1
+    good, un = B2.site_results([item], "All history disproves this. No one is more desirous")
+    assert good == [1.0] and un == 0

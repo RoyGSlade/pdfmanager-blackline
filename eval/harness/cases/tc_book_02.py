@@ -64,9 +64,13 @@ def site_results(items: list[dict], text: str) -> tuple[list[float], int]:
         else:
             frag = (it.get("fragment") or "").rstrip("-").lower()
             nxt = (it.get("next_fragment") or "").lower()
-            split_left = bool(frag and nxt and re.search(re.escape(frag) + r"-\s+" + re.escape(nxt), low))
+            found = bool(re.search(r"\b" + re.escape(joined) + r"\b", low))
+            # review round 2: a soft hyphen is also unjoined when its first fragment still ends in "-" in the output and the
+            # whole word is nowhere to be found (the next fragment may have been displaced by a reading-order slip: "dis-No one")
+            split_left = bool(frag and nxt and re.search(re.escape(frag) + r"-\s+" + re.escape(nxt), low)) or \
+                bool(frag and not found and re.search(r"\b" + re.escape(frag) + r"-(?!\w)", low))
             unjoined += split_left
-            ok = bool(re.search(r"\b" + re.escape(joined) + r"\b", low)) and not split_left
+            ok = found and not split_left
         good.append(1.0 if ok else 0.0)
     return good, unjoined
 
