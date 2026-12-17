@@ -86,6 +86,7 @@ const TABLE: Schema = obj(
     continued: bool,
     numericShare: num,
     ruled: bool,
+    records: bool,
   },
   ['id', 'page', 'pages', 'box', 'columnCount', 'headerRows', 'header', 'rows', 'continued', 'numericShare'],
 );

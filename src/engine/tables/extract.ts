@@ -10,6 +10,7 @@ import { findTables, mergeContinued, type Table } from './finder';
 import { findRuledTables } from './ruled';
 import { findPairTables } from './pairs';
 import { findNumberRowTables } from './stubRows';
+import { findRecordTables } from '../records';
 import { getPageWords, imageBoxes, type PageWordsOptions } from './pageWords';
 
 export interface ExtractTablesOptions extends PageWordsOptions {
@@ -21,6 +22,8 @@ export interface ExtractTablesOptions extends PageWordsOptions {
   joinContinued?: boolean;
   /** For scans with no table found, read the page again line by line (psm 6) for label -> value lists. Default true. */
   listPass?: boolean;
+  /** Parse list-style blocks (entries split at full stops, fields at commas) into record tables. Default off. */
+  records?: boolean;
   onPage?: (info: PageTableInfo) => void;
 }
 
@@ -51,9 +54,9 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
   const infos: PageTableInfo[] = [];
   const heights: Record<number, number> = {};
   for (const pageNumber of [...new Set(pageNumbers)].sort((a, b) => a - b)) {
-    const pw = await getPageWords(doc, pageNumber, options);
+    const pw = await getPageWords(doc, pageNumber, options.records && !options.newspaperColumns ? { ...options, newspaperColumns: true } : options);
     heights[pageNumber] = pw.height;
-    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height, ...(pw.newspaper ? { gutters: pw.newspaper.gutters } : {}) });
+    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height, ...(pw.newspaper && options.newspaperColumns ? { gutters: pw.newspaper.gutters } : {}) });
     if (pw.rules) {
       // A grid of ruling lines beats word gaps: ruled tables replace gap-based ones that sit on the same spot.
       const ruled = findRuledTables(pw.words, pw.rules, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
@@ -75,6 +78,16 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
           for (const f of clash) found.splice(found.indexOf(f), 1);
           found.push(t);
         }
+      }
+    }
+    if (options.records) {
+      const g = pw.newspaper?.gutters;
+      const edges: number[] = g?.length ? [0, ...g, pw.width] : [];
+      const columns = edges.slice(1).map((e, i) => [edges[i], e] as [number, number]);
+      // record blocks replace gap-based tables that sit on the same spot (those are fragments of the same print)
+      for (const t of findRecordTables(pw.words, { ...dims, ...(columns.length ? { columns } : {}) })) {
+        for (let i = found.length - 1; i >= 0; i--) if (overlap(found[i].box, t.box) > 0.5) found.splice(i, 1);
+        found.push(t);
       }
     }
     found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
