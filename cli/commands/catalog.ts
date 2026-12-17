@@ -18,7 +18,7 @@ export default makeWp3Command({
   summary: 'Read numbered catalog entries (heading, number, description, price, page)',
   usage: USAGE,
   recordType: 'pdfmanager.catalog',
-  defaults: { psm: 4, leaders: 'strip' },
+  defaults: { psm: 4, leaders: 'strip', reread: true },
   async build({ doc, pages, wordOptions }) {
     const input = [];
     for (const p of pages) {

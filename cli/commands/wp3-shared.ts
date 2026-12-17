@@ -25,6 +25,7 @@ export const COMMON_OPTIONS = `  --pages      pages to read, e.g. 1-3,5 (default
   --psm        Tesseract page segmentation mode 0-13 (default: 3, or 6 for listings)
   --workers    OCR workers, 1-4 (default 2)
   --rules      strip: erase ruling lines before OCR and use them as cell borders (needs straight, unskewed scans) | keep (default)
+  --no-reread  skip the second reading of figures (page numbers, amounts) that the first reading was unsure of (index and catalog; listing leaves it off, measured no gain)
   --leaders    strip: erase dotted leaders before OCR (default for index, catalog and listing) | keep
   --out-dir    write the output files into this folder (default: print JSON to stdout)
   --no-validate  skip checking the output against its JSON Schema`;
@@ -57,7 +58,7 @@ export interface Wp3Spec {
   /** Value-less flags this command adds to --no-validate (see CliCommand.booleanFlags). */
   booleanFlags?: string[];
   /** Default Tesseract mode and leader handling for this command. */
-  defaults?: { psm?: number; leaders?: 'strip' | 'keep'; rules?: 'strip' | 'keep'; maxPages?: number };
+  defaults?: { psm?: number; leaders?: 'strip' | 'keep'; rules?: 'strip' | 'keep'; maxPages?: number; reread?: boolean };
   build(env: Wp3Env): Promise<Wp3Result>;
 }
 
@@ -96,7 +97,7 @@ async function runOne(ctx: CommandContext, spec: Wp3Spec, input: string, flags: 
       platform: ctx.platform,
       ocrService,
       pages,
-      wordOptions: { source, ocrService, dpi, psm, platform: ctx.platform, stripLeaders: leaders === 'strip', stripRules: rulesMode === 'strip' },
+      wordOptions: { source, ocrService, dpi, psm, platform: ctx.platform, stripLeaders: leaders === 'strip', stripRules: rulesMode === 'strip', rereadNumbers: spec.defaults?.reread === true && flags.reread !== false },
       file: path.basename(input),
       sha256,
     });
@@ -136,7 +137,7 @@ async function runOne(ctx: CommandContext, spec: Wp3Spec, input: string, flags: 
 export function makeWp3Command(spec: Wp3Spec): CliCommand {
   return {
     name: spec.name,
-    booleanFlags: ['validate', ...(spec.booleanFlags ?? [])],
+    booleanFlags: ['validate', 'reread', ...(spec.booleanFlags ?? [])],
     summary: spec.summary,
     usage: spec.usage,
     outputExtension: '.json',

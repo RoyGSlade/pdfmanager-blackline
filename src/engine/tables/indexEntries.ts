@@ -10,8 +10,10 @@ import { median, splitColumns, typicalHeight } from './geometry';
 import { mergeNumberColumns } from './leaders';
 
 export interface PageRef {
-  /** As printed, e.g. "144" or "21-25". */
+  /** As read, e.g. "144" or "21-25"; OCR letters read for digits are already turned into digits (the original is in `raw`). */
   text: string;
+  /** The reference as OCR returned it, only when it was repaired. */
+  raw?: string;
   from: number;
   to?: number;
   /** True when OCR letters were turned into digits to read it. */
@@ -63,19 +65,20 @@ export function parsePageRefs(text: string): PageRef[] | undefined {
     const p = part.trim();
     if (!p) continue;
     const range = /^(.+?)\s*[-–—]\s*(.+)$/.exec(p);
-    const one = (s: string): { n: number; repaired: boolean } | undefined => {
-      if (/^\d{1,4}$/.test(s)) return { n: Number(s), repaired: false };
+    const one = (s: string): { n: number; repaired: boolean; text: string } | undefined => {
+      if (/^\d{1,4}$/.test(s)) return { n: Number(s), repaired: false, text: s };
       const fixed = repairDigits(s);
-      return fixed && /^\d{1,4}$/.test(fixed) ? { n: Number(fixed), repaired: true } : undefined;
+      return fixed && /^\d{1,4}$/.test(fixed) ? { n: Number(fixed), repaired: true, text: fixed } : undefined;
     };
     if (range) {
       const a = one(range[1].trim()), b = one(range[2].trim());
       if (!a || !b) return undefined;
-      refs.push({ text: p, from: a.n, to: b.n, repaired: a.repaired || b.repaired || undefined });
+      const fixed = a.repaired || b.repaired;
+      refs.push({ text: fixed ? `${a.text}-${b.text}` : p, ...(fixed ? { raw: p } : {}), from: a.n, to: b.n, repaired: fixed || undefined });
     } else {
       const a = one(p);
       if (!a) return undefined;
-      refs.push({ text: p, from: a.n, repaired: a.repaired || undefined });
+      refs.push({ text: a.text, ...(a.repaired ? { raw: p } : {}), from: a.n, repaired: a.repaired || undefined });
     }
   }
   return refs.length ? refs : undefined;
@@ -231,7 +234,7 @@ export interface CatalogEntry {
   sourcePage: number;
 }
 
-const NUMBER_LINE = /^(?:number|no\.?|item|lot|cat(?:alog)?\.?\s*no\.?)\s*[:.]?\s*([0-9OlI]{2,6}[A-Za-z]?)\b[.:,]?\s*(.*)$/i;
+const NUMBER_LINE = /^(?:number|no\.?|item|lot|cat(?:alog)?\.?\s*no\.?)\s*[:.]?\s*([0-9OlIrt|!]{2,6}[A-Za-z]?)\b[.:,]?\s*(.*)$/i;
 const PRICE = /\b(price|pr\.?)\s*[:.]?\s*(\$?\s?[0-9][0-9,.]*)/i;
 
 /** Parses numbered catalog items (rare book / instrument dealers' catalogs). */
@@ -244,7 +247,10 @@ export function parseCatalogEntries(pages: IndexPageInput[]): CatalogEntry[] {
       const m = NUMBER_LINE.exec(lines[i].t);
       if (!m) continue;
       const numRaw = m[1];
-      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : (repairDigits(numRaw) ?? numRaw);
+      // the keyword before the figure ("Number ...") is evidence enough to read an italic 1 that came out as r or t
+      if ((numRaw.match(/\d/g) ?? []).length < 2) continue;
+      const asDigits = numRaw.replace(/[rt]/g, '1');
+      const number = /^\d+[A-Za-z]?$/.test(numRaw) ? numRaw : /^\d+$/.test(asDigits) ? asDigits : (repairDigits(asDigits) ?? numRaw);
       // heading: nearest line above that is not a price / description of the previous entry
       let heading = '';
       for (let k = i - 1; k >= Math.max(0, i - 2); k--) {
