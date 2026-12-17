@@ -29,3 +29,32 @@ Total 0 / 430: 26 NoGroundTruth (ground truth not written yet), 10 Blocked (no C
 - BOOK-02 OOV uses /usr/share/dict/american-english (old spellings inflate it; reported, not scored).
 - No second determinism run for MISC-05; NEWS-06 runs batch twice.
 - No new npm dependencies.
+
+## Reviewer round 1 (REVIEW-PHASE0.md points 1-4)
+
+### Bands changed (every one; no other band touched)
+- NEWS-01: threshold 4 from 0.055 to 0.05. Reason: sheet pass column says "Pass >= 4 (CER < 5%)".
+- BOOK-02: new cap `unjoined_soft > 0 -> max score 4` (reviewer: capped at 4 if any ground-truth soft hyphen is left unjoined). Thresholds unchanged (1: 0.60 / 3: 0.90 / 5: 0.97); the metric under them changed (see below).
+- MAN-06 and FORM-04: new cap `kept_revisions > 0 -> max score 2` (an output that keeps earlier revisions is a failure; both goals pass at 5). Thresholds unchanged. `measure` text updated for the three leak checks.
+
+### Point 1 audit: stated numbers the bands ignore
+Read the sheet "Pass/Fail Threshold & Notes" column for all 36 goals and every `expected_pass_condition` in rubric.json. The pass column carries a number only for NEWS-01 (changed). The other pass cells are "Pass >= N" scores; the numbers in the expected_pass_condition column (for example ">=95%", "SSIM >= 0.96", "tau >= 0.90") are the anchor-5 values, which the bands already use as threshold 5; they are not pass-level numbers (pass is score 3, 4 or 5), so no further band was changed. Reviewer to confirm that reading; the alternative (pass at the anchor-5 number for every goal) would collapse thresholds 4 and 5 and was not applied.
+
+### Point 2: n and LOW-N
+- Every record carries `n` (field in results.json, and "n=N" first in notes). Blocked/NoGroundTruth records say n=0. A measured record with n < 20 also says LOW-N and has `low_n: true`.
+- run.py roll-up: `low_n` column in rollup.csv (goal ids with n), a LOW-N column in the printed table and a summary line.
+- What n counts: snippets, phrases, codes, entries, table cells, form lines, values, math tokens, figures/charts, anchors (reading order), headings, steps+callouts, pages compared (SSIM goals), files (NEWS-06, MISC-05), words (BOOK-02).
+- BOOK-02 rescored: clean-word rate over transcribed passages: the passage is located in the output, then jiwer word alignment gives words reproduced / ground-truth words (case and punctuation ignored, true hyphens kept inside the word, so "Fong- whang" is a miss). Hyphen-site accuracy, unjoined_soft count and OOV rate are secondary. Ground-truth shape (SCHEMA.md and ground_truth.schema.json edited, additive): optional file-level `passages: [{id, page, text}]` next to `items`. A file without `passages` (today's thin key) is scored on the `joined` word of each hyphen item and is LOW-N; with passages totalling 1,500+ words per book it is a full run. The curator fills `passages`; no harness change needed. Tested on both shapes.
+
+### Point 3: redaction leak checks (MAN-06, FORM-04)
+New `eval/harness/leakcheck.py`, reported separately as `leaked_text_layer`, `leaked_ocr`, `leaked_objects`, `leaked_earlier_revisions`, `kept_revisions`:
+1. text layer (pypdf + pdftotext), 2. OCR re-read (tesseract.js), 3. every object of the output via pikepdf: all numbered objects including those in object streams, trailer/Info, XMP, form values, annotations, outlines, decoded streams (kerning-split TJ arrays, hex and UTF-16 strings handled), embedded files and embedded PDFs recursively, 4. revisions: more %%EOF than the file's expected count (1, or 2 if linearized) means kept earlier revisions; each earlier revision is cut at its %%EOF and searched too. A term leaks if any check finds it (union, stricter than the old max of two). Kept revisions cap the score at 2.
+Not covered: text drawn with a font whose encoding is a custom subset CMap (only OCR sees it), and encrypted outputs (pikepdf cannot open without the password; reported as no objects found, so such an output should be treated as suspect by the reviewer).
+
+### Point 4: image-only inputs
+- `strip_text_layer` (v2) now removes BT..ET in page content and recursively in every Form XObject, drops the trailer ID and saves with a deterministic ID; `Ctx.image_only(name, pages)` (= `subset(strip_text=True)`) refuses (Failed) if any text extractor (pypdf or pdftotext) still finds a word character, and notes "input image-only" in the record. Cached under eval/.cache/subsets (gitignored), key includes the strip version.
+- NEWS-02, RES-04, MISC-04 already stripped; BOOK-05 did not and now does (probe words for search recall come from the untouched file, the CLI input is image-only); NEWS-04 now also gets an image-only input. Checked on the real corpus: NEWS-02, RES-04, MISC-04 and BOOK-05 inputs go from thousands of text characters to 0 and keep their page images.
+- Already image-only before this round: NEWS-01, NEWS-03, NEWS-05, MAN-01, MAN-02, MAN-03, MISC-01, MISC-02, MISC-03. Deliberately NOT stripped: BOOK-01/02/03 (they test cleaning of an existing text layer), BOOK-04/06, MAN-04/05, RES-01/02/03/05/06, MAN-06 (redaction operates on the file's own text), forms, NEWS-06/MISC-05 (batch completion only).
+
+### Tests
+`eval/tests/test_round1.py`: 22 tests on generated PDFs (planted string in content stream, kerning/hex, XMP, Info, annotation, form value, object stream, embedded file, incremental update, linearized control; hidden text layer incl. Form XObject; determinism; cache; refusal; BOOK-02 thin and rich keys and the cap; n/LOW-N; roll-up; NEWS-01 band).

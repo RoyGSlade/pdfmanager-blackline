@@ -52,4 +52,4 @@ def run(ctx):
         structure.append(min(1.0, paras / max(1, 3 * len(heads))) if heads else 0.0)
     h, s = R.mean(scores), R.mean(structure)
     return ctx.finish("docx_fidelity", None if h is None else 0.7 * h + 0.3 * (s or 0.0),
-                      {"heading_score": h, "structure_score": s, "docx_valid": min(valid) if valid else 0})
+                      {"heading_score": h, "structure_score": s, "docx_valid": min(valid) if valid else 0}, n=len(scores))

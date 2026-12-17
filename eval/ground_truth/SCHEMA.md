@@ -49,7 +49,7 @@ Optional on any item: `checked_by` (second reader), `note`.
 | tables | NEWS-05, MAN-02, RES-01, MISC-02 | `page, crop, dpi, header_rows (int), rows[[string]]` (cells as printed, signs, exponents, units kept), optional `column_types[]` (text/int/float/unit) | 20+ cells per file, whole small tables preferred |
 | steps | MAN-01 | `page, section, steps[{number,text_start}]` in order, `callouts[{type,text_start,page}]` type WARNING/CAUTION/NOTE | 2+ procedures (15+ steps total) per file |
 | running_headers | BOOK-01 | `type` (header/footer/page_number/continuation); for the first three: `pattern` (literal or regex as printed), `pages[]`; for continuation: `page` (page where paragraph is cut), `end_text`, `next_start_text` (last words before, first words after the page break) | each repeated header pattern plus 10+ continuations, window of 15+ consecutive pages |
-| hyphenation | BOOK-02 | `page, crop, dpi, fragment` (e.g. "econ-"), `next_fragment` ("omy"), `joined` ("economy"), `hyphen_type` (soft or true; true = real compound like "well-known" that must stay) | 30+ soft, 10+ true per file |
+| hyphenation | BOOK-02 | `page, crop, dpi, fragment` (e.g. "econ-"), `next_fragment` ("omy"), `joined` ("economy"), `hyphen_type` (soft or true; true = real compound like "well-known" that must stay) | 30+ soft, 10+ true per file; PLUS file-level `passages` (see below) |
 | tts_lint | BOOK-03 | `type`: noise (text that must NOT appear in TTS output, e.g. a page number or running header), footnote (`marker`,`text`), sentence (`text` a full sentence crossing a page or line break) | 10+ of each per file |
 | headings | BOOK-04, BOOK-06, MAN-04 | `title, level (1..4), page`, optional `printed_page`, `role` (chapter/section/front/back) | whole printed table of contents and every chapter start found in the first 60 pages, or all if fewer |
 | codes | MAN-03 | `page, crop, dpi, text, code_type` (part/catalog/section/measure/fm/other) | 25+ per file, exact characters (0 vs O, 1 vs l matter) |
@@ -60,6 +60,15 @@ Optional on any item: `checked_by` (second reader), `note`.
 | index_entries | MISC-01 | `page, crop, dpi, entry, page_refs[]` (strings as printed) | 25 per file |
 | index_groups | MISC-03 | `page, letter, entries[{text,pages[]}]` entries in printed order | 3+ letters per file, 20+ entries |
 | math_tokens | RES-03 | `page, crop, dpi, text` (as printed), `latex` (optional), `category` (greek/operator/script/equation) | 20+ per file |
+
+## Hyphenation passages (BOOK-02, reviewer round 1)
+BOOK-02 is scored as a clean-word rate over transcribed running text, so a hyphenation file entry may carry, next to `items`,
+a file-level array `passages`: `[{"id": "...", "page": 9, "text": "..."}]` (optional `crop`, `dpi`).
+`text` is the printed passage as it must read AFTER cleaning: line-end (soft) hyphens joined into whole words, true hyphens
+("well-known") kept, line breaks as single spaces, spelling and punctuation as printed. Target: passages totalling at least
+1,500 words per book, taken from pages that also hold hyphen sites. A file without `passages` still runs: the harness
+then scores the `joined` word of each hyphen item (thin key, flagged LOW-N). The `items` stay the key for the hyphen-site
+accuracy and for the cap (score capped at 4 if any soft hyphen is left unjoined).
 
 ## Test cases that need a file and the kind
 NEWS-01 snippets, NEWS-02 phrases, NEWS-03 reading_order, NEWS-04 blocks, NEWS-05 tables (hawaiian-gazette-1898-02-01 shipping/notice blocks only),
