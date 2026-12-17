@@ -16,7 +16,8 @@ import { compileTargets, findMatches, type RedactTarget, type TargetSpec } from 
 import { decodeStream, pdfStringText } from './fonts';
 import { parseContent } from './tokenizer';
 import { readPage, rewritePage, type Glyph, type PageText, type PathPaint } from './textmap';
-import { lineBoxes, matchGlyphs, ocrMatches, pad } from './matching';
+import { fuzzyOcrMatches, lineBoxes, matchGlyphs, ocrMatches, pad } from './matching';
+import { readPixels } from './pixelocr';
 import { verifyRedaction, literalVariants, type VerifyReport } from './verify';
 
 const N = (n: string) => PDFName.of(n);
@@ -254,7 +255,7 @@ async function signatureBoxes(platform: Platform, bytes: Uint8Array, pageCount: 
   return out;
 }
 
-export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: RedactOptions): Promise<RedactResult> {
+async function redactOnce(bytes: Uint8Array, spec: RedactSpec, options: RedactOptions): Promise<RedactResult> {
   const platform = options.platform;
   const targets = compileTargets(spec);
   const hasBoxes = (spec.boxes?.length ?? 0) > 0;
@@ -301,16 +302,31 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
       if (service && targets.length && regions.length) {
         pdfjsDoc ??= await platform.loadPdf(bytes);
         const jsPage = await pdfjsDoc.getPage(i + 1);
-        for (const crop of regions) {
-          const { words } = await service.ocrPage(jsPage, { dpi: crop ? 300 : 200, psm: 11, crop });
-          for (const m of ocrMatches(words, targets)) {
-            // On a scan the OCR read repeats what the hidden layer says; inside a picture on a text page it is a separate find.
-            if (crop) hits[m.target.id]++; else seenBy[m.target.id].ocr++;
-            if (crop) pageHits++;
-            literals.add(m.text.trim());
-            for (const w of m.words) boxes.push(pad(displayBoxToUser(page, w.box), 1));
+        const read = await readPixels(platform, service, jsPage, regions);
+        regions.forEach((crop, ri) => {
+          const perTarget: Record<string, number> = {};
+          const seenBoxes = new Set<string>();
+          for (const words of read[ri]) {
+            const exact = ocrMatches(words, targets);
+            const used = new Set(exact.flatMap(m => m.words));
+            const all = [...exact, ...fuzzyOcrMatches(words, targets).filter(m => !m.words.some(w => used.has(w)))];
+            const count: Record<string, number> = {};
+            for (const m of all) {
+              count[m.target.id] = (count[m.target.id] ?? 0) + 1;
+              if (exact.includes(m)) literals.add(m.text.trim());
+              for (const w of m.words) {
+                const b = pad(displayBoxToUser(page, w.box), 1);
+                const key = b.map(v => Math.round(v / 2)).join(',');
+                if (!seenBoxes.has(key)) { seenBoxes.add(key); boxes.push(b); }
+              }
+            }
+            for (const [id, n] of Object.entries(count)) perTarget[id] = Math.max(perTarget[id] ?? 0, n);
           }
-        }
+          // On a scan the OCR read repeats what the hidden layer says; inside a picture on a text page it is a separate find.
+          for (const [id, n] of Object.entries(perTarget)) {
+            if (crop) { hits[id] += n; pageHits += n; } else seenBy[id].ocr = Math.max(seenBy[id].ocr, n);
+          }
+        });
         jsPage.cleanup();
       }
       for (const t of targets) { const n = Math.max(seenBy[t.id].text, seenBy[t.id].ocr); hits[t.id] += n; pageHits += n; }
@@ -393,6 +409,27 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
     stringsScrubbed: scrubbed.strings, metadataStripped: scrubbed.metadata, objectsDropped: pruned.dropped, verification,
   };
   return { bytes: verification.ok ? out : undefined, rejected: verification.ok ? undefined : out, report };
+}
+
+/**
+ * Redacts, then proves it. When the proof's OCR read finds a target on a rendered page that the finding read missed (OCR
+ * is not the same twice at two page sizes), the result is run through the redaction again: the second round reads the
+ * first round's render, so what the proof saw is now found and covered. At most 3 rounds; the proof is never relaxed,
+ * and a result that still fails it is not written.
+ */
+export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: RedactOptions): Promise<RedactResult> {
+  let result = await redactOnce(bytes, spec, options);
+  for (let round = 1; round < 3 && !result.bytes && result.rejected; round++) {
+    const leaks = result.report.verification.leaks;
+    if (!leaks.length || !leaks.every(l => l.where === 'ocr')) break;
+    const next = await redactOnce(result.rejected, spec, options);
+    const hits = { ...result.report.hits };
+    for (const [k, v] of Object.entries(next.report.hits)) hits[k] = Math.max(hits[k] ?? 0, v);
+    next.report = { ...next.report, hits, totalHits: Object.values(hits).reduce((a, b) => a + b, 0), glyphsRemoved: next.report.glyphsRemoved + result.report.glyphsRemoved,
+      pages: next.report.pages.map(p => { const before = result.report.pages.find(q => q.page === p.page); return before ? { ...p, hits: Math.max(p.hits, before.hits), rasterised: p.rasterised || before.rasterised } : p; }) };
+    result = next;
+  }
+  return result;
 }
 
 export { rgb };

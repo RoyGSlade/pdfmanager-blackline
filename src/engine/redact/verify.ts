@@ -11,6 +11,7 @@ import { findMatches, type RedactTarget } from './patterns';
 import { decodeStream } from './fonts';
 import { parseContent } from './tokenizer';
 import { readPage, textView } from './textmap';
+import { readPixels } from './pixelocr';
 import { checkImages, imageObjects, inlineImagesInFile } from './images';
 
 export interface Leak {
@@ -203,7 +204,9 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
         if (service && wantOcr) {
           ocrPages++;
           const { words } = await service.ocrPage(page, { dpi: options.ocrDpi ?? 200, psm: 11 });
-          const texts = [words.map(w => w.text).join(' '), words.map(w => w.text).join('')];
+          // Also the content area alone, in several layouts: a page-wide read misses small text on a big page.
+          const [passes] = await readPixels(platform, service, page, [undefined]);
+          const texts = [words, ...(passes ?? [])].flatMap(ws => [ws.map(w => w.text).join(' '), ws.map(w => w.text).join('')]);
           for (const joined of texts) for (const t of targets) if (findMatches(t, joined).length) { ocrHits++; leaks.push({ where: 'ocr', target: t.id, page: p, sample: 'OCR text' }); }
           for (const lit of literals) if (texts.some(x => x.includes(lit))) { ocrHits++; leaks.push({ where: 'ocr', target: 'literal', page: p, sample: cut(lit) }); }
         }
