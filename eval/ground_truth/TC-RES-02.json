@@ -1,0 +1,281 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-02",
+ "goal_id": "RES-02",
+ "kind": "reading_order",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 130-150 DPI pypdfium2 renders of whole slides (both sample files are slide decks, not two-column papers; slides chosen for most text blocks). Anchors are the printed first words of each text block in the visual order a reader would take; hidden text layer not used. Deviation: 130-150 DPI rather than 300 because slide type is very large.",
+ "files": [
+  {
+   "filename": "nasa_20190029042_Experimental_Design_and_Preliminary.pdf",
+   "sha256": "88460bcbd7b9ccd92d37eb85e5a7db859c6e7ae41f3c5b221d467ddaf510be7c",
+   "pages": 18,
+   "items": [
+    {
+     "id": "p2",
+     "page": 2,
+     "crop": [
+      0,
+      0,
+      792,
+      612
+     ],
+     "dpi": 150,
+     "note": "Slide, one text column + photo at right; photo credit sits over the photo. Footer left then right. 9 anchors (slide has few text blocks).",
+     "anchors": [
+      {
+       "id": "p2-a01",
+       "text": "Mars In-Situ Resource Utilization"
+      },
+      {
+       "id": "p2-a02",
+       "text": "Use atmospheric CO2 for propellant production"
+      },
+      {
+       "id": "p2-a03",
+       "text": "Environment"
+      },
+      {
+       "id": "p2-a04",
+       "text": "95% CO2, 5% N2, Ar, etc. at 5-9 Torr (~0.1 psia)"
+      },
+      {
+       "id": "p2-a05",
+       "text": "Day: 180-270 K"
+      },
+      {
+       "id": "p2-a06",
+       "text": "Night: 130-170 K"
+      },
+      {
+       "id": "p2-a07",
+       "text": "Image Credit: NASA/JPL-Caltech/Cornell/ASU"
+      },
+      {
+       "id": "p2-a08",
+       "text": "National Aeronautics and Space Administration"
+      },
+      {
+       "id": "p2-a09",
+       "text": "Experimental Design and Preliminary Analysis of a Mars CO2 Rapid Cycle Adsorption Pump 2"
+      }
+     ]
+    },
+    {
+     "id": "p11",
+     "page": 11,
+     "crop": [
+      0,
+      0,
+      792,
+      612
+     ],
+     "dpi": 150,
+     "note": "Slide, single column, 3 bullets each with 1 sub-bullet; footer left then right.",
+     "anchors": [
+      {
+       "id": "p11-a01",
+       "text": "Test Parameters"
+      },
+      {
+       "id": "p11-a02",
+       "text": "Sorbent bed thickness"
+      },
+      {
+       "id": "p11-a03",
+       "text": "Heat transfer in packed bed, sorbent utilization"
+      },
+      {
+       "id": "p11-a04",
+       "text": "Sorbent pellet size"
+      },
+      {
+       "id": "p11-a05",
+       "text": "Heat transfer, mass transport, packing efficiency"
+      },
+      {
+       "id": "p11-a06",
+       "text": "Atmosphere"
+      },
+      {
+       "id": "p11-a07",
+       "text": "Pure CO2 vs Mars simulated - Residual gas effects"
+      },
+      {
+       "id": "p11-a08",
+       "text": "National Aeronautics and Space Administration"
+      },
+      {
+       "id": "p11-a09",
+       "text": "Experimental Design and Preliminary Analysis of a Mars CO2 Rapid Cycle Adsorption Pump 11"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "filename": "nasa_20250004156_A_Computational_Study_of_the_Effect.pdf",
+   "sha256": "ef3f4e534004f623e432a3f1881ff40773c9d8be9f3659c884b06be18d933331",
+   "pages": 16,
+   "items": [
+    {
+     "id": "p3",
+     "page": 3,
+     "crop": [
+      0,
+      0,
+      960,
+      540
+     ],
+     "dpi": 130,
+     "note": "Slide: tank sketch (sensor labels SD1..SD40, excluded) at left, Experiment bullets at right top, then citation, then CFD heading and CFD bullets across the bottom left, mesh pictures at right (excluded). Experiment block is placed before CFD block; the sensor sketch and mesh pictures are figures and carry no anchors. Page number 3 omitted.",
+     "anchors": [
+      {
+       "id": "p3-a01",
+       "text": "Case description"
+      },
+      {
+       "id": "p3-a02",
+       "text": "Experiment"
+      },
+      {
+       "id": "p3-a03",
+       "text": "Testing conducted at the K-Site facility."
+      },
+      {
+       "id": "p3-a04",
+       "text": "Tank ellipsoidal volume of revolution with a major to minor axis ratio of 1.2 a major diameter of 2.2 m and a volume of 4.89 m3."
+      },
+      {
+       "id": "p3-a05",
+       "text": "Liquid hydrogen and its vapor fill the tank."
+      },
+      {
+       "id": "p3-a06",
+       "text": "Temperature sensors in the fluid and on the tank wall."
+      },
+      {
+       "id": "p3-a07",
+       "text": "Boil off test was conducted to determine the total heat leak rate into the tank."
+      },
+      {
+       "id": "p3-a08",
+       "text": "Hasan, M. M., Lin, C. S., Van Dresar, N. T., “Self-Pressurization of a Flightweight Liquid Hydrogen Storage Tank Subjected to Low Heat Flux,” NASA TM-103804, 1991"
+      },
+      {
+       "id": "p3-a09",
+       "text": "CFD"
+      },
+      {
+       "id": "p3-a10",
+       "text": "2D axisymmetric geometry with tank wall included"
+      },
+      {
+       "id": "p3-a11",
+       "text": "VOF Model"
+      },
+      {
+       "id": "p3-a12",
+       "text": "Pinit = 103,000.0 Pa; Tinit (at the interface and in the liquid) = Tsat (Pinit) = 20.327 K; experimental vapor T profile used as initial conditions"
+      },
+      {
+       "id": "p3-a13",
+       "text": "Temperature dependent fluid and solid properties"
+      },
+      {
+       "id": "p3-a14",
+       "text": "CFD results for 49% fill level were presented this year at AIAA SciTech conference. CFD results for 29%, 83% fill levels presented and discussed here"
+      },
+      {
+       "id": "p3-a15",
+       "text": "Two different heat flux values applied on the outside of the tank wall as B.C. - 2 and 3.5 W/m2"
+      }
+     ]
+    },
+    {
+     "id": "p7",
+     "page": 7,
+     "crop": [
+      0,
+      0,
+      960,
+      540
+     ],
+     "dpi": 130,
+     "note": "Slide, single column of arrow bullets in three groups (before 'Turbulence models:', its three bullets, then six numerical-scheme bullets). Page number 7 omitted.",
+     "anchors": [
+      {
+       "id": "p7-a01",
+       "text": "Computational Model: Numerical Methods"
+      },
+      {
+       "id": "p7-a02",
+       "text": "Simulations performed using ANSYS Fluent version 24.1"
+      },
+      {
+       "id": "p7-a03",
+       "text": "2D axisymmetric geometry was modeled"
+      },
+      {
+       "id": "p7-a04",
+       "text": "Compressible ideal gas"
+      },
+      {
+       "id": "p7-a05",
+       "text": "Surface tension effects via Continuum Surface Force method of Brackbill et al."
+      },
+      {
+       "id": "p7-a06",
+       "text": "Contact angle 0°"
+      },
+      {
+       "id": "p7-a07",
+       "text": "Wagner equation used for calculating saturation conditions"
+      },
+      {
+       "id": "p7-a08",
+       "text": "Turbulence models:"
+      },
+      {
+       "id": "p7-a09",
+       "text": "The Shear Stress Transport k-ω model of Menter (kw-SST) used with Turbulence Damping (TD=100) at the interface"
+      },
+      {
+       "id": "p7-a10",
+       "text": "Improved Delayed Detached Eddy Simulation (IDDES) model proposed by Shur and Gritskevich"
+      },
+      {
+       "id": "p7-a11",
+       "text": "Laminar simulations (without any turbulence modeling) were also performed"
+      },
+      {
+       "id": "p7-a12",
+       "text": "Second Order Upwind scheme was used for discretization of the Energy, Momentum and Turbulence equations (cell values)"
+      },
+      {
+       "id": "p7-a13",
+       "text": "PISO scheme was used for the Pressure-Velocity coupling (cell values)"
+      },
+      {
+       "id": "p7-a14",
+       "text": "Least Squares Cell Based scheme was used for the gradient calculations (face values)"
+      },
+      {
+       "id": "p7-a15",
+       "text": "Body Force Weighted scheme was used for the Pressure interpolation (face values)"
+      },
+      {
+       "id": "p7-a16",
+       "text": "Point Implicit (Gauss-Seidel) linear equation solver with Algebraic Multi-Grid (AMG) method was used for solving linearized systems of equations"
+      },
+      {
+       "id": "p7-a17",
+       "text": "Bounded Second Order Implicit temporal discretization was used with implicit VOF model with Δt = 0.05 s"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
