@@ -90,6 +90,16 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       const same = items.filter((it): it is Extract<Item, { kind: 'line' }> => it.kind === 'line' && it.col === col && it.line.words.length >= 5).map(it => it.line.box.x + it.line.box.w);
       return same.length ? median(same) : blockR;
     };
+    // Typical line pitch (top to top) of running text, so double-spaced pages do not break at every line.
+    const pitches: number[] = [];
+    for (let i = 1; i < items.length; i++) {
+      const a = items[i - 1], b = items[i];
+      if (a.kind === 'line' && b.kind === 'line' && a.col === b.col && a.line.words.length >= 4 && b.line.words.length >= 4) {
+        const d = b.line.box.y - a.line.box.y;
+        if (d > 0 && d < Math.max(a.line.height, b.line.height) * 3.2) pitches.push(d);
+      }
+    }
+    const typicalPitch = pitches.length >= 3 ? median(pitches) : 0;
     const colL: Record<number, number> = { 0: blockL, 1: colLeft(1), 2: colLeft(2) };
     const colR: Record<number, number> = { 0: blockR, 1: colRight(1), 2: colRight(2) };
     // Decide quotes at emit time using the lines' own geometry.
@@ -204,11 +214,12 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       if (prev) {
         const pitch = Math.max(prev.height, line.height);
         const gapY = line.box.y - (prev.box.y + prev.box.h);
+        const farApart = typicalPitch > 0 ? line.box.y - prev.box.y > typicalPitch * 1.5 : gapY > pitch * 0.9;
         const left = colL[it.col] ?? blockL;
         const indented = line.box.x - left > Math.max(body * 1.1, 8) && prev.box.x - left <= Math.max(body * 0.9, 6);
         const prevShort = prev.box.x + prev.box.w < (colR[it.col] ?? blockR) - body * 3.0;
         const quoteShift = Math.abs(line.box.x - prev.box.x) > body * 2.2 && Math.abs(line.box.x - left) <= body * 0.8 !== (Math.abs(prev.box.x - left) <= body * 0.8);
-        if (it.col !== curCol || gapY > pitch * 0.9 || (indented && TERMINAL.test(prev.text.trim())) || (prevShort && TERMINAL.test(prev.text.trim())) || quoteShift) flush();
+        if (it.col !== curCol || farApart || (indented && TERMINAL.test(prev.text.trim())) || (prevShort && TERMINAL.test(prev.text.trim())) || quoteShift) flush();
       }
       if (!cur.length) curCol = it.col;
       cur.push(line);
