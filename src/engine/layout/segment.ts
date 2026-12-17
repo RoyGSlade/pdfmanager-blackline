@@ -38,10 +38,13 @@ export interface SegmentStats {
   lineGap: number;
 }
 
-/** Letters with at most a possessive or trailing punctuation, and in the dictionary. */
+/** A word with an inner apostrophe whose stem is in the dictionary. */
 function realWordShape(text: string): boolean {
-  const m = /^[^A-Za-z]{0,2}([A-Za-z]{2,}(?:['’]s)?)[.,;:!?'’"”)]{0,2}$/.exec(text.trim());
-  return !!m && isKnownWord(m[1]);
+  // Tesseract's confidence 0 on a clean word comes with an inner apostrophe ("driver's", "o'clock"); plain words at 0 are mostly specks
+  const m = /^[^A-Za-z]{0,2}([A-Za-z]{2,}['\u2019][a-z]{1,2})[.,;:!?'\u2019"\u201d)]{0,2}$/.exec(text.trim());
+  if (!m) return false;
+  const [stem] = m[1].split(/['\u2019]/);
+  return isKnownWord(m[1]) || isKnownWord(stem);
 }
 
 /** Drops empty and obviously stray words (specks, single low-confidence marks). */

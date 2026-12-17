@@ -302,8 +302,9 @@ describe('low-confidence words', () => {
   it('keeps a dictionary word reported with confidence 0 and drops junk of the same confidence', async () => {
     const { usableWords } = await import('../segment');
     const w = (text: string, conf: number): Word => ({ text, box: { x: 10, y: 10, w: 30, h: 8 }, confidence: conf, baseline: 18, source: 'ocr' });
-    const kept = usableWords([w('seated', 95), w('seat.', 95), w("driver's", 0), w('xqzvk', 0), w('sq', 5)]).map(x => x.text);
+    const kept = usableWords([w('seated', 95), w('seat.', 95), w("driver's", 0), w('xqzvk', 0), w('sq', 5), w('seated', 0)]).map(x => x.text);
     expect(kept).toContain("driver's");
     expect(kept).not.toContain('xqzvk');
+    expect(kept.filter(t => t === 'seated').length).toBe(1);
   });
 });
