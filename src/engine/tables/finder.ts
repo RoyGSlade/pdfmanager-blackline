@@ -113,7 +113,7 @@ function findInRegion(region: Region, options: FindOptions): Table[] {
       // Scans leave a few short stray fragments (rule remains, cell wraps) between table rows: look ahead for the next row.
       let k = j;
       while (k < lines.length && k - j < 3 && !tabular[k] && lines[k].words.length <= 6) k++;
-      if (k < lines.length && tabular[k] && k > j && lines[k].box.y - (lines[j - 1].box.y + lines[j - 1].box.h) <= h * 5) { end = k; j = k + 1; continue; }
+      if (gap <= h * 1.7 && k < lines.length && tabular[k] && k > j && lines[k].box.y - (lines[j - 1].box.y + lines[j - 1].box.h) <= h * 5) { end = k; j = k + 1; continue; }
       break;
     }
     runs.push([i, end]);

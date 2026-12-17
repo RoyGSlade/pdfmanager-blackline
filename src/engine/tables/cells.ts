@@ -24,11 +24,18 @@ const SUPERSCRIPT: Record<string, string> = { '⁰': '0', '¹': '1', '²': '2', 
 
 /** Maps typographic minus/dash and superscript digits to plain characters. Does not change a dash that is between words. */
 export function normaliseSigns(text: string): string {
-  let t = text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g, c => SUPERSCRIPT[c]);
+  let t = text;
   // A dash directly before a digit and not after a digit/letter is a sign.
   t = t.replace(/(^|[\s(\[=,;:])[−–—‒﹣－](?=\.?\d)/g, '$1-');
   t = t.replace(/^([−–—‒﹣－])(?=\s*\.?\d)/, '-');
   return t;
+}
+
+/** Superscript characters to plain ones, for parsing only: cell text keeps the exponents as printed ("10⁵", "ft²"). */
+function plainSupers(text: string): string {
+  return text
+    .replace(/(10)\s*([⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+)/g, (_m, b: string, e: string) => `${b}^${[...e].map(c => SUPERSCRIPT[c]).join('')}`)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]/g, c => SUPERSCRIPT[c]);
 }
 
 const NUM = String.raw`[-+]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+)`;
@@ -37,7 +44,7 @@ const numberRe = new RegExp(`^\\(?(${NUM})(${EXP})?\\)?%?$`);
 
 /** Parses a plain number token (also "1.5E-3", "3.24 x 10 6" and "(12)" negatives). Returns undefined if it is not one. */
 export function parseNumber(text: string): number | undefined {
-  const t = normaliseSigns(text).trim().replace(/\s+/g, ' ');
+  const t = plainSupers(normaliseSigns(text)).trim().replace(/\s+/g, ' ');
   if (!t) return undefined;
   const sci = /^([-+]?\d*\.?\d+)\s*[x×*]\s*10\s*\^?\s*([-+]?\d+)$/.exec(t);
   if (sci) return Number(sci[1]) * 10 ** Number(sci[2]);
@@ -64,7 +71,7 @@ export function parseFraction(text: string): number | undefined {
 
 /** Splits "12.5 lb", "3.7* 10 -7 lbf s / ft 2" or "56.9 ℉" into number and unit text. */
 export function parseQuantity(text: string): { value: number; unit: string } | undefined {
-  const t = normaliseSigns(text).trim();
+  const t = plainSupers(normaliseSigns(text)).trim();
   const sci = /^([-+]?\d*\.?\d+)\s*[x×*∗]\s*10\s*\^?\s*([-+]?\d+)\s*(.*)$/.exec(t);
   const plain = /^([-+]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+)(?:[eE][-+]?\d+)?)\s*(.*)$/.exec(t);
   let value: number, rest: string;

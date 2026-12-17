@@ -8,8 +8,12 @@ import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { Box, Word } from '../doc/model';
 import type { OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
-import type { Platform } from '../platform/types';
+import type { Platform, PlatformCanvas } from '../platform/types';
 import { renderRotatedCanvas } from './rotate';
+import { canvasToGray, grayToCanvas } from '../imaging/gray';
+import { rotateGray } from '../imaging/ops';
+import { estimateSkew } from '../imaging/skew';
+import { normalizeWords } from './normalizeWords';
 import { stripLeadersFromCanvas, stripRulingLines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
@@ -26,6 +30,8 @@ export interface PageWordsOptions {
   stripLeaders?: boolean;
   /** Erase long ruling lines before OCR and report them in `rules` (ruled tables). Needs `platform`. */
   stripRules?: boolean;
+  /** Level a skewed scan before OCR and rule detection (projection-profile skew estimate). Default true when `platform` is given. */
+  deskew?: boolean;
 }
 
 export interface PageWords {
@@ -39,6 +45,8 @@ export interface PageWords {
   isScan: boolean;
   /** Ruling lines found (and erased) before OCR, in the rotated page frame, when `stripRules` was on. */
   rules?: { horizontal: Rule[]; vertical: Rule[] };
+  /** Degrees the page image was levelled by before OCR (0 when it was straight or not touched). */
+  skew?: number;
   /** Extra clockwise rotation (0, 90, 180, 270) applied to read a sideways scan. Word boxes are in the rotated page frame. */
   rotation: number;
 }
@@ -133,8 +141,12 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
       const dpi = options.dpi ?? 300;
       let words: Word[];
       let rules: PageWords['rules'];
-      if ((options.stripLeaders || options.stripRules) && options.platform) {
-        const canvas = await renderRotatedCanvas(options.platform, page, dpi, 0);
+      let skew = 0;
+      if (options.platform) {
+        const raw = await renderRotatedCanvas(options.platform, page, dpi, 0);
+        const lv = leveled(options.platform, raw, dpi, options.deskew !== false && isScan);
+        skew = lv.angle;
+        const canvas = lv.canvas;
         if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
         if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
         words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
@@ -153,7 +165,9 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
           if (score > best.score * 1.5 && score > 20) best = { rotation: rot, score };
         }
         if (best.rotation) {
-          const canvas = await renderRotatedCanvas(options.platform, page, dpi, best.rotation);
+          const lv = leveled(options.platform, await renderRotatedCanvas(options.platform, page, dpi, best.rotation), dpi, options.deskew !== false);
+          skew = lv.angle;
+          const canvas = lv.canvas;
           if (options.stripRules) rules = stripRulingLines(canvas, options.platform.canvasToImage(canvas, dpi), dpi);
           if (options.stripLeaders) stripLeadersFromCanvas(options.platform, canvas, dpi);
           words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
@@ -161,13 +175,22 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
           if (rotation === 90 || rotation === 270) { outW = height; outH = width; }
         }
       }
-      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(rules ? { rules } : {}) };
+      return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(skew ? { skew } : {}), ...(rules ? { rules } : {}) };
     }
-    const words = await extractTextLayerWords(page);
+    const words = normalizeWords(await extractTextLayerWords(page));
     return { pageNumber, width, height, words, source: 'textLayer', isScan, rotation: 0 };
   } finally {
     page.cleanup();
   }
+}
+
+/** Levels the canvas when the text lines are measurably skewed. Returns the canvas to use and the angle removed. */
+function leveled(platform: Platform, canvas: PlatformCanvas, dpi: number, enabled: boolean): { canvas: PlatformCanvas; angle: number } {
+  if (!enabled) return { canvas, angle: 0 };
+  const gray = canvasToGray(platform, canvas, dpi);
+  const { angle, confidence } = estimateSkew(gray, 5);
+  if (Math.abs(angle) < 0.25 || confidence < 1.03) return { canvas, angle: 0 };
+  return { canvas: grayToCanvas(platform, rotateGray(gray, -angle)), angle };
 }
 
 /** Words that look like real words: 3+ letters, confident. A sideways page scores low. */
