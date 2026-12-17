@@ -13,6 +13,7 @@ import { renderRotatedCanvas } from './rotate';
 import { canvasToGray, grayToCanvas } from '../imaging/gray';
 import { rotateGray } from '../imaging/ops';
 import { estimateSkew } from '../imaging/skew';
+import { normalizeWords } from './normalizeWords';
 import { stripLeadersFromCanvas, stripRulingLines, type Rule } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
@@ -176,7 +177,7 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
       }
       return { pageNumber, width: outW, height: outH, words, source: 'ocr', isScan, rotation, ...(skew ? { skew } : {}), ...(rules ? { rules } : {}) };
     }
-    const words = await extractTextLayerWords(page);
+    const words = normalizeWords(await extractTextLayerWords(page));
     return { pageNumber, width, height, words, source: 'textLayer', isScan, rotation: 0 };
   } finally {
     page.cleanup();
