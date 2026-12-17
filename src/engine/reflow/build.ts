@@ -305,8 +305,8 @@ export function buildReflow(pages: ReflowPage[], options: ReflowOptions = {}): R
       }
       if (t === 'callout') {
         const text = cleanText(joinLinesText(lines, hy), clean);
-        const m = CALLOUT_RE.exec(text);
-        elements.push({ kind: 'callout', label: m ? (m[1] as CalloutLabel) : null, text: m ? text.slice(m[0].length).trim() : text, page: page.pageNumber });
+        const m = CALLOUT_RE.exec(text) ?? /^[\W_]{0,3}(Note|Caution|Warning|Danger|Important|Notice)\s*[:.\u2014\u2013-]\s*/.exec(text);
+        elements.push({ kind: 'callout', label: m ? (m[1].toUpperCase() as CalloutLabel) : null, text: m ? text.slice(m[0].length).trim() : text, page: page.pageNumber });
         open = undefined;
         continue;
       }

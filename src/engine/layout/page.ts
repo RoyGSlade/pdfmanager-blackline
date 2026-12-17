@@ -39,7 +39,7 @@ export interface PageLayout {
 
 const NUMBERISH = /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7}|page\s*\d{1,4})[\W_]*$/i;
 const CAPTION = /^(?:frontispiece\b|(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b)/i;
-const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]/;
+const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]|^[\W_]{0,3}(?:Note|Caution|Warning|Danger|Important|Notice)\s*[.:—–-]/;
 const CLASSIFIED_HEAD = /\b(classified|wanted|for sale|for rent|to let|help wanted|personals?|business (?:cards|directory|notices|locals)|lost and found|real estate)\b/i;
 const CLASSIFIED_WORD = /\b(wanted|for sale|for rent|to let|lost|found|apply to|inquire|situation|board and rooms?|rooms? to let)\b/gi;
 
@@ -552,7 +552,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
     if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
     // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
-    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !isRunningProse(compact) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
@@ -627,6 +627,13 @@ function hasBodyBelow(c: Cand, cands: Cand[]): boolean {
 }
 
 /** True when another real piece of text (three words or more) shares the rows of `c`. */
+/** A running head is a short title or number; lines that open in lower case, or run to nine words or more, are text (the top of a continued step or paragraph). */
+function isRunningProse(text: string): boolean {
+  const lead = text.replace(/^[^A-Za-z0-9]+/, '');
+  if (/^[a-z]/.test(lead)) return true;
+  return text.split(/\s+/).filter(w => /\p{L}{2,}/u.test(w)).length >= 9;
+}
+
 function hasRowNeighbour(c: Cand, cands: Cand[], bodyHeight: number): boolean {
   return cands.some(o => o !== c && o.words >= 3 && o.type === 'body' && o.box.h < bodyHeight * 12
     && Math.min(bottom(o.box), bottom(c.box)) - Math.max(o.box.y, c.box.y) >= 0.5 * Math.min(o.box.h, c.box.h)
