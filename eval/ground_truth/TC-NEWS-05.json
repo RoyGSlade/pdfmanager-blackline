@@ -5,6 +5,7 @@
  "kind": "tables",
  "made_by": "groundtruth-agent-2a (vision transcription)",
  "date": "2026-12-16",
+ "review_notes": "Review round 5c (2026-12-17, independent re-read of page 8 at 200-400 DPI, no product output used): 79 rows checked, 4 cell changes (port list Aloha and Andrew Welch rigs, S. N. Castle vessel; mail table Alameda leave date), 0 rows dropped, n stays 79. Previous values: Am. schr. / Haw. bk. / S. N. Castle / Mar. 31; reason: the print differs from the key text and the harness only normalises case, whitespace and minus signs. Kept and flagged: header rows of the port, arrivals and departures lists (Rig/Vessel/Master/From/Date, Date/Vessel/Master/From|For) are column names, not printed; Date in arrivals and departures comes from the printed group day heading.",
  "method": "Read 300 DPI crops (pypdfium2) of page 8 of the corpus-full file with the image viewer; cells transcribed as printed (dot leaders dropped, wrapped lines joined); some cells noted as medium confidence. No text layer, OCR or PDFManager output used. Only shipping-type tables on page 8 are covered (Pacific Mail sailings, Foreign Mail Service, Vessels in Port, Arrivals, Departures); the weather and tide tables and the legal/land notices are not transcribed.",
  "files": [
   {
@@ -175,7 +176,7 @@
        "Moana",
        "Mar. 30",
        "Alameda",
-       "Mar. 31"
+       "Mdr. 31"
       ],
       [
        "China",
@@ -208,7 +209,7 @@
       "text",
       "text"
      ],
-     "note": "FOREIGN MAIL SERVICE table. Printed 'Mdr. 31' for Alameda leave date (read as Mar. 31); last leave row Warrimoo date read as Apr. 13 (medium confidence)."
+     "note": "FOREIGN MAIL SERVICE table. Printed 'Mdr. 31' for Alameda leave date (Review round 5c: was 'Mar. 31'; the print reads 'Mdr.', now kept as printed, the harness does not normalise letters); last leave row Warrimoo date read as Apr. 13 (medium confidence)."
     },
     {
      "id": "NEWS-05-hg1898-vessels-in-port",
@@ -293,7 +294,7 @@
        "January 9"
       ],
       [
-       "Am. schr.",
+       "Am schr",
        "Aloha",
        "Dabel",
        "San Francisco",
@@ -314,7 +315,7 @@
        "Jan. 12"
       ],
       [
-       "Haw. bk.",
+       "Haw bk.",
        "Andrew Welch",
        "Drew",
        "San Francisco",
@@ -343,7 +344,7 @@
       ],
       [
        "Am. bktn.",
-       "S. N. Castle",
+       "S, N .Castle",
        "Hubbard",
        "San Francisco",
        "January 26"
@@ -384,7 +385,7 @@
       "text",
       "text"
      ],
-     "note": "SHIPPING INTELLIGENCE > VESSELS IN PORT > MERCHANTMEN. Print wraps each entry over two lines; Gwinedd printed with the master and a 'via Callao' remark. Naval entries (Bennington, Baltimore) not included."
+     "note": "SHIPPING INTELLIGENCE > VESSELS IN PORT > MERCHANTMEN. Print wraps each entry over two lines; Gwinedd printed with the master and a 'via Callao' remark. Naval entries (Bennington, Baltimore) not included. Review round 5c (2026-12-17, independent re-read at 200-400 DPI): Aloha rig was 'Am. schr.', printed 'Am schr' (no periods); Andrew Welch rig was 'Haw. bk.', printed 'Haw bk.'; S. N. Castle vessel was 'S. N. Castle', printed 'S, N .Castle' (comma and spacing kept as printed). 'Callao' kept although the print shows a stray mark in 'Cal'ao' (damaged l)."
     },
     {
      "id": "NEWS-05-hg1898-arrivals",
@@ -507,7 +508,7 @@
       "text",
       "text"
      ],
-     "note": "ARRIVALS list; the day heading (Friday, Saturday ...) is a centred line over each group and is repeated here per row. Each entry is printed 'Vessel, Master, from Place.'; 'from' dropped. Waialeale is printed 'Walaleale' (i read as l); normalised here."
+     "note": "ARRIVALS list; the day heading (Friday, Saturday ...) is a centred line over each group and is repeated here per row. Each entry is printed 'Vessel, Master, from Place.'; 'from' dropped. Waialeale is printed 'Waialeale'; print is clear (no normalisation needed). Review round 5c: the Date column is the printed day heading above each group (stated on the page, not inferred); 'from' dropped as before."
     },
     {
      "id": "NEWS-05-hg1898-departures",
@@ -612,7 +613,7 @@
       "text",
       "text"
      ],
-     "note": "DEPARTURES list. Medium confidence on destinations that wrap over a hyphenated line end (Kapaa, Punaluu, Honomu, Hanamaulu) and on 'Puuiki'. Waialeale is printed 'Waialeale'/'Walaleale' inconsistently; Waialeale used here."
+     "note": "DEPARTURES list. Medium confidence on destinations that wrap over a hyphenated line end (Kapaa, Punaluu, Honomu, Hanamaulu) and on 'Puuiki'. Waialeale is printed 'Waialeale'/'Walaleale' inconsistently; Waialeale used here. Review round 5c: Date column is the printed day heading above each group; 'for' dropped."
     }
    ]
   }

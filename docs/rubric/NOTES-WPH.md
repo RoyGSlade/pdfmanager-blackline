@@ -430,3 +430,37 @@ Files (research folder, none of the two tuning files): nasa_20250000680 (17 equa
 Events on the 9 held-out files: **0**. Right 0, wrong 0. A grep of the written Markdown for a closing bracket followed by a superscript found only the control file's own equations. So no page image could be judged; the held-out files have no such run in a form the layout reads.
 
 Verdict: the bar (any wrong case puts the rule behind a flag) is met, since there is no wrong case, but there is also no held-out case where the rule does anything: its whole evidence is the two files it was fitted on (the control shows 8 events, of which 2 groups changed the output, `]⁻¹ P`). Recommendation, as with round 4e: harmless on the evidence, but unproven; Fable may leave it on or flag it off, and a held-out file with `)ᵀx` or `]⁻¹x` (a least-squares or matrix paper) is needed before it counts.
+
+## Review round 5c: NEWS-05
+
+Branch wp/gt-news05. Two jobs: re-read the NEWS-05 answer key against the page image, and make the parquet half of the goal a real check. Measured (own check), one reader. Page 8 of hawaiian-gazette-1898-02-01 rendered at 200-400 DPI into `~/Desktop/pdfmanager-data/_tools/gt-news05/` (outside git). The product's NEWS-05 output was not read while checking the key; the score runs came after.
+
+### Task 1: the answer key
+- Rule applied: every cell must be printed in that entry as the harness would compare it (`cell_norm` = whitespace removed, lower case, minus signs only). Spelling and punctuation as printed.
+- The key stands in principle: 53 of the 79 rows are wrapped comma lists (vessels in port 21, arrivals 16, departures 13, plus 3 header rows), rendered as 4-5 field records; the goal covers such lists.
+- Rows checked: 79 of 79 (sailings 8, foreign mail 18, vessels in port 22, arrivals 17, departures 14). 75 rows had every cell as printed. Dropped: 0. n before 79, after 79 (334 cells before and after).
+- Changed (4 cells, all in the file's notes with the old value):
+  - Vessels in port, Aloha rig: `Am. schr.` -> `Am schr` (print has no periods).
+  - Vessels in port, Andrew Welch rig: `Haw. bk.` -> `Haw bk.`.
+  - Vessels in port, S. N. Castle: `S. N. Castle` -> `S, N .Castle` (comma and spacing are in the print).
+  - Foreign mail, Alameda leave date: `Mar. 31` -> `Mdr. 31` (the print has a different letter, not a smudge; the harness does not normalise letters).
+- Notes corrected: the arrivals note said Waialeale is printed "Walaleale" and normalised; at 400 DPI it is printed "Waialeale", no normalisation. A file-level `review_notes` field records the round.
+- Judged and kept, flagged for Fable: (a) Date in arrivals and departures (31 rows) is the printed centred day heading above each group, a stated value but not inside the entry line; it is the group-label convention the harness already scores (`group_labels`). If Fable wants strict per-entry text, those 31 dates and the group labels come out. (b) The header rows of vessels in port, arrivals and departures (`Rig/Vessel/Master/From/Date`, `Date/Vessel/Master/From|For`) are column names the page does not print; 3 of the 79 rows, 17 cells. (c) `Callao` kept for the print `Cal'ao` (a damaged l, an extra mark, not another letter). (d) Hyphen-split destinations (Kapaa, Punaluu, Honomu, Hanamaulu) are joined as the schema allows. (e) Doubtful digits kept: Gaelic `Feb. 6` and China `Mar. 30` (inked; both agree with the foreign mail table), Warrimoo `Apr. 13`, Mohican `January 23`.
+- Nothing was inferred: no port or date in the key is missing from the print. The "from"/"for" words are dropped as before.
+- `validate_gt.py` crashes on another file (a `files` entry that is a string, present before this round, not touched); TC-NEWS-05 validates with `validate_file` (no problems, sha256 matches).
+
+### Task 2: the parquet check
+- New `eval/harness/parquet_check.py`: per shard, the output must carry the shard's columns (same list when the output gives one) and every column as a field (name or camelCase) with a compatible type (string stays text, or a whole number when the text is digits, as `edition` and `page` are; integers stay integers, floats accept integers; null only where the shard has null), plus the same record count and text equality as before. `parquet_check` = share of the 3 shards that pass all of it; `parquet_schema_rate` = schema part alone.
+- `parquet_load_rate` is computed exactly as before and still feeds the cap (below 1.0 caps the score at 3). The official score is still the band of `row_recovery` with its caps. The three new numbers are secondary.
+- `alt_mean_score` = mean(row_recovery, parquet_check); `alt_mean_band` = what that mean would get under `bands.json` for NEWS-05 (`map_score`, floor 1, caps not applied; it is shown only as "alternative reading: mean of both halves = X, band Y (not the official score)" in the notes).
+- Tests: `eval/tests/test_round5c.py` (8 tests on generated parquet shards and stubbed CLI output: faithful pass, missing column, wrong types, dropped record, altered text, no column list, the mean and its bands, run() leaves the official score untouched, a schema failure the old load rate cannot see). `pytest eval`: 115 passed.
+
+### Result on the current build (report only, nothing in product changed)
+- NEWS-05 row_recovery: before 0.000 (score 1), after 0.000 (score 1); cell_match 0.006 both times, 334 cells, missing group labels 2 (ARRIVE, LEAVE). The four fixed cells do not change it because the build recovers almost none of the sheet's rows. Official score 1 before and after.
+- Parquet: all 3 shards pass: load rate 1.0, schema rate 1.0, parquet_check 1.0.
+- Alternative reading: mean of both halves = 0.500, band 2 (official band 1).
+
+### What this round taught
+- Why needed: the key was a vision transcription that normalised print (periods, a misprint) towards what the line "should" say, which a literal harness charges as a miss; and the parquet half was checked by counts only, so a dropped column would have passed.
+- Why not right first time: punctuation and misprints were not re-read at high DPI, and the parquet check compared only `text`.
+- Next: when transcribing, copy abbreviations and misprints literally and mark doubtful glyphs in the note instead of correcting; for any new key, run one pass specifically for punctuation of repeated abbreviations (rig, Stmr, Am.).
