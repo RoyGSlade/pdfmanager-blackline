@@ -87,3 +87,21 @@ describe('out-of-vocabulary measure', () => {
     expect(countLineEndHyphens(raw)).toBe(2);
   });
 });
+
+describe('verse and elision repairs', () => {
+  it('restores the apostrophe of an elision', async () => {
+    const { repairOcrLine } = await import('../normalize');
+    expect(repairOcrLine('far than mine—Twas to make')).toBe("far than mine—'Twas to make");
+    expect(repairOcrLine('"Twas the night')).toBe("'Twas the night");
+    expect(repairOcrLine('Tis done')).toBe("'Tis done");
+  });
+  it('drops a stop after a word that cannot end a sentence', async () => {
+    const { repairOcrLine } = await import('../normalize');
+    expect(repairOcrLine('Has never with. Ophelia wept')).toBe('Has never with Ophelia wept');
+    expect(repairOcrLine('He went home. Ophelia wept')).toBe('He went home. Ophelia wept');
+  });
+  it('reads guillemets in English text as quotes', async () => {
+    const { normalizeChars } = await import('../normalize');
+    expect(normalizeChars('on « Hell,”')).toBe('on “ Hell,”');
+  });
+});

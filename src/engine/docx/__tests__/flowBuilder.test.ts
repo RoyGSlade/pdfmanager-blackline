@@ -73,7 +73,8 @@ describe('flow builder', () => {
     const text = runsText(equation.runs!);
     expect(text).toContain('α');
     expect(text).toContain('β');
-    expect(equation.runs!.some(r => r.sup && r.text.includes('2'))).toBe(true);
+    // a superscript with a Unicode form is written as that character, so the text keeps it when copied or searched
+    expect(text).toContain('x²');
     expect(equation.runs!.some(r => r.sub && r.text.includes('1'))).toBe(true);
     expect(equation.latex).toContain('\\alpha');
     expect(equation.latex).toContain('^{2}');

@@ -235,3 +235,21 @@ describe('fix round: layout behaviours', () => {
     expect(layout.blocks.filter(b => b.type === 'header')).toHaveLength(1);
   });
 });
+
+describe('line grouping and reading order for verse', () => {
+  it('keeps a word with a short box on its line (shared baseline)', async () => {
+    const { groupLines } = await import('../geometry');
+    const w = (text: string, x: number, y: number, h: number, baseline: number) => ({ text, box: { x, y, w: text.length * 5, h }, confidence: 90, baseline, source: 'ocr' as const });
+    const lines = groupLines([w('streams', 100, 100, 11, 109), w('my', 140, 103, 6, 109), w('wife', 160, 100, 11, 109), w('quaffed,', 120, 120, 11, 129)]);
+    expect(lines.map(l => l.text)).toEqual(['streams my wife', 'quaffed,']);
+  });
+  it('reads a verse line broken by a dash before the line that wraps under it', async () => {
+    const { readingOrder } = await import('../order');
+    const boxes = [
+      { x: 100, y: 100, w: 60, h: 10 }, // "I can't forget"
+      { x: 150, y: 114, w: 45, h: 12 }, // wrapped "appears,"
+      { x: 205, y: 101, w: 150, h: 10 }, // "Just at this point another form"
+    ];
+    expect(readingOrder(boxes, { bodyHeight: 10, rowRuns: true })).toEqual([0, 2, 1]);
+  });
+});
