@@ -1,0 +1,887 @@
+{
+ "source": "Drive sheet \"PDFManager Goals & Grading Rubric\" (2026-12-17)",
+ "max_points": 430,
+ "goals": [
+  {
+   "goal_id": "NEWS-01",
+   "category": "newspapers",
+   "intent": "OCR & Cleanup",
+   "description": "Extract accurate readable text from degraded multi-column historical newspaper scans while suppressing gutter artifacts and bleed-through.",
+   "input_condition": "Aged microfilm scan, faded ink, speckles, bleed-through, 5–8 narrow columns",
+   "output_format": "Clean UTF-8 text / Markdown",
+   "metric": "CER & WER vs sampled ground-truth headline/article blocks",
+   "anchors": "1: CER>25% or columns merged into gibberish; 3: CER 8–15%, headlines clear; 5: CER<3%, clean body text",
+   "weight": 3,
+   "test_method": "Run PDFManager OCR + compare extracted paragraphs against curated reference snippets via jiwer/rapidfuzz",
+   "pass_threshold": "Pass >= 4 (CER < 5%)"
+  },
+  {
+   "goal_id": "NEWS-02",
+   "category": "newspapers",
+   "intent": "Searchable Layer",
+   "description": "Embed an aligned invisible OCR text layer onto scanned newspaper pages so ctrl+F and copy-paste work accurately in place.",
+   "input_condition": "Multi-page broadsheet PDF, tiny body font (6–7pt), mixed ads",
+   "output_format": "Searchable PDF (PDF/A-friendly)",
+   "metric": "Phrase search hit rate + bounding-box IoU between text layer & visible ink",
+   "anchors": "1: No text layer or wildly offset boxes; 3: 70–85% key terms searchable; 5: >=95% searchable, tight alignment",
+   "weight": 3,
+   "test_method": "Inspect text layer via pypdf/pdfplumber and verify phrase lookups & bbox alignment vs rendered PNG",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "NEWS-03",
+   "category": "newspapers",
+   "intent": "Reading-Order Reflow",
+   "description": "Reconstruct correct article-level reading order across multi-column broadsheets without weaving across adjacent columns or ads.",
+   "input_condition": "6–8 column dense layout with horizontal rules, boxed ads, mastheads",
+   "output_format": "Linearized Markdown / HTML article stream",
+   "metric": "Kendall tau rank correlation on sampled article block ordering",
+   "anchors": "1: Left-to-right row bleed across columns; 3: Major articles separated, minor ad intrusion; 5: True column-by-column article flow (tau>=0.90)",
+   "weight": 3,
+   "test_method": "Score extracted paragraph sequence order against expected column-top-to-bottom anchors",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "NEWS-04",
+   "category": "newspapers",
+   "intent": "Section Sorting",
+   "description": "Segment masthead, headlines, body articles, classifieds, tables/shipping notices, and display ads into labeled blocks.",
+   "input_condition": "Dense front/interior pages mixing typography, borders, illustrations",
+   "output_format": "Structured JSON block manifest",
+   "metric": "Block classification F1 on sampled zones",
+   "anchors": "1: Everything dumped as one region; 3: Masthead & body split, ads noisy; 5: Clean typed blocks (F1>=0.85)",
+   "weight": 2,
+   "test_method": "Validate JSON schema counts and label accuracy on fixture bounding boxes",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "NEWS-05",
+   "category": "newspapers",
+   "intent": "Data Extraction",
+   "description": "Parse compact tabular/structured blocks (e.g., weather, shipping schedules, market quotes, classifieds) or ingest parquet newspaper shards.",
+   "input_condition": "Tight-ruled or borderless tables, micro-print, OCR parquet text",
+   "output_format": "CSV / JSON records",
+   "metric": "Row/column completeness and schema validation accuracy",
+   "anchors": "1: Rows collapsed into prose; 3: Most rows recovered, minor column shifts; 5: >=90% accurate structured rows",
+   "weight": 2,
+   "test_method": "Run schema checks and spot-compare 10 parsed entries; load parquet shards with pyarrow",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "NEWS-06",
+   "category": "newspapers",
+   "intent": "Batch Export",
+   "description": "Batch-process multi-issue newspaper sets into normalized text/JSON exports with provenance metadata without crashing or hanging.",
+   "input_condition": "Multi-issue batch (5+ PDFs), 1–3 MB each, varying page sizes",
+   "output_format": "Folder of Markdown/JSON + batch summary CSV",
+   "metric": "Completion rate, zero unhandled exceptions, wall-clock s/page",
+   "anchors": "1: Crashes or drops >30% of files; 3: All files finish with occasional retry; 5: 100% pass, deterministic output, <5s/page",
+   "weight": 2,
+   "test_method": "Run CLI batch pipeline and assert exit code 0, non-empty outputs, runtime log",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "BOOK-01",
+   "category": "books",
+   "intent": "Reading-Order Reflow",
+   "description": "Reflow scanned pre-1928 book pages into continuous readable chapters, stripping running headers, footers, and page numbers.",
+   "input_condition": "Aged scan, running headers, drop caps, ornamental borders, page numbers",
+   "output_format": "Clean Markdown / EPUB-ready HTML",
+   "metric": "Header/footer removal rate + paragraph continuity F1",
+   "anchors": "1: Headers/footers spliced into sentences; 3: Most removed, rare broken paragraphs; 5: Seamless chapter prose",
+   "weight": 3,
+   "test_method": "Regex/heuristic check for repeated running headers and mid-sentence breaks across 15+ consecutive pages",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "BOOK-02",
+   "category": "books",
+   "intent": "OCR & Cleanup",
+   "description": "Produce clean OCR with ligature/long-s normalization, de-hyphenation across line breaks, and preservation of punctuation.",
+   "input_condition": "19th-century serif typography, ligatures (fi/fl), end-of-line hyphens",
+   "output_format": "Clean UTF-8 Markdown / TXT",
+   "metric": "De-hyphenation precision + spellcheck OOV rate vs baseline",
+   "anchors": "1: Broken hyphenated words everywhere; 3: Common words fixed, rare errors; 5: >=97% clean words, natural punctuation",
+   "weight": 3,
+   "test_method": "Count stray end-of-line hyphen joins and compute OOV ratio before/after cleanup",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "BOOK-03",
+   "category": "books",
+   "intent": "TTS Read-Back",
+   "description": "Prepare clean, natural text stream optimized for Text-to-Speech read-back (no gibberish symbols, skipped marginalia, sane sentence breaks).",
+   "input_condition": "Footnotes, illustrations with captions, roman numeral page refs",
+   "output_format": "TTS-ready plain text / SSML-friendly chunks",
+   "metric": "Symbol-noise ratio + sentence-boundary integrity + footnote separation",
+   "anchors": "1: Reads page numbers/noise mid-sentence; 3: Smooth paragraphs with rare artifacts; 5: Zero interruptive noise, clean breaks",
+   "weight": 2,
+   "test_method": "Run automated lint for orphan symbols, stray page numbers, and unclosed quotes; test chunking for TTS",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "BOOK-04",
+   "category": "books",
+   "intent": "Editable Rebuild",
+   "description": "Rebuild a scanned book chapter into a machine-editable DOCX preserving headings, paragraphs, italics/emphasis, and basic hierarchy.",
+   "input_condition": "Mixed title pages, chapter headings, block quotes, footnotes",
+   "output_format": "Editable DOCX",
+   "metric": "Structural fidelity (heading/paragraph count ratio) + open/round-trip check",
+   "anchors": "1: Flat unstyled text blob or corrupt DOCX; 3: Headings mostly detected, editable; 5: Clean DOCX matching chapter hierarchy",
+   "weight": 2,
+   "test_method": "Validate DOCX XML via python-docx and re-render to PDF for visual check",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "BOOK-05",
+   "category": "books",
+   "intent": "Searchable Layer",
+   "description": "Create a compact searchable PDF keeping visual fidelity of historical page scans intact while enabling full-text search.",
+   "input_condition": "1880s–1920s scanned books (0.1–1.2 MB source)",
+   "output_format": "Searchable PDF",
+   "metric": "File-size bloat ratio + visual PSNR/SSIM vs original + search recall",
+   "anchors": "1: Blurry/corrupt pages or >5x size blowup; 3: Readable, <=3x size; 5: Near-lossless visual match (SSIM>=0.98) & <=2x size",
+   "weight": 2,
+   "test_method": "Render page 1–5 pairs via pypdfium2 + compute SSIM and check output/input size ratio",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "BOOK-06",
+   "category": "books",
+   "intent": "Section Sorting",
+   "description": "Automatically generate a clickable Table of Contents / PDF bookmarks from detected chapters and major headings.",
+   "input_condition": "Books lacking embedded PDF outline/bookmarks",
+   "output_format": "PDF with Outline/Bookmarks + JSON TOC",
+   "metric": "Bookmark precision/recall vs actual chapter starts",
+   "anchors": "1: No outline or random false bookmarks; 3: Major chapters linked, minor misses; 5: Accurate nested TOC linking exact pages",
+   "weight": 2,
+   "test_method": "Read output PDF outline via pypdf and verify page targets match heading text",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "MAN-01",
+   "category": "manuals_and_instructions",
+   "intent": "Reading-Order Reflow",
+   "description": "Preserve numbered procedures, warning/caution callouts, and multi-level steps in exact instructional order.",
+   "input_condition": "Military/technical manuals (1911–1968), numbered steps, bold warnings",
+   "output_format": "Structured Markdown / HTML",
+   "metric": "Step-sequence accuracy + warning-box preservation rate",
+   "anchors": "1: Steps scrambled or dropped; 3: Sequence mostly intact, formatting rough; 5: 100% step order + clear callouts",
+   "weight": 3,
+   "test_method": "Assert monotonic step numbering regex and check presence of CAUTION/WARNING/NOTE markers",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MAN-02",
+   "category": "manuals_and_instructions",
+   "intent": "Table/Data Extraction",
+   "description": "Extract specification tables, part lists, and parameter matrices from technical manuals into clean machine-readable tables.",
+   "input_condition": "Aged dot-matrix/typeset specs, multi-page tables, fractions/units",
+   "output_format": "CSV / JSON",
+   "metric": "Cell-level exact match / unit-preservation rate on sampled tables",
+   "anchors": "1: Numbers merged or fractions lost; 3: Rows aligned, rare OCR digit swaps; 5: >=95% exact cell values & units",
+   "weight": 3,
+   "test_method": "Validate extracted CSV column counts, numeric parse rate, and spot-checked reference rows",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MAN-03",
+   "category": "manuals_and_instructions",
+   "intent": "OCR & Cleanup",
+   "description": "Handle faint/typewritten military scans, stamps, and slight page skew without dropping critical alphanumeric codes/model IDs.",
+   "input_condition": "Typewritten/mimeographed scans, skew, faded stamps, alphanumeric codes",
+   "output_format": "Clean UTF-8 text / Searchable PDF",
+   "metric": "Code/token recall (e.g., FM/ST/CAT IDs, measurements) + CER",
+   "anchors": "1: Codes garbled (0/O, 1/l swaps everywhere); 3: Most codes intact; 5: >=95% exact alphanumeric code recall",
+   "weight": 3,
+   "test_method": "Verify known manual identifiers, section numbers, and numeric constants in extracted text",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MAN-04",
+   "category": "manuals_and_instructions",
+   "intent": "Section Sorting",
+   "description": "Split large manuals cleanly into topical sections or appendices with metadata headers and index mapping.",
+   "input_condition": "Multi-chapter manuals with appendices, indexes, foldout refs",
+   "output_format": "Per-section PDF/MD bundle + index JSON",
+   "metric": "Boundary accuracy vs printed section headers",
+   "anchors": "1: Single blob or arbitrary page cuts; 3: Major sections split cleanly; 5: Exact section splits + accurate TOC JSON",
+   "weight": 2,
+   "test_method": "Check generated section count, page ranges sum to total pages, no orphan pages",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "MAN-05",
+   "category": "manuals_and_instructions",
+   "intent": "Visual Diff/Fidelity",
+   "description": "Preserve line-art diagrams, schematics, and figure captions intact when cleaning/deskewing/optimizing a manual PDF.",
+   "input_condition": "Technical diagrams, halftone photos, callout labels",
+   "output_format": "Cleaned PDF",
+   "metric": "SSIM on diagram regions + intact figure caption pairing",
+   "anchors": "1: Diagrams obliterated by aggressive binarization; 3: Readable with minor speckling; 5: Crisp vector/grayscale diagrams preserved",
+   "weight": 2,
+   "test_method": "Crop known figure pages and compute SSIM/contrast metrics comparing input vs output",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MAN-06",
+   "category": "manuals_and_instructions",
+   "intent": "Redaction/Annotation",
+   "description": "Apply programmatic highlights, callout annotations, or redactions cleanly to specified keyword/pattern matches (and verify redaction truly removes underlying text).",
+   "input_condition": "Keyword/code targets inside manuals",
+   "output_format": "Annotated/Redacted PDF",
+   "metric": "Hit count accuracy + zero leaked redacted strings in text layer",
+   "anchors": "1: Redaction only draws black box (text still selectable); 3: Text hidden, minor miss; 5: 100% irreversible redaction verified",
+   "weight": 2,
+   "test_method": "Extract text via pypdf/pdftotext post-redaction and assert 0 occurrences of redacted tokens",
+   "pass_threshold": "Pass >= 5"
+  },
+  {
+   "goal_id": "FORM-01",
+   "category": "forms_and_printouts",
+   "intent": "Auto-Fillable Form",
+   "description": "Convert blank/flat federal form PDFs into valid fillable AcroForm PDFs with properly placed text fields and checkboxes.",
+   "input_condition": "Dense IRS tax/reporting layouts, tiny boxes, checkboxes, ruled grids",
+   "output_format": "Fillable AcroForm PDF",
+   "metric": "Field detection F1 + zero overlapping widgets + valid AcroForm dictionary",
+   "anchors": "1: Missing or scrambled fields; 3: Main text fields fillable, checkboxes weak; 5: Accurate text/checkbox widgets covering >=90% slots",
+   "weight": 3,
+   "test_method": "Inspect PDF /AcroForm fields via pypdf and check widget bbox overlap/bounds",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "FORM-02",
+   "category": "forms_and_printouts",
+   "intent": "Browser Automation Prep",
+   "description": "Ensure generated fillable forms render and round-trip reliably in headless Chromium/Playwright (type values, toggle checkboxes, save, re-read).",
+   "input_condition": "Interactive AcroForm fields, multi-page forms (e.g., 1040, W-4, W-9)",
+   "output_format": "Filled PDF + JSON state dump",
+   "metric": "Playwright fill->save->re-read round-trip exact match rate",
+   "anchors": "1: Fails to fill/save in browser or blanks vanish; 3: Text persists, checkboxes flaky; 5: 100% values persist cleanly",
+   "weight": 3,
+   "test_method": "Run automated Playwright script opening PDF, filling sample values, saving, asserting via pypdf",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "FORM-03",
+   "category": "forms_and_printouts",
+   "intent": "Table/Data Extraction",
+   "description": "Extract structured field-label pairs, line numbers, and instruction tables from complex forms into clean JSON schemas.",
+   "input_condition": "Numbered lines (1a, 1b, 2...), dense micro-print, shaded boxes",
+   "output_format": "JSON form schema",
+   "metric": "Line-number/label pairing accuracy",
+   "anchors": "1: Labels detached from line numbers; 3: >=75% paired correctly; 5: >=95% exact line-to-label schema",
+   "weight": 2,
+   "test_method": "Validate JSON keys match expected IRS line identifiers for sample forms",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "FORM-04",
+   "category": "forms_and_printouts",
+   "intent": "Redaction/Annotation",
+   "description": "Detect and permanently redact sensitive PII/taxpayer placeholder fields (SSN, EIN, account numbers, signatures) in flattened or filled forms.",
+   "input_condition": "Filled synthetic test forms with SSN/EIN/routing numbers",
+   "output_format": "Redacted PDF",
+   "metric": "PII recall = 100% + zero text-layer/visual leak",
+   "anchors": "1: Misses SSN/EIN patterns or leaves selectable text; 3: Catches standard formats; 5: Zero leaked PII in text or OCR re-read",
+   "weight": 3,
+   "test_method": "Inject synthetic PII, redact, then run both text extraction AND OCR re-read asserting 0 hits",
+   "pass_threshold": "Pass >= 5"
+  },
+  {
+   "goal_id": "FORM-05",
+   "category": "forms_and_printouts",
+   "intent": "Visual Diff/Fidelity",
+   "description": "Ensure form edits, flattening, or AcroForm conversion preserve crisp gridlines, fonts, page margins, and print readiness.",
+   "input_condition": "High-precision government layouts with hairline borders",
+   "output_format": "Print-ready PDF",
+   "metric": "Pixel diff / SSIM >= 0.97 vs original form background + page count match",
+   "anchors": "1: Shifted lines, clipped margins, font substitution breaks; 3: Minor thickness changes; 5: Visually indistinguishable background",
+   "weight": 2,
+   "test_method": "Render before/after at 150 DPI and compute SSIM + margin bounds check",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "FORM-06",
+   "category": "forms_and_printouts",
+   "intent": "Batch Export",
+   "description": "Flatten filled forms and export both printable flattened PDF and structured JSON payload of submitted values in one batch pass.",
+   "input_condition": "Batch of 10+ IRS forms with synthetic JSON data",
+   "output_format": "Flattened PDF + values JSON per form",
+   "metric": "Round-trip key/value match + zero editable fields remaining after flatten",
+   "anchors": "1: Values dropped during flatten; 3: Most values visible; 5: 100% values visible & locked with clean JSON",
+   "weight": 2,
+   "test_method": "Batch-fill synthetic fixtures, flatten, assert empty /AcroForm and OCR-verify filled values",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "RES-01",
+   "category": "research_papers_and_tables",
+   "intent": "Table/Data Extraction",
+   "description": "Extract dense scientific/aerodynamics data tables (multi-row headers, decimals, scientific notation, units) into accurate CSV/JSON.",
+   "input_condition": "NASA NTRS reports, multi-row headers, negative signs, exponents",
+   "output_format": "CSV / JSON",
+   "metric": "Cell accuracy + numeric sign/exponent preservation rate",
+   "anchors": "1: Headers flattened wrongly or columns merged; 3: Single-header tables clean, multi-header noisy; 5: >=95% exact cells",
+   "weight": 3,
+   "test_method": "Compare extracted CSV tables against manual spot-checked slices of NASA report tables",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "RES-02",
+   "category": "research_papers_and_tables",
+   "intent": "Reading-Order Reflow",
+   "description": "Correctly linearize two-column academic/technical layouts including footnotes, sidebars, abstracts, and figure captions.",
+   "input_condition": "Two-column NASA technical PDFs, wide full-width tables/equations",
+   "output_format": "Clean Markdown",
+   "metric": "Reading-order Kendall tau + zero inter-column sentence splicing",
+   "anchors": "1: Reads straight across both columns; 3: Body good, captions/footnotes misplaced; 5: True logical academic flow",
+   "weight": 3,
+   "test_method": "Automated check comparing extracted text stream against column-aware reference order",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "RES-03",
+   "category": "research_papers_and_tables",
+   "intent": "Editable Rebuild",
+   "description": "Rebuild a technical paper into Markdown/DOCX preserving equations/formulas (or clean LaTeX/image fallback), tables, and numbered figures.",
+   "input_condition": "Inline/display equations, Greek symbols, subscripts, superscripts",
+   "output_format": "Markdown / DOCX",
+   "metric": "Equation symbol fidelity + table/figure placeholder integrity",
+   "anchors": "1: Equations mangled into random ASCII; 3: Key symbols intact or image fallback clean; 5: Faithful LaTeX/math + tables",
+   "weight": 2,
+   "test_method": "Inspect math token preservation (Greek letters, operators) and verify DOCX opens cleanly",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "RES-04",
+   "category": "research_papers_and_tables",
+   "intent": "Searchable Layer",
+   "description": "Ensure legacy scanned NASA reports (1970s–1990s) gain accurate searchable text layers covering technical terms and citations.",
+   "input_condition": "Older typewritten/scanned NASA PDFs (1973, 1975, 1993)",
+   "output_format": "Searchable PDF",
+   "metric": "Technical-term search recall + author/report-number hit rate",
+   "anchors": "1: Technical jargon garbled; 3: Title/abstract searchable, dense body shaky; 5: >=95% key terms & citations searchable",
+   "weight": 2,
+   "test_method": "Query list of known technical terms, report IDs, and authors via pypdf",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "RES-05",
+   "category": "research_papers_and_tables",
+   "intent": "Data Extraction",
+   "description": "Extract structured bibliographic metadata (title, authors, NASA report ID, publication date, abstract, figure/table list).",
+   "input_condition": "Mixed born-digital & scanned federal scientific reports",
+   "output_format": "JSON metadata record",
+   "metric": "Field-level exact match / F1 across title, date, ID, abstract",
+   "anchors": "1: Missing/wrong metadata; 3: Title + ID correct, abstract noisy; 5: Complete accurate metadata JSON",
+   "weight": 2,
+   "test_method": "Compare extracted JSON against NTRS citation metadata fields",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "RES-06",
+   "category": "research_papers_and_tables",
+   "intent": "Visual Diff/Fidelity",
+   "description": "Preserve high-resolution plots, airfoil curves, wind-tunnel photos, and axis labels when rebuilding or compressing reports.",
+   "input_condition": "Fine-line vector plots, dense scatter/contour charts",
+   "output_format": "Optimized/Rebuilt PDF",
+   "metric": "SSIM on chart crops + readable axis labels post-export",
+   "anchors": "1: Fine plot lines erased or blurry; 3: Readable at zoom; 5: Crisp vector/plot preservation (SSIM>=0.96)",
+   "weight": 2,
+   "test_method": "Compute SSIM on rendered figure pages and verify no clipped chart borders",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MISC-01",
+   "category": "index_cards_and_misc",
+   "intent": "OCR & Cleanup",
+   "description": "Extract accurate short-entry text from dense historical indexes, bibliographies, and rare-book catalog scans.",
+   "input_condition": "Tiny multi-column index print, abbreviations, dates, italicized titles",
+   "output_format": "Clean UTF-8 text / CSV",
+   "metric": "Entry recall + CER on names, page refs, and catalog numbers",
+   "anchors": "1: Columns blended, page numbers corrupted; 3: Names readable, page refs spotty; 5: >=95% accurate entries & refs",
+   "weight": 3,
+   "test_method": "Validate extracted entry/page-number pairs against sampled index pages",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MISC-02",
+   "category": "index_cards_and_misc",
+   "intent": "Table/Data Extraction",
+   "description": "Parse dense 19th-century census statistical tables and multi-column index listings into structured CSV/JSON rows.",
+   "input_condition": "1883 census tables, tiny numerals, dotted leaders, tight columns",
+   "output_format": "CSV / JSON",
+   "metric": "Column alignment + numeric parse rate (>=95% digits valid)",
+   "anchors": "1: Numbers shifted across columns; 3: Most rows intact, minor leader noise; 5: Clean structured tabular export",
+   "weight": 3,
+   "test_method": "Check dotted-leader stripping, column count consistency, and numeric regex validity",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MISC-03",
+   "category": "index_cards_and_misc",
+   "intent": "Section Sorting",
+   "description": "Alphabetize, categorize, and cross-index extracted catalog/periodical index entries into clean letter-grouped sections.",
+   "input_condition": "Multi-page alphabetical indexes (1884–1925)",
+   "output_format": "Grouped JSON / Markdown",
+   "metric": "Alphabetical sort consistency + duplicate/missing entry rate",
+   "anchors": "1: Random unsorted dump; 3: Mostly grouped A–Z, minor OCR mis-sorts; 5: Clean A–Z groups with exact page refs",
+   "weight": 2,
+   "test_method": "Assert monotonic alphabetical buckets and verify non-empty A–Z coverage",
+   "pass_threshold": "Pass >= 3"
+  },
+  {
+   "goal_id": "MISC-04",
+   "category": "index_cards_and_misc",
+   "intent": "Searchable Layer",
+   "description": "Enable fast exact lookup of rare names, titles, years, and volume references across scanned index PDFs.",
+   "input_condition": "High page-count historical indexes with faded serif print",
+   "output_format": "Searchable PDF",
+   "metric": "Query recall across 20 sampled proper nouns/years",
+   "anchors": "1: <40% queries found; 3: 65–85% found; 5: >=95% exact hits with fast response",
+   "weight": 2,
+   "test_method": "Run automated pypdf search probe over curated query list per file",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MISC-05",
+   "category": "index_cards_and_misc",
+   "intent": "Batch Export",
+   "description": "Merge, split, and normalize mixed index/catalog PDFs into standardized searchable archives with updated manifest metadata.",
+   "input_condition": "Batch of 12 mixed-era catalog/index PDFs (0.2–2.2 MB)",
+   "output_format": "Normalized PDFs + CSV index manifest",
+   "metric": "100% completion, valid PDFs, accurate page counts in manifest",
+   "anchors": "1: Fails mid-batch or miscounts pages; 3: Completes with minor metadata gaps; 5: 100% clean archive + exact manifest",
+   "weight": 2,
+   "test_method": "Verify output PDF count, pypdf page-count sum, and zero corrupt outputs",
+   "pass_threshold": "Pass >= 4"
+  },
+  {
+   "goal_id": "MISC-06",
+   "category": "index_cards_and_misc",
+   "intent": "Browser Automation Prep",
+   "description": "Produce a lightweight JSON/HTML index viewer artifact supporting instant filter/search and direct page jump links for automated playbooks.",
+   "input_condition": "Large multi-page index datasets",
+   "output_format": "Self-contained HTML/JSON index",
+   "metric": "Zero console errors, instant search filter pass, valid page links",
+   "anchors": "1: Broken links or JS errors; 3: Search works, page links partial; 5: Clean UI, instant filter, 100% valid page anchors",
+   "weight": 1,
+   "test_method": "Smoke-test generated HTML in Playwright, assert 0 console errors & filter assertions",
+   "pass_threshold": "Pass >= 3"
+  }
+ ],
+ "test_cases": [
+  {
+   "test_case_id": "TC-NEWS-01",
+   "goal_id": "NEWS-01",
+   "category": "newspapers",
+   "sample_files": [
+    "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
+    "portsmouth-daily-times-1894-06-05_1894-06-05.pdf"
+   ],
+   "ground_truth_strategy": "Spot-check 500-char headline/lead snippets from rendered 300 DPI images; synthetic blur/noise check",
+   "expected_pass_condition": "CER < 5% on clean body blocks; no column gibberish"
+  },
+  {
+   "test_case_id": "TC-NEWS-02",
+   "goal_id": "NEWS-02",
+   "category": "newspapers",
+   "sample_files": [
+    "oakland-tribune-1898-11-25_1898-11-25.pdf"
+   ],
+   "ground_truth_strategy": "Automated pypdf/pdfplumber text-layer query + bbox IoU against OCR word boxes",
+   "expected_pass_condition": ">=95% of 20 target phrases found; tight bbox alignment"
+  },
+  {
+   "test_case_id": "TC-NEWS-03",
+   "goal_id": "NEWS-03",
+   "category": "newspapers",
+   "sample_files": [
+    "hawaiian-gazette-1897-12-07_1897-12-07.pdf",
+    "oakland-tribune-1900-11-30_1900-11-30.pdf"
+   ],
+   "ground_truth_strategy": "Anchor-ordered paragraph sequence check across columns 1–6",
+   "expected_pass_condition": "Kendall tau >= 0.90; zero cross-column sentence bleed"
+  },
+  {
+   "test_case_id": "TC-NEWS-04",
+   "goal_id": "NEWS-04",
+   "category": "newspapers",
+   "sample_files": [
+    "portsmouth-daily-times-1894-06-16_1894-06-16.pdf"
+   ],
+   "ground_truth_strategy": "Fixture bbox comparison on front page (masthead, articles, ads)",
+   "expected_pass_condition": "Valid JSON block manifest; block class F1 >= 0.85"
+  },
+  {
+   "test_case_id": "TC-NEWS-05",
+   "goal_id": "NEWS-05",
+   "category": "newspapers",
+   "sample_files": [
+    "dlc_zurich_ver04.parquet",
+    "nvln_kern_ver01.parquet",
+    "wvu_Rose_ver02.parquet"
+   ],
+   "ground_truth_strategy": "Load shards with pyarrow + parse shipping/notice blocks from hawaiian-gazette-1898-02-01_1898-02-01.pdf",
+   "expected_pass_condition": "100% parquet loads cleanly; >=90% structured rows recovered"
+  },
+  {
+   "test_case_id": "TC-NEWS-06",
+   "goal_id": "NEWS-06",
+   "category": "newspapers",
+   "sample_files": [
+    "hawaiian-gazette-1896-11-27_1896-11-27.pdf",
+    "hawaiian-gazette-1902-03-18_1902-03-18.pdf",
+    "portsmouth-daily-times-1894-06-27_1894-06-27.pdf",
+    "portsmouth-daily-times-1895-05-15_1895-05-15.pdf",
+    "portsmouth-daily-times-1895-06-12_1895-06-12.pdf"
+   ],
+   "ground_truth_strategy": "Batch CLI exit-code, non-empty output, and wall-clock latency assertion",
+   "expected_pass_condition": "5/5 complete, exit code 0, <5s/page"
+  },
+  {
+   "test_case_id": "TC-BOOK-01",
+   "goal_id": "BOOK-01",
+   "category": "books",
+   "sample_files": [
+    "hawncourseinpub01hawngoog_1921-01-01.pdf",
+    "henryclewsrevolu00bowe_1897-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Regex check for repeated running headers/page numbers across 15+ pages",
+   "expected_pass_condition": ">=95% running headers stripped; clean paragraph flow"
+  },
+  {
+   "test_case_id": "TC-BOOK-02",
+   "goal_id": "BOOK-02",
+   "category": "books",
+   "sample_files": [
+    "henrygeorgeecono00fill_0_1914-01-01.pdf",
+    "headgearantique00hgoog_1879-01-01.pdf"
+   ],
+   "ground_truth_strategy": "End-of-line hyphen join check + dictionary OOV rate before/after cleanup",
+   "expected_pass_condition": ">=97% clean words; stray hyphen joins eliminated"
+  },
+  {
+   "test_case_id": "TC-BOOK-03",
+   "goal_id": "BOOK-03",
+   "category": "books",
+   "sample_files": [
+    "hannahjane00lockgoog_1882-01-01.pdf",
+    "motherhomeheaven00daws_1880-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Automated TTS lint (orphan symbols, stray numerals, unclosed quotes)",
+   "expected_pass_condition": "Zero interruptive noise; clean sentence chunking"
+  },
+  {
+   "test_case_id": "TC-BOOK-04",
+   "goal_id": "BOOK-04",
+   "category": "books",
+   "sample_files": [
+    "helperforfurnacerepairs18820426_1882-04-26.pdf",
+    "nationalelectric00ayle_1922-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Round-trip python-docx structural parse + LibreOffice/PDF re-render",
+   "expected_pass_condition": "Valid DOCX with headings, paragraphs, emphasis intact"
+  },
+  {
+   "test_case_id": "TC-BOOK-05",
+   "goal_id": "BOOK-05",
+   "category": "books",
+   "sample_files": [
+    "gospelwoeslents01hallgoog_1891-01-01.pdf",
+    "heandsheorapoet02storgoog_1884-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Render pages 1–5 input vs output via pypdfium2; compute SSIM + size ratio",
+   "expected_pass_condition": "SSIM >= 0.98; output size <= 2x source PDF"
+  },
+  {
+   "test_case_id": "TC-BOOK-06",
+   "goal_id": "BOOK-06",
+   "category": "books",
+   "sample_files": [
+    "henrywilsonschoo00unse_0_1896-01-01.pdf",
+    "movementofmexica00unit_1912-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Inspect PDF Outline/Bookmarks via pypdf; verify target page text matches",
+   "expected_pass_condition": "Accurate nested TOC linking exact chapter pages"
+  },
+  {
+   "test_case_id": "TC-MAN-01",
+   "goal_id": "MAN-01",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "FM17-71_1943-09-27.pdf",
+    "FM16-100_1968-06-26.pdf"
+   ],
+   "ground_truth_strategy": "Monotonic step-number regex + WARNING/CAUTION/NOTE preservation check",
+   "expected_pass_condition": "100% numbered sequence intact; callouts preserved"
+  },
+  {
+   "test_case_id": "TC-MAN-02",
+   "goal_id": "MAN-02",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "handbookgrain00unit_1924-01-01.pdf",
+    "supplementtocowt359kend_1942-01-01.pdf"
+   ],
+   "ground_truth_strategy": "CSV schema/column validation + numeric unit spot-check on 20 cells",
+   "expected_pass_condition": ">=95% exact cell values and units"
+  },
+  {
+   "test_case_id": "TC-MAN-03",
+   "goal_id": "MAN-03",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "CAT11098984033_1956-01-01.pdf",
+    "CAT11098984045_1955-01-01.pdf",
+    "CAT11099675064_1948-01-01.pdf",
+    "CAT11099675082_1950-01-01.pdf",
+    "CAT31368063012_1956-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Alphanumeric catalog/part ID recall check across 5 manuals",
+   "expected_pass_condition": ">=95% exact alphanumeric code recall"
+  },
+  {
+   "test_case_id": "TC-MAN-04",
+   "goal_id": "MAN-04",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "airservicemedic00deptgoog_1918-01-01.pdf",
+    "staffmanualunit00corpgoog_1917-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Verify split section page ranges sum to total pages; no orphan pages",
+   "expected_pass_condition": "Exact section splits + valid TOC JSON"
+  },
+  {
+   "test_case_id": "TC-MAN-05",
+   "goal_id": "MAN-05",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "manualinteriorg01stafgoog_1914-01-01.pdf",
+    "nationalforestm01servgoog_1911-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Crop figure/diagram pages; compute SSIM comparing original vs cleaned",
+   "expected_pass_condition": "SSIM >= 0.96; captions paired with figures"
+  },
+  {
+   "test_case_id": "TC-MAN-06",
+   "goal_id": "MAN-06",
+   "category": "manuals_and_instructions",
+   "sample_files": [
+    "provisionalinst00deptgoog_1918-01-01.pdf",
+    "handbookforunite00unit_1942-01-01.pdf",
+    "st-31-179-mata-handbook-for-vietnam-1966_1966-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Inject target keyword list, redact, re-run pypdf/pdftotext + OCR re-read",
+   "expected_pass_condition": "0 leaked redacted strings in text layer & OCR"
+  },
+  {
+   "test_case_id": "TC-FORM-01",
+   "goal_id": "FORM-01",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_fw4.pdf",
+    "irs_fw9.pdf",
+    "irs_f1040.pdf"
+   ],
+   "ground_truth_strategy": "Inspect `/AcroForm` fields via pypdf; check non-overlapping widget bboxes",
+   "expected_pass_condition": ">=90% slots fillable; zero overlapping widgets"
+  },
+  {
+   "test_case_id": "TC-FORM-02",
+   "goal_id": "FORM-02",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_f1040sa.pdf",
+    "irs_f1040sb.pdf",
+    "irs_f1040sc.pdf"
+   ],
+   "ground_truth_strategy": "Playwright opens PDF, fills synthetic text/checkboxes, saves, pypdf re-reads",
+   "expected_pass_condition": "100% synthetic values persist after browser save"
+  },
+  {
+   "test_case_id": "TC-FORM-03",
+   "goal_id": "FORM-03",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_f1040sd.pdf",
+    "irs_f1040se.pdf",
+    "irs_f1040s1.pdf",
+    "irs_f1040s2.pdf",
+    "irs_f1040s3.pdf"
+   ],
+   "ground_truth_strategy": "Compare extracted JSON line keys against expected IRS numbered lines",
+   "expected_pass_condition": ">=95% exact line-number-to-label pairing"
+  },
+  {
+   "test_case_id": "TC-FORM-04",
+   "goal_id": "FORM-04",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_f1099nec.pdf",
+    "irs_f1099msc.pdf",
+    "irs_fw2.pdf"
+   ],
+   "ground_truth_strategy": "Fill synthetic SSN/EIN/account numbers, redact, re-extract text & OCR",
+   "expected_pass_condition": "100% PII recall; 0 leaked characters post-redaction"
+  },
+  {
+   "test_case_id": "TC-FORM-05",
+   "goal_id": "FORM-05",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_f941.pdf",
+    "irs_f8949.pdf",
+    "irs_f4506t.pdf"
+   ],
+   "ground_truth_strategy": "Render before/after at 150 DPI; compute SSIM + margin bounds check",
+   "expected_pass_condition": "SSIM >= 0.97; hairline borders & margins intact"
+  },
+  {
+   "test_case_id": "TC-FORM-06",
+   "goal_id": "FORM-06",
+   "category": "forms_and_printouts",
+   "sample_files": [
+    "irs_fss4.pdf",
+    "irs_f2848.pdf",
+    "irs_f4868.pdf"
+   ],
+   "ground_truth_strategy": "Batch-fill synthetic JSON, flatten, assert empty `/AcroForm` + JSON export",
+   "expected_pass_condition": "100% values visible & locked; clean JSON state"
+  },
+  {
+   "test_case_id": "TC-RES-01",
+   "goal_id": "RES-01",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_20250000680_Airfoil_Table_Generation_Comparison.pdf",
+    "nasa_20250006213_Hover_Validation_and_Acoustic_Basel.pdf"
+   ],
+   "ground_truth_strategy": "Compare extracted CSV tables against manual spot-checked numeric slices",
+   "expected_pass_condition": ">=95% exact cells; signs & exponents intact"
+  },
+  {
+   "test_case_id": "TC-RES-02",
+   "goal_id": "RES-02",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_20190029042_Experimental_Design_and_Preliminary.pdf",
+    "nasa_20250004156_A_Computational_Study_of_the_Effect.pdf"
+   ],
+   "ground_truth_strategy": "Column-aware reference block ordering check (abstract, body, captions)",
+   "expected_pass_condition": "Kendall tau >= 0.90; zero inter-column splicing"
+  },
+  {
+   "test_case_id": "TC-RES-03",
+   "goal_id": "RES-03",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_19940012018_Fluid_flow_and_heat_convection_stud.pdf",
+    "nasa_19990008037_Global_Nonlinear_Parametric_Modelin.pdf"
+   ],
+   "ground_truth_strategy": "Math/Greek token preservation check + DOCX structural open check",
+   "expected_pass_condition": "Key symbols intact or clean raster fallback; valid DOCX"
+  },
+  {
+   "test_case_id": "TC-RES-04",
+   "goal_id": "RES-04",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_19730022970_Analysis_of_a_water_table_simulatio.pdf",
+    "nasa_19750006642_Investigation_of_the_Kline-Fogleman.pdf"
+   ],
+   "ground_truth_strategy": "Query 20 known technical terms/report IDs/authors via pypdf",
+   "expected_pass_condition": ">=95% query recall across legacy scanned reports"
+  },
+  {
+   "test_case_id": "TC-RES-05",
+   "goal_id": "RES-05",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_19930092590_Comparison_of_Wind-Tunnel_and_Fligh.pdf",
+    "nasa_19930092795_Scale_and_Turbulence_Effects_on_the.pdf"
+   ],
+   "ground_truth_strategy": "Diff extracted JSON metadata against NASA NTRS citation records",
+   "expected_pass_condition": "Accurate title, authors, report ID, date, abstract"
+  },
+  {
+   "test_case_id": "TC-RES-06",
+   "goal_id": "RES-06",
+   "category": "research_papers_and_tables",
+   "sample_files": [
+    "nasa_20030000845_Uncertainty_of_Videogrammetric_Tech.pdf"
+   ],
+   "ground_truth_strategy": "Crop plot/chart pages; compute SSIM comparing original vs exported PDF",
+   "expected_pass_condition": "SSIM >= 0.96; axis labels crisp and unclipped"
+  },
+  {
+   "test_case_id": "TC-MISC-01",
+   "goal_id": "MISC-01",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "catalograreoldv05healgoog_1916-01-01.pdf",
+    "somenotesoncata00graygoog_1909-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Spot-check 25 catalog entry + page-number pairs against page scans",
+   "expected_pass_condition": ">=95% accurate entries and page references"
+  },
+  {
+   "test_case_id": "TC-MISC-02",
+   "goal_id": "MISC-02",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "censusstatistic00maingoog_1883-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Dotted-leader strip check + column count consistency + numeric parse rate",
+   "expected_pass_condition": ">=95% valid numeric cells aligned per column"
+  },
+  {
+   "test_case_id": "TC-MISC-03",
+   "goal_id": "MISC-03",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "sim_christian-heritage_1884-1885_2_index_1884-01-01.pdf",
+    "sim_christian-heritage_1905_22_index_1905-01-01.pdf",
+    "sim_christian-heritage_1912_29_index_1912-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Assert monotonic A–Z alphabetical grouping + duplicate check",
+   "expected_pass_condition": "Clean A–Z buckets with exact page references"
+  },
+  {
+   "test_case_id": "TC-MISC-04",
+   "goal_id": "MISC-04",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "sim_dial_1906_41_index_1906-01-01.pdf",
+    "sim_dial_1910_48_index_1910-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Run 20-query proper noun / year lookup probe via pypdf",
+   "expected_pass_condition": ">=95% exact search hits"
+  },
+  {
+   "test_case_id": "TC-MISC-05",
+   "goal_id": "MISC-05",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "sim_dial_1917_63_index_1917-01-01.pdf",
+    "sim_dial_1918_64_index_1918-01-01.pdf",
+    "sim_journal-of-religion_1925_5_index_1925-01-01.pdf",
+    "sim_wireless-age_1913-1914_1_index_1913-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Batch normalize & verify output count, pypdf page sums, valid PDFs",
+   "expected_pass_condition": "100% completion, exact page counts in manifest"
+  },
+  {
+   "test_case_id": "TC-MISC-06",
+   "goal_id": "MISC-06",
+   "category": "index_cards_and_misc",
+   "sample_files": [
+    "catalograreoldv05healgoog_1916-01-01.pdf",
+    "sim_dial_1918_64_index_1918-01-01.pdf"
+   ],
+   "ground_truth_strategy": "Playwright smoke test of generated HTML/JSON index viewer",
+   "expected_pass_condition": "0 console errors; instant filter + valid page jumps"
+  }
+ ]
+}
