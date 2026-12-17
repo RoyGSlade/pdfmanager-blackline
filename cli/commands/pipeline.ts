@@ -88,7 +88,11 @@ const command: CliCommand = {
     // preparation is single-threaded JavaScript, and a file of 4 pages leaves most cores idle during it). Outputs of a file do not
     // depend on what runs beside it; results keep the order of the names.
     // (each file's readers need about the memory that `defaultWorkers` budgets for them, so two files at once only when twice that is free)
-    const lanes = names.length > 1 && settings.workers >= 4 && os.freemem() >= 2 * settings.workers * 600 * 1024 * 1024 ? 2 : 1;
+    // Free memory is capped by the process's cgroup (a systemd scope with MemoryMax): os.freemem() alone ignores that cap and a
+    // second lane got the run OOM-killed in a 10 GB scope. Per-worker peak measured at about 850 MB (6.8 GB for one 8-worker lane).
+    const cap = typeof process.constrainedMemory === 'function' ? process.constrainedMemory() : 0;
+    const available = cap > 0 && cap < os.totalmem() ? Math.min(os.freemem(), cap) : os.freemem();
+    const lanes = names.length > 1 && settings.workers >= 4 && available >= 2 * settings.workers * 900 * 1024 * 1024 ? 2 : 1;
     let nextFile = 0;
     const lane = async () => {
       while (nextFile < names.length) {
