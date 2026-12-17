@@ -179,3 +179,45 @@ agents running; other jobs: a local LLM server, a game build, the Unreal multi-u
 pass-through scores. Up: BOOK-01, BOOK-02, MAN-01, FORM-06, RES-01, MISC-01 4→5; MAN-06 3→5;
 MAN-05 2→4; BOOK-06 2→3 (now on n=29). No score went down. NEWS-06 capped speed 6.95 s/page
 (round 3: 6.81). MISC-01 and MISC-03 run about twice as slow from the number re-reads.
+
+## Round 5
+
+What changed (all merged into claude/project-thread-9qje7m; independent checks by non-builders):
+- Product: equations in Word keep scripts and fractions (RES-03 0.40 → 0.46; a bracket-superscript
+  spacing rule ships off, Fable's ruling: 1 of the 24 correct tokens depended on it); four imprint
+  boilerplate entries (BOOK-06 0.638 → 0.667); slide pages read in order, keyed on page structure
+  only (RES-02 0.807 → 0.924 in auto mode); white entry boxes on tinted forms, date slots, nested
+  boxes, fields on drawn entry lines, and write-on lines ("Name ____" pages went from 0 fields to
+  all of them). Built and OFF until a held-out check: newspaper column finder, list-to-records
+  reader (NEWS-05), body-versus-heading model (BOOK-06).
+- Harness (Fable's rulings): FORM-01 widened from 3 to all 20 IRS forms, truth taken mechanically
+  from each form's own widgets; NEWS-05 key re-read from the page (4 cells to printed text, 3
+  unprinted header rows unscored, 2 damaged cells accept printed and intended readings) plus a real
+  parquet check; unique output names with a test; and a hint audit: the harness passed --kind and
+  --force from the corpus folder, the app offers neither, so auto detection is now official for
+  the 8 goals concerned and the hinted score is reported beside it.
+
+- Why it was needed: round 4 stopped at 345/430 with 9 goals under 4; the target is 409.
+- Why it could not have been right the first time: the scoring itself was flattering us in three
+  places that only an independent look found: a 3-form FORM-01 set (0.886) against 0.687 on all
+  20 forms; corpus-folder hints the app never gives a user (RES-02's first fix only fired because
+  of one, RES-06 needs one); and output files overwriting each other. Every one of those was found
+  by a non-builder reading code or page images, not by a builder's score.
+- What makes the next attempt a large step better:
+  - Score as the user gets it: no corpus-derived hints, and a test fails if one is added.
+  - Answer keys come mechanically from the source where they can (FORM-01) and widen to the whole
+    corpus category, not a hand-picked few files.
+  - Product bugs that matter to a real user (underline-only forms) outrank rubric points.
+  - Round 6 starts from the kind-detection confusion table: papers are never detected, 12 of 16
+    manuals and all index files are called "book".
+
+Result (official run round5-full, commit 9391a89, load 7.9 at start and 2.7 at end, none of my
+agents running; other jobs: the Unreal multi-user server, ChatGPT): 343/430 (79.8%), down 2 from
+345, on stricter scoring. Damaged corpus 30/30 clean; did_work true on all 36.
+Up: BOOK-03 3→4 (0.946), RES-02 4→5 (0.924 auto; 0.938 hinted). Down: FORM-01 4→3 (0.687 over
+2375 fields in 20 forms; 0.890 on the old 3), RES-06 5→3 (auto mode: without --force the clean
+step leaves the scan alone; 5 with the hint). Unchanged elsewhere.
+BOOK-06 on the two held-out books, reported separately as ruled: gospelwoeslents P 0.467 R 0.778;
+nationalelectric P 0.647 R 0.786 (together P 0.563 R 0.783); tuning books P 0.750 R 0.667.
+NEWS-05 alternative reading (mean of rows and parquet halves) 0.50, band 2; official stays 1.
+MAN-06 leak-free 1.0 on the final output. NEWS-06 capped speed 6.86 s/page (round 4: 6.95).
