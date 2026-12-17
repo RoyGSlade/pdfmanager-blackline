@@ -115,7 +115,7 @@ Method as above (300 DPI renders read by eye; no text layer, OCR or PDFManager o
 - NEWS-02 phrases are display text only (no body-text phrases) because body type is too small to box reliably by eye.
 
 ## BOOK-06 extension (agent gt-book06, 2026-12-17)
-Made from 150/220 DPI page renders read by eye (no OCR, no PDFManager output). TC-BOOK-06 grew from 2 files / 6 items (n=6) to 4 files / 30 items (n=30). The original 2 tiny files are untouched. File selection is driven only by the ground-truth file (R.gt_files), so no sample list needed changing.
+Made from 150/220 DPI page renders read by eye (no OCR, no PDFManager output). TC-BOOK-06 grew from 2 files / 6 items (n=6) to 4 files / 29 items (n=29). The original 2 tiny files are untouched. File selection is driven only by the ground-truth file (R.gt_files), so no sample list needed changing.
 
 | TC | kind | file | items | gap against target |
 |---|---|---|---|---|
