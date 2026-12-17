@@ -24,6 +24,8 @@ import { PSM, type OcrService } from './service';
 void _unused;
 
 export interface DisplayOptions {
+  /** A line is read here only when the column pass would render its glyphs this many times the target size or more. Default 2. */
+  oversize?: number;
   /** Glyph height the column pass scales body text to (EnhancedOcrOptions.targetGlyphPx). Default 22. */
   bodyTargetGlyphPx?: number;
   /** A glyph counts as display type when it is at least this many times the page's median glyph height. Default 1.7. */
@@ -128,7 +130,7 @@ export function findDisplayLines(bin: GrayImage, options: DisplayOptions = {}, c
     // The column pass scales body type up to `bodyTarget`; a line it would render near that size is read well
     // already. Only lines it would blow up (or that it cannot cut out of the columns) need this pass.
     const asRead = glyph * Math.min(2.5, Math.max(1, bodyTarget / body));
-    if (asRead <= (options.targetGlyphPx ?? 28) * 1.25) continue;
+    if (asRead <= (options.targetGlyphPx ?? 28) * (options.oversize ?? 2)) continue;
     lines.push({ rect: { x: x0, y: y0, w, h }, glyph });
   }
   // Mixed-case type: the capitals and ascenders make the line, but its x-height letters (and a closing period)
@@ -185,6 +187,8 @@ function chainLines(lines: DisplayLine[]): DisplayLine[][] {
 export interface DisplayBlock extends OcrBlock {
   /** Rectangle in the original page frame (points) that the block replaces. */
   region: Box;
+  /** One rectangle per line read; column words inside these (and only these) are replaced. */
+  lineRegions: Box[];
 }
 
 /**
@@ -263,7 +267,7 @@ export async function readDisplayBlocks(
     if (old.length) cands.push({ words: old, conf: wordsConfidence(old), key: key(old), body: true });
     if (process.env.DISPLAY_DEBUG) console.log('LINE', JSON.stringify(area), l.glyph, cands.map(c => (c.body ? 'B:' : '') + c.words.map(w => w.text + '/' + Math.round(w.confidence)).join(' ')).join('  ||  '));
     const votes = new Map<string, number>();
-    for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? 1.5 : 1));
+    for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? 2.5 : 1));
     const maxVotes = Math.max(...votes.values());
     let pool = cands;
     if (maxVotes >= 2) pool = cands.filter(c => votes.get(c.key) === maxVotes);
@@ -295,7 +299,8 @@ export async function readDisplayBlocks(
       }), { x0: Infinity, y0: Infinity, x1: 0, y1: 0 });
       const region = regionOf(rectPx, median(kept.map(l => l.glyph)) * 0.2);
       const text = lineWords.map(ws => groupWordsIntoLines(ws).map(l => l.text).join(' ')).join('\n');
-      return { box: region, region, words, text, psm, scale: target / Math.max(4, median(kept.map(l => l.glyph))) };
+      const lineRegions = kept.map(l => regionOf({ x0: l.rect.x, y0: l.rect.y, x1: l.rect.x + l.rect.w, y1: l.rect.y + l.rect.h }, l.glyph * 0.15));
+      return { box: region, region, lineRegions, words, text, psm, scale: target / Math.max(4, median(kept.map(l => l.glyph))) };
     }),
   );
   return out.filter((b): b is DisplayBlock => !!b);
@@ -318,7 +323,7 @@ export function mergeDisplayBlocks(blocks: OcrBlock[], display: DisplayBlock[]):
   for (const d of ordered) {
     const r = d.region;
     const cy = r.y + r.h / 2;
-    for (const b of out) b.words = b.words.filter(w => !inside(w, r));
+    for (const b of out) b.words = b.words.filter(w => !d.lineRegions.some(lr => inside(w, lr)));
     // The block (in reading order) that holds the headline: first one that overlaps its columns and spans its row.
     let at = out.findIndex(b => overlapFrac(b.box, r, 'min') >= 0.3 && b.box.y <= cy && b.box.y + b.box.h >= cy);
     if (at < 0) at = out.findIndex(b => overlapFrac(b.box, r, 'min') >= 0.3 && b.box.y >= cy);

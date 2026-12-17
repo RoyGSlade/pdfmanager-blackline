@@ -26,6 +26,7 @@ function isNearlyBilevel(g: GrayImage): boolean {
 
 /** Reads a rendered page: column pass, then headlines on their own, merged. */
 export async function ocrGrayFull(service: OcrService, platform: Platform, gray: GrayImage, options: FullOcrOptions = {}): Promise<EnhancedOcrResult> {
+  if (process.env.OCR_OPTS) options = { ...options, ...JSON.parse(process.env.OCR_OPTS) };
   let result = await ocrGrayEnhanced(service, platform, gray, options);
   const clean = isNearlyBilevel(gray) ? gray : suppressBleed(normalizeBackground(gray), 0.6);
   if (options.display !== false && !process.env.NODISP) {
