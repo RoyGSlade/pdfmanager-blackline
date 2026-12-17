@@ -1,0 +1,414 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MISC-01",
+ "goal_id": "MISC-01",
+ "kind": "index_entries",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of PDF pages 19,37-40 of the violin catalogue; entry = maker/place/year heading as printed (printed in small capitals, transcribed in title case), page_refs = printed page number from the running head (PDF page minus 8). Catalogue number and price recorded as extra fields. somenotesoncata00graygoog is an essay on catalogue making, with no catalogue entries, so it is not covered.",
+ "files": [
+  {
+   "filename": "catalograreoldv05healgoog_1916-01-01.pdf",
+   "sha256": "61682e3f176a7f11cd0b1d2a8c57d7e48d93e35714c92fd8f19af0021418e92e",
+   "pages": 109,
+   "items": [
+    {
+     "page": 19,
+     "crop": [
+      64,
+      42,
+      482,
+      356
+     ],
+     "entry": "Antonius Stradivarius, Cremona, 1698",
+     "page_refs": [
+      "11"
+     ],
+     "catalog_number": "4481",
+     "price": "$7,500",
+     "note": "",
+     "id": "MISC-01-catalograreo-001",
+     "dpi": 300
+    },
+    {
+     "page": 19,
+     "crop": [
+      64,
+      356,
+      482,
+      662
+     ],
+     "entry": "Domenicus Montagnani, Cremona, 1737",
+     "page_refs": [
+      "11"
+     ],
+     "catalog_number": "4317",
+     "price": "",
+     "note": "",
+     "id": "MISC-01-catalograreo-002",
+     "dpi": 300
+    },
+    {
+     "page": 37,
+     "crop": [
+      53,
+      28,
+      493,
+      356
+     ],
+     "entry": "J. B. Vuillaume, Paris",
+     "page_refs": [
+      "25"
+     ],
+     "catalog_number": "4196",
+     "price": "$550",
+     "note": "",
+     "id": "MISC-01-catalograreo-003",
+     "dpi": 300
+    },
+    {
+     "page": 37,
+     "crop": [
+      53,
+      28,
+      493,
+      356
+     ],
+     "entry": "Tomasso Eberle, Naples, 1758",
+     "page_refs": [
+      "25"
+     ],
+     "catalog_number": "4650",
+     "price": "$500",
+     "note": "",
+     "id": "MISC-01-catalograreo-004",
+     "dpi": 300
+    },
+    {
+     "page": 37,
+     "crop": [
+      53,
+      28,
+      493,
+      356
+     ],
+     "entry": "Antonio Zanoti, Mantua, 1730",
+     "page_refs": [
+      "25"
+     ],
+     "catalog_number": "3739",
+     "price": "$500",
+     "note": "",
+     "id": "MISC-01-catalograreo-005",
+     "dpi": 300
+    },
+    {
+     "page": 37,
+     "crop": [
+      53,
+      356,
+      493,
+      676
+     ],
+     "entry": "Jacques Boquay, Paris, 1732",
+     "page_refs": [
+      "25"
+     ],
+     "catalog_number": "4719",
+     "price": "$500",
+     "note": "",
+     "id": "MISC-01-catalograreo-006",
+     "dpi": 300
+    },
+    {
+     "page": 37,
+     "crop": [
+      53,
+      356,
+      493,
+      676
+     ],
+     "entry": "Aegedius Kloz, Mittenwald, 1788",
+     "page_refs": [
+      "25"
+     ],
+     "catalog_number": "4687",
+     "price": "$500",
+     "note": "",
+     "id": "MISC-01-catalograreo-007",
+     "dpi": 300
+    },
+    {
+     "page": 38,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Jacques Boquay, Paris, 1732",
+     "page_refs": [
+      "26"
+     ],
+     "catalog_number": "4311",
+     "price": "$450",
+     "note": "",
+     "id": "MISC-01-catalograreo-008",
+     "dpi": 300
+    },
+    {
+     "page": 38,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Petrus Paulus de Vitor, About 1750-60",
+     "page_refs": [
+      "26"
+     ],
+     "catalog_number": "3170",
+     "price": "$450",
+     "note": "",
+     "id": "MISC-01-catalograreo-009",
+     "dpi": 300
+    },
+    {
+     "page": 38,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Aldric, Paris, 1810",
+     "page_refs": [
+      "26"
+     ],
+     "catalog_number": "4692",
+     "price": "$450",
+     "note": "",
+     "id": "MISC-01-catalograreo-010",
+     "dpi": 300
+    },
+    {
+     "page": 38,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Sebastian Kloz, Mittenwald, 1770",
+     "page_refs": [
+      "26"
+     ],
+     "catalog_number": "4686",
+     "price": "$450",
+     "note": "",
+     "id": "MISC-01-catalograreo-011",
+     "dpi": 300
+    },
+    {
+     "page": 38,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Claude Pierray, Paris, 1712",
+     "page_refs": [
+      "26"
+     ],
+     "catalog_number": "4447",
+     "price": "$400",
+     "note": "",
+     "id": "MISC-01-catalograreo-012",
+     "dpi": 300
+    },
+    {
+     "page": 39,
+     "crop": [
+      53,
+      28,
+      493,
+      391
+     ],
+     "entry": "Petrus Paulus de Vitor, Venice, 17—",
+     "page_refs": [
+      "27"
+     ],
+     "catalog_number": "3773",
+     "price": "$400",
+     "note": "",
+     "id": "MISC-01-catalograreo-013",
+     "dpi": 300
+    },
+    {
+     "page": 39,
+     "crop": [
+      53,
+      28,
+      493,
+      391
+     ],
+     "entry": "Chappuy, Paris, 1780",
+     "page_refs": [
+      "27"
+     ],
+     "catalog_number": "4578",
+     "price": "$400",
+     "note": "",
+     "id": "MISC-01-catalograreo-014",
+     "dpi": 300
+    },
+    {
+     "page": 39,
+     "crop": [
+      53,
+      28,
+      493,
+      391
+     ],
+     "entry": "Hendrick Jacobs, Amsterdam, 17—",
+     "page_refs": [
+      "27"
+     ],
+     "catalog_number": "4177",
+     "price": "$350",
+     "note": "",
+     "id": "MISC-01-catalograreo-015",
+     "dpi": 300
+    },
+    {
+     "page": 39,
+     "crop": [
+      53,
+      356,
+      493,
+      676
+     ],
+     "entry": "Bernardel, Paris, 1861",
+     "page_refs": [
+      "27"
+     ],
+     "catalog_number": "3621",
+     "price": "$350",
+     "note": "",
+     "id": "MISC-01-catalograreo-016",
+     "dpi": 300
+    },
+    {
+     "page": 39,
+     "crop": [
+      53,
+      356,
+      493,
+      676
+     ],
+     "entry": "Leopold Widhalm, Nurnberg, 1797",
+     "page_refs": [
+      "27"
+     ],
+     "catalog_number": "4450",
+     "price": "$350",
+     "note": "",
+     "id": "MISC-01-catalograreo-017",
+     "dpi": 300
+    },
+    {
+     "page": 40,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Chappuy, Paris, 1775",
+     "page_refs": [
+      "28"
+     ],
+     "catalog_number": "4207",
+     "price": "$350",
+     "note": "",
+     "id": "MISC-01-catalograreo-018",
+     "dpi": 300
+    },
+    {
+     "page": 40,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Hieronymus d'Avi, Brescia, 17th Century",
+     "page_refs": [
+      "28"
+     ],
+     "catalog_number": "4645",
+     "price": "$350",
+     "note": "",
+     "id": "MISC-01-catalograreo-019",
+     "dpi": 300
+    },
+    {
+     "page": 40,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Mattio Albani, Bolzano, 1740",
+     "page_refs": [
+      "28"
+     ],
+     "catalog_number": "4449",
+     "price": "$300",
+     "note": "",
+     "id": "MISC-01-catalograreo-020",
+     "dpi": 300
+    },
+    {
+     "page": 40,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Charles and Samuel Thompson, London, 1790",
+     "page_refs": [
+      "28"
+     ],
+     "catalog_number": "4437",
+     "price": "$300",
+     "note": "",
+     "id": "MISC-01-catalograreo-021",
+     "dpi": 300
+    },
+    {
+     "page": 40,
+     "crop": [
+      53,
+      35,
+      493,
+      676
+     ],
+     "entry": "Joannes Florenus Guidantus, Bologna, 1731",
+     "page_refs": [
+      "28"
+     ],
+     "catalog_number": "3257",
+     "price": "$300",
+     "note": "",
+     "id": "MISC-01-catalograreo-022",
+     "dpi": 300
+    }
+   ]
+  }
+ ]
+}
