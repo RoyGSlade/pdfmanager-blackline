@@ -156,7 +156,73 @@ def join_header_rows(gt_rows: list[list[str]], header_rows: int) -> list[list[st
     return [joined] + gt_rows[header_rows:]
 
 
-def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_rows: int = 1):
+def group_labels(gt_rows: list[list[str]], header_rows: int) -> list[tuple[str, list[int]]]:
+    """Spanning / group header labels of a ground-truth table with `header_rows` > 1: (label, columns it spans).
+    Review round 4b. A label is (a) a non-empty cell of a header row other than the last whose following cells in that row are
+    empty (it spans up to the next non-empty cell), or (b) the whole-word prefix shared by two or more adjacent cells of a header
+    row when each cell has more text after it (the transcription repeats the group label into every column it spans)."""
+    if not header_rows or header_rows < 2 or len(gt_rows) < header_rows:
+        return []
+    out: list[tuple[str, list[int]]] = []
+    for ri, row in enumerate(gt_rows[:header_rows]):
+        cells = [str(c).strip() for c in row]
+        if ri < header_rows - 1:
+            for c, txt in enumerate(cells):
+                if not txt:
+                    continue
+                end = c + 1
+                while end < len(cells) and not cells[end]:
+                    end += 1
+                if end - c >= 2:
+                    out.append((txt, list(range(c, end))))
+        c = 0
+        while c < len(cells):
+            words = cells[c].split()
+            run = [c]
+            prefix = words[:-1] if len(words) > 1 else []
+            d = c + 1
+            while prefix and d < len(cells):
+                w2 = cells[d].split()
+                k = 0
+                while k < min(len(prefix), len(w2) - 1) and prefix[k] == w2[k]:
+                    k += 1
+                if k == 0:
+                    break
+                prefix = prefix[:k]
+                run.append(d)
+                d += 1
+            if len(run) >= 2 and prefix:
+                out.append((" ".join(prefix), run))
+                c = d
+            else:
+                c += 1
+    return out
+
+
+def group_labels_missing(gt_rows: list[list[str]], header_rows: int, table, threshold: float = 90.0) -> tuple[int, list[str]]:
+    """How many ground-truth group labels are absent from the output's header for every column they span.
+    Header text of a column = the table's joined header cell and every printed header line's cell for that column (fuzzy at the
+    harness threshold, normalised). `table` None (no table found) = every label missing. Returns (n_labels, missing labels)."""
+    labels = group_labels(gt_rows, header_rows)
+    missing = []
+    for label, cols in labels:
+        found = False
+        if table is not None:
+            if table.header_lines or table.header_joined:
+                lines = ([table.rows[0]] if table.header_joined and table.rows else []) + list(table.header_lines or [])
+            else:
+                lines = table.rows[:header_rows]
+            for c in cols:
+                text = " ".join(l[c] for l in lines if c < len(l))
+                if text.strip() and M.contains_fuzzy(label, text, threshold):
+                    found = True
+                    break
+        if not found:
+            missing.append(label)
+    return len(labels), missing
+
+
+def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_rows: int = 1, report: dict | None = None):
     """Best extracted table for a GT table. Returns (cells_ok, cells_total, rows_ok, rows_total, col_consistent).
     Review round 4: a header printed on several lines is one header per column. pdfmanager.tables gives `header` as the printed
     header lines joined per column, so against such a table a ground-truth table with `header_rows` > 1 is compared with its
@@ -164,6 +230,7 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_ro
     tool's headerRows, the ground truth's row 0 / row 1) are layout, not content. Tables read from plain CSV/JSON keep the rows as is."""
     from rapidfuzz import fuzz
     best = (0, 0, 0, 0, 0)
+    best_table = None
     gt_all = gt_rows
     total = sum(len(r) for r in gt_rows)
     for t in tables:
@@ -203,11 +270,17 @@ def match_table(gt_rows: list[list[str]], tables: list, numeric=False, header_ro
             rows_ok += row_ok >= 0.9 * len(gr)
         if ok > best[0]:
             best = (ok, total_t, rows_ok, len(gt_rows), cons)
+            best_table = t
+    if report is not None:
+        n, miss = group_labels_missing(gt_all, header_rows, best_table)
+        report["group_labels"], report["missing"] = n, miss
     return best if best[1] else (0, total, 0, len(gt_all), 0)
 
 
 def table_cells(ctx: Ctx, key: str, metric: str, numeric=False, row_metric=False, strip=False, cap_pages=8, extra=None) -> Record:
     ok = tot = rok = rtot = cons = 0
+    glabels = gmissing = 0
+    missing_names: list[str] = []
     for f in gt_files(ctx, "tables"):
         items = f["items"]
         pages = limit_pages(pages_of(items), cap_pages)
@@ -215,12 +288,16 @@ def table_cells(ctx: Ctx, key: str, metric: str, numeric=False, row_metric=False
         r = ctx.cli(key, sub, pages=len(pages), tag=Path(f["filename"]).stem[:24])
         tables = U.load_tables(r.out)
         for it in items:
-            a, b, c, d, e = match_table(it["rows"], tables, numeric, it.get("header_rows") or 1)
+            rep: dict = {}
+            a, b, c, d, e = match_table(it["rows"], tables, numeric, it.get("header_rows") or 1, rep)
+            glabels += rep.get("group_labels", 0); gmissing += len(rep.get("missing", []))
+            missing_names += [f"{it.get('id')}: {m}" for m in rep.get("missing", [])]
             ok += a; tot += b; rok += c; rtot += d; cons += e
     if not tot:
         raise NoGT("ground truth tables have no cells")
     val = (rok / rtot) if row_metric else ok / tot
-    return ctx.finish(metric, val, {"cell_match": ok / tot, "row_match": rok / rtot if rtot else 0.0, "column_consistency": cons / rtot if rtot else 0.0, "cells": tot, **(extra or {})})
+    return ctx.finish(metric, val, {"cell_match": ok / tot, "row_match": rok / rtot if rtot else 0.0, "column_consistency": cons / rtot if rtot else 0.0, "cells": tot, "group_labels": glabels, "missing_group_labels": gmissing, **(extra or {})},
+                      notes=("group header labels absent from the output header: " + "; ".join(missing_names)) if missing_names else "")
 
 
 # ---------------------------------------------------------------- redaction helpers
