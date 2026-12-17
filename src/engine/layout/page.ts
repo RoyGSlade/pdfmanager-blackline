@@ -1,0 +1,308 @@
+/**
+ * Page layout: words in, typed and ordered blocks out.
+ * Pure TypeScript, no DOM. The optional `image` evidence (rules, frames, ink
+ * regions) comes from rules.ts; without it layout still works from words alone.
+ */
+import type { Block, Box, Line, PageAnalysis, RegionType, Word } from '../doc/model';
+import { groupWordsIntoLines, unionBox } from '../doc/model';
+import { bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
+import { assignReadingIndex, readingOrder } from './order';
+import type { Frame, Rule } from './rules';
+import { buildBlocks, buildSegments, findRivers, lineGapOf, measure, usableWords, type RawBlock, type Segment } from './segment';
+
+export type PageKind = 'auto' | 'newspaper' | 'book' | 'paper' | 'manual';
+
+export interface LayoutOptions {
+  /** What kind of document the page is from. Only changes a few thresholds. Default 'auto'. */
+  kind?: PageKind;
+  /** Rules found on the page image (column rules, separators). */
+  rules?: readonly Rule[];
+  /** Frames (closed boxes) found on the page image. */
+  frames?: readonly Frame[];
+  /** Non-text ink areas (pictures) found on the page image. */
+  inkRegions?: readonly Box[];
+  /** Allow a masthead on this page. Default: page number 1 for newspapers. */
+  allowMasthead?: boolean;
+}
+
+export interface PageLayout {
+  /** Blocks sorted by reading order. */
+  blocks: Block[];
+  /** Estimated type size of body text, points. */
+  bodyHeight: number;
+  /** Words that were dropped as specks. */
+  droppedWords: number;
+}
+
+const NUMBERISH = /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7}|page\s*\d{1,4})[\W_]*$/i;
+const CAPTION = /^(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b/i;
+const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]/;
+const CLASSIFIED_HEAD = /\b(classified|wanted|for sale|for rent|to let|help wanted|personals?|business (?:cards|directory|notices|locals)|lost and found|real estate)\b/i;
+const CLASSIFIED_WORD = /\b(wanted|for sale|for rent|to let|lost|found|apply to|inquire|situation|board and rooms?|rooms? to let)\b/gi;
+
+function lineText(words: readonly Word[]): string {
+  return words.map(w => w.text).join(' ');
+}
+
+function textOf(lines: readonly Line[]): string {
+  return lines.map(l => l.text).join(' ');
+}
+
+function isAllCaps(s: string): boolean {
+  const letters = s.replace(/[^A-Za-z]/g, '');
+  return letters.length >= 3 && letters === letters.toUpperCase();
+}
+
+interface Cand {
+  raw: RawBlock;
+  lines: Line[];
+  box: Box;
+  type: RegionType;
+  words: number;
+  text: string;
+  h: number;
+}
+
+/** Table detection: consecutive rows that each hold several short cells. */
+function pullTables(segments: Segment[], stats: { wordHeight: number }): { rest: Segment[]; tables: Segment[][] } {
+  const rows: Segment[][] = [];
+  const sorted = [...segments].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  for (const s of sorted) {
+    const row = rows.find(r => {
+      const ref = r[0].box;
+      return Math.abs(ref.y + ref.h / 2 - (s.box.y + s.box.h / 2)) < Math.min(ref.h, s.box.h) * 0.6;
+    });
+    if (row) row.push(s); else rows.push([s]);
+  }
+  rows.sort((a, b) => a[0].box.y - b[0].box.y);
+  const isTabular = (r: Segment[]) => {
+    if (r.length < 3) return false;
+    const short = r.filter(s => s.words.length <= 3).length;
+    const numeric = r.filter(s => /\d/.test(lineText(s.words))).length;
+    return short >= r.length * 0.7 && (numeric >= r.length * 0.4 || r.length >= 5);
+  };
+  const tables: Segment[][] = [];
+  let cur: Segment[][] = [];
+  let missed = 0;
+  const flush = () => {
+    if (cur.length >= 3) tables.push(cur.flat());
+    cur = [];
+    missed = 0;
+  };
+  for (const r of rows) {
+    if (isTabular(r)) {
+      cur.push(r);
+      missed = 0;
+    } else if (cur.length && missed < 1 && r.length <= 2 && r[0].box.y - (cur[cur.length - 1][0].box.y + cur[cur.length - 1][0].box.h) < stats.wordHeight * 3) {
+      // a wrapped label line inside a table
+      cur.push(r);
+      missed++;
+    } else {
+      flush();
+    }
+  }
+  flush();
+  const inTable = new Set(tables.flat());
+  return { rest: segments.filter(s => !inTable.has(s)), tables };
+}
+
+/** Builds typed, ordered blocks for one page. */
+export function layoutPage(page: Pick<PageAnalysis, 'pageNumber' | 'width' | 'height' | 'words'>, options: LayoutOptions = {}): PageLayout {
+  const all = page.words;
+  const words = usableWords(all);
+  const droppedWords = all.length - words.length;
+  if (words.length === 0) return { blocks: [], bodyHeight: 0, droppedWords };
+  const kind = options.kind ?? 'auto';
+  const stats = measure(words);
+  const rivers = findRivers(words, page.width, page.height, stats);
+
+  // words inside picture regions belong to the picture
+  const ink = options.inkRegions ?? [];
+  const pictureWords: Word[][] = ink.map(() => []);
+  const textWords: Word[] = [];
+  for (const w of words) {
+    const c = { x: w.box.x + w.box.w / 2, y: w.box.y + w.box.h / 2 };
+    const idx = ink.findIndex(r => c.x >= r.x && c.x <= right(r) && c.y >= r.y && c.y <= bottom(r));
+    if (idx >= 0) pictureWords[idx].push(w); else textWords.push(w);
+  }
+
+  let segments = buildSegments(textWords, stats, rivers);
+  stats.lineGap = lineGapOf(segments);
+  const tabled = pullTables(segments, stats);
+  segments = tabled.rest;
+  const raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
+
+  const makeLines = (ws: Word[]): Line[] => groupWordsIntoLines(ws);
+  const cands: Cand[] = [];
+  for (const r of raw) {
+    const ws = r.segments.flatMap(s => s.words);
+    const lines = makeLines(ws);
+    cands.push({ raw: r, lines, box: r.box, type: 'body', words: ws.length, text: textOf(lines), h: r.h });
+  }
+  for (const t of tabled.tables) {
+    const ws = t.flatMap(s => s.words);
+    const lines = makeLines(ws);
+    cands.push({ raw: { segments: t, box: unionBox(t.map(s => s.box)), h: median(t.map(s => s.h)) }, lines, box: unionBox(t.map(s => s.box)), type: 'table', words: ws.length, text: textOf(lines), h: median(t.map(s => s.h)) });
+  }
+  ink.forEach((r, i) => {
+    const ws = pictureWords[i];
+    const lines = makeLines(ws);
+    cands.push({ raw: { segments: [], box: r, h: 0 }, lines, box: r, type: 'figure', words: ws.length, text: textOf(lines), h: 0 });
+  });
+
+  absorbFragments(cands, stats.wordHeight);
+
+  // drop specks: tiny, low-confidence leftovers
+  const kept = cands.filter(c => !(c.type === 'body' && c.words <= 2 && c.text.replace(/\W/g, '').length <= 2 && c.box.w * c.box.h < stats.wordHeight * stats.wordHeight * 6));
+
+  // body size: word-weighted median over blocks with real running text
+  const running = kept.filter(c => c.type === 'body' && c.words >= 6 && c.lines.length >= 2);
+  const bodyHeight = weightedMedian((running.length ? running : kept.filter(c => c.type === 'body')).map(c => ({ v: c.h, w: c.words }))) || stats.wordHeight;
+
+  // frames: every body candidate inside a frame joins one block
+  const frames = options.frames ?? [];
+  const merged: Cand[] = [];
+  const used = new Set<Cand>();
+  for (const f of frames) {
+    const inside = kept.filter(c => !used.has(c) && c.type !== 'figure' && c.box.x >= f.box.x - 3 && right(c.box) <= right(f.box) + 3 && c.box.y >= f.box.y - 3 && bottom(c.box) <= bottom(f.box) + 3);
+    if (inside.length < 1) continue;
+    inside.forEach(c => used.add(c));
+    const ws = inside.flatMap(c => c.lines.flatMap(l => l.words));
+    const lines = makeLines(ws);
+    // a frame of a few lines of body-size text is a call-out; bigger or display type is an ad
+    const small = inside.reduce((s, c) => s + c.words, 0) < 60 && Math.max(...inside.map(c => c.h)) < bodyHeight * 1.4;
+    merged.push({ raw: { segments: [], box: f.box, h: median(inside.map(c => c.h)) }, lines, box: unionBox(inside.map(c => c.box)), type: small && kind !== 'newspaper' ? 'callout' : 'ad', words: ws.length, text: textOf(lines), h: median(inside.map(c => c.h)) });
+  }
+  const finalCands = [...kept.filter(c => !used.has(c)), ...merged];
+
+  classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
+
+  const blocks: Block[] = finalCands.map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
+  const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
+  return { blocks: sortedBlocks, bodyHeight, droppedWords };
+}
+
+/** Small stray pieces lying inside (or hugging) a bigger text block are part of it. */
+function absorbFragments(cands: Cand[], wordHeight: number): void {
+  const big = cands.filter(c => c.type === 'body' && (c.lines.length >= 4 || c.words >= 20));
+  for (let i = cands.length - 1; i >= 0; i--) {
+    const s = cands[i];
+    if (s.type !== 'body' || s.lines.length > 2 || s.words > 8) continue;
+    if (big.includes(s)) continue;
+    const area = Math.max(1, s.box.w * s.box.h);
+    let host: Cand | undefined;
+    let best = 0;
+    for (const b of big) {
+      const grown = { x: b.box.x - wordHeight, y: b.box.y - wordHeight * 0.5, w: b.box.w + wordHeight * 2, h: b.box.h + wordHeight };
+      const ix = Math.max(0, Math.min(right(s.box), right(grown)) - Math.max(s.box.x, grown.x));
+      const iy = Math.max(0, Math.min(bottom(s.box), bottom(grown)) - Math.max(s.box.y, grown.y));
+      const frac = (ix * iy) / area;
+      if (frac > best) { best = frac; host = b; }
+    }
+    if (host && best >= 0.6) {
+      const ws = [...host.lines.flatMap(l => l.words), ...s.lines.flatMap(l => l.words)];
+      host.lines = groupWordsIntoLines(ws);
+      host.words = ws.length;
+      host.text = textOf(host.lines);
+      host.box = unionBox([host.box, s.box]);
+      cands.splice(i, 1);
+    }
+  }
+}
+
+function orderBlocks(blocks: Block[], bodyHeight: number, pageHeight: number): Block[] {
+  const front = blocks.filter(b => b.type === 'masthead' || b.type === 'header');
+  const back = blocks.filter(b => b.type === 'footer' || b.type === 'pageNumber');
+  const mid = blocks.filter(b => !front.includes(b) && !back.includes(b));
+  const flow = mid.filter(b => b.type !== 'footnote');
+  const notes = mid.filter(b => b.type === 'footnote');
+  const order = (list: Block[]) => readingOrder(list.map(b => b.box), { bodyHeight }).map(i => list[i]);
+  const byY = (list: Block[]) => [...list].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const ordered = [...byY(front), ...order(flow), ...order(notes), ...byY(back)];
+  void pageHeight;
+  ordered.forEach((b, i) => { b.readingIndex = i; });
+  return ordered;
+}
+
+interface ClassifyCtx {
+  page: Pick<PageAnalysis, 'pageNumber' | 'width' | 'height'>;
+  bodyHeight: number;
+  kind: PageKind;
+  allowMasthead: boolean;
+}
+
+function classify(cands: Cand[], ctx: ClassifyCtx): void {
+  const { page, bodyHeight } = ctx;
+  const topZone = page.height * 0.075;
+  const bottomZone = page.height * 0.925;
+  let mastheadTaken = false;
+
+  // masthead: the biggest type in the top quarter of the first page
+  if (ctx.allowMasthead) {
+    const top = cands
+      .filter(c => c.type === 'body' && c.box.y < page.height * 0.25 && c.h >= bodyHeight * 1.9 && c.box.w >= page.width * 0.2 && c.words <= 12)
+      .sort((a, b) => b.h * b.box.w - a.h * a.box.w)[0];
+    if (top) { top.type = 'masthead'; mastheadTaken = true; }
+  }
+  void mastheadTaken;
+
+  for (const c of cands) {
+    if (c.type !== 'body') continue;
+    const compact = c.text.trim();
+    const nLines = c.lines.length;
+    const ratio = c.h / bodyHeight;
+    const midX = c.box.x + c.box.w / 2;
+    const centered = Math.abs(midX - page.width / 2) < page.width * 0.12;
+
+    if (nLines <= 2 && c.words <= 4 && NUMBERISH.test(compact) && (c.box.y < topZone || bottom(c.box) > bottomZone)) { c.type = 'pageNumber'; continue; }
+    if (c.box.y < topZone && nLines <= 2 && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx)) { c.type = 'header'; continue; }
+    if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
+    if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
+    if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
+    if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7)) { c.type = 'headline'; continue; }
+    // small type at the foot of the page that opens with a note marker
+    if (bottom(c.box) > page.height * 0.6 && ratio <= 0.92 && /^[*†‡§]|^\d{1,2}[\s.)]/.test(compact) && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
+    // section heading in running text: short, no full stop, set apart
+    if (nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered))) {
+      c.type = 'headline';
+      continue;
+    }
+    if (ratio >= 1.2 && nLines <= 3 && c.words >= 3 && c.words <= 16 && !/[a-z]{3,}[,;]\s/.test(compact)) { c.type = 'headline'; continue; }
+    // classified runs and display ads
+    if (ctx.kind === 'newspaper' || ctx.kind === 'auto') {
+      const hits = (compact.match(CLASSIFIED_WORD) ?? []).length;
+      if (c.words >= 12 && hits >= 3 && ratio <= 1.0) { c.type = 'classified'; continue; }
+      if (nLines >= 3 && isDisplayAd(c, bodyHeight)) { c.type = 'ad'; continue; }
+    }
+  }
+
+  // headings of classified columns pull the next block with them
+  const bodies = cands.filter(c => c.type === 'body' || c.type === 'headline');
+  for (const c of bodies) {
+    if (c.type !== 'headline' || !CLASSIFIED_HEAD.test(c.text)) continue;
+    const below = cands
+      .filter(o => o.type === 'body' && o.box.y >= bottom(c.box) - 2 && xOverlap(o.box, c.box) > 0.5 * Math.min(o.box.w, c.box.w))
+      .sort((a, b) => a.box.y - b.box.y)[0];
+    if (below && below.box.y - bottom(c.box) < bodyHeight * 3) below.type = 'classified';
+  }
+}
+
+/** True when a running-text block sits right above `c` in the same column (so `c` is not a stand-alone footer). */
+function hasBodyAbove(c: Cand, cands: Cand[], bodyHeight: number): boolean {
+  return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 3 && bottom(o.box) <= c.box.y + 2 && c.box.y - bottom(o.box) < bodyHeight * 1.6 && xOverlap(o.box, c.box) > 0.5 * Math.min(o.box.w, c.box.w));
+}
+
+function isFirstBig(c: Cand, ctx: ClassifyCtx): boolean {
+  return ctx.allowMasthead && c.h >= ctx.bodyHeight * 1.9;
+}
+
+/** Display ads: lines of mixed type size, centred or ragged both sides. */
+function isDisplayAd(c: Cand, bodyHeight: number): boolean {
+  const hs = c.lines.map(l => median(l.words.map(w => w.box.h)));
+  const big = Math.max(...hs) / Math.max(1, Math.min(...hs));
+  const mid = c.box.x + c.box.w / 2;
+  const centeredLines = c.lines.filter(l => Math.abs(l.box.x + l.box.w / 2 - mid) < c.box.w * 0.08).length;
+  const lefts = c.lines.map(l => l.box.x - c.box.x);
+  const raggedLeft = median(lefts.map(Math.abs)) > c.box.w * 0.05;
+  return (big >= 1.7 && c.h >= bodyHeight * 1.1) || (centeredLines >= c.lines.length * 0.8 && raggedLeft && c.lines.length >= 3);
+}
