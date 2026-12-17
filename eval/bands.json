@@ -110,6 +110,13 @@
      "value": 1.0,
      "max_score": 3,
      "why": "test case requires all parquet shards to load"
+    },
+    {
+     "metric": "missing_group_labels",
+     "op": ">",
+     "value": 0,
+     "max_score": 4,
+     "why": "Fable review round 4"
     }
    ],
    "pass": 3
@@ -581,8 +588,16 @@
    },
    "anchors_from_sheet": "1: Headers flattened wrongly or columns merged; 3: Single-header tables clean, multi-header noisy; 5: >=95% exact cells",
    "basis": "sheet: 5 = >=95% exact cells. 1 = 0.30, 3 = 0.70 ASSUMED",
-   "measure": "exact (normalised, sign/exponent preserved) match of GT cells",
-   "caps": [],
+   "measure": "exact (normalised, sign/exponent preserved) match of GT cells; capped at 4 if any ground-truth spanning/group header label is absent from the output header for the columns it spans",
+   "caps": [
+    {
+     "metric": "missing_group_labels",
+     "op": ">",
+     "value": 0,
+     "max_score": 4,
+     "why": "Fable review round 4"
+    }
+   ],
    "pass": 4
   },
   "RES-02": {

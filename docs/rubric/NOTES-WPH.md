@@ -234,3 +234,11 @@ Four claims from the tables/data product agent, each checked against code, groun
 - Why needed: three scorers compared a hand-normalised or layout-dependent ground truth shape against a tool's more literal output; each time the page image said both were fair readings.
 - Why not right first: matching was written against the first output seen (one heading, one header line).
 - Next time: when GT has a normalisation (stems, repeated group labels, header lines), write the rule that compares the printed content, and say it in the GT note and here; one-to-one whenever items can repeat.
+
+## Review round 4b (harness-r4b branch)
+
+Fable's rulings on round 4: the per-column joined-header comparison for RES-01 stays, but the 5 does not, because the rubric's own anchors for RES-01 are about multi-level headers and the tool drops the printed group label "0.25c Position" (header and headerRows).
+- New cap in `eval/bands.json` for RES-01 and NEWS-05: `missing_group_labels > 0` -> max score 4, why "Fable review round 4". Rule (`recipes.group_labels`, `recipes.group_labels_missing`): for a GT table with `header_rows` > 1 a group/spanning label is (a) a non-empty cell of a header row other than the last whose following cells in that row are empty (spans to the next non-empty cell; NEWS-05 "ARRIVE", "LEAVE"), or (b) the whole-word prefix shared by two or more adjacent cells of a header row when each has more text after it (RES-01 "0.25c Position"). It counts as present when it matches (normalised, fuzzy 90, the harness `contains_fuzzy` default) the output's header text of at least one spanned column, taken from the joined `header` or any `headerRows` line (plain CSV/JSON tables: the first `header_rows` rows). No table found = all labels missing. Only RES-01 and NEWS-05 have GT with `header_rows` > 1 (checked every ground-truth file); other tables goals report the metric (0) but carry no cap.
+- Measured on the current build: RES-01 0.965 (score 5) -> 4; NEWS-05 stays 1 (row recovery 0.0; its two labels are missing too but the cap does not bind).
+- MAN-01 hand re-derivation: `docs/rubric/rederive.md` (34/36 agree; 2 disagreements, one cause: the product dropped "driver's" in one step, so the harness loses two pairs; by hand 1.0 = score 5, harness 0.971 = 4).
+- Tests: `eval/tests/test_round4.py` (generated fixtures).

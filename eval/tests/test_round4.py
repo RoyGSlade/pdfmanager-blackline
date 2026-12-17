@@ -70,3 +70,44 @@ def test_unprinted_sub_entry_stem():
     assert not tc_misc_03.same_entry("cramer—portrait", "crowley (father)—portrait")        # another parent
     assert not tc_misc_03.same_entry("cramer—portrait", "cramer (mrs. mary grant), address—kindness")   # another sub-entry
     assert not tc_misc_03.same_entry("bible for all", "bible—destroying")
+
+
+# ---- round 4b: group / spanning header labels cap RES-01 and NEWS-05 (Fable review round 4)
+def _gt_two_level():
+    return [["r/R", "0.25c Position ΔX", "0.25c Position ΔY", "Airfoil"], ["-", "(in)", "(in)", "-"], ["0.1", "9.3", "0", "RC"]]
+
+
+def test_group_labels_prefix_and_span_rules():
+    assert R.group_labels(_gt_two_level(), 2) == [("0.25c Position", [1, 2])]
+    gt = [["ARRIVE", "", "LEAVE", ""], ["From A", "", "For B", ""], ["Aus", "Feb 1", "Mar", "Feb 3"]]
+    assert R.group_labels(gt, 2) == [("ARRIVE", [0, 1]), ("LEAVE", [2, 3])]
+    assert R.group_labels(gt, 1) == []          # single-header table: no group labels
+    assert R.group_labels([["a", "b"], ["c", "d"]], 2) == []
+
+
+def test_missing_group_label_is_counted_and_found_in_either_header_form():
+    gt = _gt_two_level()
+    dropped = U.Table([["r/R -", "ΔX (in)", "ΔY (in)", "Airfoil -"]], header_joined=True, header_lines=[["r/R", "ΔX", "ΔY", "Airfoil"], ["-", "(in)", "(in)", "-"]])
+    assert R.group_labels_missing(gt, 2, dropped) == (1, ["0.25c Position"])
+    assert R.group_labels_missing(gt, 2, None) == (1, ["0.25c Position"])
+    joined = U.Table([["r/R -", "0.25c Position ΔX (in)", "ΔY (in)", "Airfoil -"]], header_joined=True)
+    assert R.group_labels_missing(gt, 2, joined)[1] == []
+    lines_only = U.Table([["r/R -", "ΔX (in)", "ΔY (in)", "Airfoil -"]], header_joined=True, header_lines=[["", "0.25c Position", "", ""], ["r/R", "ΔX", "ΔY", "Airfoil"]])
+    assert R.group_labels_missing(gt, 2, lines_only)[1] == []
+    plain = U.Table([gt[0], gt[1], gt[2]])       # CSV table read as printed (not joined)
+    assert R.group_labels_missing(gt, 2, plain)[1] == []
+
+
+def test_match_table_reports_missing_labels_and_cap_applies():
+    import json
+    from harness import metrics as M
+    gt = _gt_two_level()
+    t = U.Table([["r/R -", "ΔX (in)", "ΔY (in)", "Airfoil -"], ["0.1", "9.3", "0", "RC"]], header_joined=True)
+    rep: dict = {}
+    R.match_table(gt, [t], header_rows=2, report=rep)
+    assert rep["group_labels"] == 1 and rep["missing"] == ["0.25c Position"]
+    bands = json.loads((Path(__file__).resolve().parents[1] / "bands.json").read_text())["goals"]
+    for goal in ("RES-01", "NEWS-05"):
+        score, hit = M.apply_caps(5, bands[goal], {"missing_group_labels": 1, "parquet_load_rate": 1.0})
+        assert score == 4 and "Fable review round 4" in hit[0]
+        assert M.apply_caps(5, bands[goal], {"missing_group_labels": 0, "parquet_load_rate": 1.0})[0] == 5
