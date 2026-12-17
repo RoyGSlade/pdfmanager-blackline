@@ -31,7 +31,7 @@ This is an estimate, not a measurement; phase 0 produces the measured baseline.
 ## Findings that change the work
 
 1. **30 of the 83 corpus PDFs are cut off.** They end mid-file with no
-   trailer (`eval/corpus_damaged.csv`). The copies in Drive have the sizes the
+   trailer (`drive_copy = cut_off` in `eval/corpus_manifest.csv`). The copies in Drive have the sizes the
    manifest lists, so the cut happened when the corpus was gathered, not in
    transit. 19 of the 36 test cases name at least one cut file, and for 9 of them
    every sample file is cut.
