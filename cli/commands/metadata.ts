@@ -22,7 +22,7 @@ export default makeWp3Command({
   async build({ doc, pages, wordOptions }) {
     const input = [];
     for (const p of pages) {
-      const pw = await getPageWords(doc, p, wordOptions);
+      const pw = await getPageWords(doc, p, { ...wordOptions, deskewMinAngle: 1 });
       input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words });
     }
     const m = extractReportMetadata(input);
