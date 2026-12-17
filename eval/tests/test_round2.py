@@ -260,3 +260,18 @@ def test_book02_counts_unjoined_soft_hyphen_even_when_next_fragment_is_displaced
     assert good == [0.0] and un == 1
     good, un = B2.site_results([item], "All history disproves this. No one is more desirous")
     assert good == [1.0] and un == 0
+
+
+# ------------------------------------------------------------------ coordinator defects: BOOK-05 probes, RES-03 normalisation
+def test_book05_probes_come_from_page_images_not_the_text_layer():
+    from harness.cases import tc_book_05 as B5
+    for name in B5.FILES:
+        words = B5.PROBES["files"][name]["words"]
+        assert words and all(len(w) >= 6 and w == w.lower() for w in words)
+
+
+def test_res03_raw_comparison_matches_unicode_tokens_but_not_flattened_ones():
+    from harness.cases import tc_res_03 as R3
+    tok = "y = [y1, y2]ᵀ and 0.008 m³/s"
+    assert tok in R3._ws("y =  [y1, y2]ᵀ\nand 0.008 m³/s")
+    assert tok not in R3._ws("y = [y1, y2]T and 0.008 m3/s")
