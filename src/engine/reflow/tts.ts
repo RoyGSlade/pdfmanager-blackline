@@ -147,7 +147,7 @@ function speakable(text: string): string {
   t = speakRomanNumerals(t);
   t = t.replace(/&c\./g, 'et cetera').replace(/\s&\s/g, ' and ');
   // dashes stay: voices pause on them, and they are part of the sentence as printed
-  t = t.replace(/\s+,/g, ',').replace(/,\s*,/g, ',');
+  t = t.replace(/\s*\u2014\s*/g, '\u2014').replace(/\s+,/g, ',').replace(/,\s*,/g, ',');
   t = stripOrphanSymbols(t);
   t = balanceQuotes(t);
   return t.replace(/\s{2,}/g, ' ').trim();

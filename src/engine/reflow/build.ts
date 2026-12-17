@@ -216,7 +216,9 @@ function cleanText(text: string, opts: Required<Pick<ReflowOptions, 'repairOcr' 
 export function tidySpacing(text: string): string {
   return text
     .replace(/\s+/g, ' ')
-    .replace(/\s*\u2014\s*/g, '\u2014')
+    // a dash with a space on one side only is a word-box artefact; a spaced dash on both sides is the source's style and stays
+    .replace(/(\S)\s+\u2014(?=\S)/g, '$1\u2014')
+    .replace(/(\S)\u2014\s+(?=\S)/g, '$1\u2014')
     .replace(/\s+([,.;:!?\u2026)\]\u201d])/g, '$1')
     .replace(/([(\[\u201c])\s+/g, '$1')
     .replace(/\s+(\u2019)(?=\s|$)/g, '$1')

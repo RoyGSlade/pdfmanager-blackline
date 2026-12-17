@@ -184,7 +184,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   segments = tabled.rest;
   let raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
   // lines that ran across a gutter the river finder missed: cut them at the page's own column grid and build again
-  const cuts = gutterCuts(raw, stats.wordHeight);
+  const cuts = kind === 'newspaper' ? gutterCuts(raw, stats.wordHeight) : [];
   if (cuts.length) {
     const extra = cuts.map(c => c);
     segments = buildSegments(textWords, stats, rivers, [...vRules.map(r => r.box), ...extra]);
@@ -552,7 +552,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
     if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
     // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
-    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)) { c.type = 'header'; continue; }
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }

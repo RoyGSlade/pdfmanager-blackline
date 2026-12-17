@@ -170,4 +170,10 @@ describe('fix round: reflow and speech', () => {
     ];
     expect(splitParagraphs(lines, false)).toHaveLength(2);
   });
+
+  it('closes a one-sided dash space and keeps a spaced dash', async () => {
+    const { tidySpacing } = await import('../build');
+    expect(tidySpacing('hair\u2014 what a mass')).toBe('hair\u2014what a mass');
+    expect(tidySpacing('simulated \u2014 Residual gas')).toBe('simulated \u2014 Residual gas');
+  });
 });
