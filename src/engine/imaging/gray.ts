@@ -47,6 +47,8 @@ interface PutImageContext {
   putImageData(data: unknown, x: number, y: number): void;
 }
 
+const littleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
 /** Draws a gray image onto a fresh platform canvas. */
 export function grayToCanvas(platform: Platform, gray: GrayImage): PlatformCanvas {
   const canvas = platform.createCanvas(gray.width, gray.height);
@@ -54,12 +56,19 @@ export function grayToCanvas(platform: Platform, gray: GrayImage): PlatformCanva
   const img = ctx.createImageData(gray.width, gray.height);
   const out = img.data;
   const n = gray.width * gray.height;
-  for (let i = 0, j = 0; i < n; i++, j += 4) {
-    const v = gray.data[i];
-    out[j] = v;
-    out[j + 1] = v;
-    out[j + 2] = v;
-    out[j + 3] = 255;
+  if (littleEndian && out.byteOffset % 4 === 0) {
+    // One 32-bit store per pixel (RGBA bytes 0xv v v ff read as a little-endian word).
+    const out32 = new Uint32Array(out.buffer, out.byteOffset, n);
+    const src = gray.data;
+    for (let i = 0; i < n; i++) out32[i] = 0xff000000 | (src[i] * 0x010101);
+  } else {
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const v = gray.data[i];
+      out[j] = v;
+      out[j + 1] = v;
+      out[j + 2] = v;
+      out[j + 3] = 255;
+    }
   }
   ctx.putImageData(img, 0, 0);
   return canvas;
@@ -118,29 +127,59 @@ export function resizeGray(g: GrayImage, scale: number): GrayImage {
       }
     }
   } else {
-    const cubic = (t: number): [number, number, number, number] => {
-      const t2 = t * t;
-      const t3 = t2 * t;
-      return [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2];
-    };
+    // Separable Catmull-Rom (identical arithmetic to the 4x4 form, 8 instead of 16 reads per pixel, no closures).
     const W = g.width;
     const H = g.height;
-    const px = (x: number, y: number) => g.data[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+    const src = g.data;
+    const wxs = new Float64Array(w * 4);
+    const ixs = new Int32Array(w * 4);
+    for (let x = 0; x < w; x++) {
+      const fx = (x + 0.5) * sx - 0.5;
+      const ix = Math.floor(fx);
+      const t = fx - ix;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      wxs[x * 4] = (-t3 + 2 * t2 - t) / 2;
+      wxs[x * 4 + 1] = (3 * t3 - 5 * t2 + 2) / 2;
+      wxs[x * 4 + 2] = (-3 * t3 + 4 * t2 + t) / 2;
+      wxs[x * 4 + 3] = (t3 - t2) / 2;
+      for (let i = 0; i < 4; i++) ixs[x * 4 + i] = Math.min(W - 1, Math.max(0, ix - 1 + i));
+    }
+    // Pass 1: every source row resampled to the new width.
+    const rows = new Float64Array(w * H);
+    for (let y = 0; y < H; y++) {
+      const rb = y * W;
+      const ob = y * w;
+      for (let x = 0; x < w; x++) {
+        const k = x * 4;
+        let row = 0;
+        row += wxs[k] * src[rb + ixs[k]];
+        row += wxs[k + 1] * src[rb + ixs[k + 1]];
+        row += wxs[k + 2] * src[rb + ixs[k + 2]];
+        row += wxs[k + 3] * src[rb + ixs[k + 3]];
+        rows[ob + x] = row;
+      }
+    }
+    // Pass 2: vertical.
     for (let y = 0; y < h; y++) {
       const fy = (y + 0.5) * sy - 0.5;
       const iy = Math.floor(fy);
-      const wy = cubic(fy - iy);
+      const t = fy - iy;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const wy0 = (-t3 + 2 * t2 - t) / 2, wy1 = (3 * t3 - 5 * t2 + 2) / 2, wy2 = (-3 * t3 + 4 * t2 + t) / 2, wy3 = (t3 - t2) / 2;
+      const r0 = Math.min(H - 1, Math.max(0, iy - 1)) * w;
+      const r1 = Math.min(H - 1, Math.max(0, iy)) * w;
+      const r2 = Math.min(H - 1, Math.max(0, iy + 1)) * w;
+      const r3 = Math.min(H - 1, Math.max(0, iy + 2)) * w;
+      const ob = y * w;
       for (let x = 0; x < w; x++) {
-        const fx = (x + 0.5) * sx - 0.5;
-        const ix = Math.floor(fx);
-        const wx = cubic(fx - ix);
         let acc = 0;
-        for (let j = 0; j < 4; j++) {
-          let row = 0;
-          for (let i = 0; i < 4; i++) row += wx[i] * px(ix - 1 + i, iy - 1 + j);
-          acc += wy[j] * row;
-        }
-        out[y * w + x] = acc < 0 ? 0 : acc > 255 ? 255 : Math.round(acc);
+        acc += wy0 * rows[r0 + x];
+        acc += wy1 * rows[r1 + x];
+        acc += wy2 * rows[r2 + x];
+        acc += wy3 * rows[r3 + x];
+        out[ob + x] = acc < 0 ? 0 : acc > 255 ? 255 : Math.round(acc);
       }
     }
   }
