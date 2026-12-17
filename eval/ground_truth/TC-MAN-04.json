@@ -1,0 +1,290 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-04",
+ "goal_id": "MAN-04",
+ "kind": "headings",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 90-150 DPI pypdfium2 renders. Printed contents read at 300 DPI; each heading's PDF page located by viewing header strips/pages (printed-page numbers read from the page headers; PDF page = where the heading sits). No hidden text used. Both files are scans with many plate pages so printed page and PDF page differ.",
+ "files": [
+  {
+   "filename": "airservicemedic00deptgoog_1918-01-01.pdf",
+   "sha256": "8d997d582b08212b33a3bad91d3adffa13e5d262053fdd4e0ad5f2874beea82e",
+   "pages": 118,
+   "items": [
+    {
+     "id": "airservicemedi-a01",
+     "title": "AIR SERVICE MEDICAL MANUAL",
+     "level": 1,
+     "page": 14,
+     "role": "front",
+     "note": "title page"
+    },
+    {
+     "id": "airservicemedi-a02",
+     "title": "CONTENTS",
+     "level": 1,
+     "page": 16,
+     "role": "front",
+     "printed_page": "(3)"
+    },
+    {
+     "id": "airservicemedi-a03",
+     "title": "PREFACE",
+     "level": 1,
+     "page": 18,
+     "role": "front"
+    },
+    {
+     "id": "airservicemedi-a04",
+     "title": "PART I",
+     "level": 1,
+     "page": 22,
+     "role": "chapter",
+     "printed_page": "7",
+     "note": "Part heading sits on the same page as chapter I"
+    },
+    {
+     "id": "airservicemedi-a05",
+     "title": "CHAPTER I. AVIATION AND ITS MEDICAL PROBLEMS",
+     "level": 2,
+     "page": 22,
+     "role": "chapter",
+     "printed_page": "7",
+     "note": "printed contents lists this as \"Aviation and its medical problems\", page 7"
+    },
+    {
+     "id": "airservicemedi-a06",
+     "title": "CHAPTER II. THE SELECTION OF THE FLIER",
+     "level": 2,
+     "page": 48,
+     "role": "chapter",
+     "printed_page": "17",
+     "note": "contents p 17"
+    },
+    {
+     "id": "airservicemedi-a07",
+     "title": "CHAPTER III. CLASSIFICATION",
+     "level": 2,
+     "page": 60,
+     "role": "chapter",
+     "printed_page": "23",
+     "note": "heading as printed in body; contents says \"The classification of the flier\", p 23"
+    },
+    {
+     "id": "airservicemedi-a08",
+     "title": "CHAPTER IV. THE FLIGHT SURGEON",
+     "level": 2,
+     "page": 72,
+     "role": "chapter",
+     "printed_page": "29",
+     "note": "heading as printed in body; contents says \"The maintenance of the efficiency of the flier\", p 29"
+    }
+   ]
+  },
+  {
+   "filename": "staffmanualunit00corpgoog_1917-01-01.pdf",
+   "sha256": "7190aad2c49736c8b6fd1edf01bb36c51152c85d138aa0fb205a846840fde0e9",
+   "pages": 32,
+   "items": [
+    {
+     "id": "staffmanualuni-s01",
+     "title": "STAFF MANUAL UNITED STATES ARMY 1917",
+     "level": 1,
+     "page": 3,
+     "role": "front",
+     "note": "title page"
+    },
+    {
+     "id": "staffmanualuni-s02",
+     "title": "CONTENTS",
+     "level": 1,
+     "page": 5,
+     "role": "front"
+    },
+    {
+     "id": "staffmanualuni-s03",
+     "title": "STAFF MANUAL (War Department, Washington, August 1, 1917: paragraphs 1-4)",
+     "level": 1,
+     "page": 7,
+     "role": "front",
+     "printed_page": "5",
+     "note": "printed contents: \"Staff Manual\" p 5"
+    },
+    {
+     "id": "staffmanualuni-s04",
+     "title": "I. STAFF PRINCIPLES",
+     "level": 1,
+     "page": 9,
+     "role": "section",
+     "printed_page": "7"
+    },
+    {
+     "id": "staffmanualuni-s05",
+     "title": "II. STAFFS OF VARIOUS COMMANDS",
+     "level": 1,
+     "page": 10,
+     "role": "section",
+     "printed_page": "8"
+    },
+    {
+     "id": "staffmanualuni-s06",
+     "title": "III. THE GENERAL STAFF",
+     "level": 1,
+     "page": 11,
+     "role": "section",
+     "printed_page": "9"
+    },
+    {
+     "id": "staffmanualuni-s07",
+     "title": "4. The Chief of Staff",
+     "level": 2,
+     "page": 11,
+     "role": "section",
+     "printed_page": "9",
+     "note": "run-in bold paragraph heading"
+    },
+    {
+     "id": "staffmanualuni-s08",
+     "title": "5. The operations section",
+     "level": 2,
+     "page": 12,
+     "role": "section",
+     "printed_page": "10",
+     "note": "run-in bold paragraph heading; contents lists it on p 10"
+    },
+    {
+     "id": "staffmanualuni-s09",
+     "title": "6. The intelligence section",
+     "level": 2,
+     "page": 13,
+     "role": "section",
+     "printed_page": "11",
+     "note": "run-in bold paragraph heading"
+    },
+    {
+     "id": "staffmanualuni-s10",
+     "title": "IV. TECHNICAL AND ADMINISTRATIVE STAFF",
+     "level": 1,
+     "page": 14,
+     "role": "section",
+     "printed_page": "12"
+    },
+    {
+     "id": "staffmanualuni-s11",
+     "title": "8. The record section",
+     "level": 2,
+     "page": 15,
+     "role": "section",
+     "printed_page": "13",
+     "note": "run-in bold paragraph heading"
+    },
+    {
+     "id": "staffmanualuni-s12",
+     "title": "9. Inspection section",
+     "level": 2,
+     "page": 15,
+     "role": "section",
+     "printed_page": "13",
+     "note": "run-in bold paragraph heading"
+    },
+    {
+     "id": "staffmanualuni-s13",
+     "title": "V. AIDES",
+     "level": 1,
+     "page": 18,
+     "role": "section",
+     "printed_page": "16"
+    },
+    {
+     "id": "staffmanualuni-s14",
+     "title": "VI. HEADQUARTERS TROOP",
+     "level": 1,
+     "page": 18,
+     "role": "section",
+     "printed_page": "16"
+    },
+    {
+     "id": "staffmanualuni-s15",
+     "title": "VII. ORDERS",
+     "level": 1,
+     "page": 18,
+     "role": "section",
+     "printed_page": "16"
+    },
+    {
+     "id": "staffmanualuni-s16",
+     "title": "VIII. MESSAGES",
+     "level": 1,
+     "page": 19,
+     "role": "section",
+     "printed_page": "17"
+    },
+    {
+     "id": "staffmanualuni-s17",
+     "title": "IX. MESSAGE CENTER",
+     "level": 1,
+     "page": 20,
+     "role": "section",
+     "printed_page": "18"
+    },
+    {
+     "id": "staffmanualuni-s18",
+     "title": "X. PRESS REPRESENTATIVES AND CENSORSHIP",
+     "level": 1,
+     "page": 20,
+     "role": "section",
+     "printed_page": "18"
+    },
+    {
+     "id": "staffmanualuni-s19",
+     "title": "XI. FOREIGN ATTACHÉS",
+     "level": 1,
+     "page": 20,
+     "role": "section",
+     "printed_page": "18"
+    },
+    {
+     "id": "staffmanualuni-s20",
+     "title": "XII. COORDINATION AND COOPERATION",
+     "level": 1,
+     "page": 21,
+     "role": "section",
+     "printed_page": "19"
+    },
+    {
+     "id": "staffmanualuni-s21",
+     "title": "XIII. BRIGADE ADJUTANT",
+     "level": 1,
+     "page": 22,
+     "role": "section",
+     "printed_page": "20"
+    },
+    {
+     "id": "staffmanualuni-s22",
+     "title": "XIV. STAFF INTERCOURSE, TACT, MANNERS, ETC.",
+     "level": 1,
+     "page": 22,
+     "role": "section",
+     "printed_page": "20"
+    },
+    {
+     "id": "staffmanualuni-s23",
+     "title": "Appendix B",
+     "level": 1,
+     "page": 25,
+     "role": "back",
+     "note": "page printed number absent; heading as printed, diagram plate"
+    },
+    {
+     "id": "staffmanualuni-s24",
+     "title": "APPENDIX C. WAR DIARY",
+     "level": 1,
+     "page": 27,
+     "role": "back",
+     "printed_page": "21"
+    }
+   ]
+  }
+ ]
+}

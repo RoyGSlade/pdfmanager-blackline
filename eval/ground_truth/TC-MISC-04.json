@@ -1,0 +1,319 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MISC-04",
+ "goal_id": "MISC-04",
+ "kind": "phrases",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of the first index page (PDF page 2, printed iv) of each file; authors/proper nouns and index titles transcribed from the image. No boxes recorded. Only one page per file covered.",
+ "files": [
+  {
+   "filename": "sim_dial_1906_41_index_1906-01-01.pdf",
+   "sha256": "37a47fdffb558fe74ff6917e3dbeae06acf79ef00f338a8702f74fcf7b65cb97",
+   "pages": 7,
+   "items": [
+    {
+     "text": "May Estelle Cook",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-001"
+    },
+    {
+     "text": "Edwin Erle Sparks",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-002"
+    },
+    {
+     "text": "Percy F. Bicknell",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-003"
+    },
+    {
+     "text": "H. Parker Willis",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-004"
+    },
+    {
+     "text": "Charles H. A. Wager",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-005"
+    },
+    {
+     "text": "William Morton Payne",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-006"
+    },
+    {
+     "text": "Edith Kellogg Dunton",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-007"
+    },
+    {
+     "text": "John J. Halsey",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-008"
+    },
+    {
+     "text": "L. E. Robinson",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-009"
+    },
+    {
+     "text": "Anna Benneson McMahan",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-010"
+    },
+    {
+     "text": "T. D. A. Cockerell",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-011"
+    },
+    {
+     "text": "Lawrence J. Burpee",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-012"
+    },
+    {
+     "text": "James R. Angell",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-013"
+    },
+    {
+     "text": "F. B. Sanborn",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-014"
+    },
+    {
+     "text": "Annie Russell Marble",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-015"
+    },
+    {
+     "text": "Wallace Rice",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-016"
+    },
+    {
+     "text": "Josiah Renick Smith",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-017"
+    },
+    {
+     "text": "Walter L. Fleming",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-018"
+    },
+    {
+     "text": "Frederick J. Turner",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_190-019"
+    },
+    {
+     "text": "Peer Gynt",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 309",
+     "id": "MISC-04-sim_dial_190-020"
+    },
+    {
+     "text": "Pre-Raphaelite Brotherhood, More of the",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 444",
+     "id": "MISC-04-sim_dial_190-021"
+    },
+    {
+     "text": "Washington as Housekeeper and Farmer",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 237",
+     "id": "MISC-04-sim_dial_190-022"
+    }
+   ]
+  },
+  {
+   "filename": "sim_dial_1910_48_index_1910-01-01.pdf",
+   "sha256": "beaee79a6cd61169e0efc4108ef0673d831e335b3f6906f97cda72233bf27a8b",
+   "pages": 7,
+   "items": [
+    {
+     "text": "Clark S. Northup",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-001"
+    },
+    {
+     "text": "Edward E. Hale, Jr.",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-002"
+    },
+    {
+     "text": "Louis James Block",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-003"
+    },
+    {
+     "text": "James W. Tupper",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-004"
+    },
+    {
+     "text": "Lewis Nathaniel Chase",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-005"
+    },
+    {
+     "text": "Charles H. Cooper",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-006"
+    },
+    {
+     "text": "W. H. Johnson",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-007"
+    },
+    {
+     "text": "Raymond Pearl",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-008"
+    },
+    {
+     "text": "H. E. Coblentz",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-009"
+    },
+    {
+     "text": "F. H. Hodder",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-010"
+    },
+    {
+     "text": "Lewis Piaget Shanks",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-011"
+    },
+    {
+     "text": "Anna Benneson McMahan",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-012"
+    },
+    {
+     "text": "Lawrence J. Burpee",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-013"
+    },
+    {
+     "text": "T. D. A. Cockerell",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-014"
+    },
+    {
+     "text": "William Morton Payne",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-015"
+    },
+    {
+     "text": "Percy F. Bicknell",
+     "category": "name",
+     "page": 2,
+     "note": "author column",
+     "id": "MISC-04-sim_dial_191-016"
+    },
+    {
+     "text": "Announcement of Spring Books, 1910",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 207",
+     "id": "MISC-04-sim_dial_191-017"
+    },
+    {
+     "text": "1910",
+     "category": "year",
+     "page": 2,
+     "note": "in the Announcement of Spring Books, 1910 line",
+     "id": "MISC-04-sim_dial_191-018"
+    },
+    {
+     "text": "Shaw, Bernard, in France",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 229",
+     "id": "MISC-04-sim_dial_191-019"
+    },
+    {
+     "text": "Whitman, Marcus, Once More",
+     "category": "phrase",
+     "page": 2,
+     "note": "index title, page 427",
+     "id": "MISC-04-sim_dial_191-020"
+    }
+   ]
+  }
+ ]
+}

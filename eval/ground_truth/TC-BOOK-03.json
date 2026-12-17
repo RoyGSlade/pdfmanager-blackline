@@ -1,0 +1,448 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-BOOK-03",
+ "goal_id": "BOOK-03",
+ "kind": "tts_lint",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops (pypdfium2) with the image viewer. Both files are short verse books with no running headers, page numbers or footnotes inside the text, so 'noise' items are the non-text marks a TTS reader would meet (library labels, handwritten shelf marks, list of illustrations, plate caption, stanza numbers); 'sentence' items are verse sentences that wrap over a printed line break (indented turnover line, hyphenated line end). No footnote items exist in either file. No text layer, OCR or PDFManager output used.",
+ "files": [
+  {
+   "filename": "hannahjane00lockgoog_1882-01-01.pdf",
+   "sha256": "29208dc64b078ebb9a625f48e3d1ba6596f1564bdc3a7ce521a5c1cb04f4ea26",
+   "pages": 50,
+   "items": [
+    {
+     "id": "BOOK-03-hannahjane-001",
+     "type": "noise",
+     "page": 14,
+     "text": "PS2248 L8 H3 1882",
+     "note": "Handwritten library shelf mark at the top of the copyright page."
+    },
+    {
+     "id": "BOOK-03-hannahjane-002",
+     "type": "noise",
+     "page": 14,
+     "text": "COPYRIGHT, 1881,"
+    },
+    {
+     "id": "BOOK-03-hannahjane-003",
+     "type": "noise",
+     "page": 14,
+     "text": "LEE AND SHEPARD.",
+     "note": "The word 'BY' before it falls outside the crop and was not read."
+    },
+    {
+     "id": "BOOK-03-hannahjane-004",
+     "type": "noise",
+     "page": 14,
+     "text": "UNIVERSITY PRESS: JOHN WILSON & SON, CAMBRIDGE.",
+     "note": "First letters of 'UNIVERSITY' fall outside the crop; read from a wider low-resolution view as well (medium)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-005",
+     "type": "noise",
+     "page": 10,
+     "text": "\"The great house crowded full of guests.\"",
+     "note": "Plate caption under the frontispiece engraving."
+    },
+    {
+     "id": "BOOK-03-hannahjane-006",
+     "type": "noise",
+     "page": 15,
+     "text": "LIST OF ILLUSTRATIONS."
+    },
+    {
+     "id": "BOOK-03-hannahjane-007",
+     "type": "noise",
+     "page": 15,
+     "text": "Designed by S. G. McCUTCHEON and E. H. GARRETT."
+    },
+    {
+     "id": "BOOK-03-hannahjane-008",
+     "type": "noise",
+     "page": 15,
+     "text": "Arranged and Engraved By GEORGE T. ANDREW."
+    },
+    {
+     "id": "BOOK-03-hannahjane-009",
+     "type": "noise",
+     "page": 15,
+     "text": "PAGE",
+     "note": "Column label of the list of illustrations."
+    },
+    {
+     "id": "BOOK-03-hannahjane-010",
+     "type": "noise",
+     "page": 15,
+     "text": "\"The great house crowded full of guests\" Frontispiece."
+    },
+    {
+     "id": "BOOK-03-hannahjane-011",
+     "type": "noise",
+     "page": 15,
+     "text": "\"At her old home in Piketon\" 7",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-012",
+     "type": "noise",
+     "page": 15,
+     "text": "\"Her fingers then were taper and her skin as white as milk\" 9",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-013",
+     "type": "noise",
+     "page": 15,
+     "text": "\"I was but little better. True, I'd longer been at school\" 11",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-014",
+     "type": "noise",
+     "page": 15,
+     "text": "\"Her form is thin and angular\" 13",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-015",
+     "type": "noise",
+     "page": 15,
+     "text": "\"And everywhere I hold my place among the greatest men\" 15",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-016",
+     "type": "noise",
+     "page": 15,
+     "text": "\"When they all crowd around me, stately dames and brilliant belles\" 17",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-017",
+     "type": "noise",
+     "page": 15,
+     "text": "\"I can't forget—just at this point another form appears\" 19",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-018",
+     "type": "noise",
+     "page": 15,
+     "text": "\"An office with a stove and desk, and books perhaps a score\" 20",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-019",
+     "type": "noise",
+     "page": 15,
+     "text": "\"I well remember, when my coat (the only one I had)\" 21",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-020",
+     "type": "noise",
+     "page": 15,
+     "text": "\"She made herself most willingly a household drudge and slave\" 23",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-021",
+     "type": "noise",
+     "page": 15,
+     "text": "\"I was her altar, and her love the sacrificial flame\" 25",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-022",
+     "type": "noise",
+     "page": 15,
+     "text": "\"She made me take the stump each fall\" 27",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-023",
+     "type": "noise",
+     "page": 15,
+     "text": "\"On the bench at thirty-three\" 29",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-024",
+     "type": "noise",
+     "page": 15,
+     "text": "\"First break her heart with cold neglect\" 30",
+     "note": "List of illustrations entry with its page number (dot leaders dropped)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-025",
+     "type": "noise",
+     "page": 15,
+     "text": "Tail-piece 31"
+    },
+    {
+     "id": "BOOK-03-hannahjane-026",
+     "type": "sentence",
+     "page": 18,
+     "text": "Her fingers then were taper, and her skin was white as milk,",
+     "note": "Verse line wrapped with an indented turnover line (milk,)."
+    },
+    {
+     "id": "BOOK-03-hannahjane-027",
+     "type": "sentence",
+     "page": 18,
+     "text": "Her brown hair—what a mass it was! and soft and fine as silk;",
+     "note": "Wrapped verse line; contains an exclamation inside the sentence."
+    },
+    {
+     "id": "BOOK-03-hannahjane-028",
+     "type": "sentence",
+     "page": 18,
+     "text": "Were full of crooked pot-hooks, and the worst orthography.",
+     "note": "Hyphenated line end 'orthog-/raphy'; joined here."
+    },
+    {
+     "id": "BOOK-03-hannahjane-029",
+     "type": "sentence",
+     "page": 18,
+     "text": "Her \"dear\" she spelled with double e, and \"kiss\" with single s;",
+     "note": "Wrapped verse line with italic letters e and s."
+    },
+    {
+     "id": "BOOK-03-hannahjane-030",
+     "type": "sentence",
+     "page": 18,
+     "text": "But when one's crazed with passion, what's a letter more or less?",
+     "note": "Wrapped verse line."
+    },
+    {
+     "id": "BOOK-03-hannahjane-031",
+     "type": "sentence",
+     "page": 21,
+     "text": "She blundered in her writing, and she blundered when she spoke,"
+    },
+    {
+     "id": "BOOK-03-hannahjane-032",
+     "type": "sentence",
+     "page": 21,
+     "text": "Her form and face far, far outweighed the blunders of her tongue."
+    },
+    {
+     "id": "BOOK-03-hannahjane-033",
+     "type": "sentence",
+     "page": 21,
+     "text": "My tongue and pen were run, perhaps, a trifle more by rule;"
+    },
+    {
+     "id": "BOOK-03-hannahjane-034",
+     "type": "sentence",
+     "page": 21,
+     "text": "But that was all: the neighbors round, who knew us through and through, Spoke but the truth in calling her the better of the two.",
+     "note": "Sentence runs over two verse lines, the first of which wraps."
+    },
+    {
+     "id": "BOOK-03-hannahjane-035",
+     "type": "sentence",
+     "page": 22,
+     "text": "How changed she is! the light of youth has faded from her eyes;"
+    },
+    {
+     "id": "BOOK-03-hannahjane-036",
+     "type": "sentence",
+     "page": 22,
+     "text": "Her wavy hair is gone—that loss the coiffeur's art supplies;"
+    },
+    {
+     "id": "BOOK-03-hannahjane-037",
+     "type": "sentence",
+     "page": 22,
+     "text": "The beauty rare that more than hid that great defect is gone."
+    },
+    {
+     "id": "BOOK-03-hannahjane-038",
+     "type": "sentence",
+     "page": 26,
+     "text": "When they all crowd around me, stately dames and brilliant belles, And yield to me the homage that all great success compels,",
+     "note": "Two verse lines, first wraps."
+    },
+    {
+     "id": "BOOK-03-hannahjane-039",
+     "type": "sentence",
+     "page": 26,
+     "text": "From Homer down to Thackeray, and Swedenborg on \"Hell,\""
+    },
+    {
+     "id": "BOOK-03-hannahjane-040",
+     "type": "sentence",
+     "page": 26,
+     "text": "I can't forget that from these streams my wife has never quaffed,"
+    },
+    {
+     "id": "BOOK-03-hannahjane-041",
+     "type": "sentence",
+     "page": 26,
+     "text": "Has never with Ophelia wept, nor with Jack Falstaff laughed;"
+    },
+    {
+     "id": "BOOK-03-hannahjane-042",
+     "type": "sentence",
+     "page": 26,
+     "text": "Of authors, actors, artists—why, she hardly knows the names;"
+    },
+    {
+     "id": "BOOK-03-hannahjane-043",
+     "type": "sentence",
+     "page": 29,
+     "text": "I can't forget—— Just at this point another form appears,—"
+    },
+    {
+     "id": "BOOK-03-hannahjane-044",
+     "type": "sentence",
+     "page": 29,
+     "text": "And wonder what my share would be if Justice should divide."
+    },
+    {
+     "id": "BOOK-03-hannahjane-045",
+     "type": "sentence",
+     "page": 29,
+     "text": "I wrestled with my books; her task was harder far than mine—"
+    },
+    {
+     "id": "BOOK-03-hannahjane-046",
+     "type": "sentence",
+     "page": 29,
+     "text": "'Twas to make two hundred dollars do the work for us of nine."
+    }
+   ]
+  },
+  {
+   "filename": "motherhomeheaven00daws_1880-01-01.pdf",
+   "sha256": "07b82e5c1a1f266bf22b96027a37631ea4f0535a416fa8194ddefec6c90e0ede",
+   "pages": 6,
+   "items": [
+    {
+     "id": "BOOK-03-motherhome-001",
+     "type": "noise",
+     "page": 1,
+     "text": "PS 1524 .D7 M6",
+     "note": "Handwritten shelf mark on the front cover (also on PDF page 5)."
+    },
+    {
+     "id": "BOOK-03-motherhome-002",
+     "type": "noise",
+     "page": 5,
+     "text": "PS 1524 .D7 M6",
+     "note": "Handwritten shelf mark, second copy of the same mark."
+    },
+    {
+     "id": "BOOK-03-motherhome-003",
+     "type": "noise",
+     "page": 2,
+     "text": "LIBRARY OF CONGRESS 0 016 112 350 A",
+     "note": "Barcode label with printed number (same label also on PDF page 6, not re-read at high resolution)."
+    },
+    {
+     "id": "BOOK-03-motherhome-004",
+     "type": "noise",
+     "page": 3,
+     "text": "LIBRARY OF CONGRESS 0 016 112 350 A",
+     "note": "Barcode label at the top of the poem page."
+    },
+    {
+     "id": "BOOK-03-motherhome-005",
+     "type": "noise",
+     "page": 3,
+     "text": "5983",
+     "note": "Pencil accession number beside a faint round stamp (stamp text illegible: [illegible])."
+    },
+    {
+     "id": "BOOK-03-motherhome-006",
+     "type": "noise",
+     "page": 3,
+     "text": "By J. H. Daw",
+     "note": "Handwritten attribution, cut off at the right edge of the page; the rest is [illegible]."
+    },
+    {
+     "id": "BOOK-03-motherhome-007",
+     "type": "noise",
+     "page": 3,
+     "text": "1",
+     "note": "Stanza number printed above stanza 1 (arguable noise)."
+    },
+    {
+     "id": "BOOK-03-motherhome-008",
+     "type": "noise",
+     "page": 3,
+     "text": "2",
+     "note": "Stanza number printed above stanza 2 (arguable noise)."
+    },
+    {
+     "id": "BOOK-03-motherhome-009",
+     "type": "noise",
+     "page": 3,
+     "text": "3",
+     "note": "Stanza number printed above stanza 3 (arguable noise)."
+    },
+    {
+     "id": "BOOK-03-motherhome-010",
+     "type": "noise",
+     "page": 3,
+     "text": "4",
+     "note": "Stanza number printed above stanza 4 (arguable noise)."
+    },
+    {
+     "id": "BOOK-03-motherhome-011",
+     "type": "noise",
+     "page": 3,
+     "text": "—Copyright, 1880, by J. H. Dawson.",
+     "note": "Printed copyright line under the poem."
+    },
+    {
+     "id": "BOOK-03-motherhome-012",
+     "type": "sentence",
+     "page": 3,
+     "text": "Mem'ries, like a rising sea, Flood my heart, mine eyes bedew, Mingling tears and prayers to be Like my Mother, pure and true.",
+     "note": "Verse lines, sentence runs over four lines."
+    },
+    {
+     "id": "BOOK-03-motherhome-013",
+     "type": "sentence",
+     "page": 3,
+     "text": "Hearts whose fibres interwove, Binding each in warm embrace, Lips whose only law was love: These made Home a happy place."
+    },
+    {
+     "id": "BOOK-03-motherhome-014",
+     "type": "sentence",
+     "page": 3,
+     "text": "Fadeless beauty, shadeless light, Pure, eternal blessedness."
+    },
+    {
+     "id": "BOOK-03-motherhome-015",
+     "type": "sentence",
+     "page": 3,
+     "text": "All that's good, and bright, and fair, Friends from Earth we loved the best, Home and Mother, all are there; Heav'n be my eternal rest!"
+    },
+    {
+     "id": "BOOK-03-motherhome-016",
+     "type": "sentence",
+     "page": 3,
+     "text": "Name that crowns with matchless grace, Saint and Angel, Earth and Heav'n.",
+     "note": "Print damaged by a smear over 'with' (legible)."
+    },
+    {
+     "id": "BOOK-03-motherhome-017",
+     "type": "sentence",
+     "page": 3,
+     "text": "Yet, were all thy love has bought, Save Thyself, on me bestowed, Mother, Home and Heav'n were naught, Naught, without my Saviour-God."
+    },
+    {
+     "id": "BOOK-03-motherhome-018",
+     "type": "sentence",
+     "page": 3,
+     "text": "Welling up from hidden springs, Nestling down from heights above:"
+    }
+   ]
+  }
+ ]
+}

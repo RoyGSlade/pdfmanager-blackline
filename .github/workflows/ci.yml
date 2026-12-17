@@ -28,11 +28,11 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm run test:unit
-
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
+
+      - name: Unit tests
+        run: npm run test:unit
 
       - name: Browser smoke tests
         run: npm run test:e2e

@@ -1,0 +1,327 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-01",
+ "goal_id": "MAN-01",
+ "kind": "steps",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI half-page crops (pypdfium2) with the image viewer; step numbers as printed in parentheses, text_start = first words of each numbered paragraph. FM 17-71 pages are drill and weapon-handling procedures; FM 16-100 is a doctrinal text whose numbered sub-paragraphs (1), (2), ... are used as the numbered sequences. Callouts: only one NOTE was found on the pages read; no WARNING/CAUTION seen. Only the pages named were read (not the whole file); lettered sub-lists (a)-(d) and paragraph numbers were not annotated.",
+ "files": [
+  {
+   "filename": "FM17-71_1943-09-27.pdf",
+   "sha256": "a96005ee051104565c6ada77f344dfd603d43e6114e4c8072925ea900d9f8ba0",
+   "pages": 50,
+   "items": [
+    {
+     "id": "MAN-01-fm17-71-p08-calloff",
+     "page": 8,
+     "section": "d. To call off (squad drill, mounted/dismounted)",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Squad leader."
+      },
+      {
+       "number": "(2)",
+       "text_start": "Assistant squad leader."
+      },
+      {
+       "number": "(3)",
+       "text_start": "Numbered members in succession."
+      },
+      {
+       "number": "(4)",
+       "text_start": "Driver."
+      }
+     ],
+     "callouts": [],
+     "note": "Printed page 4."
+    },
+    {
+     "id": "MAN-01-fm17-71-p08-change",
+     "page": 8,
+     "section": "e. To change designation and duties",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "The man designated to fall out moves to the driver's post by the shortest route at double time."
+      },
+      {
+       "number": "(2)",
+       "text_start": "The men on his left close smartly to the right to fill the vacant file."
+      },
+      {
+       "number": "(3)",
+       "text_start": "If the movement in (2) above vacates the left flank post of the front rank"
+      },
+      {
+       "number": "(4)",
+       "text_start": "Members immediately \"Call off\" their new designations."
+      }
+     ],
+     "callouts": [],
+     "note": "Step (4) is on PDF page 9 (printed page 5); (3) runs across the page break."
+    },
+    {
+     "id": "MAN-01-fm17-71-p15-posts",
+     "page": 15,
+     "section": "b. Mounted posts (par. 15)",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Squad leader, seated in the right front seat, or standing in front of the seat."
+      },
+      {
+       "number": "(2)",
+       "text_start": "Driver, seated in the driver's seat."
+      },
+      {
+       "number": "(3)",
+       "text_start": "Rifleman No. 1, seated in the center front seat."
+      },
+      {
+       "number": "(4)",
+       "text_start": "Riflemen Nos. 2 to 5, inclusive (remainder of front rank), seated in that order"
+      },
+      {
+       "number": "(5)",
+       "text_start": "Riflemen Nos. 6 to 9, inclusive, and the assistant squad leader"
+      }
+     ],
+     "callouts": [],
+     "note": "Printed page 11."
+    },
+    {
+     "id": "MAN-01-fm17-71-p19-mg",
+     "page": 19,
+     "section": "Dismount with machine-gun (order in a above)",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Squad leader.—Dismounts and supervises disposition of the squad."
+      },
+      {
+       "number": "(2)",
+       "text_start": "Assistant squad leader.—Dismounts and supervises placing machine gun in action."
+      },
+      {
+       "number": "(3)",
+       "text_start": "Rifleman No. 1.—Dismounts machine-gun and hands it to No. 2 on the ground."
+      },
+      {
+       "number": "(4)",
+       "text_start": "Rifleman No. 2.—Dismounts and receives the machine gun from No. 1."
+      },
+      {
+       "number": "(5)",
+       "text_start": "Rifleman No. 3.—Dismounts and receives one box of caliber .30 ammunition"
+      },
+      {
+       "number": "(6)",
+       "text_start": "Riflemen Nos. 4 to 9.—Dismount and take positions or formations as directed by the squad leader."
+      },
+      {
+       "number": "(7)",
+       "text_start": "Driver.—At command or signal, moves the vehicle to cover and rejoins the squad"
+      },
+      {
+       "number": "(8)",
+       "text_start": "The machine gun is put into action in drill 5 yards in front of the vehicle"
+      }
+     ],
+     "callouts": [],
+     "note": "Section heading and paragraph number are above the crop read (page top starts mid-paragraph); printed page 15."
+    },
+    {
+     "id": "MAN-01-fm17-71-p27-d",
+     "page": 27,
+     "section": "d. Dismounted action with vehicular machine gun",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "No. 5.—Dismounts caliber .50 machine gun and hands it to No. 6 on the ground."
+      },
+      {
+       "number": "(2)",
+       "text_start": "No. 6.—Dismounts and receives the caliber .50 machine gun from No. 5."
+      },
+      {
+       "number": "(3)",
+       "text_start": "No. 8.—Dismounts with two boxes of caliber .50 ammunition."
+      },
+      {
+       "number": "(4)",
+       "text_start": "Driver.—At command or signal of squad leader, moves vehicle to cover"
+      },
+      {
+       "number": "(5)",
+       "text_start": "Nos. 5, 6, and 8.—Move to positions designated by the squad leader"
+      }
+     ],
+     "callouts": [
+      {
+       "type": "NOTE",
+       "text_start": "If the machine gun is on mount M32, No. 5 must climb into the front seat to dismount the gun.",
+       "page": 28
+      }
+     ],
+     "note": "Step (1) starts at the foot of PDF page 27 (printed 23) and continues on 28; the NOTE sits between steps (1) and (2) in small type. No WARNING or CAUTION callout was found on the pages read."
+    }
+   ]
+  },
+  {
+   "filename": "FM16-100_1968-06-26.pdf",
+   "sha256": "5d961752990fc04cefe38cbc7a59dba5c434a294ef03ac02b1143e76e0305fb9",
+   "pages": 31,
+   "items": [
+    {
+     "id": "MAN-01-fm16-100-p06-b",
+     "page": 6,
+     "section": "b. Logic of Self-Discipline",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "The bedrock foundation of character is self-discipline."
+      },
+      {
+       "number": "(2)",
+       "text_start": "The word \"discipline\" means training."
+      },
+      {
+       "number": "(3)",
+       "text_start": "The logic of self-discipline is evident from the fact that life is not blind growth"
+      },
+      {
+       "number": "(4)",
+       "text_start": "Self-discipline is a never ending process."
+      }
+     ],
+     "callouts": [],
+     "note": "Numbered sub-paragraphs of prose (doctrinal text, not a procedure). Printed page 5."
+    },
+    {
+     "id": "MAN-01-fm16-100-p06-c",
+     "page": 6,
+     "section": "c. An Awareness of Individual Responsibility",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "\"Awareness of individual responsibility\" means the soldier must understand the consequences"
+      },
+      {
+       "number": "(2)",
+       "text_start": "The military training program attempts to teach all military personnel moral standards"
+      },
+      {
+       "number": "(3)",
+       "text_start": "The opportunity for developing a sense of responsibility begins the moment an individual takes his oath"
+      }
+     ],
+     "callouts": [],
+     "note": "Heading is at the foot of the left column, the numbered paragraphs follow at the top of the right column."
+    },
+    {
+     "id": "MAN-01-fm16-100-p07-d",
+     "page": 7,
+     "section": "d. Acceptance of Social Obligations",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Not only does the soldier have moral responsibilities"
+      },
+      {
+       "number": "(2)",
+       "text_start": "The Character Guidance Program points out the need of restraint in the exercise of one's rights"
+      }
+     ],
+     "callouts": [],
+     "note": "Printed page 6."
+    },
+    {
+     "id": "MAN-01-fm16-100-p07-e",
+     "page": 7,
+     "section": "e. Respect for Lawful Authority",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Authority is the cement in any social structure."
+      },
+      {
+       "number": "(2)",
+       "text_start": "The Character Guidance Program develops respect for authority by stressing the why and how"
+      },
+      {
+       "number": "(3)",
+       "text_start": "The exercise of authority is essential to good order in every group activity"
+      },
+      {
+       "number": "(4)",
+       "text_start": "The Character Guidance Program teaches respect for military authority as a necessary ordering"
+      }
+     ],
+     "callouts": [],
+     "note": "(3) starts at the foot of the left column and continues at the top of the right column, where (4) follows."
+    },
+    {
+     "id": "MAN-01-fm16-100-p07-f",
+     "page": 7,
+     "section": "f. Satisfaction in Proper Performance of Duty",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "All duty is unpleasant when it is performed grudgingly"
+      },
+      {
+       "number": "(2)",
+       "text_start": "The Character Guidance Program emphasizes pride in doing every job"
+      },
+      {
+       "number": "(3)",
+       "text_start": "A sense of pride in the performance of duty transforms every task"
+      },
+      {
+       "number": "(4)",
+       "text_start": "On the parade ground, the whispered, unofficial command is, \"Look proud!\""
+      }
+     ],
+     "callouts": [],
+     "note": "(1) and (2) are in the right column of PDF page 7; (3) and (4) are on PDF page 8 (printed page 7)."
+    },
+    {
+     "id": "MAN-01-fm16-100-p08-g",
+     "page": 8,
+     "section": "g. Patriotic Response to Our Democratic Foundations",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "The Character Guidance Program is designed to give the American soldier a deeper knowledge"
+      },
+      {
+       "number": "(2)",
+       "text_start": "The United States is involved in a rapidly changing world"
+      }
+     ],
+     "callouts": [],
+     "note": "Printed page 7."
+    },
+    {
+     "id": "MAN-01-fm16-100-p08-h",
+     "page": 8,
+     "section": "h. Recognition of Opportunities Which the Army Affords",
+     "steps": [
+      {
+       "number": "(1)",
+       "text_start": "Character guidance instruction emphasizes the opportunities for the development of good character"
+      },
+      {
+       "number": "(2)",
+       "text_start": "Character guidance points to the"
+      }
+     ],
+     "callouts": [],
+     "note": "(2) breaks off at the foot of the page (continues on the next page)."
+    }
+   ]
+  }
+ ]
+}

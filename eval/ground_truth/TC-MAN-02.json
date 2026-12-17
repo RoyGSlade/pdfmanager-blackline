@@ -1,0 +1,387 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-02",
+ "goal_id": "MAN-02",
+ "kind": "tables",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops (pypdfium2) with the image viewer; cells transcribed as printed (dot leaders dropped, wrapped lines joined). Only the tables named were transcribed; handbookgrain00unit has one real data table (page 10, rotated) plus the contents list, supplementtocowt359kend is typewritten text with small calculation blocks. No text layer, OCR or PDFManager output used.",
+ "files": [
+  {
+   "filename": "handbookgrain00unit_1924-01-01.pdf",
+   "sha256": "ca282bfc893b792934c84551292ff5bd4c705db8ef4d43661e1f34bbe94aa54c",
+   "pages": 12,
+   "items": [
+    {
+     "id": "MAN-02-handbookgrain-p10-grades",
+     "page": 10,
+     "crop": [
+      8,
+      30,
+      250,
+      510
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Grade No.",
+       "Condition and general appearance.",
+       "Minimum test weight per bushel.",
+       "Moisture content.",
+       "Damaged kernels. Total",
+       "Damaged kernels. Heat damaged (grain sorghums or other grains).",
+       "Other grains. Total",
+       "Other grains. Nongrain sorghums.",
+       "Foreign material and cracked kernels. Total",
+       "Foreign material and cracked kernels. Sand, dirt, and finely broken kernels."
+      ],
+      [
+       "",
+       "",
+       "Pounds.",
+       "Per cent.",
+       "Per cent.",
+       "Per cent.",
+       "Per cent.",
+       "Per cent.",
+       "Per cent.",
+       "Per cent."
+      ],
+      [
+       "1",
+       "Shall be cool and of natural odor, and good color.",
+       "55",
+       "14",
+       "2",
+       "0.2",
+       "3",
+       "1",
+       "3",
+       "0.5"
+      ],
+      [
+       "2",
+       "Shall be cool and of natural odor, and may be slightly discolored.",
+       "53",
+       "15",
+       "5",
+       "5",
+       "5",
+       "3",
+       "6",
+       "1.0"
+      ],
+      [
+       "3",
+       "Shall be cool and of natural odor, and may be discolored.",
+       "51",
+       "16",
+       "10",
+       "1.0",
+       "7",
+       "5",
+       "10",
+       "2.0"
+      ],
+      [
+       "4",
+       "Shall be cool and may be musty, sour, or badly discolored.",
+       "49",
+       "18",
+       "15",
+       "3.0",
+       "10",
+       "10",
+       "15",
+       "3.0"
+      ]
+     ],
+     "column_types": [
+      "int",
+      "text",
+      "int",
+      "int",
+      "int",
+      "float",
+      "int",
+      "int",
+      "int",
+      "float"
+     ],
+     "note": "'United States grades for grain sorghums tabulated and abridged.' The table is printed sideways on the scan (rotate 90 degrees clockwise to read); crop is in the unrotated page frame. Header is multi-level: the spanning cell 'Maximum limits of—' covers the six right-hand columns, and 'Damaged kernels', 'Other grains' and 'Foreign material and cracked kernels' each span two sub-columns; the header row here flattens them as 'Group. Sub-column'. Row 2 of the table is the units row printed under the header. Grade 1 carries a superscript footnote mark (1). Values printed as shown (row 2 heat damaged '5', row 3 heat damaged '1.0'). Footnote and 'Sample grade' text below the table not included."
+    },
+    {
+     "id": "MAN-02-handbookgrain-p02-contents",
+     "page": 2,
+     "crop": [
+      25,
+      143,
+      235,
+      370
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Contents.",
+       "Page."
+      ],
+      [
+       "Grain sorghums",
+       "1"
+      ],
+      [
+       "Basis of determinations",
+       "1"
+      ],
+      [
+       "Percentages",
+       "2"
+      ],
+      [
+       "Percentage of moisture",
+       "2"
+      ],
+      [
+       "Test weight per bushel",
+       "2"
+      ],
+      [
+       "Other grains",
+       "2"
+      ],
+      [
+       "Nongrain sorghums",
+       "2"
+      ],
+      [
+       "Foreign material and cracked kernels",
+       "3"
+      ],
+      [
+       "Sand, dirt, and finely broken kernels",
+       "3"
+      ],
+      [
+       "Damaged kernels",
+       "3"
+      ],
+      [
+       "Heat damaged kernels",
+       "3"
+      ],
+      [
+       "Classes and subclasses",
+       "4"
+      ],
+      [
+       "Weevily grain sorghums",
+       "7"
+      ],
+      [
+       "Smutty grain sorghums",
+       "7"
+      ],
+      [
+       "Grade requirements",
+       "8"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "int"
+     ],
+     "note": "Table of contents with dot leaders (dropped); long entries wrap over two lines (joined)."
+    }
+   ]
+  },
+  {
+   "filename": "supplementtocowt359kend_1942-01-01.pdf",
+   "sha256": "01db78e6ccd876aa4f25a0a9df3b578e94214bdc11fe7a4cf2d982cf99d73da5",
+   "pages": 6,
+   "items": [
+    {
+     "id": "MAN-02-supplement-p03-days",
+     "page": 3,
+     "crop": [
+      30,
+      236,
+      455,
+      292
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "rows": [
+      [
+       "January",
+       "62"
+      ],
+      [
+       "February",
+       "59*"
+      ],
+      [
+       "March",
+       "59*"
+      ],
+      [
+       "April",
+       "61"
+      ],
+      [
+       "May",
+       "61"
+      ],
+      [
+       "June",
+       "61"
+      ],
+      [
+       "July",
+       "61"
+      ],
+      [
+       "August",
+       "62"
+      ],
+      [
+       "September",
+       "61"
+      ],
+      [
+       "October",
+       "61"
+      ],
+      [
+       "November",
+       "61"
+      ],
+      [
+       "December",
+       "61"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "int"
+     ],
+     "note": "Typewritten list printed in three side-by-side groups of month/number pairs (Jan-Apr, May-Aug, Sep-Dec); rows here follow calendar order. The asterisk is a footnote mark: in leap years February and March would include 60 days."
+    },
+    {
+     "id": "MAN-02-supplement-p03-ex-a1",
+     "page": 3,
+     "crop": [
+      35,
+      562,
+      370,
+      658
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Testing (established centering) day",
+       "April 20"
+      ],
+      [
+       "Cow comes into milk",
+       "March 28"
+      ],
+      [
+       "Number of days forward from centering day",
+       "30"
+      ],
+      [
+       "Number of days back from centering day to March 28",
+       "23"
+      ],
+      [
+       "Total number of days",
+       "53"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text"
+     ],
+     "note": "Typewritten calculation block, example (a)(1). The 23 is underlined (sum line) above the total."
+    },
+    {
+     "id": "MAN-02-supplement-p04-ex-a2",
+     "page": 4,
+     "crop": [
+      60,
+      38,
+      345,
+      138
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Testing (established centering) day",
+       "May 10"
+      ],
+      [
+       "Cow comes into milk",
+       "April 1"
+      ],
+      [
+       "Number of days forward from centering day",
+       "31"
+      ],
+      [
+       "Number of days back from centering day to April 1",
+       "39"
+      ],
+      [
+       "Total number of days",
+       "70"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text"
+     ],
+     "note": "Typewritten calculation block, example (a)(2)."
+    },
+    {
+     "id": "MAN-02-supplement-p04-ex-b1",
+     "page": 4,
+     "crop": [
+      55,
+      195,
+      345,
+      270
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Testing (established centering) day",
+       "October 5"
+      ],
+      [
+       "Number of days back from centering day",
+       "30"
+      ],
+      [
+       "Number of days forward to October 23",
+       "19"
+      ],
+      [
+       "Total number of days",
+       "49"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text"
+     ],
+     "note": "Typewritten calculation block, example (b)(1) (cows going dry). The line 'Tester and owner agree that cow should be turned dry after October 23.' sits between the first two rows and is not a table row."
+    }
+   ]
+  }
+ ]
+}

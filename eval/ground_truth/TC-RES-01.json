@@ -1,0 +1,577 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-01",
+ "goal_id": "RES-01",
+ "kind": "tables",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 250-300 DPI pypdfium2 renders of each table crop (locating captions only; all cell text transcribed from the images). Small whole tables. Table 8 of HVAB (angle-of-attack lists) not transcribed.",
+ "files": [
+  {
+   "filename": "nasa_20250000680_Airfoil_Table_Generation_Comparison.pdf",
+   "sha256": "d049fa778b928ec6973baaf2d6b516375e90c019450ebc44b3fac1a97dff0ffc",
+   "pages": 12,
+   "items": [
+    {
+     "id": "nasa_202500006-t1",
+     "page": 3,
+     "crop": [
+      55,
+      175,
+      310,
+      290
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Airfoil",
+       "Thickness",
+       "Camber",
+       "Chord Length (inches)",
+       "Radial Station (r/R)"
+      ],
+      [
+       "Airfoil 1",
+       "15%",
+       "9%",
+       "2.5",
+       "0.445"
+      ],
+      [
+       "Airfoil 2",
+       "13%",
+       "9%",
+       "2.5",
+       "0.771"
+      ],
+      [
+       "Airfoil 3",
+       "11%",
+       "9%",
+       "2.5",
+       "1.0"
+      ]
+     ],
+     "note": "Table 1: CSUS 001 Airfoil Specifications at Various Radial Stations; header cell is 3 printed lines"
+    },
+    {
+     "id": "nasa_202500006-t2",
+     "page": 4,
+     "crop": [
+      320,
+      630,
+      580,
+      740
+     ],
+     "dpi": 250,
+     "header_rows": 0,
+     "rows": [
+      [
+       "α Range",
+       "[-20, -15, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 15, 20]"
+      ],
+      [
+       "MTip Range",
+       "[0.1, 0.2, 0.3]"
+      ],
+      [
+       "Re/M",
+       "3.24 x 10⁶"
+      ]
+     ],
+     "note": "Table 2: Flow Conditions and Primary Inputs for XFOIL and UNS2D; α range wraps over 2 printed lines; MTip has subscript Tip; exponent 6 superscript"
+    },
+    {
+     "id": "nasa_202500006-t3",
+     "page": 7,
+     "crop": [
+      305,
+      185,
+      570,
+      470
+     ],
+     "dpi": 250,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Rotor’s Refinement",
+       "11"
+      ],
+      [
+       "Time Steps",
+       "3000"
+      ],
+      [
+       "Tip Mach Number",
+       "0.1, 0.2, 0.3"
+      ],
+      [
+       "RPM",
+       "2000"
+      ],
+      [
+       "Cutout Radius (r/R)",
+       "0.389"
+      ],
+      [
+       "Radius",
+       "0.26543 m"
+      ],
+      [
+       "Number of Blades",
+       "3"
+      ],
+      [
+       "Radial Station Input (r/R) of Airfoil 1 – Thickness 15%",
+       "0.445"
+      ],
+      [
+       "Radial Station Input (r/R) of Airfoil 3 – Thickness 11%",
+       "1.0"
+      ],
+      [
+       "Gen. Rotor Refinement",
+       "9"
+      ],
+      [
+       "Boundary X Cells",
+       "5"
+      ],
+      [
+       "Boundary Y Cells",
+       "5"
+      ],
+      [
+       "Boundary Z Cells",
+       "5"
+      ]
+     ],
+     "note": "Table 3: RotCFD Input Settings and Rotor Specifications"
+    },
+    {
+     "id": "nasa_202500006-t4",
+     "page": 11,
+     "crop": [
+      50,
+      300,
+      330,
+      440
+     ],
+     "dpi": 250,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Pressure",
+       "101000 Pa"
+      ],
+      [
+       "Temperature",
+       "296.56 Kelvin"
+      ],
+      [
+       "Humidity",
+       "54.2 %"
+      ],
+      [
+       "Air Density",
+       "1.18 kg/m³"
+      ],
+      [
+       "Dynamic Viscosity",
+       "1.83 * 10⁵ Pa * s"
+      ],
+      [
+       "Freestream Velocity",
+       "34 m/s"
+      ],
+      [
+       "Reynolds Number",
+       "1.39 * 10⁵"
+      ]
+     ],
+     "note": "Table 4: Wind Tunnel Airflow Data; exponent printed as positive 5 (as printed, even if physically it should be -5); Pressure label partly clipped in crop but read at full width"
+    }
+   ]
+  },
+  {
+   "filename": "nasa_20250006213_Hover_Validation_and_Acoustic_Basel.pdf",
+   "sha256": "f8bee0e299fe0c44aeb382fc1fc3985abb4468cd6d9d6f1e2c4b1e53a7da03d3",
+   "pages": 19,
+   "items": [
+    {
+     "id": "nasa_202500062-t1",
+     "page": 11,
+     "crop": [
+      120,
+      445,
+      500,
+      590
+     ],
+     "dpi": 250,
+     "header_rows": 0,
+     "rows": [
+      [
+       "Number of Blades, Nb",
+       "4"
+      ],
+      [
+       "Blade Radius, R (in)",
+       "66.50"
+      ],
+      [
+       "Blade Chord, c (in)",
+       "5.45"
+      ],
+      [
+       "Rotor Geometric Solidity, σ",
+       "0.1033"
+      ],
+      [
+       "Rotor Airfoil",
+       "RC series"
+      ],
+      [
+       "Blade Twist Distribution",
+       "Linear"
+      ],
+      [
+       "Blade Twist (deg)",
+       "-14"
+      ]
+     ],
+     "note": "Table 1 HVAB Rotor Blade Characteristics (Reproduced)"
+    },
+    {
+     "id": "nasa_202500062-t2",
+     "page": 12,
+     "crop": [
+      100,
+      40,
+      520,
+      270
+     ],
+     "dpi": 250,
+     "header_rows": 2,
+     "rows": [
+      [
+       "r/R",
+       "Twist",
+       "c",
+       "Sweep",
+       "0.25c Position ΔX",
+       "0.25c Position ΔY",
+       "0.25c Position ΔZ",
+       "Airfoil"
+      ],
+      [
+       "-",
+       "(deg)",
+       "(in)",
+       "(deg)",
+       "(in)",
+       "(in)",
+       "(in)",
+       "-"
+      ],
+      [
+       "0.13985",
+       "8.20",
+       "5.45",
+       "0",
+       "9.300",
+       "0",
+       "0",
+       "RC(4) – 12"
+      ],
+      [
+       "0.16722",
+       "8.20",
+       "5.45",
+       "0",
+       "11.120",
+       "0",
+       "0",
+       "RC(4) – 12"
+      ],
+      [
+       "0.25188",
+       "7.01",
+       "5.45",
+       "0",
+       "16.750",
+       "0",
+       "0",
+       "RC(4) – 12"
+      ],
+      [
+       "0.65128",
+       "1.40",
+       "5.45",
+       "0",
+       "43.310",
+       "0",
+       "0",
+       "RC(4) – 12"
+      ],
+      [
+       "0.70120",
+       "0.70",
+       "5.45",
+       "0",
+       "46.630",
+       "0",
+       "0",
+       "RC(4) – 10"
+      ],
+      [
+       "0.80075",
+       "-0.70",
+       "5.45",
+       "0",
+       "53.250",
+       "0",
+       "0",
+       "RC(4) – 10"
+      ],
+      [
+       "0.85053",
+       "-1.40",
+       "5.45",
+       "0",
+       "56.560",
+       "0",
+       "0",
+       "RC(6) – 08"
+      ],
+      [
+       "0.95023",
+       "-2.80",
+       "5.45",
+       "0",
+       "63.190",
+       "0",
+       "0",
+       "RC(6) – 08"
+      ],
+      [
+       "1.00000",
+       "-3.50",
+       "3.27",
+       "30",
+       "66.500",
+       "-1.911",
+       "0",
+       "RC(6) – 08T"
+      ]
+     ],
+     "note": "Table 2 HVAB Rotor Blade Planform; two-level header: the printed group label '0.25c Position' spans the DeltaX/Y/Z columns and is repeated into each of those columns in row 0; row 1 is the unit row (r/R unit is a dash)",
+     "column_types": [
+      "float",
+      "float",
+      "float",
+      "int",
+      "float",
+      "float",
+      "int",
+      "text"
+     ]
+    },
+    {
+     "id": "nasa_202500062-t3",
+     "page": 13,
+     "crop": [
+      100,
+      370,
+      520,
+      505
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Aerodynamic Property",
+       "Value (imperial)",
+       "Value (metric)"
+      ],
+      [
+       "Atmospheric Pressure",
+       "2122.00794 lb/ft²",
+       "101,602.18 Pa"
+      ],
+      [
+       "Static Temperature",
+       "56.89403856 °F",
+       "286.98 K"
+      ],
+      [
+       "Density",
+       "0.002383816 slugs/ft³",
+       "1.22857 kg/m³"
+      ],
+      [
+       "Dynamic Viscosity",
+       "3.726*10⁻⁷ lbf * s/ft²",
+       "0.00001784 Pa * s"
+      ],
+      [
+       "Speed of Sound",
+       "1114.08 ft/s",
+       "339.571 m/s"
+      ]
+     ],
+     "note": "Table 3 Average Flow Conditions from NFAC Experimental Testing"
+    },
+    {
+     "id": "nasa_202500062-t4",
+     "page": 13,
+     "crop": [
+      100,
+      505,
+      520,
+      640
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Aerodynamic Property",
+       "Value (imperial)",
+       "Value (metric)"
+      ],
+      [
+       "Atmospheric Pressure",
+       "2116.2 lb/ft²",
+       "101,325.0 Pa"
+      ],
+      [
+       "Static Temperature",
+       "59.0 °F",
+       "288.15 K"
+      ],
+      [
+       "Density",
+       "0.002378 slugs/ft³",
+       "1.225 kg/m³"
+      ],
+      [
+       "Dynamic Viscosity",
+       "3.737*10⁻⁷ lbf * s/ft²",
+       "0.00001789 Pa * s"
+      ],
+      [
+       "Speed of Sound",
+       "1125.33 ft/s",
+       "343.0 m/s"
+      ]
+     ],
+     "note": "Table 4 Standard Sea-Level Atmospheric Properties Used in OVERFLOW"
+    },
+    {
+     "id": "nasa_202500062-t5",
+     "page": 14,
+     "crop": [
+      100,
+      95,
+      520,
+      175
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Type of Data",
+       "Blade-tip Mach Number"
+      ],
+      [
+       "Experimental",
+       "0.6, 0.65, 0.675"
+      ],
+      [
+       "Computational",
+       "0.58, 0.6, 0.65, 0.675"
+      ]
+     ],
+     "note": "Table 5 HVAB Rotor Simulated Blade-tip Mach Numbers"
+    },
+    {
+     "id": "nasa_202500062-t6",
+     "page": 14,
+     "crop": [
+      100,
+      175,
+      520,
+      330
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Airfoil",
+       "Radial Locations",
+       "Average Reynolds Number"
+      ],
+      [
+       "RC(4)-12",
+       "15-30%",
+       "450,738"
+      ],
+      [
+       "RC(4)-12",
+       "30-48%",
+       "808,221"
+      ],
+      [
+       "RC(4)-12",
+       "48-67.5%",
+       "1,181,245"
+      ],
+      [
+       "RC(4)-10",
+       "67.5-82.5%",
+       "1,523,185"
+      ],
+      [
+       "RC(6)-08",
+       "82.5-95%",
+       "1,818,496"
+      ],
+      [
+       "RC(6)-08T",
+       "95-100%",
+       "1,570,812"
+      ]
+     ],
+     "note": "Table 6 Average Reynolds Number Along the HVAB Blade at Mtip = 0.626"
+    },
+    {
+     "id": "nasa_202500062-t7",
+     "page": 15,
+     "crop": [
+      100,
+      65,
+      520,
+      150
+     ],
+     "dpi": 250,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Mach Number",
+       "Reynolds Number"
+      ],
+      [
+       "0.3",
+       "975,374"
+      ],
+      [
+       "0.7",
+       "2,275,874"
+      ]
+     ],
+     "note": "Table 7 Grid Convergence Study Simulation Conditions"
+    }
+   ]
+  }
+ ]
+}

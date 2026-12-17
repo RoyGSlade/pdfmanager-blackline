@@ -1,0 +1,2986 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-FORM-03",
+ "goal_id": "FORM-03",
+ "kind": "form_lines",
+ "made_by": "groundtruth-agent (vision transcription); groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI renders of irs_f1040s3.pdf page 1 (2026 Schedule 3), then 170 DPI half-page renders of pages 1-2 of irs_f1040s1, s2, sd, se (2026 forms); line ids and label text (first 60 chars) transcribed from the printed form, text layer not used. s1/s2/sd/se items carry the whole-page crop [0,0,612,792]; checkbox-only lines (e.g. 17, 20, 22 of Sch D) are lines with a question label. Sch E (3 pages) page 3 not covered; Sch E line 28 and 33 and 38 labels are column-header summaries not printed labels.",
+ "files": [
+  {
+   "filename": "irs_f1040s3.pdf",
+   "sha256": "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c",
+   "pages": 1,
+   "items": [
+    {
+     "page": 1,
+     "line_id": "1",
+     "label": "Foreign tax credit. Attach Form 1116 if required",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-001"
+    },
+    {
+     "page": 1,
+     "line_id": "2",
+     "label": "Credit for child and dependent care expenses from Form 2441,",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-002"
+    },
+    {
+     "page": 1,
+     "line_id": "3",
+     "label": "Education credits from Form 8863, line 19",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-003"
+    },
+    {
+     "page": 1,
+     "line_id": "4",
+     "label": "Retirement savings contributions credit. Attach Form 8880",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-004"
+    },
+    {
+     "page": 1,
+     "line_id": "5a",
+     "label": "Residential clean energy credit from Form 5695, line 3",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-005"
+    },
+    {
+     "page": 1,
+     "line_id": "5b",
+     "label": "Reserved for future use",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-006"
+    },
+    {
+     "page": 1,
+     "line_id": "6",
+     "label": "Other nonrefundable credits:",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-007"
+    },
+    {
+     "page": 1,
+     "line_id": "6a",
+     "label": "General business credit. Attach Form 3800",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-008"
+    },
+    {
+     "page": 1,
+     "line_id": "6b",
+     "label": "Credit for prior year minimum tax. Attach Form 8801",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-009"
+    },
+    {
+     "page": 1,
+     "line_id": "6c",
+     "label": "Adoption credit. Attach Form 8839",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-010"
+    },
+    {
+     "page": 1,
+     "line_id": "6d",
+     "label": "Credit for the elderly or disabled. Attach Schedule R",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-011"
+    },
+    {
+     "page": 1,
+     "line_id": "6e",
+     "label": "Reserved for future use",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-012"
+    },
+    {
+     "page": 1,
+     "line_id": "6f",
+     "label": "Clean vehicle credit. Attach Form 8936",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-013"
+    },
+    {
+     "page": 1,
+     "line_id": "6g",
+     "label": "Mortgage interest credit. Attach Form 8396",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-014"
+    },
+    {
+     "page": 1,
+     "line_id": "6h",
+     "label": "District of Columbia first-time homebuyer credit. Attach For",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-015"
+    },
+    {
+     "page": 1,
+     "line_id": "6i",
+     "label": "Qualified electric vehicle credit. Attach Form 8834",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-016"
+    },
+    {
+     "page": 1,
+     "line_id": "6j",
+     "label": "Alternative fuel vehicle refueling property credit. Attach F",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-017"
+    },
+    {
+     "page": 1,
+     "line_id": "6k",
+     "label": "Credit to holders of tax credit bonds. Attach Form 8912",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-018"
+    },
+    {
+     "page": 1,
+     "line_id": "6l",
+     "label": "Amount on Form 8978, line 14. See instructions",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-019"
+    },
+    {
+     "page": 1,
+     "line_id": "6m",
+     "label": "Credit for previously owned clean vehicles. Attach Form 8936",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-020"
+    },
+    {
+     "page": 1,
+     "line_id": "6z",
+     "label": "Other nonrefundable credits. List type and amount:",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-021"
+    },
+    {
+     "page": 1,
+     "line_id": "7",
+     "label": "Total other nonrefundable credits. Add lines 6a through 6z",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-022"
+    },
+    {
+     "page": 1,
+     "line_id": "8",
+     "label": "Add lines 1 through 4, 5a, and 7. Enter here and on Form 104",
+     "note": "Part I",
+     "id": "FORM-03-irs_f1040s3.-023"
+    },
+    {
+     "page": 1,
+     "line_id": "9",
+     "label": "Net premium tax credit. Attach Form 8962",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-024"
+    },
+    {
+     "page": 1,
+     "line_id": "10",
+     "label": "Amount paid with request for extension to file (see instruct",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-025"
+    },
+    {
+     "page": 1,
+     "line_id": "11",
+     "label": "Excess social security and tier 1 RRTA tax withheld",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-026"
+    },
+    {
+     "page": 1,
+     "line_id": "12",
+     "label": "Credit for federal tax on fuels. Attach Form 4136",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-027"
+    },
+    {
+     "page": 1,
+     "line_id": "13",
+     "label": "Other payments or refundable credits:",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-028"
+    },
+    {
+     "page": 1,
+     "line_id": "13a",
+     "label": "Form 2439",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-029"
+    },
+    {
+     "page": 1,
+     "line_id": "13b",
+     "label": "Section 1341 credit for repayment of amounts included in inc",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-030"
+    },
+    {
+     "page": 1,
+     "line_id": "13c",
+     "label": "Net elective payment election amount from Form 3800, Part II",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-031"
+    },
+    {
+     "page": 1,
+     "line_id": "13d",
+     "label": "Deferred amount of net 965 tax liability (see instructions)",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-032"
+    },
+    {
+     "page": 1,
+     "line_id": "13e",
+     "label": "Total section 1062 applicable net tax liability. Enter amoun",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-033"
+    },
+    {
+     "page": 1,
+     "line_id": "13z",
+     "label": "Other refundable credits (see instructions):",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-034"
+    },
+    {
+     "page": 1,
+     "line_id": "14",
+     "label": "Total other payments or refundable credits. Add lines 13a th",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-035"
+    },
+    {
+     "page": 1,
+     "line_id": "15",
+     "label": "Add lines 9 through 12 and 14. Enter here and on Form 1040, ",
+     "note": "Part II",
+     "id": "FORM-03-irs_f1040s3.-036"
+    }
+   ]
+  },
+  {
+   "filename": "irs_f1040s1.pdf",
+   "sha256": "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7",
+   "pages": 2,
+   "items": [
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-001",
+     "page": 1,
+     "line_id": "1",
+     "label": "Taxable refunds, credits, or offsets of state and local inco",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-002",
+     "page": 1,
+     "line_id": "2a",
+     "label": "Alimony received",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-003",
+     "page": 1,
+     "line_id": "2b",
+     "label": "Date of original divorce or separation agreement (see instru",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-004",
+     "page": 1,
+     "line_id": "3",
+     "label": "Business income or (loss). Attach Schedule C",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-005",
+     "page": 1,
+     "line_id": "4",
+     "label": "Other gains or (losses). Check if any from Form(s): 4797 468",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-006",
+     "page": 1,
+     "line_id": "5",
+     "label": "Rental real estate, royalties, partnerships, S corporations,",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-007",
+     "page": 1,
+     "line_id": "6",
+     "label": "Farm income or (loss). Attach Schedule F",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-008",
+     "page": 1,
+     "line_id": "7",
+     "label": "Unemployment compensation. If you repaid a 2026 overpayment",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-009",
+     "page": 1,
+     "line_id": "8",
+     "label": "Other income:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-010",
+     "page": 1,
+     "line_id": "8a",
+     "label": "Net operating loss",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-011",
+     "page": 1,
+     "line_id": "8b",
+     "label": "Gambling",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-012",
+     "page": 1,
+     "line_id": "8c",
+     "label": "Cancellation of debt",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-013",
+     "page": 1,
+     "line_id": "8d",
+     "label": "Foreign earned income exclusion from Form 2555",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-014",
+     "page": 1,
+     "line_id": "8e",
+     "label": "Income from Form 8853",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-015",
+     "page": 1,
+     "line_id": "8f",
+     "label": "Income from Form 8889",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-016",
+     "page": 1,
+     "line_id": "8g",
+     "label": "Alaska Permanent Fund dividends",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-017",
+     "page": 1,
+     "line_id": "8h",
+     "label": "Jury duty pay",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-018",
+     "page": 1,
+     "line_id": "8i",
+     "label": "Prizes and awards",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-019",
+     "page": 1,
+     "line_id": "8j",
+     "label": "Activity not engaged in for profit income",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-020",
+     "page": 1,
+     "line_id": "8k",
+     "label": "Stock options",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-021",
+     "page": 1,
+     "line_id": "8l",
+     "label": "Income from the rental of personal property if you engaged i",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-022",
+     "page": 1,
+     "line_id": "8m",
+     "label": "Olympic and Paralympic medals and USOC prize money (see inst",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-023",
+     "page": 1,
+     "line_id": "8n",
+     "label": "Section 951(a) inclusion (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-024",
+     "page": 1,
+     "line_id": "8o",
+     "label": "Section 951A(a) inclusion (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-025",
+     "page": 1,
+     "line_id": "8p",
+     "label": "Section 461(l) excess business loss adjustment",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-026",
+     "page": 1,
+     "line_id": "8q",
+     "label": "Taxable distributions from an ABLE account (see instructions",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-027",
+     "page": 1,
+     "line_id": "8r",
+     "label": "Scholarship and fellowship grants not reported on Form W-2",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-028",
+     "page": 1,
+     "line_id": "8s",
+     "label": "Nontaxable amount of Medicaid waiver payments included on Fo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-029",
+     "page": 1,
+     "line_id": "8t",
+     "label": "Pension or annuity from a nonqualifed deferred compensation ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-030",
+     "page": 1,
+     "line_id": "8u",
+     "label": "Wages earned while incarcerated",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-031",
+     "page": 1,
+     "line_id": "8v",
+     "label": "Digital assets received as ordinary income not reported else",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-032",
+     "page": 1,
+     "line_id": "8z",
+     "label": "Other income. List type and amount:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-033",
+     "page": 1,
+     "line_id": "9",
+     "label": "Total other income. Add lines 8a through 8z",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-034",
+     "page": 1,
+     "line_id": "10",
+     "label": "Combine lines 1 through 7 and 9. This is your additional inc",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Additional Income (page 1)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-035",
+     "page": 2,
+     "line_id": "11",
+     "label": "Educator expenses",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-036",
+     "page": 2,
+     "line_id": "12",
+     "label": "Certain business expenses of reservists, performing artists,",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-037",
+     "page": 2,
+     "line_id": "13",
+     "label": "Health savings account deduction. Attach Form 8889",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-038",
+     "page": 2,
+     "line_id": "14",
+     "label": "Moving expenses for members of the Armed Forces and the inte",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-039",
+     "page": 2,
+     "line_id": "15",
+     "label": "Deductible part of self-employment tax. Attach Schedule SE",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-040",
+     "page": 2,
+     "line_id": "16",
+     "label": "Self-employed SEP, SIMPLE, and qualified plans",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-041",
+     "page": 2,
+     "line_id": "17",
+     "label": "Self-employed health insurance deduction",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-042",
+     "page": 2,
+     "line_id": "18",
+     "label": "Penalty on early withdrawal of savings",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-043",
+     "page": 2,
+     "line_id": "19a",
+     "label": "Alimony paid",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-044",
+     "page": 2,
+     "line_id": "19b",
+     "label": "Recipient's SSN",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-045",
+     "page": 2,
+     "line_id": "19c",
+     "label": "Date of original divorce or separation agreement (see instru",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-046",
+     "page": 2,
+     "line_id": "20",
+     "label": "IRA deduction. If you are married filing separately and live",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-047",
+     "page": 2,
+     "line_id": "21",
+     "label": "Student loan interest deduction",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-048",
+     "page": 2,
+     "line_id": "22",
+     "label": "Reserved for future use",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-049",
+     "page": 2,
+     "line_id": "23",
+     "label": "Archer MSA deduction",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-050",
+     "page": 2,
+     "line_id": "24",
+     "label": "Other adjustments:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-051",
+     "page": 2,
+     "line_id": "24a",
+     "label": "Jury duty pay (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-052",
+     "page": 2,
+     "line_id": "24b",
+     "label": "Deductible expenses related to income reported on line 8l fr",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-053",
+     "page": 2,
+     "line_id": "24c",
+     "label": "Nontaxable amount of the value of Olympic and Paralympic med",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-054",
+     "page": 2,
+     "line_id": "24d",
+     "label": "Reforestation amortization and expenses",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-055",
+     "page": 2,
+     "line_id": "24e",
+     "label": "Repayment of supplemental unemployment benefits under the Tr",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-056",
+     "page": 2,
+     "line_id": "24f",
+     "label": "Contributions to section 501(c)(18)(D) pension plans",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-057",
+     "page": 2,
+     "line_id": "24g",
+     "label": "Contributions by certain chaplains to section 403(b) plans",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-058",
+     "page": 2,
+     "line_id": "24h",
+     "label": "Attorney fees and court costs for actions involving certain ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-059",
+     "page": 2,
+     "line_id": "24i",
+     "label": "Attorney fees and court costs you paid in connection with an",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-060",
+     "page": 2,
+     "line_id": "24j",
+     "label": "Housing deduction from Form 2555",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-061",
+     "page": 2,
+     "line_id": "24k",
+     "label": "Excess deductions of section 67(e) expenses from Schedule K-",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-062",
+     "page": 2,
+     "line_id": "24z",
+     "label": "Other adjustments. List type and amount:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-063",
+     "page": 2,
+     "line_id": "25",
+     "label": "Total other adjustments. Add lines 24a through 24z",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    },
+    {
+     "id": "irs_f1040s1pd-FORM-03-irs_f1040s1-064",
+     "page": 2,
+     "line_id": "26",
+     "label": "Add lines 11 through 23 and 25. These are your adjustments t",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Adjustments to Income (page 2)"
+    }
+   ]
+  },
+  {
+   "filename": "irs_f1040s2.pdf",
+   "sha256": "f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88",
+   "pages": 2,
+   "items": [
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-001",
+     "page": 1,
+     "line_id": "1",
+     "label": "Additions to tax:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-002",
+     "page": 1,
+     "line_id": "1a",
+     "label": "Excess advance premium tax credit repayment. Attach Form 896",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-003",
+     "page": 1,
+     "line_id": "1b",
+     "label": "Repayment of new clean vehicle credit(s) transferred to a re",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-004",
+     "page": 1,
+     "line_id": "1c",
+     "label": "Repayment of previously owned clean vehicle credit(s) transf",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-005",
+     "page": 1,
+     "line_id": "1d",
+     "label": "Recapture of net EPE from Form 4255, line 2a, column (l)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-006",
+     "page": 1,
+     "line_id": "1e",
+     "label": "Excessive payments (EPs) on gross EPE from Form 4255. Check ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-007",
+     "page": 1,
+     "line_id": "1f",
+     "label": "20% EP from Form 4255. Check applicable box and enter amount",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-008",
+     "page": 1,
+     "line_id": "1y",
+     "label": "Other additions to tax (see instructions):",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-009",
+     "page": 1,
+     "line_id": "1z",
+     "label": "Add lines 1a through 1y",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-010",
+     "page": 1,
+     "line_id": "2",
+     "label": "Alternative minimum tax. Attach Form 6251",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-011",
+     "page": 1,
+     "line_id": "3",
+     "label": "Add lines 1z and 2. Enter here and on Form 1040, 1040-SR, or",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-012",
+     "page": 1,
+     "line_id": "4",
+     "label": "Self-employment tax. Attach Schedule SE. Check if any exempt",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-013",
+     "page": 1,
+     "line_id": "5",
+     "label": "Additional tax on IRAs or other tax-favored accounts. Attach",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-014",
+     "page": 1,
+     "line_id": "6",
+     "label": "Net investment income tax. Attach Form 8960",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-015",
+     "page": 1,
+     "line_id": "7",
+     "label": "Interest on tax due on installment income from the sale of c",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-016",
+     "page": 1,
+     "line_id": "8",
+     "label": "Interest on the deferred tax on gain from certain installmen",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-017",
+     "page": 1,
+     "line_id": "9",
+     "label": "Recapture of low-income housing credit. Attach Form 8611",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-018",
+     "page": 1,
+     "line_id": "10",
+     "label": "Recapture of net EPE from Form 4255, line 1d, column (l)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-019",
+     "page": 1,
+     "line_id": "11",
+     "label": "Additional Medicare Tax on self-employment income. Attach Fo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-020",
+     "page": 1,
+     "line_id": "12",
+     "label": "Section 965 net tax liability installment from Form 965-A",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-021",
+     "page": 1,
+     "line_id": "13",
+     "label": "Other additional income taxes:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-022",
+     "page": 1,
+     "line_id": "13a",
+     "label": "Recapture of other credits. List type, form number, and amou",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-023",
+     "page": 1,
+     "line_id": "13b",
+     "label": "Recapture of federal mortgage subsidy. If you sold your home",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-024",
+     "page": 1,
+     "line_id": "13c",
+     "label": "Additional tax on HSA distributions. Attach Form 8889",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-025",
+     "page": 1,
+     "line_id": "13d",
+     "label": "Additional tax on an HSA because you didn't remain an eligib",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-026",
+     "page": 1,
+     "line_id": "13e",
+     "label": "Additional tax on Archer MSA distributions. Attach Form 8853",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-027",
+     "page": 1,
+     "line_id": "13f",
+     "label": "Additional tax on Medicare Advantage MSA distributions. Atta",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-028",
+     "page": 1,
+     "line_id": "13g",
+     "label": "Recapture of a charitable contribution deduction related to ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-029",
+     "page": 1,
+     "line_id": "13h",
+     "label": "Income you received from a nonqualified deferred compensatio",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-030",
+     "page": 1,
+     "line_id": "13i",
+     "label": "Compensation you received from a nonqualified deferred compe",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-031",
+     "page": 1,
+     "line_id": "13j",
+     "label": "Section 72(m)(5) excess benefits tax",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-032",
+     "page": 1,
+     "line_id": "13k",
+     "label": "Golden parachute payments",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-033",
+     "page": 1,
+     "line_id": "13l",
+     "label": "Tax on accumulation distribution of trusts",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Tax / Part II Section A (page 1)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-034",
+     "page": 2,
+     "line_id": "13m",
+     "label": "Excise tax on insider stock compensation from an expatriated",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-035",
+     "page": 2,
+     "line_id": "13n",
+     "label": "Look-back interest under section 167(g) or 460(b) from Form ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-036",
+     "page": 2,
+     "line_id": "13o",
+     "label": "Tax on non-effectively connected income for any part of the ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-037",
+     "page": 2,
+     "line_id": "13z",
+     "label": "Any other taxes. List type and amount:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-038",
+     "page": 2,
+     "line_id": "14",
+     "label": "Total additional income taxes. Add lines 13a through 13z",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-039",
+     "page": 2,
+     "line_id": "15",
+     "label": "Add lines 4 through 11 and line 14",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-040",
+     "page": 2,
+     "line_id": "16",
+     "label": "Additional social security and Medicare taxes:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-041",
+     "page": 2,
+     "line_id": "16a",
+     "label": "Social security and Medicare tax on unreported tip income. A",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-042",
+     "page": 2,
+     "line_id": "16b",
+     "label": "Uncollected social security and Medicare tax on wages. Attac",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-043",
+     "page": 2,
+     "line_id": "16c",
+     "label": "Total additional social security and Medicare tax. Add lines",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-044",
+     "page": 2,
+     "line_id": "17",
+     "label": "Other employment taxes:",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-045",
+     "page": 2,
+     "line_id": "17a",
+     "label": "Household employment taxes. Attach Schedule H",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-046",
+     "page": 2,
+     "line_id": "17b",
+     "label": "Additional Medicare tax on Medicare wages and RRTA compensat",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-047",
+     "page": 2,
+     "line_id": "17c",
+     "label": "Uncollected social security and Medicare or RRTA tax on tips",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-048",
+     "page": 2,
+     "line_id": "17d",
+     "label": "Total other employment taxes. Add lines 17a through 17c",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-049",
+     "page": 2,
+     "line_id": "18",
+     "label": "Additional tax on excess contributions or accumulations in I",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-050",
+     "page": 2,
+     "line_id": "19a",
+     "label": "Any interest from Form 8621, line 16f, relating to distribut",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-051",
+     "page": 2,
+     "line_id": "19b",
+     "label": "Any interest from Form 8621, line 24",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-052",
+     "page": 2,
+     "line_id": "19c",
+     "label": "Add lines 19a and 19b",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-053",
+     "page": 2,
+     "line_id": "20",
+     "label": "Total additional employment and other taxes. Add lines 16c, ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    },
+    {
+     "id": "irs_f1040s2pd-FORM-03-irs_f1040s2-054",
+     "page": 2,
+     "line_id": "21",
+     "label": "Add lines 15 and 20. These are your total additional taxes.",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part II Section A-C (page 2)"
+    }
+   ]
+  },
+  {
+   "filename": "irs_f1040sd.pdf",
+   "sha256": "740d5abb79630ef1ef30e2b199e53685b666f9ec8aaf3137b221204eca6d0f9e",
+   "pages": 2,
+   "items": [
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-001",
+     "page": 1,
+     "line_id": "1a",
+     "label": "Totals for all short-term transactions reported on Form 1099",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-002",
+     "page": 1,
+     "line_id": "1b",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-003",
+     "page": 1,
+     "line_id": "2",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-004",
+     "page": 1,
+     "line_id": "3",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-005",
+     "page": 1,
+     "line_id": "4",
+     "label": "Short-term gain from Form 6252 and short-term gain or (loss)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-006",
+     "page": 1,
+     "line_id": "5",
+     "label": "Net short-term gain or (loss) from partnerships, S corporati",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-007",
+     "page": 1,
+     "line_id": "6",
+     "label": "Short-term capital loss carryover. Enter the amount, if any,",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-008",
+     "page": 1,
+     "line_id": "7",
+     "label": "Net short-term capital gain or (loss). Combine lines 1a thro",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-009",
+     "page": 1,
+     "line_id": "8a",
+     "label": "Totals for all long-term transactions reported on Form 1099-",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-010",
+     "page": 1,
+     "line_id": "8b",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-011",
+     "page": 1,
+     "line_id": "9",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-012",
+     "page": 1,
+     "line_id": "10",
+     "label": "Totals for all transactions reported on Form(s) 8949 with Bo",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-013",
+     "page": 1,
+     "line_id": "11",
+     "label": "Gain from Form 4797, Part I; long-term gain from Forms 2439 ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-014",
+     "page": 1,
+     "line_id": "12",
+     "label": "Net long-term gain or (loss) from partnerships, S corporatio",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-015",
+     "page": 1,
+     "line_id": "13",
+     "label": "Capital gain distributions. See the instructions",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-016",
+     "page": 1,
+     "line_id": "14",
+     "label": "Long-term capital loss carryover. Enter the amount, if any, ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-017",
+     "page": 1,
+     "line_id": "15",
+     "label": "Net long-term capital gain or (loss). Combine lines 8a throu",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I and II (page 1)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-018",
+     "page": 2,
+     "line_id": "16",
+     "label": "Combine lines 7 and 15 and enter the result",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-019",
+     "page": 2,
+     "line_id": "17",
+     "label": "Are lines 15 and 16 both gains?",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-020",
+     "page": 2,
+     "line_id": "18",
+     "label": "If you are required to complete the 28% Rate Gain Worksheet ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-021",
+     "page": 2,
+     "line_id": "19",
+     "label": "If you are required to complete the Unrecaptured Section 125",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-022",
+     "page": 2,
+     "line_id": "20",
+     "label": "Are lines 18 and 19 both zero or blank and you are not filin",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-023",
+     "page": 2,
+     "line_id": "21",
+     "label": "If line 16 is a loss, enter here and on Form 1040, 1040-SR, ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    },
+    {
+     "id": "irs_f1040sdpd-FORM-03-irs_f1040sd-024",
+     "page": 2,
+     "line_id": "22",
+     "label": "Do you have qualified dividends on Form 1040, 1040-SR, or 10",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part III Summary (page 2)"
+    }
+   ]
+  },
+  {
+   "filename": "irs_f1040se.pdf",
+   "sha256": "e42733cb9e7e8de228a0d8d98a0194600d62d344db5e41c77fe3f8b66e64dafa",
+   "pages": 3,
+   "items": [
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-001",
+     "page": 1,
+     "line_id": "A",
+     "label": "Did you make any payments in 2026 that would require you to ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-002",
+     "page": 1,
+     "line_id": "B",
+     "label": "If \"Yes,\" did you or will you file required Form(s) 1099?",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-003",
+     "page": 1,
+     "line_id": "1a",
+     "label": "Physical address of each property",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-004",
+     "page": 1,
+     "line_id": "1b",
+     "label": "Type of property (from list below)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-005",
+     "page": 1,
+     "line_id": "2",
+     "label": "For each rental real estate property listed above, report th",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-006",
+     "page": 1,
+     "line_id": "3",
+     "label": "Rents received",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-007",
+     "page": 1,
+     "line_id": "4",
+     "label": "Royalties received",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-008",
+     "page": 1,
+     "line_id": "5",
+     "label": "Advertising",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-009",
+     "page": 1,
+     "line_id": "6",
+     "label": "Auto and travel (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-010",
+     "page": 1,
+     "line_id": "7",
+     "label": "Cleaning and maintenance",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-011",
+     "page": 1,
+     "line_id": "8",
+     "label": "Commissions",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-012",
+     "page": 1,
+     "line_id": "9",
+     "label": "Insurance",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-013",
+     "page": 1,
+     "line_id": "10",
+     "label": "Legal and other professional fees",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-014",
+     "page": 1,
+     "line_id": "11",
+     "label": "Management fees",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-015",
+     "page": 1,
+     "line_id": "12",
+     "label": "Mortgage interest paid to banks, etc. (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-016",
+     "page": 1,
+     "line_id": "13",
+     "label": "Interest (see instructions)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-017",
+     "page": 1,
+     "line_id": "13a",
+     "label": "Vehicle loan",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-018",
+     "page": 1,
+     "line_id": "13b",
+     "label": "Other",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-019",
+     "page": 1,
+     "line_id": "14",
+     "label": "Repairs",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-020",
+     "page": 1,
+     "line_id": "15",
+     "label": "Supplies",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-021",
+     "page": 1,
+     "line_id": "16",
+     "label": "Taxes",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-022",
+     "page": 1,
+     "line_id": "17",
+     "label": "Utilities",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-023",
+     "page": 1,
+     "line_id": "18",
+     "label": "Depreciation expense or depletion",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-024",
+     "page": 1,
+     "line_id": "19",
+     "label": "Other (list)",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-025",
+     "page": 1,
+     "line_id": "20",
+     "label": "Total expenses. Add lines 5 through 19",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-026",
+     "page": 1,
+     "line_id": "21",
+     "label": "Subtract line 20 from line 3 (rents) and/or 4 (royalties). I",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-027",
+     "page": 1,
+     "line_id": "22",
+     "label": "Deductible rental real estate loss after limitation, if any,",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-028",
+     "page": 1,
+     "line_id": "23a",
+     "label": "Total of all amounts reported on line 3 for all rental prope",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-029",
+     "page": 1,
+     "line_id": "23b",
+     "label": "Total of all amounts reported on line 4 for all royalty prop",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-030",
+     "page": 1,
+     "line_id": "23c",
+     "label": "Total of all amounts reported on line 12 for all properties",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-031",
+     "page": 1,
+     "line_id": "23d",
+     "label": "Total of all amounts reported on line 18 for all properties",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-032",
+     "page": 1,
+     "line_id": "23e",
+     "label": "Total of all amounts reported on line 20 for all properties",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Part I Rental real estate and royalties (page 1)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-033",
+     "page": 2,
+     "line_id": "24",
+     "label": "Income. Add positive amounts shown on line 21. Do not includ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-034",
+     "page": 2,
+     "line_id": "25",
+     "label": "Losses. Add royalty losses from line 21 and rental real esta",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-035",
+     "page": 2,
+     "line_id": "26",
+     "label": "Total rental real estate and royalty income or (loss). Combi",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-036",
+     "page": 2,
+     "line_id": "27",
+     "label": "Are you reporting any loss not allowed in a prior year due t",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-037",
+     "page": 2,
+     "line_id": "28",
+     "label": "(a) Name; (b) P or S; (c) foreign partnership; (d) Employer ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-038",
+     "page": 2,
+     "line_id": "29a",
+     "label": "Totals",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-039",
+     "page": 2,
+     "line_id": "29b",
+     "label": "Totals",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-040",
+     "page": 2,
+     "line_id": "30",
+     "label": "Add columns (h) and (k) of line 29a",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-041",
+     "page": 2,
+     "line_id": "31",
+     "label": "Add columns (g), (i), and (j) of line 29b",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-042",
+     "page": 2,
+     "line_id": "32",
+     "label": "Total partnership and S corporation income or (loss). Combin",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-043",
+     "page": 2,
+     "line_id": "33",
+     "label": "(a) Name; (b) Employer identification number",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-044",
+     "page": 2,
+     "line_id": "34a",
+     "label": "Totals",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-045",
+     "page": 2,
+     "line_id": "34b",
+     "label": "Totals",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-046",
+     "page": 2,
+     "line_id": "35",
+     "label": "Add columns (d) and (f) of line 34a",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-047",
+     "page": 2,
+     "line_id": "36",
+     "label": "Add columns (c) and (e) of line 34b",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-048",
+     "page": 2,
+     "line_id": "37",
+     "label": "Total estate and trust income or (loss). Combine lines 35 an",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-049",
+     "page": 2,
+     "line_id": "38",
+     "label": "(a) Name; (b) Employer identification number; (c) Excess inc",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    },
+    {
+     "id": "irs_f1040sepd-FORM-03-irs_f1040se-050",
+     "page": 2,
+     "line_id": "39",
+     "label": "Combine columns (d) and (e) only. Enter the result here and ",
+     "crop": [
+      0,
+      0,
+      612,
+      792
+     ],
+     "dpi": 170,
+     "note": "Parts I-IV (page 2)"
+    }
+   ]
+  }
+ ]
+}

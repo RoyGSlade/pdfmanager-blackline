@@ -1,0 +1,806 @@
+{
+ "_notes": [
+  "Written once, before any feature was scored. Feature agents must not edit this file.",
+  "Mapping: for each goal a score s in 2..5 is awarded when the measured value meets thresholds[s] (value <= t for direction lower, >= t for higher); the highest s met wins. A measured result that meets none scores 1 (the sheet's anchor 1 is the floor of a produced result). Score 0 is only for Blocked, NoGroundTruth or Failed runs.",
+  "Thresholds 1, 3 and 5 come from the sheet anchors. Where an anchor states a range (for example 3: 8-15%) threshold 3 is the lenient edge of the range (15%), so a value inside the range earns 3.",
+  "Threshold 2 is the midpoint of thresholds 1 and 3. Threshold 4 is the midpoint between the strict edge of anchor 3's range (or threshold 3 when it is a single number) and threshold 5.",
+  "Anchors with no number in the sheet get an assumed number, listed in each goal's basis field with the word ASSUMED. Reviewers may challenge those values before the first scoring run.",
+  "caps: after the metric is mapped, any matching cap (evaluated against secondary metrics the test reports) lowers the score to at most max_score. This is how multi-part anchors (size ratio, deterministic output, speed, overlaps) are applied.",
+  "pass: score needed for status Passed, from the sheet's pass_threshold column; below it the status is Failed."
+ ],
+ "goals": {
+  "NEWS-01": {
+   "metric": "cer",
+   "direction": "lower",
+   "thresholds": {
+    "1": 0.25,
+    "2": 0.2,
+    "3": 0.15,
+    "4": 0.05,
+    "5": 0.03
+   },
+   "anchors_from_sheet": "1: CER>25% or columns merged into gibberish; 3: CER 8–15%, headlines clear; 5: CER<3%, clean body text",
+   "basis": "sheet numbers: 1 >25%, 3 8-15%, 5 <3%; reviewer round 1: threshold 4 set to 0.05 because the sheet pass column states 'Pass >= 4 (CER < 5%)' (was 0.055 by the midpoint rule)",
+   "measure": "mean CER over ground-truth snippets (each snippet CER capped at 1.0, not-found snippet = 1.0)",
+   "caps": [],
+   "pass": 4,
+   "anchor3_strict_edge": 0.08
+  },
+  "NEWS-02": {
+   "metric": "phrase_hit_rate",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.35,
+    "3": 0.7,
+    "4": 0.9,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: No text layer or wildly offset boxes; 3: 70–85% key terms searchable; 5: >=95% searchable, tight alignment",
+   "basis": "sheet: 3 = 70-85%, 5 = >=95%; 1 = no text layer (0)",
+   "measure": "share of ground-truth phrases found by text search in the output text layer; mean_iou between layer word boxes and GT boxes",
+   "caps": [
+    {
+     "metric": "mean_iou",
+     "op": "<",
+     "value": 0.3,
+     "max_score": 2,
+     "why": "wildly offset boxes"
+    },
+    {
+     "metric": "mean_iou",
+     "op": "<",
+     "value": 0.6,
+     "max_score": 4,
+     "why": "alignment not tight"
+    }
+   ],
+   "pass": 4,
+   "anchor3_strict_edge": 0.85
+  },
+  "NEWS-03": {
+   "metric": "kendall_tau",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.25,
+    "3": 0.5,
+    "4": 0.7,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Left-to-right row bleed across columns; 3: Major articles separated, minor ad intrusion; 5: True column-by-column article flow (tau>=0.90)",
+   "basis": "sheet: 5 = tau>=0.90. 1 (row bleed) = tau 0 and 3 = 0.50 are ASSUMED (sheet gives no number)",
+   "measure": "Kendall tau between GT anchor order and the order the anchors appear in the output stream (anchors not found rank last)",
+   "caps": [],
+   "pass": 4
+  },
+  "NEWS-04": {
+   "metric": "block_f1",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.1,
+    "2": 0.3,
+    "3": 0.5,
+    "4": 0.675,
+    "5": 0.85
+   },
+   "anchors_from_sheet": "1: Everything dumped as one region; 3: Masthead & body split, ads noisy; 5: Clean typed blocks (F1>=0.85)",
+   "basis": "sheet: 5 = F1>=0.85. 1 = 0.10 and 3 = 0.50 ASSUMED",
+   "measure": "macro F1 of block labels, boxes matched at IoU>=0.5",
+   "caps": [],
+   "pass": 3
+  },
+  "NEWS-05": {
+   "metric": "row_recovery",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.3,
+    "3": 0.6,
+    "4": 0.75,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Rows collapsed into prose; 3: Most rows recovered, minor column shifts; 5: >=90% accurate structured rows",
+   "basis": "sheet: 5 = >=90% accurate rows. 3 = 0.60 ASSUMED ('most rows')",
+   "measure": "share of GT rows recovered with correct cells from the shipping/notice blocks; parquet_load_rate is secondary",
+   "caps": [
+    {
+     "metric": "parquet_load_rate",
+     "op": "<",
+     "value": 1.0,
+     "max_score": 3,
+     "why": "test case requires all parquet shards to load"
+    }
+   ],
+   "pass": 3
+  },
+  "NEWS-06": {
+   "metric": "completion_rate",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.7,
+    "2": 0.85,
+    "3": 1.0,
+    "4": 1.0,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Crashes or drops >30% of files; 3: All files finish with occasional retry; 5: 100% pass, deterministic output, <5s/page",
+   "basis": "sheet: 1 = drops >30% (0.70); 3 = all files finish (1.0); 5 = 100% + deterministic + <5 s/page, applied as caps",
+   "measure": "files that finished with exit 0 and non-empty output / files",
+   "caps": [
+    {
+     "metric": "deterministic",
+     "op": "<",
+     "value": 1,
+     "max_score": 3,
+     "why": "output differs between two runs"
+    },
+    {
+     "metric": "sec_per_page",
+     "op": ">",
+     "value": 5.0,
+     "max_score": 4,
+     "why": "5 requires <5 s/page"
+    },
+    {
+     "metric": "nonempty_rate",
+     "op": "<",
+     "value": 1.0,
+     "max_score": 3,
+     "why": "empty outputs"
+    }
+   ],
+   "pass": 4
+  },
+  "BOOK-01": {
+   "metric": "clean_flow",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.525,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Headers/footers spliced into sentences; 3: Most removed, rare broken paragraphs; 5: Seamless chapter prose",
+   "basis": "sheet test case: 5 = >=95% headers stripped. 1 = 0.30 and 3 = 0.75 ASSUMED",
+   "measure": "mean of header_removal_rate and paragraph_continuity_f1",
+   "caps": [],
+   "pass": 4
+  },
+  "BOOK-02": {
+   "metric": "clean_word_rate",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.6,
+    "2": 0.75,
+    "3": 0.9,
+    "4": 0.935,
+    "5": 0.97
+   },
+   "anchors_from_sheet": "1: Broken hyphenated words everywhere; 3: Common words fixed, rare errors; 5: >=97% clean words, natural punctuation",
+   "basis": "sheet: 5 = >=97% clean words. 1 = 0.60 and 3 = 0.90 ASSUMED",
+   "measure": "clean-word rate: share of transcribed ground-truth passage words (word level, case/punctuation ignored, true hyphens kept) reproduced by the cleaned output; hyphen-site accuracy and OOV rate secondary; capped at 4 if any ground-truth soft hyphen is left unjoined",
+   "caps": [
+    {
+     "metric": "unjoined_soft",
+     "op": ">",
+     "value": 0,
+     "max_score": 4,
+     "why": "a ground-truth soft hyphen is left unjoined (reviewer round 1)"
+    }
+   ],
+   "pass": 4
+  },
+  "BOOK-03": {
+   "metric": "tts_cleanliness",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.6,
+    "2": 0.75,
+    "3": 0.9,
+    "4": 0.945,
+    "5": 0.99
+   },
+   "anchors_from_sheet": "1: Reads page numbers/noise mid-sentence; 3: Smooth paragraphs with rare artifacts; 5: Zero interruptive noise, clean breaks",
+   "basis": "sheet: 5 = zero interruptive noise (0.99 allows one stray char per hundred). 1 = 0.60 and 3 = 0.90 ASSUMED",
+   "measure": "mean of noise_free_rate, sentence_integrity and footnote_separation",
+   "caps": [],
+   "pass": 4
+  },
+  "BOOK-04": {
+   "metric": "docx_fidelity",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.3,
+    "3": 0.6,
+    "4": 0.75,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Flat unstyled text blob or corrupt DOCX; 3: Headings mostly detected, editable; 5: Clean DOCX matching chapter hierarchy",
+   "basis": "sheet: 3 = headings mostly detected; 5 = matching hierarchy. 0.60 and 0.90 ASSUMED",
+   "measure": "mean of heading recall (text + level) and paragraph-count ratio score; docx_valid = python-docx opens it and LibreOffice renders it",
+   "caps": [
+    {
+     "metric": "docx_valid",
+     "op": "<",
+     "value": 1,
+     "max_score": 1,
+     "why": "corrupt or unreadable DOCX is anchor 1"
+    }
+   ],
+   "pass": 3
+  },
+  "BOOK-05": {
+   "metric": "ssim",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.7,
+    "2": 0.8,
+    "3": 0.9,
+    "4": 0.94,
+    "5": 0.98
+   },
+   "anchors_from_sheet": "1: Blurry/corrupt pages or >5x size blowup; 3: Readable, <=3x size; 5: Near-lossless visual match (SSIM>=0.98) & <=2x size",
+   "basis": "sheet: 5 = SSIM>=0.98 and <=2x size; 1 = >5x. SSIM 0.70 / 0.90 ASSUMED. Size caps follow the sheet's 1x/3x/5x anchors",
+   "measure": "mean SSIM over pages 1-5 rendered at 150 DPI (input vs output)",
+   "caps": [
+    {
+     "metric": "size_ratio",
+     "op": ">",
+     "value": 5.0,
+     "max_score": 1,
+     "why": ">5x blow-up"
+    },
+    {
+     "metric": "size_ratio",
+     "op": ">",
+     "value": 3.0,
+     "max_score": 2,
+     "why": "over 3x"
+    },
+    {
+     "metric": "size_ratio",
+     "op": ">",
+     "value": 2.5,
+     "max_score": 3,
+     "why": "midway 3x and 2x"
+    },
+    {
+     "metric": "size_ratio",
+     "op": ">",
+     "value": 2.0,
+     "max_score": 4,
+     "why": "5 needs <=2x"
+    },
+    {
+     "metric": "search_recall",
+     "op": "<",
+     "value": 0.5,
+     "max_score": 2,
+     "why": "search recall collapsed"
+    }
+   ],
+   "pass": 4
+  },
+  "BOOK-06": {
+   "metric": "bookmark_f1",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.3,
+    "3": 0.6,
+    "4": 0.75,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: No outline or random false bookmarks; 3: Major chapters linked, minor misses; 5: Accurate nested TOC linking exact pages",
+   "basis": "sheet gives no numbers; 3 = 0.60 and 5 = 0.90 ASSUMED, 1 = no outline (0)",
+   "measure": "F1 of bookmarks vs GT headings (title fuzzy >=0.85 and page exact)",
+   "caps": [],
+   "pass": 3
+  },
+  "MAN-01": {
+   "metric": "step_accuracy",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.25,
+    "2": 0.5,
+    "3": 0.75,
+    "4": 0.875,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Steps scrambled or dropped; 3: Sequence mostly intact, formatting rough; 5: 100% step order + clear callouts",
+   "basis": "sheet: 5 = 100% step order. 1 = 0.25, 3 = 0.75 ASSUMED",
+   "measure": "mean of step_order_accuracy and callout_preservation_rate",
+   "caps": [],
+   "pass": 4
+  },
+  "MAN-02": {
+   "metric": "cell_exact_match",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.525,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Numbers merged or fractions lost; 3: Rows aligned, rare OCR digit swaps; 5: >=95% exact cell values & units",
+   "basis": "sheet: 5 = >=95% exact cells. 1 = 0.30, 3 = 0.75 ASSUMED",
+   "measure": "exact (normalised) match of GT cells to cells of the best matching extracted table",
+   "caps": [],
+   "pass": 4
+  },
+  "MAN-03": {
+   "metric": "code_recall",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.525,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Codes garbled (0/O, 1/l swaps everywhere); 3: Most codes intact; 5: >=95% exact alphanumeric code recall",
+   "basis": "sheet: 5 = >=95% exact code recall. 1 = 0.30, 3 = 0.75 ASSUMED",
+   "measure": "share of GT codes found verbatim in the output text",
+   "caps": [],
+   "pass": 4
+  },
+  "MAN-04": {
+   "metric": "boundary_accuracy",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.3,
+    "3": 0.6,
+    "4": 0.775,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Single blob or arbitrary page cuts; 3: Major sections split cleanly; 5: Exact section splits + accurate TOC JSON",
+   "basis": "sheet gives no numbers; 3 = 0.60 and 5 = 0.95 ASSUMED",
+   "measure": "share of GT section starts that match a split boundary exactly",
+   "caps": [
+    {
+     "metric": "coverage_ok",
+     "op": "<",
+     "value": 1,
+     "max_score": 2,
+     "why": "page ranges do not cover the whole document exactly once"
+    }
+   ],
+   "pass": 3
+  },
+  "MAN-05": {
+   "metric": "figure_ssim",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.5,
+    "2": 0.675,
+    "3": 0.85,
+    "4": 0.905,
+    "5": 0.96
+   },
+   "anchors_from_sheet": "1: Diagrams obliterated by aggressive binarization; 3: Readable with minor speckling; 5: Crisp vector/grayscale diagrams preserved",
+   "basis": "sheet test case: 5 = SSIM>=0.96. 1 = 0.50, 3 = 0.85 ASSUMED",
+   "measure": "mean SSIM on GT figure crops, input vs cleaned output at 150 DPI",
+   "caps": [
+    {
+     "metric": "caption_pairing",
+     "op": "<",
+     "value": 0.5,
+     "max_score": 3,
+     "why": "captions not paired with figures"
+    }
+   ],
+   "pass": 4
+  },
+  "MAN-06": {
+   "metric": "redaction_score",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.45,
+    "3": 0.9,
+    "4": 0.95,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Redaction only draws black box (text still selectable); 3: Text hidden, minor miss; 5: 100% irreversible redaction verified",
+   "basis": "sheet: 5 = 100% irreversible and verified; 3 = text hidden with a minor miss. 0.90 ASSUMED. Pass needs 5",
+   "measure": "min(leak_free_rate, hit_recall); a term leaks if ANY of: text layer, OCR re-read, any decoded stream/string of the file (pikepdf, all objects, metadata, XMP, form values, annotations, incremental history), or an earlier revision kept in the file (reported separately; kept revisions also cap at 2)",
+   "caps": [
+    {
+     "metric": "kept_revisions",
+     "op": ">",
+     "value": 0,
+     "max_score": 2,
+     "why": "output keeps earlier revisions of the file: redacted text is recoverable (reviewer round 1)"
+    }
+   ],
+   "pass": 5
+  },
+  "FORM-01": {
+   "metric": "field_f1",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.1,
+    "2": 0.35,
+    "3": 0.6,
+    "4": 0.75,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Missing or scrambled fields; 3: Main text fields fillable, checkboxes weak; 5: Accurate text/checkbox widgets covering >=90% slots",
+   "basis": "sheet: 5 = >=90% slot coverage. 1 = 0.10, 3 = 0.60 ASSUMED",
+   "measure": "F1 of detected widget boxes vs original form field boxes at IoU>=0.5 (checkbox/text types reported separately)",
+   "caps": [
+    {
+     "metric": "overlap_count",
+     "op": ">",
+     "value": 0,
+     "max_score": 3,
+     "why": "overlapping widgets"
+    },
+    {
+     "metric": "acroform_valid",
+     "op": "<",
+     "value": 1,
+     "max_score": 1,
+     "why": "invalid AcroForm"
+    }
+   ],
+   "pass": 4
+  },
+  "FORM-02": {
+   "metric": "roundtrip_match",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.1,
+    "2": 0.4,
+    "3": 0.7,
+    "4": 0.85,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Fails to fill/save in browser or blanks vanish; 3: Text persists, checkboxes flaky; 5: 100% values persist cleanly",
+   "basis": "sheet: 5 = 100% persist; 3 = text persists, checkboxes flaky. 0.10 and 0.70 ASSUMED",
+   "measure": "share of synthetic values read back exactly by pypdf after browser save",
+   "caps": [],
+   "pass": 4
+  },
+  "FORM-03": {
+   "metric": "line_pairing",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.25,
+    "2": 0.5,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Labels detached from line numbers; 3: >=75% paired correctly; 5: >=95% exact line-to-label schema",
+   "basis": "sheet: 3 = >=75% paired, 5 = >=95%. 1 = 0.25 ASSUMED",
+   "measure": "share of GT (line id, label) pairs present with the label matching (fuzzy >=0.8)",
+   "caps": [],
+   "pass": 3
+  },
+  "FORM-04": {
+   "metric": "pii_score",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.425,
+    "3": 0.85,
+    "4": 0.925,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Misses SSN/EIN patterns or leaves selectable text; 3: Catches standard formats; 5: Zero leaked PII in text or OCR re-read",
+   "basis": "sheet: 5 = zero leaked PII in text or OCR; 3 = standard formats caught. 0.85 ASSUMED. Pass needs 5",
+   "measure": "min(pii_recall, 1 - leak_rate); leak = text layer, OCR re-read, any object of the file (pikepdf), or earlier revision (reported separately; kept revisions also cap at 2)",
+   "caps": [
+    {
+     "metric": "kept_revisions",
+     "op": ">",
+     "value": 0,
+     "max_score": 2,
+     "why": "output keeps earlier revisions of the file: redacted values are recoverable (reviewer round 1)"
+    }
+   ],
+   "pass": 5
+  },
+  "FORM-05": {
+   "metric": "ssim",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.7,
+    "2": 0.8,
+    "3": 0.9,
+    "4": 0.935,
+    "5": 0.97
+   },
+   "anchors_from_sheet": "1: Shifted lines, clipped margins, font substitution breaks; 3: Minor thickness changes; 5: Visually indistinguishable background",
+   "basis": "sheet: 5 = SSIM>=0.97. 1 = 0.70, 3 = 0.90 ASSUMED",
+   "measure": "mean SSIM per page, 150 DPI render of original vs output",
+   "caps": [
+    {
+     "metric": "page_count_match",
+     "op": "<",
+     "value": 1,
+     "max_score": 1,
+     "why": "page count changed"
+    },
+    {
+     "metric": "margin_ok",
+     "op": "<",
+     "value": 1,
+     "max_score": 3,
+     "why": "margin or hairline clipped"
+    }
+   ],
+   "pass": 4
+  },
+  "FORM-06": {
+   "metric": "flatten_match",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.2,
+    "2": 0.475,
+    "3": 0.75,
+    "4": 0.875,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Values dropped during flatten; 3: Most values visible; 5: 100% values visible & locked with clean JSON",
+   "basis": "sheet: 5 = 100% values visible and locked. 1 = 0.20, 3 = 0.75 ASSUMED",
+   "measure": "share of synthetic values visible after flatten (pdftotext/OCR) and matching in the values JSON",
+   "caps": [
+    {
+     "metric": "fields_remaining",
+     "op": ">",
+     "value": 0,
+     "max_score": 3,
+     "why": "editable fields remain after flatten"
+    }
+   ],
+   "pass": 4
+  },
+  "RES-01": {
+   "metric": "cell_exact_match",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.5,
+    "3": 0.7,
+    "4": 0.825,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Headers flattened wrongly or columns merged; 3: Single-header tables clean, multi-header noisy; 5: >=95% exact cells",
+   "basis": "sheet: 5 = >=95% exact cells. 1 = 0.30, 3 = 0.70 ASSUMED",
+   "measure": "exact (normalised, sign/exponent preserved) match of GT cells",
+   "caps": [],
+   "pass": 4
+  },
+  "RES-02": {
+   "metric": "kendall_tau",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.25,
+    "3": 0.5,
+    "4": 0.7,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Reads straight across both columns; 3: Body good, captions/footnotes misplaced; 5: True logical academic flow",
+   "basis": "sheet: 5 = tau>=0.90. 1 = 0, 3 = 0.50 ASSUMED",
+   "measure": "Kendall tau of GT anchors in output order; splice_rate = share of GT anchors whose first sentence is interrupted by text from another column",
+   "caps": [
+    {
+     "metric": "splice_rate",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 4,
+     "why": "inter-column sentence splicing"
+    }
+   ],
+   "pass": 4
+  },
+  "RES-03": {
+   "metric": "symbol_fidelity",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.1,
+    "2": 0.35,
+    "3": 0.6,
+    "4": 0.75,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Equations mangled into random ASCII; 3: Key symbols intact or image fallback clean; 5: Faithful LaTeX/math + tables",
+   "basis": "sheet gives no numbers; 1 = 0.10, 3 = 0.60, 5 = 0.90 ASSUMED",
+   "measure": "share of GT math tokens preserved (Unicode, LaTeX or image placeholder with number)",
+   "caps": [
+    {
+     "metric": "docx_valid",
+     "op": "<",
+     "value": 1,
+     "max_score": 2,
+     "why": "DOCX does not open"
+    }
+   ],
+   "pass": 3
+  },
+  "RES-04": {
+   "metric": "term_recall",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.4,
+    "2": 0.55,
+    "3": 0.7,
+    "4": 0.825,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Technical jargon garbled; 3: Title/abstract searchable, dense body shaky; 5: >=95% key terms & citations searchable",
+   "basis": "sheet: 5 = >=95%. 1 = 0.40, 3 = 0.70 ASSUMED",
+   "measure": "share of GT terms/report numbers/authors found in the text layer",
+   "caps": [],
+   "pass": 4
+  },
+  "RES-05": {
+   "metric": "metadata_f1",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.1,
+    "2": 0.3,
+    "3": 0.5,
+    "4": 0.7,
+    "5": 0.9
+   },
+   "anchors_from_sheet": "1: Missing/wrong metadata; 3: Title + ID correct, abstract noisy; 5: Complete accurate metadata JSON",
+   "basis": "sheet gives no numbers; 1 = 0.10, 3 = 0.50 (title + ID right), 5 = 0.90 ASSUMED",
+   "measure": "mean field score over title, authors, report number, date, abstract",
+   "caps": [],
+   "pass": 4
+  },
+  "RES-06": {
+   "metric": "figure_ssim",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.5,
+    "2": 0.675,
+    "3": 0.85,
+    "4": 0.905,
+    "5": 0.96
+   },
+   "anchors_from_sheet": "1: Fine plot lines erased or blurry; 3: Readable at zoom; 5: Crisp vector/plot preservation (SSIM>=0.96)",
+   "basis": "sheet test case: 5 = SSIM>=0.96. 1 = 0.50, 3 = 0.85 ASSUMED",
+   "measure": "mean SSIM on GT chart crops, 150 DPI",
+   "caps": [
+    {
+     "metric": "clipped_borders",
+     "op": ">",
+     "value": 0,
+     "max_score": 3,
+     "why": "chart borders clipped"
+    }
+   ],
+   "pass": 4
+  },
+  "MISC-01": {
+   "metric": "entry_recall",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.5,
+    "3": 0.7,
+    "4": 0.825,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Columns blended, page numbers corrupted; 3: Names readable, page refs spotty; 5: >=95% accurate entries & refs",
+   "basis": "sheet: 5 = >=95% accurate entries and refs. 1 = 0.30, 3 = 0.70 ASSUMED",
+   "measure": "share of GT entries found with all page refs correct",
+   "caps": [],
+   "pass": 4
+  },
+  "MISC-02": {
+   "metric": "numeric_cell_rate",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.3,
+    "2": 0.525,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Numbers shifted across columns; 3: Most rows intact, minor leader noise; 5: Clean structured tabular export",
+   "basis": "sheet: 5 = >=95% valid numeric cells. 1 = 0.30, 3 = 0.75 ASSUMED",
+   "measure": "share of GT table cells reproduced as the same number in the same column",
+   "caps": [
+    {
+     "metric": "column_consistency",
+     "op": "<",
+     "value": 0.8,
+     "max_score": 3,
+     "why": "columns shift between rows"
+    }
+   ],
+   "pass": 4
+  },
+  "MISC-03": {
+   "metric": "group_quality",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.25,
+    "2": 0.5,
+    "3": 0.75,
+    "4": 0.85,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: Random unsorted dump; 3: Mostly grouped A–Z, minor OCR mis-sorts; 5: Clean A–Z groups with exact page refs",
+   "basis": "sheet gives no numbers; 1 = 0.25, 3 = 0.75, 5 = 0.95 ASSUMED",
+   "measure": "mean of sort consistency, entry recall and 1 - duplicate rate",
+   "caps": [],
+   "pass": 3
+  },
+  "MISC-04": {
+   "metric": "query_recall",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.4,
+    "2": 0.525,
+    "3": 0.65,
+    "4": 0.9,
+    "5": 0.95
+   },
+   "anchors_from_sheet": "1: <40% queries found; 3: 65–85% found; 5: >=95% exact hits with fast response",
+   "basis": "sheet: 1 <40%, 3 = 65-85%, 5 >=95%",
+   "measure": "share of GT queries found in the searchable output",
+   "caps": [],
+   "pass": 4,
+   "anchor3_strict_edge": 0.85
+  },
+  "MISC-05": {
+   "metric": "manifest_accuracy",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.5,
+    "2": 0.7,
+    "3": 0.9,
+    "4": 0.95,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Fails mid-batch or miscounts pages; 3: Completes with minor metadata gaps; 5: 100% clean archive + exact manifest",
+   "basis": "sheet: 5 = 100% clean + exact manifest. 1 = 0.50, 3 = 0.90 ASSUMED",
+   "measure": "min(completion rate, share of manifest rows whose page count equals the real page count)",
+   "caps": [],
+   "pass": 4
+  },
+  "MISC-06": {
+   "metric": "link_validity",
+   "direction": "higher",
+   "thresholds": {
+    "1": 0.0,
+    "2": 0.25,
+    "3": 0.5,
+    "4": 0.75,
+    "5": 1.0
+   },
+   "anchors_from_sheet": "1: Broken links or JS errors; 3: Search works, page links partial; 5: Clean UI, instant filter, 100% valid page anchors",
+   "basis": "sheet: 5 = 100% valid anchors. 3 = 0.50 ASSUMED",
+   "measure": "share of sampled page links that jump to the right page",
+   "caps": [
+    {
+     "metric": "console_errors",
+     "op": ">",
+     "value": 0,
+     "max_score": 1,
+     "why": "JS errors are anchor 1"
+    },
+    {
+     "metric": "filter_ok",
+     "op": "<",
+     "value": 1,
+     "max_score": 3,
+     "why": "search filter must work for 4+"
+    }
+   ],
+   "pass": 3
+  }
+ }
+}

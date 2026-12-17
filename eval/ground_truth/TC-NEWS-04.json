@@ -1,0 +1,1124 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-04",
+ "goal_id": "NEWS-04",
+ "kind": "blocks",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Page 1 only. Layout read from a 72 DPI full-page render with a labelled point grid plus 150 DPI gridded zooms and 300 DPI crops of the article columns; boxes read against the grid, accuracy about 5-10 pt (checked by overlay), not second-read. Every ad, header, headline and body region on the page is listed; headlines of the short wire items are boxed on their single line. No text layer, OCR or PDFManager output used. Heavy print noise on the right-hand column (x>1170) is not a block.",
+ "files": [
+  {
+   "filename": "portsmouth-daily-times-1894-06-16_1894-06-16.pdf",
+   "sha256": "0b2bed4d76ea8c5ef767b8f6b44a441f79f64a58695a66852f2b00b6d7954c17",
+   "pages": 4,
+   "items": [
+    {
+     "id": "NEWS-04-pt1894-001",
+     "page": 1,
+     "box": [
+      5,
+      5,
+      150,
+      92
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894-002",
+     "page": 1,
+     "box": [
+      1005,
+      5,
+      1200,
+      100
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894-003",
+     "page": 1,
+     "box": [
+      270,
+      25,
+      880,
+      100
+     ],
+     "label": "masthead"
+    },
+    {
+     "id": "NEWS-04-pt1894-004",
+     "page": 1,
+     "box": [
+      10,
+      113,
+      62,
+      125
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1894-005",
+     "page": 1,
+     "box": [
+      205,
+      112,
+      312,
+      128
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1894-006",
+     "page": 1,
+     "box": [
+      428,
+      116,
+      728,
+      130
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1894-007",
+     "page": 1,
+     "box": [
+      846,
+      114,
+      952,
+      132
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1894-008",
+     "page": 1,
+     "box": [
+      1060,
+      116,
+      1180,
+      130
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1894-009",
+     "page": 1,
+     "box": [
+      8,
+      162,
+      585,
+      772
+     ],
+     "label": "ad",
+     "note": "Heer Bros. clothing ad incl. frame strips, illustration and sub-ads"
+    },
+    {
+     "id": "NEWS-04-pt1894-010",
+     "page": 1,
+     "box": [
+      5,
+      796,
+      300,
+      1105
+     ],
+     "label": "ad",
+     "note": "Fuller Bros. furniture ad (\"Word to the Wise\")"
+    },
+    {
+     "id": "NEWS-04-pt1894-011",
+     "page": 1,
+     "box": [
+      5,
+      1110,
+      300,
+      1230
+     ],
+     "label": "ad",
+     "note": "Crescent flour ad"
+    },
+    {
+     "id": "NEWS-04-pt1894-012",
+     "page": 1,
+     "box": [
+      5,
+      1240,
+      300,
+      1395
+     ],
+     "label": "ad",
+     "note": "H. Leet & Co. lumber ad"
+    },
+    {
+     "id": "NEWS-04-pt1894-013",
+     "page": 1,
+     "box": [
+      302,
+      790,
+      446,
+      912
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-014",
+     "page": 1,
+     "box": [
+      302,
+      913,
+      446,
+      1122
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-015",
+     "page": 1,
+     "box": [
+      302,
+      1132,
+      446,
+      1160
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-016",
+     "page": 1,
+     "box": [
+      302,
+      1161,
+      446,
+      1333
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-017",
+     "page": 1,
+     "box": [
+      302,
+      1334,
+      446,
+      1344
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-018",
+     "page": 1,
+     "box": [
+      302,
+      1345,
+      446,
+      1396
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-019",
+     "page": 1,
+     "box": [
+      450,
+      782,
+      585,
+      879
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-020",
+     "page": 1,
+     "box": [
+      452,
+      881,
+      585,
+      891
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-021",
+     "page": 1,
+     "box": [
+      450,
+      889,
+      585,
+      967
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-022",
+     "page": 1,
+     "box": [
+      452,
+      974,
+      585,
+      984
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-023",
+     "page": 1,
+     "box": [
+      450,
+      982,
+      585,
+      1063
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-024",
+     "page": 1,
+     "box": [
+      452,
+      1068,
+      585,
+      1078
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-025",
+     "page": 1,
+     "box": [
+      450,
+      1077,
+      585,
+      1148
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-026",
+     "page": 1,
+     "box": [
+      452,
+      1156,
+      585,
+      1166
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-027",
+     "page": 1,
+     "box": [
+      450,
+      1164,
+      585,
+      1239
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-028",
+     "page": 1,
+     "box": [
+      452,
+      1244,
+      585,
+      1254
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-029",
+     "page": 1,
+     "box": [
+      450,
+      1253,
+      585,
+      1324
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-030",
+     "page": 1,
+     "box": [
+      452,
+      1330,
+      585,
+      1340
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-031",
+     "page": 1,
+     "box": [
+      450,
+      1340,
+      585,
+      1396
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-032",
+     "page": 1,
+     "box": [
+      586,
+      148,
+      726,
+      274
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-033",
+     "page": 1,
+     "box": [
+      586,
+      276,
+      726,
+      846
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-034",
+     "page": 1,
+     "box": [
+      590,
+      871,
+      722,
+      881
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-035",
+     "page": 1,
+     "box": [
+      586,
+      882,
+      726,
+      976
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-036",
+     "page": 1,
+     "box": [
+      590,
+      978,
+      722,
+      988
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-037",
+     "page": 1,
+     "box": [
+      586,
+      989,
+      726,
+      1073
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-038",
+     "page": 1,
+     "box": [
+      590,
+      1076,
+      722,
+      1086
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-039",
+     "page": 1,
+     "box": [
+      586,
+      1088,
+      726,
+      1128
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-040",
+     "page": 1,
+     "box": [
+      590,
+      1129,
+      722,
+      1139
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-041",
+     "page": 1,
+     "box": [
+      586,
+      1141,
+      726,
+      1168
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-042",
+     "page": 1,
+     "box": [
+      590,
+      1186,
+      722,
+      1196
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-043",
+     "page": 1,
+     "box": [
+      586,
+      1198,
+      726,
+      1260
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-044",
+     "page": 1,
+     "box": [
+      590,
+      1265,
+      722,
+      1275
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-045",
+     "page": 1,
+     "box": [
+      586,
+      1277,
+      726,
+      1329
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-046",
+     "page": 1,
+     "box": [
+      590,
+      1331,
+      722,
+      1341
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-047",
+     "page": 1,
+     "box": [
+      586,
+      1342,
+      726,
+      1384
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-048",
+     "page": 1,
+     "box": [
+      732,
+      148,
+      874,
+      174
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-049",
+     "page": 1,
+     "box": [
+      732,
+      175,
+      874,
+      468
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-050",
+     "page": 1,
+     "box": [
+      732,
+      474,
+      874,
+      508
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-051",
+     "page": 1,
+     "box": [
+      732,
+      508,
+      874,
+      782
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-052",
+     "page": 1,
+     "box": [
+      732,
+      788,
+      874,
+      816
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-053",
+     "page": 1,
+     "box": [
+      732,
+      816,
+      874,
+      1011
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-054",
+     "page": 1,
+     "box": [
+      735,
+      1012,
+      872,
+      1022
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-055",
+     "page": 1,
+     "box": [
+      732,
+      1023,
+      874,
+      1102
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-056",
+     "page": 1,
+     "box": [
+      735,
+      1105,
+      872,
+      1115
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-057",
+     "page": 1,
+     "box": [
+      732,
+      1117,
+      874,
+      1173
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-058",
+     "page": 1,
+     "box": [
+      735,
+      1177,
+      872,
+      1187
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-059",
+     "page": 1,
+     "box": [
+      732,
+      1188,
+      874,
+      1231
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-060",
+     "page": 1,
+     "box": [
+      735,
+      1233,
+      872,
+      1243
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-061",
+     "page": 1,
+     "box": [
+      732,
+      1244,
+      874,
+      1283
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-062",
+     "page": 1,
+     "box": [
+      735,
+      1288,
+      872,
+      1298
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-063",
+     "page": 1,
+     "box": [
+      732,
+      1299,
+      874,
+      1325
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-064",
+     "page": 1,
+     "box": [
+      732,
+      1330,
+      874,
+      1380
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-065",
+     "page": 1,
+     "box": [
+      880,
+      148,
+      1012,
+      274
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-066",
+     "page": 1,
+     "box": [
+      880,
+      278,
+      1012,
+      1034
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-067",
+     "page": 1,
+     "box": [
+      880,
+      1038,
+      1012,
+      1090
+     ],
+     "label": "table",
+     "note": "Games Played Friday (baseball scores)"
+    },
+    {
+     "id": "NEWS-04-pt1894-068",
+     "page": 1,
+     "box": [
+      880,
+      1094,
+      1012,
+      1180
+     ],
+     "label": "table",
+     "note": "How They Stand (league standings)"
+    },
+    {
+     "id": "NEWS-04-pt1894-069",
+     "page": 1,
+     "box": [
+      882,
+      1181,
+      1010,
+      1191
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-070",
+     "page": 1,
+     "box": [
+      880,
+      1190,
+      1012,
+      1303
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-071",
+     "page": 1,
+     "box": [
+      882,
+      1305,
+      1010,
+      1315
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-072",
+     "page": 1,
+     "box": [
+      880,
+      1315,
+      1012,
+      1382
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-073",
+     "page": 1,
+     "box": [
+      1016,
+      148,
+      1170,
+      181
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-074",
+     "page": 1,
+     "box": [
+      1016,
+      184,
+      1170,
+      420
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-075",
+     "page": 1,
+     "box": [
+      1018,
+      426,
+      1168,
+      436
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-076",
+     "page": 1,
+     "box": [
+      1016,
+      438,
+      1170,
+      560
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-077",
+     "page": 1,
+     "box": [
+      1018,
+      565,
+      1168,
+      575
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-078",
+     "page": 1,
+     "box": [
+      1016,
+      576,
+      1170,
+      632
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-079",
+     "page": 1,
+     "box": [
+      1018,
+      650,
+      1168,
+      660
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-080",
+     "page": 1,
+     "box": [
+      1016,
+      660,
+      1170,
+      706
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-081",
+     "page": 1,
+     "box": [
+      1018,
+      729,
+      1168,
+      739
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-082",
+     "page": 1,
+     "box": [
+      1016,
+      739,
+      1170,
+      806
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-083",
+     "page": 1,
+     "box": [
+      1018,
+      809,
+      1168,
+      819
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-084",
+     "page": 1,
+     "box": [
+      1016,
+      818,
+      1170,
+      869
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-085",
+     "page": 1,
+     "box": [
+      1018,
+      887,
+      1168,
+      897
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-086",
+     "page": 1,
+     "box": [
+      1016,
+      898,
+      1170,
+      953
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-087",
+     "page": 1,
+     "box": [
+      1018,
+      964,
+      1168,
+      974
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-088",
+     "page": 1,
+     "box": [
+      1016,
+      974,
+      1170,
+      1032
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-089",
+     "page": 1,
+     "box": [
+      1018,
+      1036,
+      1168,
+      1046
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-090",
+     "page": 1,
+     "box": [
+      1016,
+      1046,
+      1170,
+      1097
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-091",
+     "page": 1,
+     "box": [
+      1018,
+      1098,
+      1168,
+      1108
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-092",
+     "page": 1,
+     "box": [
+      1016,
+      1109,
+      1170,
+      1157
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-093",
+     "page": 1,
+     "box": [
+      1018,
+      1160,
+      1168,
+      1170
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-094",
+     "page": 1,
+     "box": [
+      1016,
+      1171,
+      1170,
+      1217
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-095",
+     "page": 1,
+     "box": [
+      1018,
+      1218,
+      1168,
+      1228
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-096",
+     "page": 1,
+     "box": [
+      1016,
+      1229,
+      1170,
+      1272
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-097",
+     "page": 1,
+     "box": [
+      1018,
+      1271,
+      1168,
+      1281
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-098",
+     "page": 1,
+     "box": [
+      1016,
+      1281,
+      1170,
+      1325
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894-099",
+     "page": 1,
+     "box": [
+      1018,
+      1326,
+      1168,
+      1336
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894-100",
+     "page": 1,
+     "box": [
+      1016,
+      1337,
+      1170,
+      1378
+     ],
+     "label": "body"
+    }
+   ]
+  }
+ ]
+}

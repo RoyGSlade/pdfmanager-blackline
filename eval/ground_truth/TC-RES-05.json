@@ -1,0 +1,51 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-RES-05",
+ "goal_id": "RES-05",
+ "kind": "metadata",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read from the report cover and summary page images (300 DPI renders). Report date is the original NACA issue date printed on the cover; the NTRS record date in the manifest is 1993 (digitisation). No NTRS record text was used, so source is \"cover page\". Abstract is the first summary paragraph(s) visible on the first summary page, not necessarily the whole summary.",
+ "files": [
+  {
+   "filename": "nasa_19930092590_Comparison_of_Wind-Tunnel_and_Fligh.pdf",
+   "sha256": "685e837a803b3d78b719437c24a4eccaf89f49ebc769c50a9720a4aaae3163e5",
+   "pages": 46,
+   "items": [
+    {
+     "title": "Comparison of Wind-Tunnel and Flight Measurements of Stability and Control Characteristics of a Douglas A-26 Airplane",
+     "authors": [
+      "Gerald G. Kayten",
+      "William Koven"
+     ],
+     "report_number": "L5H11a",
+     "date": "1946",
+     "abstract": "Stability and control characteristics determined from tests in the Langley 19-foot pressure tunnel of a 0.2375-scale model of the Douglas XA-26 airplane are compared with those measured in flight tests of a Douglas A-26B airplane.",
+     "source": "report cover and summary page (NACA ARR No. L5H11a, originally issued March 1946 as Advance Restricted Report L5H11a); NTRS 19930092590 (title from filename/manifest agrees)",
+     "note": "Cover also shows Langley Memorial Aeronautical Laboratory. Abstract = first paragraph of Summary only.",
+     "id": "RES-05-nasa_1993009-001"
+    }
+   ]
+  },
+  {
+   "filename": "nasa_19930092795_Scale_and_Turbulence_Effects_on_the.pdf",
+   "sha256": "9a26854f8f4b627def9a0c5fe03fa701e6cd36e71d6511d0abbba009d4b46226",
+   "pages": 25,
+   "items": [
+    {
+     "title": "Scale and Turbulence Effects on the Lift and Drag Characteristics of the NACA 65₃-418, a = 1.0 Airfoil Section",
+     "authors": [
+      "John H. Quinn, Jr.",
+      "Warren A. Tucker"
+     ],
+     "report_number": "L4H11",
+     "date": "1944",
+     "abstract": "An investigation in two NACA wind tunnels has determined the effect of Reynolds number and stream turbulence on the lift and drag characteristics of a low-drag airfoil, the NACA 65₃-418, a = 1.0 section, particularly at low Reynolds numbers, to give an indication of the performance of low-drag wings in low-scale tests. The results are correlated with similar data for the same airfoil section in the NACA two-dimensional low-turbulence pressure tunnel to provide data over a range of Reynolds number from 0.19 to 9.0 × 10⁶.",
+     "source": "report cover and summary page (NACA ACR No. L4H11, originally issued August 1944 as Advance Confidential Report L4H11); NTRS 19930092795",
+     "note": "Subscript 3 and superscript 6 are printed as sub/superscripts; written with Unicode here.",
+     "id": "RES-05-nasa_1993009-001"
+    }
+   ]
+  }
+ ]
+}

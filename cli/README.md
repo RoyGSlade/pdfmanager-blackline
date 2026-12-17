@@ -17,7 +17,35 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | `searchable <pdf> --out file.pdf [--pages] [--dpi] [--workers] [--keep-existing-text] [--force]` | adds an invisible (render mode 3) text layer from OCR; images are not re-encoded; an earlier hidden layer is removed first |
 | `clean <pdf> --out file.pdf [--pages] [--dpi 300] [--min-skew 1.5] [--quality 80] [--force] [--json]` | deskews skewed scans, never thresholds figures; level, layered and vector pages are copied untouched |
 | `recover <pdf> --out file.pdf [--json]` | rebuilds a cut-off PDF and keeps every complete page |
+| `bookmarks <pdf> --out <dir\|file.pdf> [--max-level 3]` | detect chapters/headings, write a PDF copy with nested bookmarks plus `<name>.toc.json` (WP4) |
+| `split <pdf> --out <dir> [--format pdf\|md\|both] [--level 1-3]` | one PDF and/or Markdown file per section plus `index.json`; page ranges add up to the whole document (WP4) |
+| `docx <pdf> --out <dir\|file.docx>` | editable DOCX (headings, emphasis, quotes, footnotes, tables, pictures, equations) plus Markdown and a report (WP4) |
+| `index-viewer <pdf> --out <dir\|file.html> [--pdf-name x.pdf]` | one self-contained HTML index with instant filter and page-jump links, plus `<name>.index.json` (WP4) |
+| `layout <pdf> [--pages 1-3] [--kind auto\|newspaper\|book\|paper\|manual] [--ocr auto\|force\|off] [--dpi 300] [--workers 2] [--no-image] [--out file.json]` | page layout: typed blocks (masthead, headline, body, ad, table, figure, caption, footnote, header, footer, pageNumber, classified, callout) with boxes in points, reading order and text, as a JSON block manifest |
+| `reflow <pdf> [--format md\|html\|txt] [--kind ...] [--pages ...] [--ocr ...] [--page-markers] [--figure-markers] [--no-ads] [--no-clean] [--steps\|--no-steps] [--report file.json] [--out file]` | one reading stream: columns in order, running heads and page numbers dropped, paragraphs joined across columns and pages, hyphens repaired, ligatures and long s normalised; manuals keep numbered steps (nested) and WARNING/CAUTION/NOTE call-outs |
+| `tts <pdf> [--format txt\|json\|ssml] [--max-chars 1000] [--include-captions] [--kind ...] [--pages ...] [--ocr ...] [--out file]` | text for read-aloud: no page numbers or symbol noise, notes moved to the chapter end, roman numerals spoken, sentence-safe chunks, built-in lint |
 | `batch <command> <dir> --out <dir> [command options]` | runs a command on every PDF in a folder; one result file per PDF plus `run-log.json` |
+| `tables <pdf> [--pages] [--source auto\|text\|ocr] [--out-dir dir]` | finds tables (borderless and ruled, multi-row headers, continued across pages) and writes JSON + one CSV per table |
+| `index <pdf> [--pages] [--dedupe] [--out-dir dir]` | parses an index (entries, sub-entries, page refs, leaders, columns) and groups it A-Z with a duplicate and gap report |
+| `catalog <pdf> [--pages] [--out-dir dir]` | reads numbered catalog items (heading, number, description, price, printed page) |
+| `listing <pdf> [--pages] [--out-dir dir]` | reads dotted-leader listings and census tables into label + numbers rows |
+| `metadata <pdf> [--pages 1-5] [--out-dir dir]` | report metadata: title, authors, report number, date, abstract, figure and table lists |
+| `form-schema <pdf> [--pages] [--out-dir dir]` | form line numbers to labels (IRS 1040 schedules) |
+| `parquet <file.parquet> [--out-dir dir] [--no-text]` | newspaper Parquet shard to page records and structured rows |
+| `schema [record-type] [--out-dir dir]` | prints the JSON Schema of a data output |
+
+The data commands (`tables`, `index`, `catalog`, `listing`, `metadata`, `form-schema`, `parquet`) print JSON to
+stdout, or with `--out-dir` write `<stem>.<command>.json` plus CSV/Markdown files. Every JSON output carries
+`recordType` and `schemaVersion`, is checked against its JSON Schema before it is written (`--no-validate` to skip),
+and is byte-identical across runs. Scans are read by OCR (2 workers by default, `--workers 1-4`); a scan's hidden
+text layer is never used. Full flags and outputs: `docs/rubric/CLI-WP3.md`.
+| `make-fillable <pdf> --out <fillable.pdf> [--fields f.json] [--pages 1-3] [--ocr auto\|off] [--replace]` | flat form to fillable AcroForm: text slots, comb boxes and check boxes from ruled lines, boxes and labels; valid AcroForm, no XFA, no overlapping widgets |
+| `fill <pdf> --out <filled.pdf> (--values v.json \| --synthetic) [--state s.json]` | writes answers into a fillable PDF and draws them; state JSON with the form's values afterwards |
+| `roundtrip <fillable.pdf> --out <filled.pdf> [--values v.json] [--state s.json]` | types the values into the PDF.js form viewer in headless Chromium, saves from the browser and re-reads the file; exit 0 only if every value survived |
+| `flatten <pdf> --out <flat.pdf> [--values v.json] [--values-out v.json]` | burns every form box into the page and removes the form (no AcroForm, no XFA, no widgets); values JSON of what the form held |
+| `flatten-batch <dir> --out <dir> [--values dir\|file.json]` | flatten a folder of forms: `<name>.pdf` + `<name>.values.json` each, `summary.json`, `run-log.json` |
+| `redact <pdf> --out <red.pdf> [--pii ssn,ein,id9,account,card\|all] [--keywords a,b] [--regex re] [--box p:x,y,w,h] [--signatures] [--report r.json]` | true redaction, verified by text extraction, string/stream scans and OCR; nothing is written if the proof fails |
+| `annotate <pdf> --out <ann.pdf> [targets] [--mode highlight\|callout\|both] [--report r.json]` | highlight and/or callout annotations on keyword / pattern matches, with hit counts |
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing
 file, any failed file in a batch); 2 for usage errors. Errors print as one

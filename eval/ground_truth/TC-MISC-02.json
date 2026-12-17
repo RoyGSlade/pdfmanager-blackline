@@ -1,0 +1,722 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MISC-02",
+ "goal_id": "MISC-02",
+ "kind": "tables",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of PDF page 27 (printed page 22, Education and Literature). Dotted leaders removed from labels; ditto marks kept as printed (as \"\"). Numbers as printed with commas. One row between the two crops (average something, partly cut) is omitted. Thickened 2026-12-16 by groundtruth-agent-2c: 6 more tables from printed pages 31-33 (PDF pages 36, 37, 38), read from 300 DPI crops; dotted leaders removed.",
+ "files": [
+  {
+   "filename": "censusstatistic00maingoog_1883-01-01.pdf",
+   "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+   "pages": 52,
+   "items": [
+    {
+     "page": 27,
+     "crop": [
+      37,
+      67,
+      434,
+      304
+     ],
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "note": "Public Schools, first half",
+     "rows": [
+      [
+       "Whole number schools in Maine",
+       "4,736"
+      ],
+      [
+       "High schools",
+       "83"
+      ],
+      [
+       "Number of school buildings",
+       "4,324"
+      ],
+      [
+       "Number of sittings provided",
+       "178,271"
+      ],
+      [
+       "Total value of school property",
+       "$3,027,602"
+      ],
+      [
+       "Expenditures for school purposes",
+       "991,297"
+      ],
+      [
+       "Expenditures for teachers' salaries",
+       "777,692"
+      ],
+      [
+       "\" for buildings and grounds",
+       "74,801"
+      ],
+      [
+       "\" for all other purposes",
+       "138,804"
+      ],
+      [
+       "Whole number of teachers employed",
+       "4,797"
+      ],
+      [
+       "Male",
+       "1,344"
+      ],
+      [
+       "Female",
+       "3,453"
+      ],
+      [
+       "Average monthly wages",
+       "$28 20"
+      ]
+     ],
+     "id": "MISC-02-censusstatis-001",
+     "dpi": 300
+    },
+    {
+     "page": 27,
+     "crop": [
+      37,
+      304,
+      434,
+      540
+     ],
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "note": "Public Schools second half and Newspapers; top rows partly cut",
+     "rows": [
+      [
+       "Aggregate months of schools",
+       "27,118"
+      ],
+      [
+       "Whole number pupils",
+       "150,811"
+      ],
+      [
+       "White",
+       "150,758"
+      ],
+      [
+       "\" male",
+       "73,522"
+      ],
+      [
+       "\" female",
+       "77,236"
+      ],
+      [
+       "Colored",
+       "53"
+      ],
+      [
+       "\" male",
+       "25"
+      ],
+      [
+       "\" female",
+       "28"
+      ],
+      [
+       "Average daily attendance—total",
+       "106,763"
+      ],
+      [
+       "White",
+       "106,731"
+      ],
+      [
+       "Colored",
+       "32"
+      ],
+      [
+       "Total number",
+       "123"
+      ],
+      [
+       "Newspapers published daily",
+       "12"
+      ],
+      [
+       "weekly",
+       "90"
+      ],
+      [
+       "tri-weekly",
+       "1"
+      ],
+      [
+       "bi-weekly",
+       "1"
+      ],
+      [
+       "monthly",
+       "18"
+      ]
+     ],
+     "id": "MISC-02-censusstatis-002",
+     "dpi": 300
+    },
+    {
+     "id": "MISC-02-censusstatis-003",
+     "page": 36,
+     "crop": [
+      62.0,
+      112.0,
+      360.0,
+      365.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Number of establishments",
+       "24"
+      ],
+      [
+       "Capital invested",
+       "$15,292,078"
+      ],
+      [
+       "Spindles",
+       "695,924"
+      ],
+      [
+       "Looms",
+       "15.971"
+      ],
+      [
+       "Average number of yarn",
+       "24"
+      ],
+      [
+       "Operatives and officers",
+       "11,864"
+      ],
+      [
+       "Male operatives 16 years and over",
+       "3,149"
+      ],
+      [
+       "Male operatives under 16 years",
+       "820"
+      ],
+      [
+       "Female operatives 15 years and over",
+       "6,481"
+      ],
+      [
+       "Female operatives under 15 years",
+       "600"
+      ],
+      [
+       "Male mechanics",
+       "709"
+      ],
+      [
+       "Male officers and clerks",
+       "105"
+      ],
+      [
+       "Wages of operatives",
+       "$2,936,640"
+      ],
+      [
+       "Bales of cotton used",
+       "112,381"
+      ],
+      [
+       "Pounds cotton used",
+       "54,185,061"
+      ],
+      [
+       "Cost",
+       "$6,234,901"
+      ],
+      [
+       "Total value of all materials",
+       "$7,320,152"
+      ],
+      [
+       "Pounds goods manufactured",
+       "44,352,698"
+      ],
+      [
+       "Yards goods manufactured",
+       "144,368,675"
+      ],
+      [
+       "Value of all products",
+       "$13,319,363"
+      ]
+     ],
+     "note": "Cotton Manufactures (printed page 31), 20 rows; 'Looms' value printed with a period (15.971) as in the source",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-02-censusstatis-004",
+     "page": 36,
+     "crop": [
+      62.0,
+      385.0,
+      360.0,
+      540.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Persons employed in Maine",
+       "11,071"
+      ],
+      [
+       "Capital invested",
+       "$3,375,994"
+      ],
+      [
+       "Value of products",
+       "$3,614,178"
+      ],
+      [
+       "Value of products—general fisheries",
+       "$3,576,678"
+      ],
+      [
+       "Value of products—oyster fishery",
+       "$37,500"
+      ],
+      [
+       "Number of vessels used",
+       "606"
+      ],
+      [
+       "Tonnage of same",
+       "17,632.65"
+      ],
+      [
+       "Value",
+       "$633,542"
+      ],
+      [
+       "Number of boats used",
+       "5,920"
+      ],
+      [
+       "Value",
+       "$245,624"
+      ],
+      [
+       "Value of minor apparatus and outfits",
+       "$934,593"
+      ],
+      [
+       "Other capital, including shore property",
+       "$1,562,235"
+      ]
+     ],
+     "note": "Fisheries (printed page 31); 'Tonnage of same' printed 17,632.65",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-02-censusstatis-005",
+     "page": 37,
+     "crop": [
+      118.0,
+      112.0,
+      412.0,
+      360.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Number of establishments",
+       "848"
+      ],
+      [
+       "Capital invested",
+       "$6,339,396"
+      ],
+      [
+       "Men employed (16 years and above)",
+       "6,480"
+      ],
+      [
+       "Boys under 16 years",
+       "183"
+      ],
+      [
+       "Wages paid during the year",
+       "$1,161,142"
+      ],
+      [
+       "Value of logs used",
+       "$4,754,613"
+      ],
+      [
+       "Value of mill supplies",
+       "$197,344"
+      ],
+      [
+       "Total value of all materials",
+       "$4,951,957"
+      ],
+      [
+       "Lumber, board measure, (ft.)",
+       "566,656,000"
+      ],
+      [
+       "Laths",
+       "184,820,000"
+      ],
+      [
+       "Shingles",
+       "426,530,000"
+      ],
+      [
+       "Staves",
+       "62,376,000"
+      ],
+      [
+       "Headings, (sets)",
+       "3,312,000"
+      ],
+      [
+       "Spool and bobbin stock, (ft.)",
+       "13,426,000"
+      ],
+      [
+       "Value of all other products",
+       "$182,618"
+      ],
+      [
+       "Total value of all products",
+       "$7,933,868"
+      ]
+     ],
+     "note": "Lumber Sawed incl. Materials and Products (printed page 32); 'Staves' value printed 62,376,000 (comma faint)",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-02-censusstatis-006",
+     "page": 37,
+     "crop": [
+      118.0,
+      380.0,
+      412.0,
+      595.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Gold product for year ending May 31, 1880, (ounces)",
+       "145.1"
+      ],
+      [
+       "Value",
+       "$2,999"
+      ],
+      [
+       "Silver for same time, (ounces)",
+       "5,569"
+      ],
+      [
+       "Value",
+       "$7,200"
+      ],
+      [
+       "Total value precious metals",
+       "$10,199"
+      ],
+      [
+       "Product per capita, silver",
+       "11 mills."
+      ],
+      [
+       "\" \" gold",
+       "5 \""
+      ],
+      [
+       "Rank among States in production of silver",
+       "13"
+      ],
+      [
+       "\" \" \" gold",
+       "19"
+      ],
+      [
+       "Iron ore product, (tons)",
+       "6,000"
+      ],
+      [
+       "Value",
+       "$9,000"
+      ],
+      [
+       "Copper ingots, (lbs.)",
+       "102,500"
+      ],
+      [
+       "Value",
+       "$18,040"
+      ],
+      [
+       "Minor minerals, (lbs)",
+       "2,000"
+      ],
+      [
+       "Value",
+       "$2,000"
+      ],
+      [
+       "Total non-precious metals",
+       "$29,040"
+      ],
+      [
+       "Aggregate value of mining products",
+       "$39,239"
+      ]
+     ],
+     "note": "Mining (printed page 32); ditto marks kept as printed",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-02-censusstatis-007",
+     "page": 38,
+     "crop": [
+      66.0,
+      108.0,
+      358.0,
+      258.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Whole number quarries",
+       "74"
+      ],
+      [
+       "Capital invested",
+       "$2,285,500"
+      ],
+      [
+       "Product in census year (cubic ft.)",
+       "2,465,670"
+      ],
+      [
+       "Value of same",
+       "$1,259,086"
+      ],
+      [
+       "Number laborers employed",
+       "4,011"
+      ],
+      [
+       "\" \" \" in quarrying",
+       "1,793"
+      ],
+      [
+       "\" \" \" in dressing",
+       "2,058"
+      ],
+      [
+       "Number horses employed",
+       "241"
+      ],
+      [
+       "\" oxen employed",
+       "218"
+      ],
+      [
+       "\" wagons used in transportation",
+       "181"
+      ],
+      [
+       "\" vessels \" \"",
+       "29"
+      ],
+      [
+       "\" cars \" \"",
+       "85"
+      ]
+     ],
+     "note": "Quarries (printed page 33); ditto marks kept as printed",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-02-censusstatis-008",
+     "page": 38,
+     "crop": [
+      66.0,
+      278.0,
+      358.0,
+      590.0
+     ],
+     "dpi": 300,
+     "header_rows": 0,
+     "column_types": [
+      "text",
+      "float"
+     ],
+     "rows": [
+      [
+       "Number establishments",
+       "93"
+      ],
+      [
+       "Capital invested",
+       "$3,876,028"
+      ],
+      [
+       "Males above 16 employed",
+       "1,716"
+      ],
+      [
+       "Females above 15 employed",
+       "1,109"
+      ],
+      [
+       "Children and youth employed",
+       "270"
+      ],
+      [
+       "Total employés",
+       "3,095"
+      ],
+      [
+       "Wages and salaries of all employés",
+       "$1,044,606"
+      ],
+      [
+       "Sets of cards",
+       "261"
+      ],
+      [
+       "Daily capacity of same in pounds of scoured wool",
+       "30,530"
+      ],
+      [
+       "Broad looms on woolen goods",
+       "1,045"
+      ],
+      [
+       "Narrow \" \"",
+       "58"
+      ],
+      [
+       "Knitting machines",
+       "1"
+      ],
+      [
+       "Sewing machines",
+       "22"
+      ],
+      [
+       "Woolen spindles",
+       "68,192"
+      ],
+      [
+       "Foreign wool purchases during year, pounds",
+       "1,040,498"
+      ],
+      [
+       "Domestic \" \" \"",
+       "7,907,848"
+      ],
+      [
+       "Value, at mills, of foreign and domestic wool consumed,",
+       "$3,113,028"
+      ],
+      [
+       "Value of hair, etc., used",
+       "$40,613"
+      ],
+      [
+       "Pounds of cotton used",
+       "569,331"
+      ],
+      [
+       "Value",
+       "$84,447"
+      ],
+      [
+       "Pounds of shoddy used",
+       "1,153,144"
+      ],
+      [
+       "Value",
+       "$296,792"
+      ],
+      [
+       "Pounds cotton warp used",
+       "995,131"
+      ],
+      [
+       "Value",
+       "$240,564"
+      ],
+      [
+       "Pounds of woolen yarn used not made in mills",
+       "200"
+      ]
+     ],
+     "note": "Woolen Manufactures (printed page 33); the stray '3' under the table is a signature mark, excluded; ditto marks kept",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "c3faf9b302f22e09cf82b19fc49aa6c2433bb78f97e98d63f58d6a170dca65af",
+     "date": "2026-12-16",
+     "confidence": "high"
+    }
+   ]
+  }
+ ]
+}

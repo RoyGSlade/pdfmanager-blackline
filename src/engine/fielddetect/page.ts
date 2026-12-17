@@ -1,0 +1,62 @@
+import type { PDFPageProxy } from 'pdfjs-dist';
+import type { Word } from '../doc/model';
+import { createOcrService, type OcrService } from '../ocr/service';
+import { extractTextLayerWords } from '../ocr/textLayer';
+import type { Platform } from '../platform/types';
+import { detectFields, type DetectedField, type DetectOptions } from './detect';
+import { looksScanned, rasterRules } from './raster';
+import { extractVectors } from './vector';
+import { mergeRules } from './vector';
+
+export interface PageDetection {
+  /** 1-based page number. */
+  page: number;
+  /** Page size in points after rotation. */
+  width: number;
+  height: number;
+  /** 'vector' when the page's own lines were used, 'raster' when they were read from pixels. */
+  lines: 'vector' | 'raster';
+  /** 'textLayer' or 'ocr'. */
+  words: 'textLayer' | 'ocr';
+  fields: DetectedField[];
+}
+
+export interface DetectPageOptions extends DetectOptions {
+  /** OCR for pages without a text layer: 'auto' (default) or 'off'. */
+  ocr?: 'auto' | 'off';
+  ocrService?: OcrService;
+  /** OCR resolution (default 200). */
+  ocrDpi?: number;
+}
+
+/** PDF user-space rectangle [x1, y1, x2, y2] (origin bottom-left, unrotated) for a top-left page box. */
+export function toPdfRect(page: PDFPageProxy, box: { x: number; y: number; w: number; h: number }): [number, number, number, number] {
+  const viewport = page.getViewport({ scale: 1 });
+  const [ax, ay] = viewport.convertToPdfPoint(box.x, box.y) as [number, number];
+  const [bx, by] = viewport.convertToPdfPoint(box.x + box.w, box.y + box.h) as [number, number];
+  return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+}
+
+/** Finds the slots on one page. Works from the page's drawing and text only. */
+export async function detectPage(platform: Platform, page: PDFPageProxy, pageNumber: number, options: DetectPageOptions = {}): Promise<PageDetection> {
+  const vec = await extractVectors(page);
+  let linesFrom: PageDetection['lines'] = 'vector';
+  if (looksScanned(vec)) {
+    vec.rules = mergeRules([...vec.rules, ...(await rasterRules(platform, page))]);
+    linesFrom = 'raster';
+  }
+  let words: Word[] = await extractTextLayerWords(page);
+  let wordsFrom: PageDetection['words'] = 'textLayer';
+  if (words.length < 3 && (options.ocr ?? 'auto') === 'auto') {
+    const service = options.ocrService ?? createOcrService(platform, { maxWorkers: 2 });
+    try {
+      words = (await service.ocrPage(page, { dpi: options.ocrDpi ?? 200, psm: 11 })).words;
+      wordsFrom = 'ocr';
+    } finally {
+      if (!options.ocrService) await service.close();
+    }
+  }
+  const fields = detectFields(vec, words, pageNumber, options);
+  for (const f of fields) f.pdfRect = toPdfRect(page, f.box);
+  return { page: pageNumber, width: vec.width, height: vec.height, lines: linesFrom, words: wordsFrom, fields };
+}

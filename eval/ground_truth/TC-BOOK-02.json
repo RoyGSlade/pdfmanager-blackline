@@ -1,0 +1,1798 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-BOOK-02",
+ "goal_id": "BOOK-02",
+ "kind": "hyphenation",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops; recorded only line-end hyphens (soft) and compound hyphens (true) clearly visible. THIN: low hyphen density on headgear (wide lines); henrygeorge pages other than 9 not yet done. Thickened 2026-12-16 by groundtruth-agent-2c: transcribed passages (files[].passages, 1,762 and 1,853 words) from 300 DPI crops plus hyphen items for every line-end hyphen and every true hyphen inside them. Note: existing item henrygeorge p9 \"Eco-/nomy\" is actually printed \"Econ-/omy\" (left unchanged; joined word \"Economy\" is right).",
+ "files": [
+  {
+   "filename": "henrygeorgeecono00fill_0_1914-01-01.pdf",
+   "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+   "pages": 16,
+   "items": [
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "digni-",
+     "next_fragment": "fied",
+     "joined": "dignified",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-001",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "Eco-",
+     "next_fragment": "nomy",
+     "joined": "Economy",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-002",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "un-",
+     "next_fragment": "conscious",
+     "joined": "unconscious",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-003",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      45,
+      216,
+      153
+     ],
+     "fragment": "dis-",
+     "next_fragment": "proves",
+     "joined": "disproves",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-004",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      43,
+      145,
+      216,
+      252
+     ],
+     "fragment": "funda-",
+     "next_fragment": "mental",
+     "joined": "fundamental",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-005",
+     "dpi": 300
+    },
+    {
+     "page": 9,
+     "crop": [
+      216,
+      38,
+      398,
+      145
+     ],
+     "fragment": "evolu-",
+     "next_fragment": "tion",
+     "joined": "evolution",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-henrygeorgee-006",
+     "dpi": 300
+    },
+    {
+     "id": "BOOK-02-henrygeorge-007",
+     "page": 9,
+     "crop": [
+      245,
+      40,
+      392,
+      335
+     ],
+     "dpi": 300,
+     "fragment": "contro-",
+     "next_fragment": "versy",
+     "joined": "controversy",
+     "hyphen_type": "soft",
+     "note": "across the page break: printed 9 -> printed 10",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-008",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "In-",
+     "next_fragment": "stead",
+     "joined": "Instead",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-009",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "straight-",
+     "next_fragment": "forwardly",
+     "joined": "straightforwardly",
+     "hyphen_type": "soft",
+     "note": "closed compound read as one word (not a printed true compound like double-barreled); medium confidence on soft vs true",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-010",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "it-may-",
+     "next_fragment": "bes",
+     "joined": "it-maybes",
+     "hyphen_type": "soft",
+     "note": "line-end hyphen inside \"maybes\"; the hyphen after \"it\" is a true hyphen and stays",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-011",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "it-",
+     "next_fragment": "maybes",
+     "joined": "it-maybes",
+     "hyphen_type": "true",
+     "note": "mid-line true hyphen, printed \"it-maybes\"",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-012",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "respon-",
+     "next_fragment": "sibility",
+     "joined": "responsibility",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-013",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "sur-",
+     "next_fragment": "face",
+     "joined": "surface",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-014",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "con-",
+     "next_fragment": "fusion",
+     "joined": "confusion",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-015",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "double-",
+     "next_fragment": "barreled",
+     "joined": "double-barreled",
+     "hyphen_type": "true",
+     "note": "true compound broken at line end",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-016",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      192,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "dis-",
+     "next_fragment": "honesty",
+     "joined": "dishonesty",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-017",
+     "page": 10,
+     "crop": [
+      248,
+      40,
+      380,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "intel-",
+     "next_fragment": "lectual",
+     "joined": "intellectual",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-018",
+     "page": 10,
+     "crop": [
+      248,
+      40,
+      380,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "philos-",
+     "next_fragment": "opher",
+     "joined": "philosopher",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-019",
+     "page": 10,
+     "crop": [
+      248,
+      40,
+      380,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "assump-",
+     "next_fragment": "tion",
+     "joined": "assumption",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-020",
+     "page": 11,
+     "crop": [
+      62,
+      40,
+      202,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "propo-",
+     "next_fragment": "sitions",
+     "joined": "propositions",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-021",
+     "page": 11,
+     "crop": [
+      62,
+      40,
+      202,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "con-",
+     "next_fragment": "sidered",
+     "joined": "considered",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-022",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "owner-",
+     "next_fragment": "ship",
+     "joined": "ownership",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-023",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "indi-",
+     "next_fragment": "vidual",
+     "joined": "individual",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-024",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "social-",
+     "next_fragment": "ization",
+     "joined": "socialization",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-025",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "one-",
+     "next_fragment": "quarter",
+     "joined": "one-quarter",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-026",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "three-",
+     "next_fragment": "quarters",
+     "joined": "three-quarters",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-027",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "inexcus-",
+     "next_fragment": "able",
+     "joined": "inexcusable",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-028",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "rever-",
+     "next_fragment": "sion",
+     "joined": "reversion",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-henrygeorge-029",
+     "page": 11,
+     "crop": [
+      246,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "fragment": "nation-",
+     "next_fragment": "alization",
+     "joined": "nationalization",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "d5ea5027c4627ca9ee2654863570dd9d8a14950a59ed7c5e96bd7d33a33e4886",
+     "date": "2026-12-16",
+     "confidence": "high"
+    }
+   ],
+   "passages": [
+    {
+     "id": "BOOK-02-henrygeorgee-P9",
+     "page": 9,
+     "crop": [
+      60,
+      42,
+      392,
+      335
+     ],
+     "dpi": 300,
+     "text": "in the records of the Conference \"no word was expunged nor was there any but the most cordial feeling toward Mr. George.\" Professor Seligman, while indulging a dignified resentment at Mr. George's insinuation of hypocrisy in the ranks of the professors, said in their defense: \"It is grossly unjust to ascribe to the Professors of Political Economy a truckling or even an unconscious subservience to the powers that be. All history disproves this. . . No one is more desirous of attaining social peace, no one has today a deeper sympathy with the unhappy lot of the toilers, no one is more anxious to seek out the true harmony of social interests, than the student of political economy. If we thought that you had solved the problem, we would enthrone you high on our council seats, we would reverently bend the knee and acknowledge in you a master, a prophet.\" The next important public utterance of Mr. George after the Saratoga conference was \"The Perplexed Philosopher,\" wherein he arraigned Mr. Spencer in unsparing terms for recantation of what he considered fundamental truths. In 1850, Mr. Spencer had announced that private property in land was wrong. In 1882 he announced that private property in land was not wrong. Mr. George vigorously assailed the soundness and the motive of this change of views. As between condemnation and argument in this critique the former would seem at first glance to preponderate. It was a grievance to Mr. George that Mr. Spencer chose to ignore the former's book and his work, not so much as deigning to read \"Progress and Poverty,\" referring to it as \"A work which I closed after a few minutes on finding how visionary were its qualities.\" Also, Mr. Spencer believed in materialism and evolution; Mr. George did not. Mr. George had once met and abruptly parted from Mr. Spencer at a private dinner. Indeed, as a resultant of mutual mental hostility these two gentlemen were so little enamored of one another that one could hardly expect to find in \"The Perplexed Philosopher\" a sympathetic review of Herbert Spencer. The beginning of the controversy between George and Spencer may be traced back to January, 1883, when the Edinburgh Review, in an article entitled \"The Nationalization of Land\" gave a fair review of \"Progress and Poverty,\" in which were coupled the names of George and Spencer, both as associated with Communism. The latter, having little or no knowledge of the former's ideas, shrank like a sensitive plant from being classed with him, just as hosts of sensible people will tell you today that they can affiliate with the Single Tax but not with the fads and fancies of many Single Taxers. Mr. Spencer was also sensitive that the reviewers should have neglected his synthetic pretentions until their attention was called to his \"Social Statics,\" a book thirty years old, and even then only in connection with the book of another man. Mr. Spencer stated his position in a letter to the St. James Gazette of London, which called forth replies and rejoinders from Huxley, Tyndall, John Morley, John Laidley and others. Thus was opened up a controversy which from the first exhibited in ample proportions the free solution of testiness. Finally, in \"The Perplexed Philosopher,\" Mr. George went out of his way, as it were, to make analytical disposal of Mr. Spencer's pet synthetic labors of a lifetime, his evolution and his materialism. The following isolated passages show the animus with which he proceeded to treat the alleged recantation: \"I do not regard this as controversy",
+     "word_count": 595,
+     "segments": [
+      {
+       "page": 9,
+       "crop": [
+        60,
+        42,
+        205,
+        340
+       ],
+       "dpi": 300,
+       "printed_page": "8",
+       "text": "in the records of the Conference \"no word was expunged nor was there any but the most cordial feeling toward Mr. George.\" Professor Seligman, while indulging a dignified resentment at Mr. George's insinuation of hypocrisy in the ranks of the professors, said in their defense: \"It is grossly unjust to ascribe to the Professors of Political Economy a truckling or even an unconscious subservience to the powers that be. All history disproves this. . . No one is more desirous of attaining social peace, no one has today a deeper sympathy with the unhappy lot of the toilers, no one is more anxious to seek out the true harmony of social interests, than the student of political economy. If we thought that you had solved the problem, we would enthrone you high on our council seats, we would reverently bend the knee and acknowledge in you a master, a prophet.\" The next important public utterance of Mr. George after the Saratoga conference was \"The Perplexed Philosopher,\" wherein he arraigned Mr. Spencer in unsparing terms for recantation of what he considered fundamental truths. In 1850, Mr. Spencer had announced that private property in land was wrong. In 1882 he announced that private property in land was not wrong. Mr. George vigorously assailed the soundness and the motive of this change of views. As between condemnation and argument in this critique the former would seem at first glance to preponderate. It was a grievance to Mr. George that Mr. Spencer chose to ignore the former's book and his work, not so much as deigning to read \"Progress and Poverty,\" referring to it as \"A work which I closed after a few minutes on finding how"
+      },
+      {
+       "page": 9,
+       "crop": [
+        245,
+        40,
+        392,
+        335
+       ],
+       "dpi": 300,
+       "printed_page": "9",
+       "text": "visionary were its qualities.\" Also, Mr. Spencer believed in materialism and evolution; Mr. George did not. Mr. George had once met and abruptly parted from Mr. Spencer at a private dinner. Indeed, as a resultant of mutual mental hostility these two gentlemen were so little enamored of one another that one could hardly expect to find in \"The Perplexed Philosopher\" a sympathetic review of Herbert Spencer. The beginning of the controversy between George and Spencer may be traced back to January, 1883, when the Edinburgh Review, in an article entitled \"The Nationalization of Land\" gave a fair review of \"Progress and Poverty,\" in which were coupled the names of George and Spencer, both as associated with Communism. The latter, having little or no knowledge of the former's ideas, shrank like a sensitive plant from being classed with him, just as hosts of sensible people will tell you today that they can affiliate with the Single Tax but not with the fads and fancies of many Single Taxers. Mr. Spencer was also sensitive that the reviewers should have neglected his synthetic pretentions until their attention was called to his \"Social Statics,\" a book thirty years old, and even then only in connection with the book of another man. Mr. Spencer stated his position in a letter to the St. James Gazette of London, which called forth replies and rejoinders from Huxley, Tyndall, John Morley, John Laidley and others. Thus was opened up a controversy which from the first exhibited in ample proportions the free solution of testiness. Finally, in \"The Perplexed Philosopher,\" Mr. George went out of his way, as it were, to make analytical disposal of Mr. Spencer's pet synthetic labors of a lifetime, his evolution and his materialism. The following isolated passages show the animus with which he proceeded to treat the alleged recantation: \"I do not regard this as contro-",
+       "continues_hyphen": "contro- / versy (soft, across page break into next segment)"
+      }
+     ],
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "note": "Two printed pages per PDF page. Page-break hyphen contro-/versy: whole word kept on page 9, fragment dropped from page 10."
+    },
+    {
+     "id": "BOOK-02-henrygeorgee-P10",
+     "page": 10,
+     "crop": [
+      72,
+      40,
+      380,
+      340
+     ],
+     "dpi": 300,
+     "text": "It is rather exposure. In turning his back on all he has said before, Mr. Spencer has not argued, and no explanation is possible that does not impute motives. . . . Instead of manfully defending the truth he had uttered, or straightforwardly recanting it, Mr. Spencer sought to shelter himself behind ifs and buts, perhapses and it-maybes, and the implication of untruths. . . . Mr. Spencer has had much to say of the unfairness of his critics, but this reply is not merely unfair; it is dishonest, and that in a way that makes flat falsehood seem manly. . . . This letter (Mr. Spencer's) is merely an attempt to avoid responsibility and to placate by subterfuge the powerful landed interests now aroused to anger. . . . Social Statics has been disemboweled, stuffed, mummified, and then set up in the gardens of the Spencerian philosophy, where it may be viewed with entire complacency by Sir John and his Grace. . . . Mr. Spencer is thus untruthful in regard to what he has taught in Social Statics, he is equally untruthful in regard to his suppression of that book. . . . This treatment of land, or the surface of the earth, as but one of the natural media, is in the highest degree unphilosophic, and could be adopted only for the purpose of confusion. . . . By aid of double-barreled ethics and philosophic legerdemain, Mr. Spencer evidently hopes to keep some reputation for consistency and yet uphold private property in land. . . . They have their choice between intellectual incapacity and intellectual dishonesty. . . . He, Mr. Spencer, stands ready to sacrifice to his new masters not only his moral honesty, but, even what the morally depraved often cling to,—the pretence of intellectual honesty. . . . In this Chapter, \"Justice on the Right to Land,\" he (Mr. Spencer) proves himself alike a traitor to all that he once held and to all that he now holds — a conscious and deliberate traitor, who assumes the place of the philosopher, the office of the judge, only to darken truth and to deny justice; to sell out the right of the wronged and to prostitute his powers in the defense of the wronger. . . . Is it a wonder that intellectually, as morally, this chapter is beneath contempt? . . . That part of our examination which crosses what is now his distinctive philosophy shows him to be as a philosopher ridiculous, as a man contemptible — a fawning Vicar of Bray, clothing in pompous phraseology and arrogant assumption logical confusions so absurd as to be comical.\" Reviewing the whole controversy today, it is not easy to see how the rules of polemics justified the severe language of Mr. George in which he made his isolated arraignment of the great apostle of evolution. Today a student of Spencer would be amazed to find his revision in 1882 of his views of 1850 made the target for such unmeasured censure and detraction. And what is this offence of Mr. Spencer's that so smells to Heaven? Simply this, and nothing more:— In \"Social Statics\" he said that private property in land was wrong; in \"Justice,\" forty years later, he said that private property in land was not wrong. The initial error was in the lack of a clear definition of the point at issue. The tenet of the wrong of private property in land is in itself generally conceded to be false and untenable. But George and",
+     "word_count": 592,
+     "segments": [
+      {
+       "page": 10,
+       "crop": [
+        72,
+        40,
+        192,
+        340
+       ],
+       "dpi": 300,
+       "printed_page": "10",
+       "text": "versy. It is rather exposure. In turning his back on all he has said before, Mr. Spencer has not argued, and no explanation is possible that does not impute motives. . . . Instead of manfully defending the truth he had uttered, or straightforwardly recanting it, Mr. Spencer sought to shelter himself behind ifs and buts, perhapses and it-maybes, and the implication of untruths. . . . Mr. Spencer has had much to say of the unfairness of his critics, but this reply is not merely unfair; it is dishonest, and that in a way that makes flat falsehood seem manly. . . . This letter (Mr. Spencer's) is merely an attempt to avoid responsibility and to placate by subterfuge the powerful landed interests now aroused to anger. . . . Social Statics has been disemboweled, stuffed, mummified, and then set up in the gardens of the Spencerian philosophy, where it may be viewed with entire complacency by Sir John and his Grace. . . . Mr. Spencer is thus untruthful in regard to what he has taught in Social Statics, he is equally untruthful in regard to his suppression of that book. . . . This treatment of land, or the surface of the earth, as but one of the natural media, is in the highest degree unphilosophic, and could be adopted only for the purpose of confusion. . . . By aid of double-barreled ethics and philosophic legerdemain, Mr. Spencer evidently hopes to keep some reputation for consistency and yet uphold private property in land. . . . They have their choice between intellectual incapacity and intellectual dishonesty. . . . He, Mr. Spencer, stands ready to sacrifice to his new"
+      },
+      {
+       "page": 10,
+       "crop": [
+        248,
+        40,
+        380,
+        340
+       ],
+       "dpi": 300,
+       "printed_page": "11",
+       "text": "masters not only his moral honesty, but, even what the morally depraved often cling to,—the pretence of intellectual honesty. . . . In this Chapter, \"Justice on the Right to Land,\" he (Mr. Spencer) proves himself alike a traitor to all that he once held and to all that he now holds — a conscious and deliberate traitor, who assumes the place of the philosopher, the office of the judge, only to darken truth and to deny justice; to sell out the right of the wronged and to prostitute his powers in the defense of the wronger. . . . Is it a wonder that intellectually, as morally, this chapter is beneath contempt? . . . That part of our examination which crosses what is now his distinctive philosophy shows him to be as a philosopher ridiculous, as a man contemptible — a fawning Vicar of Bray, clothing in pompous phraseology and arrogant assumption logical confusions so absurd as to be comical.\" Reviewing the whole controversy today, it is not easy to see how the rules of polemics justified the severe language of Mr. George in which he made his isolated arraignment of the great apostle of evolution. Today a student of Spencer would be amazed to find his revision in 1882 of his views of 1850 made the target for such unmeasured censure and detraction. And what is this offence of Mr. Spencer's that so smells to Heaven? Simply this, and nothing more:— In \"Social Statics\" he said that private property in land was wrong; in \"Justice,\" forty years later, he said that private property in land was not wrong. The initial error was in the lack of a clear definition of the point at issue. The tenet of the wrong of private property in land is in itself generally conceded to be false and untenable. But George and"
+      }
+     ],
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "note": "Two printed pages per PDF page. Page-break hyphen contro-/versy: whole word kept on page 9, fragment dropped from page 10."
+    },
+    {
+     "id": "BOOK-02-henrygeorgee-P11",
+     "page": 11,
+     "crop": [
+      62,
+      40,
+      385,
+      340
+     ],
+     "dpi": 300,
+     "text": "Spencer appear to have conceived themselves constrained to this belief by the false logic of an inverted argument, to wit: Since all have a common right to the rent of land, the product of their collective labor and expenditure, therefore all must have a common right to the land itself, the gift of nature. Had the issue been framed in two propositions, instead of one, as follows: (1). All have an equal right to the surface of the earth in its original state, because it is a gift of nature. (2). All have a common or joint right to the artificial rent of land, because it is a common creation, there might never have arisen the barren and profitless discussion that is now being considered here, for then the two protagonists might conceivably come to an agreement that the second of these propositions is sound, while the first is crude and false. In order to show that Mr. Spencer was culpable in this recantation it is needful for Mr. George to establish the position that Spencer was right in saying in 1850 that \"the right of mankind at large to the earth's surface is still valid; all deeds, customs and laws notwithstanding.\" This leads to a survey and criticism of George's argument of 1891 as compared with Spencer's on the same point in 1850. Henry George wrote in \"Our Land and Land Policy\" in 1872, as follows: \"It by no means follows that there should be no such thing as property in land, but merely that there should be no monopolization — no standing between the man who is willing to work and the field which nature offers for his labor. For while it is true that the land of a country is the free gift of the Creator to all the people of that country, to the enjoyment of which each has an equal natural right, it is also true that the recognition of private ownership of land is necessary to its proper use — is, in fact, a condition of civilization.\" This statement of George can suffer no contradiction. Its truth is grounded in reason, science and fact. Conceding individual title to land, he demanded the socialization of rent by taxation. Title to the land itself, stable tenure, estate in land, ownership of land in severalty, whether its value is one dollar or a million dollars, is necessary to security of improvements. Title to the annual value of land — ground rent — is not necessary to the security of improvements, which would be equally secure whether one-quarter or three-quarters of ground rent be taken in taxation. Neither in private more than in public ownership of land is there any moral or economic wrong. There is a persistent though not inexcusable tendency among economists to confuse the Single Tax and land nationalization. Professor Seligman, in the eighth edition of his \"Essays in Taxation,\" thinks himself justified in laying before his 200,000 students and emulators in the United States colleges and universities the following disposal of the Single Tax belief: \"Land is the creation of God. . . . Therefore no one has a right to own land. . . . When the change advocated is a direct reversal of the progress of centuries, and a reversion to primitive conditions away from which all history has travelled, the necessity for its absolute proof becomes far stronger. The nationalization of land is a demand which",
+     "word_count": 575,
+     "segments": [
+      {
+       "page": 11,
+       "crop": [
+        62,
+        40,
+        202,
+        340
+       ],
+       "dpi": 300,
+       "printed_page": "12",
+       "text": "Spencer appear to have conceived themselves constrained to this belief by the false logic of an inverted argument, to wit: Since all have a common right to the rent of land, the product of their collective labor and expenditure, therefore all must have a common right to the land itself, the gift of nature. Had the issue been framed in two propositions, instead of one, as follows: (1). All have an equal right to the surface of the earth in its original state, because it is a gift of nature. (2). All have a common or joint right to the artificial rent of land, because it is a common creation, there might never have arisen the barren and profitless discussion that is now being considered here, for then the two protagonists might conceivably come to an agreement that the second of these propositions is sound, while the first is crude and false. In order to show that Mr. Spencer was culpable in this recantation it is needful for Mr. George to establish the position that Spencer was right in saying in 1850 that \"the right of mankind at large to the earth's surface is still valid; all deeds, customs and laws notwithstanding.\" This leads to a survey and criticism of George's argument of 1891 as compared with Spencer's on the same point in 1850. Henry George wrote in \"Our Land and Land Policy\" in 1872, as follows: \"It by no means follows that there should be no such thing as property in land, but merely that there should be no monopolization — no standing between the man who is willing to work and the field which nature offers for his labor. For"
+      },
+      {
+       "page": 11,
+       "crop": [
+        246,
+        40,
+        385,
+        340
+       ],
+       "dpi": 300,
+       "printed_page": "13",
+       "text": "while it is true that the land of a country is the free gift of the Creator to all the people of that country, to the enjoyment of which each has an equal natural right, it is also true that the recognition of private ownership of land is necessary to its proper use — is, in fact, a condition of civilization.\" This statement of George can suffer no contradiction. Its truth is grounded in reason, science and fact. Conceding individual title to land, he demanded the socialization of rent by taxation. Title to the land itself, stable tenure, estate in land, ownership of land in severalty, whether its value is one dollar or a million dollars, is necessary to security of improvements. Title to the annual value of land — ground rent — is not necessary to the security of improvements, which would be equally secure whether one-quarter or three-quarters of ground rent be taken in taxation. Neither in private more than in public ownership of land is there any moral or economic wrong. There is a persistent though not inexcusable tendency among economists to confuse the Single Tax and land nationalization. Professor Seligman, in the eighth edition of his \"Essays in Taxation,\" thinks himself justified in laying before his 200,000 students and emulators in the United States colleges and universities the following disposal of the Single Tax belief: \"Land is the creation of God. . . . Therefore no one has a right to own land. . . . When the change advocated is a direct reversal of the progress of centuries, and a reversion to primitive conditions away from which all history has travelled, the necessity for its absolute proof becomes far stronger. The nationalization of land is a demand which"
+      }
+     ],
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "note": "Two printed pages per PDF page."
+    }
+   ],
+   "passage_word_count": 1762,
+   "passage_note": "Transcribed from page images. Soft line-end hyphens are written joined (clean text); true hyphens (compounds) are kept as printed. Printed page numbers, running heads and captions are excluded. Passage segments are listed in reading order; every line-end hyphen inside the passages has a hyphen item (hyphen_type soft or true) and every mid-line true hyphen has a true item."
+  },
+  {
+   "filename": "headgearantique00hgoog_1879-01-01.pdf",
+   "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+   "pages": 63,
+   "items": [
+    {
+     "page": 22,
+     "crop": [
+      88,
+      132,
+      390,
+      385
+     ],
+     "fragment": "coif-",
+     "next_fragment": "fure",
+     "joined": "coiffure",
+     "hyphen_type": "soft",
+     "note": "",
+     "id": "BOOK-02-headgearanti-001",
+     "dpi": 300
+    },
+    {
+     "page": 22,
+     "crop": [
+      88,
+      132,
+      390,
+      385
+     ],
+     "fragment": "Fong-",
+     "next_fragment": "whang",
+     "joined": "Fong-whang",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed as \"Fong-whang\".",
+     "id": "BOOK-02-headgearanti-002",
+     "dpi": 300
+    },
+    {
+     "page": 32,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "Anglo-",
+     "next_fragment": "Saxon",
+     "joined": "Anglo-Saxon",
+     "hyphen_type": "true",
+     "note": "Mid-line compound at start of line.",
+     "id": "BOOK-02-headgearanti-003",
+     "dpi": 300
+    },
+    {
+     "page": 32,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed with hyphen.",
+     "id": "BOOK-02-headgearanti-004",
+     "dpi": 300
+    },
+    {
+     "page": 26,
+     "crop": [
+      88,
+      60,
+      390,
+      301
+     ],
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "Mid-line compound, printed \"head-dress.\"",
+     "id": "BOOK-02-headgearanti-005",
+     "dpi": 300
+    },
+    {
+     "id": "BOOK-02-headgear-006",
+     "page": 24,
+     "crop": [
+      100,
+      150,
+      420,
+      400
+     ],
+     "dpi": 300,
+     "fragment": "marvel-",
+     "next_fragment": "lous",
+     "joined": "marvellous",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-007",
+     "page": 24,
+     "crop": [
+      100,
+      150,
+      420,
+      400
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-008",
+     "page": 26,
+     "crop": [
+      120,
+      115,
+      405,
+      500
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "\"whatever of head-dress.\" mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-009",
+     "page": 26,
+     "crop": [
+      120,
+      115,
+      405,
+      500
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "\"general head-dress.\" mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-010",
+     "page": 26,
+     "crop": [
+      120,
+      115,
+      405,
+      500
+     ],
+     "dpi": 300,
+     "fragment": "coro-",
+     "next_fragment": "bulus",
+     "joined": "corobulus",
+     "hyphen_type": "soft",
+     "note": "first printed \"corobulus\" has a stray ink mark on the first o; second occurrence clear",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-011",
+     "page": 28,
+     "crop": [
+      100,
+      150,
+      400,
+      480
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dresses",
+     "joined": "head-dresses",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-012",
+     "page": 28,
+     "crop": [
+      100,
+      150,
+      400,
+      480
+     ],
+     "dpi": 300,
+     "fragment": "man-",
+     "next_fragment": "ner",
+     "joined": "manner",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-013",
+     "page": 28,
+     "crop": [
+      100,
+      150,
+      400,
+      480
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-014",
+     "page": 30,
+     "crop": [
+      80,
+      150,
+      420,
+      330
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-015",
+     "page": 32,
+     "crop": [
+      90,
+      140,
+      400,
+      520
+     ],
+     "dpi": 300,
+     "fragment": "Anglo-",
+     "next_fragment": "Saxon",
+     "joined": "Anglo-Saxon",
+     "hyphen_type": "true",
+     "note": "second occurrence, \"an Anglo-Saxon poem\"",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-016",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "fashion-",
+     "next_fragment": "able",
+     "joined": "fashionable",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-017",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dresses",
+     "joined": "head-dresses",
+     "hyphen_type": "true",
+     "note": "mid-line true compound (\"head-dresses were lowered\")",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-018",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "\"steeple head-dress\"",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-019",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "magi-",
+     "next_fragment": "cians",
+     "joined": "magicians",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-020",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "preach-",
+     "next_fragment": "ing",
+     "joined": "preaching",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-021",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dresses",
+     "joined": "head-dresses",
+     "hyphen_type": "true",
+     "note": "\"threw down their head-dresses\"",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-022",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "bon-",
+     "next_fragment": "fire",
+     "joined": "bonfire",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-023",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "re-",
+     "next_fragment": "nowned",
+     "joined": "renowned",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-024",
+     "page": 34,
+     "crop": [
+      60,
+      85,
+      400,
+      490
+     ],
+     "dpi": 300,
+     "fragment": "them-",
+     "next_fragment": "selves",
+     "joined": "themselves",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-025",
+     "page": 36,
+     "crop": [
+      80,
+      140,
+      400,
+      480
+     ],
+     "dpi": 300,
+     "fragment": "head-",
+     "next_fragment": "dress",
+     "joined": "head-dress",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-026",
+     "page": 36,
+     "crop": [
+      80,
+      140,
+      400,
+      480
+     ],
+     "dpi": 300,
+     "fragment": "hun-",
+     "next_fragment": "dred",
+     "joined": "hundred",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-027",
+     "page": 42,
+     "crop": [
+      90,
+      140,
+      420,
+      520
+     ],
+     "dpi": 300,
+     "fragment": "de-",
+     "next_fragment": "votion",
+     "joined": "devotion",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-028",
+     "page": 42,
+     "crop": [
+      90,
+      140,
+      420,
+      520
+     ],
+     "dpi": 300,
+     "fragment": "heart-",
+     "next_fragment": "shape",
+     "joined": "heart-shape",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-029",
+     "page": 42,
+     "crop": [
+      90,
+      140,
+      420,
+      520
+     ],
+     "dpi": 300,
+     "fragment": "re-",
+     "next_fragment": "membrance",
+     "joined": "remembrance",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-030",
+     "page": 42,
+     "crop": [
+      90,
+      140,
+      420,
+      520
+     ],
+     "dpi": 300,
+     "fragment": "passer-",
+     "next_fragment": "by",
+     "joined": "passer-by",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-031",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "cream-",
+     "next_fragment": "color",
+     "joined": "cream-color",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-032",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "face-",
+     "next_fragment": "trimming",
+     "joined": "face-trimming",
+     "hyphen_type": "true",
+     "note": "true compound broken at line end",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-033",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "light-",
+     "next_fragment": "blue",
+     "joined": "light-blue",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-034",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "lat-",
+     "next_fragment": "ter",
+     "joined": "latter",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-035",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "Sul-",
+     "next_fragment": "tan",
+     "joined": "Sultan",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-036",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "for-",
+     "next_fragment": "get-me-nots",
+     "joined": "forget-me-nots",
+     "hyphen_type": "soft",
+     "note": "line-end hyphen after \"for\"; the hyphens in get-me-nots are true",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-037",
+     "page": 46,
+     "crop": [
+      90,
+      90,
+      420,
+      420
+     ],
+     "dpi": 300,
+     "fragment": "forget-",
+     "next_fragment": "me-nots",
+     "joined": "forget-me-nots",
+     "hyphen_type": "true",
+     "note": "true hyphens inside the compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-038",
+     "page": 48,
+     "crop": [
+      40,
+      90,
+      420,
+      450
+     ],
+     "dpi": 300,
+     "fragment": "civili-",
+     "next_fragment": "zation",
+     "joined": "civilization",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-039",
+     "page": 49,
+     "crop": [
+      40,
+      90,
+      420,
+      500
+     ],
+     "dpi": 300,
+     "fragment": "mouse-",
+     "next_fragment": "color",
+     "joined": "mouse-color",
+     "hyphen_type": "true",
+     "note": "mid-line true compound",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "BOOK-02-headgear-040",
+     "page": 49,
+     "crop": [
+      40,
+      90,
+      420,
+      500
+     ],
+     "dpi": 300,
+     "fragment": "fall-",
+     "next_fragment": "ing",
+     "joined": "falling",
+     "hyphen_type": "soft",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "6e1d12cdf81f5bb10d70b52a48560b1cbca4d9131068ea30095132f86ca00403",
+     "date": "2026-12-16",
+     "confidence": "high"
+    }
+   ],
+   "passages": [
+    {
+     "id": "BOOK-02-headgearanti-P1",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 22,
+       "crop": [
+        100,
+        150,
+        400,
+        470
+       ],
+       "dpi": 300,
+       "printed_page": "12",
+       "text": "The figures on the opposite page give an illustration of Chinese women in full dress. Fig. 3 represents a married lady with her hair tied on top of the head. A quantity of false hair was used to make a tuft as large as possible, filled with gold or silver pins, the ends of which were highly ornamented with jewels. Artificial flowers were often used to ornament the head. But the favorite coiffure — the object of a Chinese lady's greatest admiration — was an artificial bird, formed of gold or silver, intended to represent Fong-whang, a fabulous bird of which the ancients relate many marvellous tales. It was worn in such a manner that the wings stretched over the front of the head; the spreading tail made a kind of plume on the top, and the body was placed over the forehead, while the neck and beak hung down; and the former, being fastened to the body with an invisible hinge, vibrated with the least motion."
+      }
+     ],
+     "text": "The figures on the opposite page give an illustration of Chinese women in full dress. Fig. 3 represents a married lady with her hair tied on top of the head. A quantity of false hair was used to make a tuft as large as possible, filled with gold or silver pins, the ends of which were highly ornamented with jewels. Artificial flowers were often used to ornament the head. But the favorite coiffure — the object of a Chinese lady's greatest admiration — was an artificial bird, formed of gold or silver, intended to represent Fong-whang, a fabulous bird of which the ancients relate many marvellous tales. It was worn in such a manner that the wings stretched over the front of the head; the spreading tail made a kind of plume on the top, and the body was placed over the forehead, while the neck and beak hung down; and the former, being fastened to the body with an invisible hinge, vibrated with the least motion.",
+     "word_count": 167,
+     "page": 22
+    },
+    {
+     "id": "BOOK-02-headgearanti-P2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 26,
+       "crop": [
+        120,
+        115,
+        405,
+        500
+       ],
+       "dpi": 300,
+       "printed_page": "16",
+       "text": "In the early history of Rome, 550 years B.C., in the reign of Servius Tullius, there seems to have been nothing whatever of head-dress. Thus we read in the \"Æneid\": — Bare were her knees, and knots her garments bind; Loose was her hair and wanton'd in the wind. Ribbons or fillets were a very general head-dress. Thus Virgil says: — In perfect view their hair with fillets tied. Her beauteous breast she beat and rent her flowing hair. Strabo says, that in Athens it consisted of a wreath of myrtle leaves and roses around the head, forming a corobulus. The hair over the forehead of Apollo Belvidere is an example of a corobulus. And the hair was twined or spun around a spindle, in the shape of a cone, and one or more of these projected from the crown of the head, with a golden grasshopper for ornament, as seen in Fig. 10. Four hundred and eighty years B.C., hats were not worn as a rule, and dress was in simple style. It was considered"
+      }
+     ],
+     "text": "In the early history of Rome, 550 years B.C., in the reign of Servius Tullius, there seems to have been nothing whatever of head-dress. Thus we read in the \"Æneid\": — Bare were her knees, and knots her garments bind; Loose was her hair and wanton'd in the wind. Ribbons or fillets were a very general head-dress. Thus Virgil says: — In perfect view their hair with fillets tied. Her beauteous breast she beat and rent her flowing hair. Strabo says, that in Athens it consisted of a wreath of myrtle leaves and roses around the head, forming a corobulus. The hair over the forehead of Apollo Belvidere is an example of a corobulus. And the hair was twined or spun around a spindle, in the shape of a cone, and one or more of these projected from the crown of the head, with a golden grasshopper for ornament, as seen in Fig. 10. Four hundred and eighty years B.C., hats were not worn as a rule, and dress was in simple style. It was considered",
+     "word_count": 176,
+     "page": 26
+    },
+    {
+     "id": "BOOK-02-headgearanti-P3",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 28,
+       "crop": [
+        100,
+        150,
+        400,
+        480
+       ],
+       "dpi": 300,
+       "printed_page": "18",
+       "text": "At an early period, Greek women wore longer or shorter veils, which covered the face up to the eyes, and, falling over the neck and back in heavy folds, covered the whole upper part of the body. We often find instances of the exquisite taste of these head-dresses in statuary and gems of ancient origin; at the same time it must be confessed that most modern fashions, even the ugly ones, have their models, if not in Greek, at least in Roman antiquity. A ribbon used to be worn around the head, tied in front with an elaborate knot. The net — after it the 'kerchief — was developed from the simple ribbon, in the same manner as straps on the feet gradually became boots. The head-dress of the women, as well as their costumes, were different at different periods, as figures on preceding page illustrate."
+      }
+     ],
+     "text": "At an early period, Greek women wore longer or shorter veils, which covered the face up to the eyes, and, falling over the neck and back in heavy folds, covered the whole upper part of the body. We often find instances of the exquisite taste of these head-dresses in statuary and gems of ancient origin; at the same time it must be confessed that most modern fashions, even the ugly ones, have their models, if not in Greek, at least in Roman antiquity. A ribbon used to be worn around the head, tied in front with an elaborate knot. The net — after it the 'kerchief — was developed from the simple ribbon, in the same manner as straps on the feet gradually became boots. The head-dress of the women, as well as their costumes, were different at different periods, as figures on preceding page illustrate.",
+     "word_count": 146,
+     "page": 28
+    },
+    {
+     "id": "BOOK-02-headgearanti-P4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 24,
+       "crop": [
+        100,
+        150,
+        420,
+        400
+       ],
+       "dpi": 300,
+       "printed_page": "14",
+       "text": "The researches of scholars and critics which have been so generously and successfully lavished, for the last two centuries, upon the ruins of Egypt, are perfectly marvellous, and only increase our desire to be more acquainted with its customs, of which we can find but little in the way of head-dress to ornament these pages. Figure 7, on the opposite page, represents King Rameses First and his queen, who reigned through the most illustrious period of Egyptian history, in the nineteenth dynasty, about 1411 B.C."
+      }
+     ],
+     "text": "The researches of scholars and critics which have been so generously and successfully lavished, for the last two centuries, upon the ruins of Egypt, are perfectly marvellous, and only increase our desire to be more acquainted with its customs, of which we can find but little in the way of head-dress to ornament these pages. Figure 7, on the opposite page, represents King Rameses First and his queen, who reigned through the most illustrious period of Egyptian history, in the nineteenth dynasty, about 1411 B.C.",
+     "word_count": 85,
+     "page": 24
+    },
+    {
+     "id": "BOOK-02-headgearanti-P5",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 30,
+       "crop": [
+        80,
+        150,
+        420,
+        330
+       ],
+       "dpi": 300,
+       "printed_page": "20",
+       "text": "Homer frequently mentions the veil as a part of the attire of the Grecian and Trojan ladies. Of Helen, he says: — O'er her fair face a snowy veil she threw, And, softly sighing, from the loom withdrew. The ancient head-dress of the Irish appears to be but little known till the twelfth century, when it is said to have been much the same as that worn by the Southern Britons."
+      }
+     ],
+     "text": "Homer frequently mentions the veil as a part of the attire of the Grecian and Trojan ladies. Of Helen, he says: — O'er her fair face a snowy veil she threw, And, softly sighing, from the loom withdrew. The ancient head-dress of the Irish appears to be but little known till the twelfth century, when it is said to have been much the same as that worn by the Southern Britons.",
+     "word_count": 71,
+     "page": 30
+    },
+    {
+     "id": "BOOK-02-headgearanti-P6",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 32,
+       "crop": [
+        90,
+        140,
+        400,
+        520
+       ],
+       "dpi": 300,
+       "printed_page": "22",
+       "text": "Anglo-Saxon females of all ranks wore a veil, or long piece of linen or silk wrapped around the head and neck. This part of their dress was exceedingly unbecoming, perhaps partly owing to the want of skill in the artists, and this head-dress was seldom worn except when they went from home (see figures on preceding page), as the hair itself was cherished and ornamented with as much attention as in modern times. In an Anglo-Saxon poem the heroine is called, \"The maid of the Creator with twisted locks.\" About this time the fashions began to travel northward from Italy, through Paris to London, and caps, hats, and bonnets of various and fantastic shapes were introduced. (See figures opposite.) As Shakspeare said: — Report of fashions in proud Italy, Whose manners still our tardy, apish nation Limps after, in base imitation. Richard II., Act II., Scene I."
+      }
+     ],
+     "text": "Anglo-Saxon females of all ranks wore a veil, or long piece of linen or silk wrapped around the head and neck. This part of their dress was exceedingly unbecoming, perhaps partly owing to the want of skill in the artists, and this head-dress was seldom worn except when they went from home (see figures on preceding page), as the hair itself was cherished and ornamented with as much attention as in modern times. In an Anglo-Saxon poem the heroine is called, \"The maid of the Creator with twisted locks.\" About this time the fashions began to travel northward from Italy, through Paris to London, and caps, hats, and bonnets of various and fantastic shapes were introduced. (See figures opposite.) As Shakspeare said: — Report of fashions in proud Italy, Whose manners still our tardy, apish nation Limps after, in base imitation. Richard II., Act II., Scene I.",
+     "word_count": 147,
+     "page": 32
+    },
+    {
+     "id": "BOOK-02-headgearanti-P7",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 34,
+       "crop": [
+        60,
+        85,
+        400,
+        490
+       ],
+       "dpi": 300,
+       "printed_page": "24",
+       "text": "In France, during the reign of Charles VIII., in 1483, it is recorded that head-dresses were lowered considerably; but in the portrait of Mary of Burgundy, we find that she still wore the favorite towering cap that had been fashionable for two hundred years before her time, with the veil hanging to the ground and a square piece lying upon the neck and shoulders. It is a hard thing to say, but the women might have carried the Gothic building, this steeple head-dress, much higher had it not been for a famous monk, Thomas Conects by name, who attacked it with great zeal and resolution. This holy man travelled around to preach down this monstrous style, and succeeded so well, that, as the magicians sacrificed their books to the flames upon the preaching of an Apostle, so many of the women threw down their head-dresses in the middle of his sermon, and made a bonfire of them within sight of the pulpit. He was so renowned, as well for the sanctity of his life as his manner of preaching, that he would often have twenty thousand people at a time to listen to him. The men placed themselves on one side of the pulpit and the women on the"
+      }
+     ],
+     "text": "In France, during the reign of Charles VIII., in 1483, it is recorded that head-dresses were lowered considerably; but in the portrait of Mary of Burgundy, we find that she still wore the favorite towering cap that had been fashionable for two hundred years before her time, with the veil hanging to the ground and a square piece lying upon the neck and shoulders. It is a hard thing to say, but the women might have carried the Gothic building, this steeple head-dress, much higher had it not been for a famous monk, Thomas Conects by name, who attacked it with great zeal and resolution. This holy man travelled around to preach down this monstrous style, and succeeded so well, that, as the magicians sacrificed their books to the flames upon the preaching of an Apostle, so many of the women threw down their head-dresses in the middle of his sermon, and made a bonfire of them within sight of the pulpit. He was so renowned, as well for the sanctity of his life as his manner of preaching, that he would often have twenty thousand people at a time to listen to him. The men placed themselves on one side of the pulpit and the women on the",
+     "word_count": 209,
+     "page": 34
+    },
+    {
+     "id": "BOOK-02-headgearanti-P8",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 36,
+       "crop": [
+        80,
+        140,
+        400,
+        480
+       ],
+       "dpi": 300,
+       "printed_page": "25",
+       "text": "other, and the latter appeared (to use the similitude of an ingenious writer) like a forest of cedars with their heads reaching to the clouds, but, like snails in a fright, drew their horns in, to shoot them out again as soon as the danger was gone. Whenever they wore them in public, they were pelted down by the rabble with stones; but, nevertheless, they mounted them again after a short time. The customs of the Norman peasants in many respects differ from those of Britain. The head-dress called Burgonin is the most remarkable and conspicuous part of their attire. The weaving of gold and silver threads into ribbon and cloth, which is now in use, is no new idea; it was ascribed by Pliny to King Attalus, about sixteen hundred years ago."
+      }
+     ],
+     "text": "other, and the latter appeared (to use the similitude of an ingenious writer) like a forest of cedars with their heads reaching to the clouds, but, like snails in a fright, drew their horns in, to shoot them out again as soon as the danger was gone. Whenever they wore them in public, they were pelted down by the rabble with stones; but, nevertheless, they mounted them again after a short time. The customs of the Norman peasants in many respects differ from those of Britain. The head-dress called Burgonin is the most remarkable and conspicuous part of their attire. The weaving of gold and silver threads into ribbon and cloth, which is now in use, is no new idea; it was ascribed by Pliny to King Attalus, about sixteen hundred years ago.",
+     "word_count": 133,
+     "page": 36
+    },
+    {
+     "id": "BOOK-02-headgearanti-P9",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 40,
+       "crop": [
+        80,
+        150,
+        400,
+        460
+       ],
+       "dpi": 300,
+       "printed_page": "30",
+       "text": "As we advance in these pages one would suppose we ought to be exhibiting styles more quiet; but, on the contrary, when we look at Figures 38 and 39, which have been selected from miniatures in MSS., it would seem that improvement was made in the wrong direction. The caps shown on the opposite page, in Figs. 40, 41, and 42, were worn in the reign of William and Mary in 1688, and were quite becoming. In 1750 there was a change for the worse, and as we advance to Figs. 43, 44, and 45, we find them ridiculous. In 1789, as in Figs. 46 and 47, there is nothing added to their beauty. Here fashion, motley goddess, changing still, Finds ready subjects to obey her will, Who laugh at nature and her simple rules."
+      }
+     ],
+     "text": "As we advance in these pages one would suppose we ought to be exhibiting styles more quiet; but, on the contrary, when we look at Figures 38 and 39, which have been selected from miniatures in MSS., it would seem that improvement was made in the wrong direction. The caps shown on the opposite page, in Figs. 40, 41, and 42, were worn in the reign of William and Mary in 1688, and were quite becoming. In 1750 there was a change for the worse, and as we advance to Figs. 43, 44, and 45, we find them ridiculous. In 1789, as in Figs. 46 and 47, there is nothing added to their beauty. Here fashion, motley goddess, changing still, Finds ready subjects to obey her will, Who laugh at nature and her simple rules.",
+     "word_count": 135,
+     "page": 40
+    },
+    {
+     "id": "BOOK-02-headgearanti-P10",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 42,
+       "crop": [
+        90,
+        140,
+        420,
+        520
+       ],
+       "dpi": 300,
+       "printed_page": "32",
+       "text": "Figures 48 and 49, illustrating the Restoration of A.D. 1830, indicate a reaction against the Voltairean philosophy and French Revolution, and a return to chivalry and devotion. At this period they were heart-shape in front, in remembrance of Mary Stuart, imitating an open carriage, hiding the charms of the fair face underneath, from the passer-by. In 1850 a modification is observable, as shown in Fig. 50. As we arrive at the fashions of 1870 (Fig. 51), we begin to feel more at home. Of course each generation thinks its own styles are just right, but in centuries to come modistes, no doubt, will look back upon our present styles as we do on the fashions of centuries past. Such is life."
+      }
+     ],
+     "text": "Figures 48 and 49, illustrating the Restoration of A.D. 1830, indicate a reaction against the Voltairean philosophy and French Revolution, and a return to chivalry and devotion. At this period they were heart-shape in front, in remembrance of Mary Stuart, imitating an open carriage, hiding the charms of the fair face underneath, from the passer-by. In 1850 a modification is observable, as shown in Fig. 50. As we arrive at the fashions of 1870 (Fig. 51), we begin to feel more at home. Of course each generation thinks its own styles are just right, but in centuries to come modistes, no doubt, will look back upon our present styles as we do on the fashions of centuries past. Such is life.",
+     "word_count": 121,
+     "page": 42
+    },
+    {
+     "id": "BOOK-02-headgearanti-P11",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 46,
+       "crop": [
+        90,
+        90,
+        420,
+        420
+       ],
+       "dpi": 300,
+       "printed_page": "36",
+       "text": "On the opposite page (Fig. 58) is an illustration of the very latest Paris bonnet by Madame Magnièr. The foundation is heavy corded silk of cream-color, with an immense wreath of Mignonette covering the front of the crown and drooping gracefully to the left, with face-trimming of a simple knot of Bretonne lace. Fig. 59, designed and executed at Wadleigh's, is a white French chip. The face of the bonnet has alternate pipings of light-blue and cardinal satin, with a shirring of the latter. The outside is composed of a knot and twist of Sultan silk mingled with Bretonne lace, a fine wreath of forget-me-nots, and drooping cardinal buds, with Bretonne lace ties. Figs. 60 and 61 are also copies of the latest spring designs. Fashion now assumes a most important place in the domestic economy of nations."
+      }
+     ],
+     "text": "On the opposite page (Fig. 58) is an illustration of the very latest Paris bonnet by Madame Magnièr. The foundation is heavy corded silk of cream-color, with an immense wreath of Mignonette covering the front of the crown and drooping gracefully to the left, with face-trimming of a simple knot of Bretonne lace. Fig. 59, designed and executed at Wadleigh's, is a white French chip. The face of the bonnet has alternate pipings of light-blue and cardinal satin, with a shirring of the latter. The outside is composed of a knot and twist of Sultan silk mingled with Bretonne lace, a fine wreath of forget-me-nots, and drooping cardinal buds, with Bretonne lace ties. Figs. 60 and 61 are also copies of the latest spring designs. Fashion now assumes a most important place in the domestic economy of nations.",
+     "word_count": 138,
+     "page": 46
+    },
+    {
+     "id": "BOOK-02-headgearanti-P12",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 48,
+       "crop": [
+        40,
+        90,
+        420,
+        450
+       ],
+       "dpi": 300,
+       "printed_page": "38",
+       "text": "Fashion is the only tyrant against whom modern civilization has not carried on a crusade with success, and its power is still as unlimited and despotic as ever. There is no part of the body which has been more exposed to the vicissitudes of fashion than the head, both as regards its natural covering of hair and the artificial covering of hats and bonnets. For a long period the world has acknowledged the French to be leaders of fashion. We look to Madame Virot, and other leading modistes of Paris, from season to season, for what might be termed first ideas, but still in all we are obliged to soften down and modify them to suit the more simple taste of American ladies. ANCIENT MOURNING COSTUMES, the outward signs of woe and sorrow, have always been demonstrated by some peculiarity in color in all nations. The Roman women under the Republic wore black; under the Emperors white was adopted. Grecian women covered their faces and wear black. The Chinese, Siamese, and Japanese wear white."
+      }
+     ],
+     "text": "Fashion is the only tyrant against whom modern civilization has not carried on a crusade with success, and its power is still as unlimited and despotic as ever. There is no part of the body which has been more exposed to the vicissitudes of fashion than the head, both as regards its natural covering of hair and the artificial covering of hats and bonnets. For a long period the world has acknowledged the French to be leaders of fashion. We look to Madame Virot, and other leading modistes of Paris, from season to season, for what might be termed first ideas, but still in all we are obliged to soften down and modify them to suit the more simple taste of American ladies. ANCIENT MOURNING COSTUMES, the outward signs of woe and sorrow, have always been demonstrated by some peculiarity in color in all nations. The Roman women under the Republic wore black; under the Emperors white was adopted. Grecian women covered their faces and wear black. The Chinese, Siamese, and Japanese wear white.",
+     "word_count": 174,
+     "page": 48
+    },
+    {
+     "id": "BOOK-02-headgearanti-P13",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "date": "2026-12-16",
+     "confidence": "high",
+     "segments": [
+      {
+       "page": 49,
+       "crop": [
+        40,
+        90,
+        420,
+        500
+       ],
+       "dpi": 300,
+       "printed_page": "39",
+       "text": "Turks wear blue or violet. Ethiopians wear gray. Peruvians wear mouse-color. Spaniards formerly wore white serge. Italian women formerly wore white, the men brown. Syria and Armenia wear blue. In France, mourning apparel was formerly white. The following explanation has been given of the cause of the adoption of different colors for the symbol of mourning: — White is the emblem of purity; celestial blue indicates the space where the soul ranges after death; yellow (or dead leaf) exhibits death as the end of hope, and man falling like the leaf in autumn; gray is the color of the earth, our common mother; black — the color of mourning now general throughout Europe — indicates eternal night. \"Black,\" says Rabelais, \"is the sign of mourning, because it is the color of darkness, which is melancholy, and the opposite to white, which is the color of light, of joy, and of happiness.\""
+      }
+     ],
+     "text": "Turks wear blue or violet. Ethiopians wear gray. Peruvians wear mouse-color. Spaniards formerly wore white serge. Italian women formerly wore white, the men brown. Syria and Armenia wear blue. In France, mourning apparel was formerly white. The following explanation has been given of the cause of the adoption of different colors for the symbol of mourning: — White is the emblem of purity; celestial blue indicates the space where the soul ranges after death; yellow (or dead leaf) exhibits death as the end of hope, and man falling like the leaf in autumn; gray is the color of the earth, our common mother; black — the color of mourning now general throughout Europe — indicates eternal night. \"Black,\" says Rabelais, \"is the sign of mourning, because it is the color of darkness, which is melancholy, and the opposite to white, which is the color of light, of joy, and of happiness.\"",
+     "word_count": 151,
+     "page": 49
+    }
+   ],
+   "passage_word_count": 1853,
+   "passage_note": "Transcribed from page images. Soft line-end hyphens are written joined (clean text); true hyphens (compounds) are kept as printed. Printed page numbers, running heads and captions are excluded. Passage segments are listed in reading order; every line-end hyphen inside the passages has a hyphen item (hyphen_type soft or true) and every mid-line true hyphen has a true item."
+  }
+ ]
+}
