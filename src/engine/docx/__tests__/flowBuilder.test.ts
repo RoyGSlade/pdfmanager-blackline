@@ -125,8 +125,8 @@ describe('flow builder', () => {
     const w = (t: string, x: number, y = 300, h = 11, shift = 0) => word(t, x, y, h, { w: Math.max(3, t.length * 5), baselineShift: shift });
     const words = [
       ...para('B', 3, 72, 100),
-      w('y', 100), w('=', 110), w('[', 120), w('y', 126), w('1', 132, 304, 7, 3), w(',', 138), w('y', 144), w('2', 150, 304, 7, 3), w(',...,', 156), w('y', 175), w('N', 181, 304, 7, 3), w(']', 190),
-      w('=', 197), w('c', 207), w('ˆ', 208, 297, 11),
+      w('y', 100), w('=', 110), w('[', 120), w('y', 126), w('1', 132, 304, 7, 3), w(',', 138), w('y', 144), w('2', 150, 304, 7, 3), w(',...,', 156), w('y', 184), w('N', 190, 304, 7, 3), w(']', 199),
+      w('=', 206), w('c', 216), w('ˆ', 217, 297, 11),
     ];
     const flow = buildFlow([makePage(1, words)], { headings: [] });
     const text = flow.blocks.map(b => ('runs' in b && b.runs ? runsText(b.runs) : '')).join('\n');

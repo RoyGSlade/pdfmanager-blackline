@@ -4,6 +4,7 @@
  */
 import { mathDensity, hasMathSymbols, hasUnmappedGlyphs, toLatex, toUnicodeScript } from './math';
 import { detectTables } from './tables';
+import { attachAccents, layoutMath, type LaidToken } from './mathLayout';
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
 import { detectFurniture } from '../outline/furniture';
@@ -16,6 +17,11 @@ export interface FlowOptions {
   headings: readonly HeadingCandidate[];
   /** Figure boxes found on scanned pages (page number -> boxes, page points). Born-digital pictures come from the pages themselves. */
   scanFigures?: ReadonlyMap<number, Box[]>;
+  /**
+   * Scanned text only: write a unit exponent the reader dropped back ("0.008 m3/s" is m³/s, "m™3" is m^3). Off by default: it
+   * is a guess about OCR mistakes, fitted on a few files, and waits for an independent check before it ships on.
+   */
+  repairScanUnits?: boolean;
 }
 
 type Item = { kind: 'line'; line: StructLine; col: 0 | 1 | 2 } | { kind: 'image'; box: Box; col: 0 | 1 | 2 };
@@ -26,7 +32,8 @@ const TAG = /^\(\s*\d{1,3}[a-z]?\s*\)$/;
 const NOTE_MARK = /^([*†‡§¶]|\d{1,2}(?=\s?[.)]?\s))\s?[.)]?\s*/u;
 
 /** Builds the flow of the whole document (pages in order). */
-export function buildFlow(pages: readonly StructurePage[], options: FlowOptions): FlowDoc {
+export function buildFlow(inputPages: readonly StructurePage[], options: FlowOptions): FlowDoc {
+  const pages = inputPages.map(attachAccents);
   const pageLines = pages.map(p => buildLines(p));
   const furniture = detectFurniture(pages, pageLines);
   const bodyPer = pageLines.map((ls, i) => median(ls.filter(l => l.words.length >= 5 && !furniture.skip[i].has(l)).map(l => l.height)));
@@ -70,8 +77,10 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       }
     }
 
-    const candidates = ls.filter(l => !noteLines.has(l));
-    const gutter = findGutter(candidates, page);
+    const candidatesRaw = ls.filter(l => !noteLines.has(l));
+    const gutter = findGutter(candidatesRaw, page);
+    const gutterBand = gutter === undefined ? undefined : gutterBandOf(candidatesRaw, gutter);
+    const candidates = gutterBand === undefined ? candidatesRaw : candidatesRaw.flatMap(l => splitAtGutter(l, gutterBand));
     const tables = detectTables(candidates).filter(t => gutter === undefined || t.box.w > page.width * 0.6);
     const tableLines = new Set(tables.flatMap(t => [...t.lines]));
 
@@ -112,7 +121,7 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       const smaller = body > 0 && median(lines.map(l => l.height)) <= body * 0.92;
       const firstIndent = lines[0].box.x - left;
       const isQuote = lines.length >= 2 && firstIndent > body * 0.9 && ((indent > body * 1.6 && rightGap > body * 0.6) || (smaller && indent > body * 0.9));
-      const runs = runsFor(page, lines, false, page.kind === 'digital' ? 'inline' : false);
+      const runs = runsFor(page, lines, false, page.kind === 'digital' ? 'inline' : false, !!options.repairScanUnits);
       if (!runs.length) return;
       const text = lines.map(l => l.text).join(' ');
       const cap = CAPTION.exec(text.trim());
@@ -136,30 +145,36 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       return /[=∑∫]/.test(t) && wordish / Math.max(1, words) < 0.34 && words <= 9 && l.confidence < 92;
     };
 
-    // Equation regions: runs of math lines plus the short fragments (numerators, hats, limits) stacked against them.
-    const regionAt = new Map<number, number>();
+    // Equation regions: a math line plus everything stacked against it (numerators, denominators, limits, hats, the tag
+    // that sits on the same row). Pieces are found by where they sit, not by their order in the line list.
+    const regionAt = new Map<number, number[]>();
+    const inRegion = new Set<number>();
     {
-      const taken = new Set<number>();
-      const fragment = (l: StructLine) => l.words.length <= 6 && l.words.every(w => w.text.length <= 3) && !TERMINAL.test(l.text.trim()) && !headFor(l);
-      const near = (a: StructLine, b: StructLine) => a.row === b.row || (Math.max(a.box.y, b.box.y) - Math.min(a.box.y + a.box.h, b.box.y + b.box.h)) < Math.max(a.height, b.height) * 0.9;
+      const fragment = (l: StructLine) => l.words.length <= 10 && l.words.every(w => w.text.length <= 3) && !/[.!?:;]$/.test(l.text.trim()) && !headFor(l)
+        && l.words.filter(w => /^\p{Ll}{2,}$/u.test(w.text)).length <= 1;
       for (let i = 0; i < items.length; i++) {
         const first = items[i];
-        if (first.kind !== 'line' || taken.has(i) || !isMath(first.line)) continue;
-        let s = i, e = i;
-        while (s > 0 && e - s < 7) {
-          const p = items[s - 1];
-          if (p.kind !== 'line' || p.col !== first.col || taken.has(s - 1) || !near(p.line, (items[s] as { line: StructLine }).line)) break;
-          if (isMath(p.line) || fragment(p.line)) s--; else break;
+        if (first.kind !== 'line' || inRegion.has(i) || !isMath(first.line)) continue;
+        const group = [i];
+        let band = first.line.box;
+        const reach = Math.max(first.line.height, 6) * 0.6;
+        for (let pass = 0; pass < 4; pass++) {
+          let added = false;
+          for (let j = 0; j < items.length && group.length < 10; j++) {
+            const it = items[j];
+            if (it.kind !== 'line' || it.col !== first.col || inRegion.has(j) || group.includes(j)) continue;
+            const l = it.line;
+            if (l.box.y + l.box.h < band.y - reach || l.box.y > band.y + band.h + reach) continue;
+            if (isMath(l) || fragment(l) || endsWithTag(l)) { group.push(j); band = unionBox([band, l.box]); added = true; }
+          }
+          if (!added) break;
         }
-        while (e + 1 < items.length && e - s < 7) {
-          const n = items[e + 1];
-          if (n.kind !== 'line' || n.col !== first.col || !near((items[e] as { line: StructLine }).line, n.line)) break;
-          if (isMath(n.line) || fragment(n.line)) e++; else break;
-        }
-        for (let t = s; t <= e; t++) taken.add(t);
-        regionAt.set(s, e);
+        group.sort((x, y) => x - y);
+        group.forEach(g => inRegion.add(g));
+        regionAt.set(group[0], group);
       }
     }
+    const skipItem = new Set<number>();
 
     for (let k = 0; k < items.length; k++) {
       const it = items[k];
@@ -183,25 +198,29 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
         }
         continue;
       }
-      const regionEnd = regionAt.get(k);
-      if (regionEnd !== undefined) {
+      const regionIdx = regionAt.get(k);
+      if (skipItem.has(k)) continue;
+      if (regionIdx !== undefined) {
         const group: StructLine[] = [];
-        for (let j = k; j <= regionEnd; j++) { const x = items[j]; if (x.kind === 'line') group.push(x.line); }
-        const text = group.map(l => l.text).join(' ');
-        const hasTag = group.some(l => TAG.test(l.text.trim()));
+        for (const j of regionIdx) { const x = items[j]; if (x.kind === 'line') group.push(x.line); }
+        const stripped = group.map(stripTag);
+        const tagWord = stripped.find(x => x.tag)?.tag;
+        const text = stripped.map(x => x.line.text).join(' ');
+        const hasTag = group.some(l => TAG.test(l.text.trim())) || !!tagWord;
         const hasEq = /=/.test(text);
         const accept = hasTag || (page.kind === 'digital' && hasEq && group.length <= 3) || group.filter(isMath).length >= 2;
         if (accept) {
           flush();
-          k = regionEnd;
-          const core = group.filter(l => !TAG.test(l.text.trim()));
-          const tagText = group.find(l => TAG.test(l.text.trim()))?.text.trim();
+          for (const j of regionIdx) skipItem.add(j);
+          const core = stripped.map(x => x.line).filter(l => l.words.length && !TAG.test(l.text.trim()));
+          const tagText = tagWord ?? group.find(l => TAG.test(l.text.trim()))?.text.trim();
           const tagNo = tagText ? Number(/\d+/.exec(tagText)?.[0]) : NaN;
           const number = Number.isFinite(tagNo) && !usedEq.has(tagNo) ? tagNo : Math.max(0, ...usedEq) + 1;
           usedEq.add(number);
           const box = unionBox(group.map(l => l.box));
           const rowsN = distinctRows(core);
-          const clean = page.kind === 'digital' && !hasUnmappedGlyphs(text) && rowsN <= 1;
+          const stacked = page.kind === 'digital' && !!layoutMath(page, core)?.stacked;
+          const clean = page.kind === 'digital' && !hasUnmappedGlyphs(text) && rowsN <= 1 && !stacked;
           if (clean) {
             const runs = runsFor(page, core, true, true);
             pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, runs, latex: latexFor(page, core) });
@@ -262,6 +281,61 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
     blocks.push(...pageBlocks);
   });
   return { title: options.title, blocks, footnotes };
+}
+
+/** True when the last word of the line is an equation number such as "(6)". */
+function endsWithTag(l: StructLine): boolean {
+  const last = l.words[l.words.length - 1];
+  return !!last && l.words.length > 1 && TAG.test(last.text.trim());
+}
+
+/** Splits an equation number off the right end of a line: the number is not part of the equation. */
+function stripTag(l: StructLine): { line: StructLine; tag?: string } {
+  if (!endsWithTag(l)) return { line: l };
+  const last = l.words[l.words.length - 1];
+  const rest = l.words.slice(0, -1);
+  const right = Math.max(...rest.map(w => w.box.x + w.box.w));
+  if (last.box.x < right + Math.max(last.box.h, 6) * 0.5) return { line: l };
+  return { line: { ...l, words: rest, text: rest.map(w => w.text).join(' '), box: unionBox(rest.map(w => w.box)) }, tag: last.text.trim() };
+}
+
+/** The empty strip between the columns: from the usual right edge of the left column to the usual left edge of the right one. */
+function gutterBandOf(lines: readonly StructLine[], gx: number): { lo: number; hi: number } | undefined {
+  const lefts = lines.filter(l => l.words.length >= 3 && l.box.x + l.box.w <= gx + 4).map(l => l.box.x + l.box.w).sort((a, b) => a - b);
+  const rights = lines.filter(l => l.words.length >= 3 && l.box.x >= gx - 4).map(l => l.box.x).sort((a, b) => a - b);
+  if (lefts.length < 4 || rights.length < 4) return undefined;
+  const lo = lefts[Math.floor(lefts.length * 0.9)], hi = rights[Math.floor(rights.length * 0.1)];
+  return hi - lo >= 6 ? { lo, hi } : undefined;
+}
+
+/** A line that runs across the column gutter (a tall bracket made it merge with the next column) becomes two lines, cut at its widest gap inside the gutter. */
+function splitAtGutter(l: StructLine, band: { lo: number; hi: number }): StructLine[] {
+  if (l.words.length < 4 || !(l.box.x < band.lo && l.box.x + l.box.w > band.hi)) return [l];
+  const ws = l.words;
+  const gaps = ws.slice(1).map((w, i) => w.box.x - (ws[i].box.x + ws[i].box.w));
+  const typical = median(gaps.filter(g => g > 0)) || 2;
+  let best = -1;
+  for (let i = 0; i < gaps.length; i++) {
+    const a1 = ws[i].box.x + ws[i].box.w, b0 = ws[i + 1].box.x;
+    if (a1 > band.hi || b0 < band.lo) continue;
+    if (gaps[i] < Math.max(8, typical * 3)) continue;
+    if (best < 0 || gaps[i] > gaps[best]) best = i;
+  }
+  if (best < 0) return [l];
+  const a = ws.slice(0, best + 1), b = ws.slice(best + 1);
+  if ((a.length === 1 && TAG.test(a[0].text.trim())) || (b.length === 1 && TAG.test(b[0].text.trim()))) return [l];
+  const mk = (part: typeof ws): StructLine => ({ ...l, words: part, text: part.map(w => w.text).join(' '), box: unionBox(part.map(w => w.box)) });
+  return [mk(a), mk(b)];
+}
+
+const SUPERSCRIPT_DIGIT: Record<string, string> = { '2': '²', '3': '³' };
+/** "m3/s" after a number is m³/s and "m™3" is m^3 (OCR drops the raised position or reads the caret as a trademark sign). Scans only, opt-in. */
+export function repairUnitExponent(text: string, prev: string): string {
+  const caret = text.replace(/(?<=\p{L})™(?=\d)/gu, '^');
+  if (caret !== text) return caret;
+  if (!/^\d[\d.,]*$/.test(prev)) return text;
+  const m = /^((?:[A-Za-z]+\/)?(?:mm|cm|km|m|ft|in))([23])(?=$|\/|[.,;:)])/.exec(text);
+  return m ? m[1] + SUPERSCRIPT_DIGIT[m[2]] + text.slice(m[0].length) : text;
 }
 
 function hasLongProse(t: string): boolean {
@@ -364,7 +438,11 @@ export function tightJoin(prev: string, next: string): boolean {
 }
 
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
-export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false): Run[] {
+export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false, repairUnits = false): Run[] {
+  if (math && page.kind === 'digital') {
+    const laid = layoutMath(page, lines);
+    if (laid) return runsFromLaid(laid.tokens, unicodeSup);
+  }
   type Tok = { text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; cx: number; w: number };
   const toks: Tok[] = [];
   const lineStart: number[] = [];
@@ -430,6 +508,7 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
       // OCR reads the times sign of scientific notation as a letter: "3 x10" is 3 × 10.
       if (page.kind === 'scan' && /^[xX]10/.test(text) && /^\d[\d.,]*$/.test(prevText)) text = '×' + text.slice(1);
       else if (page.kind === 'scan' && /^[xX]$/.test(text) && /^\d[\d.,]*$/.test(prevText) && toks[k + 1] && /^10/.test(toks[k + 1].text)) text = '×';
+      if (repairUnits && page.kind === 'scan') text = repairUnitExponent(text, prevText);
       push(text, tok, space);
       prevText = text;
     }
@@ -441,6 +520,27 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
       if (!r.sup) continue;
       // In running text only a transpose or an exponent after a bracket is maths; a superscript after a word is a note mark.
       if (unicodeSup === 'inline' && !(r.text.trim() === 'T' || /[\])]$/.test(out[i - 1]?.text ?? ''))) continue;
+      const lead = /^\s*/.exec(r.text)![0];
+      const u = toUnicodeScript(r.text.trim(), 'sup');
+      if (u) { r.text = lead + u; delete r.sup; }
+    }
+  }
+  return out;
+}
+
+/** Styled runs from laid-out equation pieces; a superscript with a Unicode form is written as that character. */
+function runsFromLaid(laid: readonly LaidToken[], unicodeSup: boolean | 'inline'): Run[] {
+  const out: Run[] = [];
+  for (const t of laid) {
+    const last = out[out.length - 1];
+    const same = last && !!last.bold === t.bold && !!last.italic === t.italic && !!last.sub === t.sub && !!last.sup === t.sup && last.noteId === undefined;
+    const text = t.text.replace(/^,\.{3}(,?)$/, (_m, c) => `, ...${c}`);
+    if (same) last.text += (t.space ? ' ' : '') + text;
+    else out.push({ text: (t.space && out.length && !t.sub && !t.sup ? ' ' : '') + text, ...(t.bold ? { bold: true } : {}), ...(t.italic ? { italic: true } : {}), ...(t.sub ? { sub: true } : {}), ...(t.sup ? { sup: true } : {}) });
+  }
+  if (unicodeSup) {
+    for (const r of out) {
+      if (!r.sup) continue;
       const lead = /^\s*/.exec(r.text)![0];
       const u = toUnicodeScript(r.text.trim(), 'sup');
       if (u) { r.text = lead + u; delete r.sup; }
