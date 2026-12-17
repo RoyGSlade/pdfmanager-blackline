@@ -1,0 +1,2 @@
+run_id,goal_id,test_case_id,score,status,metric_name,metric_value,latency_sec_per_page,notes
+r5e-RES-06,RES-06,TC-RES-06,3,Failed,figure_ssim,0.976372,1.388,"n=1/1 files, 9 pages; thin ground truth (7 items); cap size_ratio>0.8 -> max 3 (review round 2: output must be at most 0.8x the bytes of the bloated raster input); clipped_borders=0, charts=7, size_ratio=0.999779, unprocessed_input_ssim=0.962081, registration_skew_deg=0.000977, residual_skew_deg=0.82, passthrough_ssim=1.0, vector_untouched=1"

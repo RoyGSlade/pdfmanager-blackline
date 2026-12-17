@@ -1,0 +1,2 @@
+run_id,goal_id,test_case_id,score,status,metric_name,metric_value,latency_sec_per_page,notes
+r5e-NEWS-03,NEWS-03,TC-NEWS-03,4,Passed,kendall_tau,0.720632,48.394,"n=133; thin ground truth (3 items); input image-only (text layer stripped by harness, v2); input image-only (text layer stripped by harness, v2); anchors_found=0.827068, splice_rate=0.210526, groups=3, anchors=133"

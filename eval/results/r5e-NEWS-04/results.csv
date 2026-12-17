@@ -1,0 +1,2 @@
+run_id,goal_id,test_case_id,score,status,metric_name,metric_value,latency_sec_per_page,notes
+r5e-NEWS-04,NEWS-04,TC-NEWS-04,1,Failed,block_f1,0.066337,49.538,"n=100; input image-only (text layer stripped by harness, v2); F1 by label ad=0.20, body=0.20, header=0.00, headline=0.00, masthead=0.00, table=0.00; labels=6"
