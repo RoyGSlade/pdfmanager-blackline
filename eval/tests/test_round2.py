@@ -295,3 +295,23 @@ def test_match_table_per_cell_rule_unchanged():
     t = SimpleNamespace(rows=[["Introdvction", "5"], ["Chapter 2", "9"]])
     ok, total, rows_ok, _, _ = RC.match_table([["Introduction", "5"], ["Chapter 2", "9"]], [t])
     assert ok == 3 and total == 4 and rows_ok == 1      # a garbled label is still a wrong cell
+
+
+def test_man01_subset_includes_every_page_an_item_spans():
+    from harness.cases import tc_man_01 as M1
+    items = [{"page": 8, "steps": [], "callouts": []}, {"page": 27, "steps": [], "callouts": [{"page": 28, "type": "NOTE", "text_start": "x"}]}]
+    assert M1.item_pages(items) == [8, 9, 27, 28]
+
+
+def test_book03_unbroken_folds_typography_and_tries_every_occurrence():
+    from harness.cases import tc_book_03 as B3
+    sent = 'He said "wait for me" — and then he left the house at once, quietly.'
+    assert B3.unbroken(sent, 'He said “wait for me” - and then he left the house at once, quietly.')
+    # the opening words appear first in a caption, then intact in the verse
+    text = "He said wait for me\n\nCAPTION He said wait for me\n\nFrame\n\nHe said wait for me and then he left the house at once, quietly."
+    assert B3.unbroken("He said wait for me and then he left the house at once, quietly.", text)
+    # still strict: a blank line or a page number inside the sentence breaks it
+    assert not B3.unbroken("He said wait for me and then he left the house at once, quietly.",
+                           "He said wait for me and then\n\nhe left the house at once, quietly.")
+    assert not B3.unbroken("He said wait for me and then he left the house at once, quietly.",
+                           "He said wait for me and\n12\nthen he left the house at once, quietly.")

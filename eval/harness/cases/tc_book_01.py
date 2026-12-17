@@ -18,7 +18,8 @@ def run(ctx):
     removal, cont = [], []
     for f in R.gt_files(ctx, "running_headers"):
         items = f["items"]
-        pages = sorted({p for it in items for p in ([it["page"]] if "page" in it else it.get("pages", []))})
+        pages = sorted({p for it in items for p in ([it["page"]] if "page" in it else it.get("pages", []))}
+                       | {it["page"] + 1 for it in items if it.get("type") == "continuation" and "page" in it})   # the page a paragraph runs on to (hawn p48 -> p49)
         sub, mp = ctx.subset(f["filename"], pages[:40], strip_text=False)
         r = ctx.cli("BOOK-01", sub, pages=min(len(pages), 40), tag=f["filename"][:20])
         text = U.read_text_output(r.out)
