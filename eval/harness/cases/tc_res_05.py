@@ -30,7 +30,7 @@ def run(ctx):
     rows = []
     for f in R.gt_files(ctx, "metadata"):
         src = ctx.pdf(f["filename"])
-        r = ctx.cli("RES-05", src, pages=ctx.page_count(src), tag=f["filename"][:20])
+        r = ctx.cli("RES-05", src, pages=ctx.page_count(src), tag=ctx.tag(f["filename"], 20))
         got = U.load_json(r.out)
         if isinstance(got, list):
             got = got[0] if got else {}

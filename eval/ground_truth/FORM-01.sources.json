@@ -1,0 +1,149 @@
+{
+ "test_case_id": "TC-FORM-01",
+ "kind": "acroform_widgets",
+ "date": "2026-12-17",
+ "made_by": "harness-r5d",
+ "method": "widgets of the original fillable IRS form (pypdf), text+checkbox, flattened copy as input, IoU>=0.5 per page, micro-F1 over all forms",
+ "files": [
+  {
+   "filename": "irs_f1040.pdf",
+   "sha256": "b9c7d6f6027374fdd5dc4688bd9c8b1098084fabe719910aa2607c8e897ee2ef",
+   "pages": 2,
+   "text_fields": 131,
+   "checkbox_fields": 76
+  },
+  {
+   "filename": "irs_f1040s1.pdf",
+   "sha256": "975a0829bf951d2fd8e9120a7e24b795eed4d7651b0fd5969cca2c7188cb62c7",
+   "pages": 2,
+   "text_fields": 68,
+   "checkbox_fields": 5
+  },
+  {
+   "filename": "irs_f1040s2.pdf",
+   "sha256": "f77ecdf5d4cd5096e544e4f93c3263bbb0bd444f4dc20b08c627b6d01190ae88",
+   "pages": 2,
+   "text_fields": 56,
+   "checkbox_fields": 12
+  },
+  {
+   "filename": "irs_f1040s3.pdf",
+   "sha256": "86c6d0c15c80a287c61cbc01fa9c15690aaa4bec6f4d5a918eef2c3b1703f92c",
+   "pages": 1,
+   "text_fields": 38,
+   "checkbox_fields": 0
+  },
+  {
+   "filename": "irs_f1040sa.pdf",
+   "sha256": "c14acf3478f4c33f27ac6e8ecd9f94b6fb25b16745b341728bd27847d2ef56bb",
+   "pages": 1,
+   "text_fields": 30,
+   "checkbox_fields": 3
+  },
+  {
+   "filename": "irs_f1040sb.pdf",
+   "sha256": "f4b1827b12113dcdc2b5e14181b3c658fa5553a277dea02e5106000b592815af",
+   "pages": 1,
+   "text_fields": 66,
+   "checkbox_fields": 6
+  },
+  {
+   "filename": "irs_f1040sc.pdf",
+   "sha256": "cc44e7d1150e54d991835814c1191f60a32617730ca9e50e6f532b51293a86b4",
+   "pages": 2,
+   "text_fields": 83,
+   "checkbox_fields": 26
+  },
+  {
+   "filename": "irs_f1040sd.pdf",
+   "sha256": "740d5abb79630ef1ef30e2b199e53685b666f9ec8aaf3137b221204eca6d0f9e",
+   "pages": 2,
+   "text_fields": 47,
+   "checkbox_fields": 8
+  },
+  {
+   "filename": "irs_f1040se.pdf",
+   "sha256": "e42733cb9e7e8de228a0d8d98a0194600d62d344db5e41c77fe3f8b66e64dafa",
+   "pages": 3,
+   "text_fields": 184,
+   "checkbox_fields": 21
+  },
+  {
+   "filename": "irs_f1099msc.pdf",
+   "sha256": "38051fe1cdce8fac5183a7e7b182b1a0de590dcfec3e4f66a156eba3f98943fa",
+   "pages": 6,
+   "text_fields": 164,
+   "checkbox_fields": 15
+  },
+  {
+   "filename": "irs_f1099nec.pdf",
+   "sha256": "68a8f00078be6dd6a4912cc4209df317b31840d5fe19560222d39df9f2f7ff49",
+   "pages": 6,
+   "text_fields": 128,
+   "checkbox_fields": 12
+  },
+  {
+   "filename": "irs_f2848.pdf",
+   "sha256": "14377021f95856c453d903aae6a178d8371b3a96e65c28418862394d9f8c2d8e",
+   "pages": 2,
+   "text_fields": 70,
+   "checkbox_fields": 21
+  },
+  {
+   "filename": "irs_f4506t.pdf",
+   "sha256": "4de7303eee766f31deb9afbb66aa538e8e04909d31307c494b328e69fbbe634e",
+   "pages": 2,
+   "text_fields": 22,
+   "checkbox_fields": 6
+  },
+  {
+   "filename": "irs_f4868.pdf",
+   "sha256": "36c7607db08ff469ed4e5df89e27ca90f29023c7cd6ca77c69343045e8f33d29",
+   "pages": 4,
+   "text_fields": 15,
+   "checkbox_fields": 2
+  },
+  {
+   "filename": "irs_f8949.pdf",
+   "sha256": "274513891e4e281d11e14286f14b9df724c24b6030fca0f0681da64fb2e7f525",
+   "pages": 2,
+   "text_fields": 190,
+   "checkbox_fields": 12
+  },
+  {
+   "filename": "irs_f941.pdf",
+   "sha256": "38a3d8cf7a455101d52543c8c48e66202bc25c189ead878627e35c797c88e2ad",
+   "pages": 3,
+   "text_fields": 92,
+   "checkbox_fields": 24
+  },
+  {
+   "filename": "irs_fss4.pdf",
+   "sha256": "99ab6c63f717b1b99fa12e40f83b3658516526f2dfaf260304be0484afc4da84",
+   "pages": 2,
+   "text_fields": 46,
+   "checkbox_fields": 45
+  },
+  {
+   "filename": "irs_fw2.pdf",
+   "sha256": "55084dd96f9f368ca54bcbcb38c4f1c4aeb521ccd61bcc58d413bdfb18017a8a",
+   "pages": 11,
+   "text_fields": 540,
+   "checkbox_fields": 40
+  },
+  {
+   "filename": "irs_fw4.pdf",
+   "sha256": "92444d8856ce55d9e25dca8b6d1420634fc68b11e1ab1f760916ea29ddd312b2",
+   "pages": 5,
+   "text_fields": 43,
+   "checkbox_fields": 5
+  },
+  {
+   "filename": "irs_fw9.pdf",
+   "sha256": "2d420cbb4123dcf1fb82595b2359cfbb5d81f00b9df9d359fcc7af361d093f53",
+   "pages": 6,
+   "text_fields": 15,
+   "checkbox_fields": 8
+  }
+ ]
+}
