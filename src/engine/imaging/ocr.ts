@@ -136,7 +136,7 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
   let skew = 0;
   if (options.deskew !== false) {
     const s = estimateSkew(gray);
-    if (Math.abs(s.angle) >= minSkew && s.confidence > 1.03) {
+    if (Math.abs(s.angle) >= minSkew && s.confidence > 1.3) {
       skew = s.angle;
       work = rotateGray(gray, -skew);
     }
