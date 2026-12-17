@@ -40,6 +40,8 @@ export interface DisplayOptions {
   targets?: number[];
   /** A line is kept only when its mean word confidence reaches this. Default 55. */
   minConfidence?: number;
+  /** Read the sizes of a line one at a time and stop when the vote is decided (default true; false reads every size). */
+  staged?: boolean;
   /** Most display lines read per page (the largest first). Default 400. */
   maxLines?: number;
 }
@@ -240,7 +242,24 @@ export async function readDisplayBlocks(
     const crop = cropGray(work, rect);
     if (crop.width < 8 || crop.height < 8) return undefined;
     const cands: Array<{ words: Word[]; conf: number; key: string; body: boolean }> = [];
-    for (const tgt of targets) {
+    // The column pass's reading of the same ink votes too.
+    const area = regionOf({ x0: l.rect.x, y0: l.rect.y, x1: l.rect.x + l.rect.w, y1: l.rect.y + l.rect.h }, l.glyph * 0.15);
+    const old = bodyWords.filter(w => { const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2; return cx >= area.x && cx <= area.x + area.w && cy >= area.y && cy <= area.y + area.h; }).sort((a, b) => a.box.x - b.box.x);
+    const oldCand = old.length ? { words: old, conf: wordsConfidence(old), key: key(old), body: true } : undefined;
+    const tally = () => {
+      const v = new Map<string, number>();
+      for (const c of oldCand && !cands.includes(oldCand) ? [...cands, oldCand] : cands) v.set(c.key, (v.get(c.key) ?? 0) + (c.body ? (c.conf >= (options.trustConfidence ?? 90) ? bodyVotes + 2 : bodyVotes) : 1));
+      return v;
+    };
+    for (let ti = 0; ti < targets.length; ti++) {
+      // Sizes are read one after the other and the rest are skipped once the vote below cannot change: the leading reading is ahead of
+      // every other by more than the reads still to come (a line the column pass read well, and the first sizes do not out-vote it).
+      if (options.staged !== false && cands.length) {
+        const t = [...tally().entries()].sort((a, b) => b[1] - a[1]);
+        // only when the column reading leads: a display reading that leads still waits for its last sizes (they can improve which spelling of it is kept)
+        if (oldCand && t[0][0] === oldCand.key && t[0][1] - (t[1]?.[1] ?? 0) > targets.length - ti) break;
+      }
+      const tgt = targets[ti];
       const scale = Math.min(2.5, Math.max(0.15, tgt / Math.max(4, l.glyph)));
       const scaled = Math.abs(scale - 1) < 0.04 ? crop : resizeGray(crop, scale);
       if (scaled.height < 10 || scaled.width < 10) continue;
@@ -266,12 +285,8 @@ export async function readDisplayBlocks(
       cands.push({ words, conf: wordsConfidence(words), key: key(words), body: false });
     }
     if (!cands.length) return undefined;
-    // The column pass's reading of the same ink votes too.
-    const area = regionOf({ x0: l.rect.x, y0: l.rect.y, x1: l.rect.x + l.rect.w, y1: l.rect.y + l.rect.h }, l.glyph * 0.15);
-    const old = bodyWords.filter(w => { const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2; return cx >= area.x && cx <= area.x + area.w && cy >= area.y && cy <= area.y + area.h; }).sort((a, b) => a.box.x - b.box.x);
-    if (old.length) cands.push({ words: old, conf: wordsConfidence(old), key: key(old), body: true });
-    const votes = new Map<string, number>();
-    for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? (c.conf >= (options.trustConfidence ?? 90) ? bodyVotes + 2 : bodyVotes) : 1));
+    if (oldCand) cands.push(oldCand);
+    const votes = tally();
     const maxVotes = Math.max(...votes.values());
     let pool = cands;
     if (maxVotes >= 2) pool = cands.filter(c => votes.get(c.key) === maxVotes);
