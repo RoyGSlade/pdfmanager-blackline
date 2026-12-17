@@ -35,6 +35,13 @@ stdout, or with `--out-dir` write `<stem>.<command>.json` plus CSV/Markdown file
 `recordType` and `schemaVersion`, is checked against its JSON Schema before it is written (`--no-validate` to skip),
 and is byte-identical across runs. Scans are read by OCR (2 workers by default, `--workers 1-4`); a scan's hidden
 text layer is never used. Full flags and outputs: `docs/rubric/CLI-WP3.md`.
+| `make-fillable <pdf> --out <fillable.pdf> [--fields f.json] [--pages 1-3] [--ocr auto\|off] [--replace]` | flat form to fillable AcroForm: text slots, comb boxes and check boxes from ruled lines, boxes and labels; valid AcroForm, no XFA, no overlapping widgets |
+| `fill <pdf> --out <filled.pdf> (--values v.json \| --synthetic) [--state s.json]` | writes answers into a fillable PDF and draws them; state JSON with the form's values afterwards |
+| `roundtrip <fillable.pdf> --out <filled.pdf> [--values v.json] [--state s.json]` | types the values into the PDF.js form viewer in headless Chromium, saves from the browser and re-reads the file; exit 0 only if every value survived |
+| `flatten <pdf> --out <flat.pdf> [--values v.json] [--values-out v.json]` | burns every form box into the page and removes the form (no AcroForm, no XFA, no widgets); values JSON of what the form held |
+| `flatten-batch <dir> --out <dir> [--values dir\|file.json]` | flatten a folder of forms: `<name>.pdf` + `<name>.values.json` each, `summary.json`, `run-log.json` |
+| `redact <pdf> --out <red.pdf> [--pii ssn,ein,id9,account,card\|all] [--keywords a,b] [--regex re] [--box p:x,y,w,h] [--signatures] [--report r.json]` | true redaction, verified by text extraction, string/stream scans and OCR; nothing is written if the proof fails |
+| `annotate <pdf> --out <ann.pdf> [targets] [--mode highlight\|callout\|both] [--report r.json]` | highlight and/or callout annotations on keyword / pattern matches, with hit counts |
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing
 file, any failed file in a batch); 2 for usage errors. Errors print as one
