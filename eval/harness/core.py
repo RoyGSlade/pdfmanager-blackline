@@ -67,6 +67,7 @@ class CliResult:
     elapsed: float
     out: Path | None
     cmd: list[str]
+    dir: Path | None = None   # the {outdir} folder when the command writes one
 
 
 def sha256(p: Path) -> str:
@@ -238,14 +239,20 @@ class Ctx:
                 raise Blocked(f"CLI command '{args[0]}' not available")
             self.cli_seconds += el
             if not check:
-                return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out if out is not None and out.exists() else outdir, full)
+                return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out if out is not None and out.exists() else outdir, full, outdir)
             raise Failed(f"CLI '{args[0]}' exit {cp.returncode}: {(cp.stderr or cp.stdout).strip()[-200:]}")
         self.cli_seconds += el
         if pages:
             self.cli_pages += pages
+        folder = outdir if (cmd.out_ext == ".d" or "{outdir}" in " ".join(cmd.args)) else None
         if out is not None and not out.exists():
             raise Failed(f"CLI '{args[0]}' exit 0 but wrote no output file")
-        return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or (outdir if cmd.out_ext == ".d" or "{outdir}" in " ".join(cmd.args) else None), full)
+        if cmd.pick:
+            hits = sorted(outdir.glob(cmd.pick)) or sorted(outdir.rglob(cmd.pick))
+            if not hits:
+                raise Failed(f"CLI '{args[0]}' exit 0 but wrote no file matching {cmd.pick}")
+            out = hits[0]
+        return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or folder, full, folder)
 
     # ---- result ---------------------------------------------------------
     def resolve_n(self, n: int | None, secondary: dict) -> int:

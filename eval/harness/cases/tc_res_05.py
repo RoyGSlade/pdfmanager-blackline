@@ -15,10 +15,12 @@ def score_fields(gt: dict, got: dict) -> dict:
     tp = sum(any(fuzz.ratio(g, p) >= 85 or (g.split()[-1:] == p.split()[-1:] and g[:1] == p[:1]) for p in pa) for g in ga)
     s["authors"] = M.prf(tp, max(0, len(pa) - tp), max(0, len(ga) - tp))[2] if ga else 1.0
     squash = lambda x: re.sub(r"[\s\-_/]", "", n(x))
-    rn = got.get("report_number") or got.get("report_id") or ""
+    rn = got.get("report_number") or got.get("reportNumber") or got.get("report_id") or got.get("reportId") or ""   # pdfmanager.metadata is camelCase
     s["report_number"] = 1.0 if squash(gt["report_number"]) and squash(gt["report_number"]) in squash(rn) else 0.0
     d = str(got.get("date") or "")
-    s["date"] = 1.0 if d[:10] == gt["date"][:10] else (0.5 if d[:4] == gt["date"][:4] else 0.0)
+    gd = gt["date"].strip()
+    # compare at the precision the ground truth has (the citation may be a bare year); a finer output must agree on that prefix
+    s["date"] = 1.0 if d[:len(gd)] == gd else (0.5 if d[:4] == gd[:4] else 0.0)
     r = fuzz.token_sort_ratio(n(gt["abstract"])[:600], n(got.get("abstract"))[:600]) / 100
     s["abstract"] = 1.0 if r >= 0.9 else r * 0.7
     return s

@@ -20,3 +20,4 @@ __pycache__/
 .venv/
 eval/.cache/
 eval/results/**/outputs/
+eval/results/wire-*/

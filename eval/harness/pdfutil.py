@@ -124,7 +124,18 @@ def load_tables(outdir: Path) -> list[Table]:
     """Read every CSV and JSON table the CLI wrote into outdir.
     JSON accepted: [[...rows]], {"rows": [[...]]}, {"tables": [{"rows": [[...]], "page": n}]}, list of such."""
     tables: list[Table] = []
+    outdir = Path(outdir)
+    if outdir.is_file():
+        if outdir.name.endswith(".tables.json"):
+            outdir = outdir.parent           # the picked file stands for its folder (JSON + CSVs of one run)
+        else:
+            return _tables_from_file(outdir)
+    native = [p for p in Path(outdir).rglob("*.tables.json")]   # pdfmanager.tables: the CSVs next to it repeat the same tables
+    for p in native:
+        tables.extend(pdfmanager_tables(json.loads(p.read_text(encoding="utf-8")), p.name))
     for p in sorted(Path(outdir).rglob("*")):
+        if native and p.suffix.lower() in (".csv", ".json"):
+            continue
         if p.suffix.lower() == ".csv":
             with open(p, newline="", encoding="utf-8", errors="replace") as f:
                 tables.append(Table([list(r) for r in csv.reader(f)], p.name))
@@ -135,6 +146,42 @@ def load_tables(outdir: Path) -> list[Table]:
                 continue
             tables.extend(_json_tables(data, p.name))
     return tables
+
+
+def _tables_from_file(p: Path) -> list[Table]:
+    if p.suffix.lower() == ".csv":
+        with open(p, newline="", encoding="utf-8", errors="replace") as f:
+            return [Table([list(r) for r in csv.reader(f)], p.name)]
+    data = json.loads(p.read_text(encoding="utf-8"))
+    if isinstance(data, dict) and data.get("recordType") == "pdfmanager.listing":
+        return listing_tables(data, p.name)
+    if isinstance(data, dict) and data.get("recordType") == "pdfmanager.tables":
+        return pdfmanager_tables(data, p.name)
+    return _json_tables(data, p.name)
+
+
+def listing_tables(data: dict, src: str) -> list[Table]:
+    """pdfmanager.listing/1: rows[] {page, column, label, values[]}. One table per page; a row is [label] + values as printed."""
+    by_page: dict = {}
+    for r in data.get("rows", []):
+        by_page.setdefault(r.get("page"), []).append([str(r.get("label", ""))] + [_cell_text(v) for v in r.get("values", [])])
+    return [Table(rows, src, pg) for pg, rows in sorted(by_page.items(), key=lambda kv: (kv[0] is None, kv[0]))]
+
+
+def _cell_text(c) -> str:
+    return str(c.get("text", "")) if isinstance(c, dict) else str(c)
+
+
+def pdfmanager_tables(data: dict, src: str) -> list[Table]:
+    """pdfmanager.tables/1: tables[] with `header` (header rows joined per column) and `rows` (lists of cells {text, kind, ...}).
+    A table is the joined header row followed by the data rows, cell text as read."""
+    out = []
+    for t in data.get("tables", []):
+        rows = [[_cell_text(c) for c in r] for r in t.get("rows", [])]
+        if t.get("header"):
+            rows = [[str(x) for x in t["header"]]] + rows
+        out.append(Table(rows, src, t.get("page")))
+    return out
 
 
 def _json_tables(data, src) -> list[Table]:

@@ -69,3 +69,82 @@ Source: REVIEW-R1-REDACTION.md, HARNESS section. The WP5 redactor left original 
 - Two fixture fixes found on the way: (1) FORM-04 `inject` used to draw the PII underneath the form content, where the IRS header artwork covered it, so a rendered copy did not show it; it is now drawn on top on a white strip. (2) The object scan flagged numeric terms (EIN/SSN squash to 9 digits) inside embedded font programs, whose tables contain the run 0123456789; font programs (/Length1-3, Type1C, CIDFontType0C, OpenType) are now skipped by the object scan. Also fixed a crash on boolean indirect objects (`pdf.objects` yields Python bools).
 - Tests: eval/tests/test_redact_images.py (unpainted original JPEG with a planted SSN flagged; inline image flagged; image in a form XObject / annotation appearance flagged; clean output passes; no-image PDF passes; undecodable image unproven only when a pixel redaction is expected; scanned variant image-only and deterministic; font digit table not a leak).
 - Not done here: commands.py wiring (other agent). While wiring was missing I ran the goals with a temporary local edit (`--keywords-file`, `--pii all`), reverted, not committed.
+
+## Wiring round (harness wired to the real CLI; WP1, WP2, WP3, WP4, WP5, WP6 merged)
+
+Rules kept: bands, ground truth and rubric untouched; every change reads output, none relaxes a metric, band or pass condition. Run ids `wire-<GOAL>` (not committed; `eval/results/wire-*/` is in .gitignore). `commands.py` now has a `pick` glob so a command that writes a folder (tables, split, bookmarks, parquet) hands the test its one primary file; every command line puts the PDF first. 54 unit tests pass (`eval/tests/test_wiring.py` is new: parsers on synthetic outputs).
+
+### Per goal (status after the wiring round; "n" and LOW-N as the harness reports them)
+| goal | command | status | score | metric | n | LOW-N |
+|---|---|---|---|---|---|---|
+| BOOK-01 | `reflow --kind --format` | Failed | 2 | clean_flow=0.648874 | 37 |  |
+| BOOK-02 | `reflow --kind --format` | Passed | 5 | clean_word_rate=0.976973 | 3561 |  |
+| BOOK-03 | `tts --kind --format` | Failed | 1 | tts_cleanliness=0.623016 | 64 |  |
+| BOOK-04 | `docx` | Failed | 1 | docx_fidelity=0.176923 | 13 | LOW-N |
+| BOOK-05 | `searchable` | Failed | 2 | ssim=1.0 | 10 | LOW-N |
+| BOOK-06 | `bookmarks` | Failed | 1 | bookmark_f1=0.0 | 6 | LOW-N |
+| FORM-01 | `make-fillable` | Passed | 4 | field_f1=0.828319 | 278 |  |
+| FORM-02 | `make-fillable` | Passed | 5 | roundtrip_match=1.0 | 179 |  |
+| FORM-03 | `form-schema` | Passed | 5 | line_pairing=0.973684 | 228 |  |
+| FORM-04 | `redact --pii --signatures` | Passed | 5 | pii_score=1.0 | 15 | LOW-N |
+| FORM-05 | `flatten` | Passed | 5 | ssim=0.999883 | 7 | LOW-N |
+| FORM-06 | `flatten --values-out` | Passed | 4 | flatten_match=0.989474 | 95 |  |
+| MAN-01 | `reflow --kind --format` | Failed | 1 | step_accuracy=0.385714 | 36 |  |
+| MAN-02 | `tables` | Failed | 1 | cell_exact_match=0.0 | 144 |  |
+| MAN-03 | `ocr --format` | Failed | 2 | code_recall=0.568966 | 58 |  |
+| MAN-04 | `split --format` | Passed | 4 | boundary_accuracy=0.833333 | 24 |  |
+| MAN-05 | `clean` | Passed | 5 | figure_ssim=1.0 | 5 | LOW-N |
+| MAN-06 | `redact --keywords-file` | Failed | 2 | redaction_score=0.578947 | 38 |  |
+| MISC-01 | `catalog` | Passed | 4 | entry_recall=0.863636 | 22 |  |
+| MISC-02 | `listing` | Failed | 1 | numeric_cell_rate=0.325758 | 264 |  |
+| MISC-03 | `index` | Passed | 3 | group_quality=0.795837 | 186 |  |
+| MISC-04 | `searchable` | Failed | 1 | query_recall=0.404762 | 42 |  |
+| MISC-05 | `archive` | Passed | 5 | manifest_accuracy=1.0 | 4 | LOW-N |
+| MISC-06 | `index-viewer` | Passed | 5 | link_validity=1.0 | 200 |  |
+| NEWS-01 | `ocr --format` | Failed | 1 | cer=0.711657 | 35 |  |
+| NEWS-02 | `searchable` | Failed | 1 | phrase_hit_rate=0.196721 | 122 |  |
+| NEWS-03 | `reflow --kind --format` | Failed | 3 | kendall_tau=0.573453 | 133 |  |
+| NEWS-04 | `layout --kind` | Failed | 1 | block_f1=0.051488 | 100 |  |
+| NEWS-05 | `tables` | Failed | 1 | row_recovery=0.0 | 338 |  |
+| NEWS-06 | `pipeline` | Passed | 4 | completion_rate=1.0 | 5 | LOW-N |
+| RES-01 | `tables` | Failed | 3 | cell_exact_match=0.801688 | 237 |  |
+| RES-02 | `reflow --kind --format` | Passed | 4 | kendall_tau=0.807406 | 50 |  |
+| RES-03 | `docx` | Failed | 1 | symbol_fidelity=0.22 | 50 |  |
+| RES-04 | `searchable` | Failed | 3 | term_recall=0.821429 | 28 |  |
+| RES-05 | `metadata` | Passed | 4 | metadata_f1=0.748894 | 2 | LOW-N |
+| RES-06 | `clean` | Passed | 5 | figure_ssim=1.0 | 7 | LOW-N |
+
+Not wired because the CLI has no such flag: `--optimize` (BOOK-05), `--keep-vector` (RES-06), `--deskew-only` (DEGRADE:deskew) were dropped; `clean` copies vector pages untouched and never re-encodes level scans, `searchable` never re-encodes image streams. NEWS-06 uses `pipeline` (WP6); the earlier `batch ocr` wiring also measured Passed 4 (same cap). MISC-05 uses `archive` (WP6); before WP6 it was Blocked, then `batch searchable` gave manifest_accuracy 0 (no manifest.csv).
+
+### Harness-side bugs found and fixed (reading output only)
+- NEWS-04: `parse_blocks` took the `box` dict {x,y,w,h} as a 4-item box; now prefers `bbox` [x0,y0,x1,y1].
+- Tables (NEWS-05, MAN-02, RES-01, MISC-02): `pdfmanager.tables` JSON has `header` plus cell objects; loader now builds header-row + cell text and ignores the sibling CSVs (same tables). `pdfmanager.listing` rows become [label]+values. The loader also accepts a single picked file.
+- NEWS-05 parquet: records are in `pages[]`, not `records`.
+- MAN-04: index keys are camelCase (`startPage`/`endPage`), index lives at `<out>/<name>/index.json`.
+- RES-05: keys are camelCase (`reportId`, `reportNumber`); ground-truth date is a bare year ("1946") while the CLI gives `YYYY-MM`, so the date is compared at the precision of the ground truth (it was scored 0.5 for a correct year).
+- MISC-01: catalog JSON is turned into lines "heading pageLabel number description price"; the ground truth is title case while the catalogue prints small capitals, so the entry match is case-blind (entry_recall 0.23 -> 0.86; the 0.23 was a case artefact, not OCR).
+- MISC-03: entries are `heading` with `pages:[{text}]`. MISC-05: manifest columns `output_file`, `pages_expected`. batchcheck ignores `timing.csv` (wall-clock times by design) like `run-log.json`.
+- RES-03: DOCX is scored; the sibling Markdown ($$LaTeX$$) is reported as `markdown_sibling_fidelity` only.
+- leakcheck.py (owned by the redaction harness agent now): two bugs found while wiring FORM-04 and handed over as a patch rather than kept: `pdf.objects` yields plain `bool` for indirect booleans (AttributeError), and embedded font programs contain the byte run 0123456789 so a squashed 9-digit term (EIN, SSN2) matched 6 times by chance. That agent has since merged its own version; FORM-04 passes 5 on it.
+
+### Feature gaps for a fix round (output lacks what the metric needs, or is just poor)
+- NEWS-04 `layout` on image-only newspaper pages: F1 0.05 (labels masthead/headline/header all 0; boxes land in the wrong places, e.g. a masthead at x=44 where the print has it at x=270..880; text is OCR noise). Units match (points, 1205 x 1402 page).
+- NEWS-01 `ocr`: CER 0.71 on the broadsheet snippets (guardrails: skew, speckle, low-DPI fail). NEWS-02 `searchable`: phrase hit rate 0.20, word-box IoU 0.22. MISC-04 0.40, MAN-03 code recall 0.57, RES-04 term recall 0.82 (score 3, below pass 4). Same OCR quality problem.
+- BOOK-05 `searchable`: SSIM 1.0 but search recall 0.0 on both files; the first five pages are Google/library notice pages and the output text layer has only a few fragments (page 3-5 empty). Capped at 2 by the band.
+- NEWS-05 / MAN-02: `tables` finds no table at all on the scanned page (0 tables in the tables JSON), so cell and row match are 0.
+- MISC-02 `listing`: 99 rows on the page but most have no values (numeric cell rate 0.33); `tables` on the same input gives 0.41 (also score 1).
+- MAN-01 `reflow --kind manual` on scans: no WARNING/CAUTION/NOTE call-out appears in the output at all (callout_preservation 0.0); step order 0.77.
+- BOOK-01 `reflow`: header removal 0.92 but paragraph continuity 0.375. BOOK-03 `tts`: sentence integrity 0.36 (noise-free 0.89); footnote separation has no items measured.
+- BOOK-04 `docx`: heading_score 0.04 (almost no ground-truth heading found as a Heading style; DOCX itself opens and renders). BOOK-06 `bookmarks`: F1 0 (headings found are other text, for example STATE PLANT BOARD where the book title is expected).
+- RES-03 `docx`: DOCX symbol fidelity 0.22; the Markdown sibling gets 0.16 (equations as pictures/placeholder).
+- NEWS-03 `reflow --kind newspaper`: tau 0.57, splice rate 0.20 (score 3, below pass 4). RES-01: cell exact 0.80 (score 3). MISC-03 passes at 3 (band pass 3).
+- MAN-06 `redact`: for the 140-page handbook the CLI refuses and writes nothing on the text variant (exit 1, proof failed) and the scanned variant leaks two terms found by OCR inside embedded images (redaction agent's report).
+- NEWS-06 `pipeline`: 24 s/page on this shared machine, so the band cap (5 requires < 5 s/page) holds it at 4. Deterministic, 5/5 outputs.
+
+### Too-good results, checked
+- MAN-05 and RES-06 SSIM 1.0: `clean` copies level/born-digital pages byte for byte, so these inputs never exercise the deskew path (n=5 and 7, LOW-N). The harness needs a skewed-scan input to measure the real feature; the DEGRADE:deskew case in NEWS-01 is the only skew test and it needs `clean` to deskew without a flag.
+- FORM-04: output rendered and read by eye (five PII lines black-boxed, text layer empty, grep for the values finds nothing).
+- BOOK-02 0.977 over 3,561 words and MISC-05 1.0 (manifest pages checked against the files on disk): not hand re-derived beyond the harness's own checks; spot-check recommended.
+
+### Could not be wired
+None blocked. FORM-02 uses the harness's own pdf.js round trip, not the CLI `roundtrip` command (by design). Open question for the reviewer: the numbers above are one run each; no repeat-run variance was measured except NEWS-06 determinism (true).

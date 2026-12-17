@@ -11,7 +11,8 @@ from .core import Ctx, Failed
 def tree_hash(d: Path) -> dict[str, str]:
     out = {}
     for p in sorted(Path(d).rglob("*")):
-        if p.is_file() and p.name != "run-log.json" and not p.name.endswith(".log"):
+        if p.is_file() and p.name not in ("run-log.json", "timing.csv") and not p.name.endswith(".log"):   # run-log.json and timing.csv carry wall-clock times by design
+       
             out[str(p.relative_to(d))] = hashlib.sha256(p.read_bytes()).hexdigest()
     return out
 

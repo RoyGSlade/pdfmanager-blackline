@@ -10,7 +10,9 @@ def flatten(data):
     groups = data.get("groups", data) if isinstance(data, dict) else data
     out = []
     for g in groups:
-        ents = [(M.norm_text(e.get("text", e.get("entry", "")), True), {str(p).strip() for p in e.get("pages", [])}) for e in g.get("entries", [])]
+        # pdfmanager.index: entry = {heading, pages:[{text, from, to?}]}; older shapes {text|entry, pages:[..]} still read
+        ents = [(M.norm_text(e.get("heading", e.get("text", e.get("entry", ""))), True),
+                 {str(p.get("text", p) if isinstance(p, dict) else p).strip() for p in e.get("pages", [])}) for e in g.get("entries", [])]
         out.append((str(g.get("letter", "")).upper(), ents))
     return out
 

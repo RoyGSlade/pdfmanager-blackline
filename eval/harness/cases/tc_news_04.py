@@ -27,7 +27,9 @@ def parse_blocks(data) -> list[dict]:
         out = data
     res = []
     for b in out:
-        box = b.get("box") or b.get("bbox")
+        box = b.get("bbox") or b.get("box")
+        if isinstance(box, dict):      # pdfmanager.blocks/1 also carries box {x,y,w,h}; bbox [x0,y0,x1,y1] is preferred
+            box = [box["x"], box["y"], box["x"] + box["w"], box["y"] + box["h"]] if {"x", "y", "w", "h"} <= set(box) else None
         lab = b.get("label") or b.get("type")
         if box and lab and len(box) == 4:
             res.append({"page": int(b.get("page", 1)), "box": [float(x) for x in box], "label": norm_label(lab)})
