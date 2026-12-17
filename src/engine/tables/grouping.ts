@@ -79,7 +79,13 @@ export function groupAlphabetically(entries: readonly IndexEntry[], options: { m
   for (let i = 1; i < items.length; i++) {
     const a = items[i - 1], b = items[i];
     const la = letterOf(a.sortKey), lb = letterOf(b.sortKey);
-    if (la !== '#' && lb !== '#' && la.charCodeAt(0) - lb.charCodeAt(0) >= 8) { runs++; continue; } // a new alphabet starts
+    if (la !== '#' && lb !== '#' && la.charCodeAt(0) - lb.charCodeAt(0) >= 8) {
+      // A new alphabet starts only if the entries after the drop stay low (one stray OCR entry is just out of order).
+      const next = items[i + 1] ? letterOf(items[i + 1].sortKey) : lb;
+      if (next === '#' || Math.abs(next.charCodeAt(0) - lb.charCodeAt(0)) <= 4) { runs++; continue; }
+      outOfOrder.push({ before: a.heading, after: b.heading, sourcePage: b.sourcePage });
+      continue;
+    }
     if (a.sortKey > b.sortKey && la !== lb) outOfOrder.push({ before: a.heading, after: b.heading, sourcePage: b.sourcePage });
   }
 

@@ -83,6 +83,24 @@ export async function imageBoxes(page: PDFPageProxy): Promise<Box[]> {
   return boxes;
 }
 
+/**
+ * How much of the page's drawn text is invisible (render mode 3, the hidden layer under a scan).
+ * `shown` counts text-showing operators, `invisible` those drawn invisibly.
+ */
+export async function textVisibility(page: PDFPageProxy): Promise<{ shown: number; invisible: number }> {
+  const ops = await loadOps();
+  const list = await page.getOperatorList();
+  const show = new Set([ops.showText, ops.showSpacedText, ops.nextLineShowText, ops.nextLineSetSpacingShowText].filter(v => v !== undefined));
+  let mode = 0;
+  let shown = 0, invisible = 0;
+  for (let i = 0; i < list.fnArray.length; i++) {
+    const fn = list.fnArray[i];
+    if (fn === ops.setTextRenderingMode) mode = list.argsArray[i] as unknown as number;
+    else if (show.has(fn)) { shown++; if (mode === 3) invisible++; }
+  }
+  return { shown, invisible };
+}
+
 /** Fraction of the page covered by the largest painted image (0..1). */
 export async function largestImageCoverage(page: PDFPageProxy): Promise<number> {
   const vp = page.getViewport({ scale: 1 });
@@ -107,7 +125,7 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
     const width = Math.round(vp.width * 100) / 100;
     const height = Math.round(vp.height * 100) / 100;
     const coverage = mode === 'text' ? 0 : await largestImageCoverage(page);
-    const isScan = coverage >= 0.5;
+    const isScan = coverage >= 0.5; // measured: IA scans draw their hidden text in a visible mode, so text visibility cannot tell them from slides
     const useOcr = mode === 'ocr' || (mode === 'auto' && isScan);
     if (useOcr) {
       if (!options.ocrService) throw new Error('This page is a scan and needs OCR, but no OCR service was given.');
