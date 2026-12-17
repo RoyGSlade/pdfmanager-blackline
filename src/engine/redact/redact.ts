@@ -15,11 +15,12 @@ import { centerIn, displayBoxToUser, rectsOverlap, userRectToDisplay, viewBox, t
 import { compileTargets, findMatches, type RedactTarget, type TargetSpec } from './patterns';
 import { decodeStream, pdfStringText } from './fonts';
 import { parseContent } from './tokenizer';
-import { readPage, rewritePage, type Glyph, type PageText } from './textmap';
+import { readPage, rewritePage, type Glyph, type PageText, type PathPaint } from './textmap';
 import { lineBoxes, matchGlyphs, ocrMatches, pad } from './matching';
 import { verifyRedaction, literalVariants, type VerifyReport } from './verify';
 
 const N = (n: string) => PDFName.of(n);
+const refTag = (r: PDFRef) => `${r.objectNumber} ${r.generationNumber}`;
 
 export interface RedactSpec extends TargetSpec {
   /** Areas to blank on a page: page 1-based, box in points from the top-left of the displayed page. */
@@ -266,7 +267,9 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
   const service: OcrService | undefined = options.ocr === 'off' ? undefined : createOcrService(platform, { maxWorkers: options.maxWorkers ?? 2 });
   let pdfjsDoc: Awaited<ReturnType<Platform['loadPdf']>> | undefined;
   const totals = { glyphs: 0, cleared: 0, removed: 0 };
-  const rasterPages: number[] = [];
+  const rasterPages: { i: number; pt: PageText; remove: Set<Glyph>; boxes: UserRect[]; paths: Set<PathPaint> }[] = [];
+  // Image objects that sat under a redaction on any page: none of them may still be reachable in the output.
+  const touchedImages = new Set<string>();
   const pageBoxes = new Map<number, UserRect[]>();
 
   try {
@@ -318,11 +321,16 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
       for (const g of pt.glyphs) if (!remove.has(g) && boxes.some(b => centerIn(g.box, b))) remove.add(g);
       for (const g of remove) if (g.text.trim().length > 3 || /\d/.test(g.text)) { /* the matched strings are recorded above */ }
       const touchesImage = pt.images.some(img => boxes.some(b => rectsOverlap(img.box, b)));
+      // Vector drawing under a box (a signature, outlined text, a Type3 glyph shape) is not text: black paint on top
+      // would leave it recoverable underneath, so the page is rendered and those operations are removed.
+      const coveredPaths = new Set(pt.paths.filter(p => boxes.some(b => rectsOverlap(p.box, b))));
+      for (const img of pt.images) if (img.ref && boxes.some(b => rectsOverlap(img.box, b))) touchedImages.add(refTag(img.ref));
+      const raster = touchesImage || coveredPaths.size > 0;
       if (remove.size || boxes.length) rewritePage(doc, i, pt, { remove, append: blackRects(boxes) });
       if (boxes.length) pageBoxes.set(i + 1, boxes);
-      if (touchesImage) rasterPages.push(i);
+      if (raster) rasterPages.push({ i, pt, remove, boxes, paths: coveredPaths });
       totals.glyphs += remove.size;
-      perPage.push({ page: i + 1, hits: pageHits, boxes: boxes.length, glyphsRemoved: remove.size, rasterised: touchesImage });
+      perPage.push({ page: i + 1, hits: pageHits, boxes: boxes.length, glyphsRemoved: remove.size, rasterised: raster });
     }
 
     // Pages whose pixels held redacted words: render them as they now look (boxes drawn, matched text gone) and
@@ -331,7 +339,8 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
       const intermediate = await doc.save({ useObjectStreams: false });
       const js = await platform.loadPdf(intermediate);
       try {
-        for (const i of rasterPages) {
+        for (const job of rasterPages) {
+          const i = job.i;
           const jsPage = await js.getPage(i + 1);
           const dpi = options.rasterDpi ?? 200;
           const viewport = jsPage.getViewport({ scale: dpi / 72, rotation: 0 });
@@ -343,20 +352,18 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
           const png = await platform.canvasToPng(canvas);
           jsPage.cleanup();
           const image = await doc.embedPng(png);
-          const page = doc.getPages()[i];
-          const v = viewBox(page);
-          // Put the render in the page's resources, then drop every other image from the content.
-          const res = page.node.Resources() as PDFDict | undefined;
-          const copy = doc.context.obj({}) as PDFDict;
-          if (res) for (const [k, val] of res.entries()) copy.set(k, val);
-          const xo = doc.context.obj({}) as PDFDict;
-          const oldXo = res?.lookup(N('XObject'));
-          if (oldXo instanceof PDFDict) for (const [k, val] of oldXo.entries()) xo.set(k, val);
-          xo.set(N('RedactedPage'), image.ref);
-          copy.set(N('XObject'), xo);
-          page.node.set(N('Resources'), copy);
-          const pt = await readPage(doc, i);
-          rewritePage(doc, i, pt, { remove: new Set(), removeImages: new Set(pt.images), prepend: `${v.w} 0 0 ${v.h} ${v.x} ${v.y} cm /RedactedPage Do` });
+          const v = viewBox(doc.getPages()[i]);
+          // Rebuild the page from its ORIGINAL content: glyphs out, every picture out (and out of the resources, in the
+          // page and in the forms it draws), covered vector operations out, the render underneath, the boxes on top.
+          rewritePage(doc, i, job.pt, {
+            remove: job.remove,
+            removeImages: new Set(job.pt.images),
+            removePaths: job.paths,
+            dropImageResources: true,
+            addXObjects: { RedactedPage: image.ref },
+            prepend: `${v.w} 0 0 ${v.h} ${v.x} ${v.y} cm /RedactedPage Do`,
+            append: blackRects(job.boxes),
+          });
         }
       } finally {
         await js.loadingTask.destroy();
@@ -375,6 +382,7 @@ export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: Re
   try {
     verification = await verifyRedaction(out, targets, literalVariants(literals), {
       platform, ocr: options.verifyOcr ?? 'matches', redactedPages, ocrService: service,
+      forbiddenImages: [...touchedImages], pixelRedaction: rasterPages.length > 0,
     });
   } finally {
     await service?.close();

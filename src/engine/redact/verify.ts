@@ -3,7 +3,7 @@
  * output's text, string objects, decoded streams, and in an OCR read of the
  * rendered pages. A single hit anywhere fails the proof.
  */
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFStream, PDFString, decodePDFRawStream } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFStream, PDFString, decodePDFRawStream } from 'pdf-lib';
 import type { OcrService } from '../ocr/service';
 import { createOcrService } from '../ocr/service';
 import type { Platform } from '../platform/types';
@@ -11,10 +11,11 @@ import { findMatches, type RedactTarget } from './patterns';
 import { decodeStream } from './fonts';
 import { parseContent } from './tokenizer';
 import { readPage, textView } from './textmap';
+import { checkImages, imageObjects, inlineImagesInFile } from './images';
 
 export interface Leak {
   /** Where the value was still found. */
-  where: 'text' | 'string' | 'stream' | 'file' | 'pdfjs-text' | 'annotation' | 'ocr';
+  where: 'text' | 'string' | 'stream' | 'file' | 'pdfjs-text' | 'annotation' | 'ocr' | 'image';
   target: string;
   page?: number;
   /** A short piece of the finding (the value is cut to 3 characters so the report is not itself a leak). */
@@ -75,6 +76,10 @@ export interface VerifyOptions {
   redactedPages?: number[];
   ocrService?: OcrService;
   ocrDpi?: number;
+  /** Image objects ("num gen") that sat under a redaction: none may still be reachable in the output. */
+  forbiddenImages?: string[];
+  /** The redaction replaced pixels somewhere: an image that cannot be decoded for checking then fails the proof. */
+  pixelRedaction?: boolean;
 }
 
 export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[], literals: string[], options: VerifyOptions = {}): Promise<VerifyReport> {
@@ -130,8 +135,10 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
 
   // 3. The page text as a reader would extract it (all glyphs, visible or hidden, inside form XObjects too).
   let textHits = 0;
+  const pageContents: Uint8Array[] = [];
   for (let i = 0; i < doc.getPageCount(); i++) {
     const pt = await readPage(doc, i);
+    pageContents.push(pt.page.bytes);
     for (const compact of [false, true]) {
       const { text } = textView(pt.glyphs, compact);
       for (const t of targets) if (findMatches(t, text).length) { textHits++; leaks.push({ where: 'text', target: t.id, page: i + 1, sample: 'page text' }); }
@@ -154,6 +161,25 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
   }
   checks.pageText = textHits ? `${textHits} hit(s)` : 'clean';
 
+  // 3b. Images that sat under a redaction must not be reachable from anywhere in the output.
+  const forbidden = new Set(options.forbiddenImages ?? []);
+  let reusedHits = 0;
+  if (forbidden.size) {
+    const reachable = new Set<unknown>();
+    const stack: unknown[] = [doc.context.trailerInfo.Root];
+    while (stack.length) {
+      const o = stack.pop();
+      if (o instanceof PDFRef) {
+        if (reachable.has(o)) continue;
+        reachable.add(o);
+        if (forbidden.has(`${o.objectNumber} ${o.generationNumber}`)) { reusedHits++; leaks.push({ where: 'image', target: 'original image', sample: `object ${o.objectNumber} still reachable` }); }
+        stack.push(doc.context.lookup(o));
+      } else if (o instanceof PDFDict) o.entries().forEach(([, v]) => stack.push(v));
+      else if (o instanceof PDFArray) o.asArray().forEach(v => stack.push(v));
+      else if (o instanceof PDFStream) stack.push(o.dict);
+    }
+  }
+
   // 4. An independent reader (PDF.js text extraction), and 5. OCR of the rendered page.
   const platform = options.platform;
   if (platform) {
@@ -161,6 +187,8 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
     let pdfjsHits = 0;
     let ocrHits = 0;
     let ocrPages = 0;
+    let imageHits = 0;
+    let imageNote = '';
     const ocrMode = options.ocr ?? 'matches';
     const service = options.ocrService ?? (ocrMode === 'off' ? undefined : createOcrService(platform, { maxWorkers: 2 }));
     try {
@@ -181,13 +209,25 @@ export async function verifyRedaction(bytes: Uint8Array, targets: RedactTarget[]
         }
         page.cleanup();
       }
+      // 5. Every image in the file, whatever the pages paint: decoded alone and read.
+      const sources = [...imageObjects(doc)];
+      const inline = inlineImagesInFile(doc, pageContents);
+      sources.push(...inline.images);
+      const isHit = (texts: string[]) => texts.some(t => targets.some(tg => findMatches(tg, t).length > 0) || literals.some(l => t.includes(l)));
+      const res = await checkImages(platform, ocrMode === 'off' ? undefined : service, sources, isHit);
+      for (const h of res.hits) { imageHits++; leaks.push({ where: 'image', target: 'ocr', sample: h.label }); }
+      const bad = res.undecodable.length + inline.unreadable;
+      if (bad && options.pixelRedaction) for (const l of res.undecodable.length ? res.undecodable : ['inline image']) leaks.push({ where: 'image', target: 'undecodable', sample: l });
+      imageNote = `${res.total} image(s): ${res.read} read${res.small ? `, ${res.small} too small to read` : ''}${bad ? `, ${bad} could not be decoded` : ''}${ocrMode === 'off' ? ' (OCR off)' : ''}`;
     } finally {
       if (!options.ocrService) await service?.close();
       await pdf.loadingTask.destroy();
     }
+    checks.embeddedImages = imageHits || reusedHits || (options.pixelRedaction && imageNote.includes('could not be decoded')) ? `${imageHits + reusedHits} leak(s); ${imageNote}` : `clean (${imageNote})`;
     checks.pdfjsText = pdfjsHits ? `${pdfjsHits} hit(s)` : 'clean';
     checks.ocr = ocrMode === 'off' ? 'skipped' : ocrHits ? `${ocrHits} hit(s) on ${ocrPages} page(s)` : `clean (${ocrPages} page(s) read)`;
   } else {
+    checks.embeddedImages = reusedHits ? `${reusedHits} original image(s) still reachable` : 'skipped (no platform)';
     checks.pdfjsText = 'skipped (no platform)';
     checks.ocr = 'skipped (no platform)';
   }

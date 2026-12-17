@@ -35,3 +35,20 @@ FORM-01 field detection (originals flattened with our `flatten`, ground truth = 
 - New dependencies: none. (Uses existing pdf-lib, pdfjs-dist, @napi-rs/canvas, @playwright/test; Chromium needed for `roundtrip`.)
 - Model change requests: none (`Box`/`Word` used as is).
 - Extra files outside owned folders: `cli/lib/wp5io.ts`, `cli/lib/browserRoundTrip.ts`, `cli/wp5.test.ts`, `cli/README.md` rows.
+
+## Review round 1 (redaction): R1, R2, R3
+Findings from `REVIEW-R1-REDACTION.md`. R1 was blocking: a redacted scan kept the original, unredacted image in the file while the proof said "verified clean".
+
+**Why it happened.** When a page's pixels were replaced, the new page render was added to the page resources but the old resource dictionary was copied over whole, and only the `Do` operators were removed from the content. The image object stayed referenced from `/Resources`, so `pruneUnreachable` kept it. The proof could not see it: `verify.ts` skipped DCT/JPX/JBIG2/CCITT streams and only OCR'd what a page paints.
+
+**Why it was not caught the first time.** The tests checked the redacted page (text layer, rendered OCR) and a PNG scan fixture. Nothing looked at image objects the page no longer painted, and the fixture used a Flate PNG whose bytes the stream scan could decode and string-search. The proof was written around "what does the page show", while the promise was "what is in the file".
+
+**What now prevents it.**
+- Resources are pruned with the content: on a page whose pixels are replaced, every image object is removed from the page resources and from the (cloned) form XObjects that lost an image paint; inline images go with their operators. A shared form is cloned for the redacted page, other pages keep the original (test: shared form on two pages).
+- `verify.ts` has a check named `embeddedImages` that does not depend on what any page paints: every image stream among the file's objects, plus every inline image in page, form and pattern content, is rendered alone (PDF.js decodes DCT/JPX/JBIG2/CCITT/Flate) and read with OCR; a target or literal match fails the proof. An image that cannot be decoded fails the proof when any page had a pixel redaction (PDF.js skips a broken picture silently, so the check asks it for the decoded picture object).
+- Fail closed on reuse: image objects that sat under any redaction box are recorded; if one is still reachable from anywhere in the output (e.g. painted on another, unredacted page) the proof fails and nothing is written.
+- Tests: `src/engine/redact/__tests__/review1.test.ts` (JPEG scan with no text layer, exactly one image object left and none DCT; image reused on an unredacted page; undecodable image; inline image under a box; shared form XObject).
+- R2: the interpreter now records every painted path (fill, stroke with line width, shading as "everything") with its box. A box that overlaps any painted path, like one that overlaps a picture, makes the page render and the covered path operations (construction plus painting) are removed from the content; the render goes underneath, the black boxes on top. Shadings count as covering the whole page (the clip is not tracked), so a page with a shading and a redaction is always re-rendered. Cost: a redaction over a page background rectangle also re-renders that page (at 200 dpi, text stays real).
+- R3: a run of removed glyphs inside a TJ becomes one displacement that is the advance plus 1.5 pt each side (the box padding), not the exact advance; the black box is padded 1.5 pt horizontally and 15% of the size (at least 1 pt) vertically. Honest limit: the box itself still shows the width of what was removed, and text after the run moves right by 3 pt.
+- Raster pages are now rebuilt from the original content in one pass (the previous two-pass edit re-read its own black boxes).
+- Not measured: OCR of small images (< 24 px or < 1500 px area) is skipped and reported as "too small to read"; Tesseract on a tight crop of a native-resolution picture sometimes misreads one digit (so OCR-found targets inside pictures are best-effort, the removal of the picture is what protects).
