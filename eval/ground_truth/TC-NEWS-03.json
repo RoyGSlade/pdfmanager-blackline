@@ -1,0 +1,1307 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-03",
+ "goal_id": "NEWS-03",
+ "kind": "reading_order",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops (pypdfium2) with the image viewer; anchor = first words of each headline/deck/article start as printed, order = column by column left to right, top to bottom within a column (article continuations follow the column flow). Advertisement columns are not anchored except where noted. Boxes are approximate (first line of the item, typically within 5-15 pt; some omitted) and unreviewed by a second reader; no text layer, OCR or PDFManager output used.",
+ "files": [
+  {
+   "filename": "hawaiian-gazette-1897-12-07_1897-12-07.pdf",
+   "sha256": "cc0bfba355eb66cc4d1039f824f2eb71b1765391abe32dda0d9e03fb64167bd8",
+   "pages": 8,
+   "items": [
+    {
+     "id": "NEWS-03-hg1897-p1",
+     "page": 1,
+     "crop": [
+      180,
+      130,
+      1027,
+      1500
+     ],
+     "dpi": 300,
+     "anchors": [
+      {
+       "id": "NEWS-03-hg1897-p1-a01",
+       "text": "JAPAN'S POSITION",
+       "box": [
+        185,
+        147,
+        346,
+        171
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a02",
+       "text": "Avoids Unfriendly Attitude Toward United States.",
+       "box": [
+        185,
+        197,
+        346,
+        243
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a03",
+       "text": "NEW YORK SUN SO ANNOUNCES",
+       "box": [
+        185,
+        269,
+        346,
+        282
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a04",
+       "text": "Nicaragua Project Cited. England's Bimetallists Do Not Agree.",
+       "box": [
+        185,
+        308,
+        346,
+        341
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a05",
+       "text": "NEW YORK, November 21.—The New York Sun will announce editorially tomorrow, on what it claims",
+       "box": [
+        183,
+        366,
+        346,
+        388
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a06",
+       "text": "BRYAN KICKS THE PIGSKIN."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a07",
+       "text": "COLUMBIA (Mo.), November 23.—William J. Bryan appeared in Columbia today in an entirely new role."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a08",
+       "text": "DISCRIMINATING CLAUSE.",
+       "box": [
+        194,
+        1376,
+        319,
+        1388
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a09",
+       "text": "WASHINGTON, November 22.—It is not improbable that the questions involved in discriminating section 22",
+       "box": [
+        182,
+        1417,
+        340,
+        1436
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a10",
+       "text": "number of ports assessed the 10 per cent. discriminating duty on transit goods from Canada under Consular seal",
+       "box": [
+        352,
+        146,
+        515,
+        160
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a11",
+       "text": "ASKS APPROPRIATIONS.",
+       "box": [
+        377,
+        390,
+        490,
+        402
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a12",
+       "text": "Secretary Bliss Tenders His Annual Report.",
+       "box": [
+        352,
+        414,
+        515,
+        431
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a13",
+       "text": "WASHINGTON, November 18.—Secretary of the Interior Bliss, in his annual report, made public tonight",
+       "box": [
+        352,
+        434,
+        515,
+        452
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a14",
+       "text": "Work on the Nicaragua canal is still suspended, and the company reports liabilities"
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a15",
+       "text": "VICTORY OR DEATH."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a16",
+       "text": "Cubans Will Accept Nothing Short of Independence."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a17",
+       "text": "NEW YORK, November 26.—The Cuban Assembly, which met recently at Camaguay to remodel the constitution"
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a18",
+       "text": "THE BEAR READY TO SAIL.",
+       "box": [
+        362,
+        1312,
+        490,
+        1324
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a19",
+       "text": "SEATTLE, (Wash.), November 26.—Preparations for the departure of the revenue cutter Bear are about completed",
+       "box": [
+        352,
+        1354,
+        515,
+        1376
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a20",
+       "text": "island, where it is intended to land the overland expedition, but there is another place where I think I can land.",
+       "box": [
+        521,
+        148,
+        683,
+        162
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a21",
+       "text": "BEFORE HAVANA.",
+       "box": [
+        559,
+        249,
+        644,
+        261
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a22",
+       "text": "Insurrectionists Under the Very Gates of City.",
+       "box": [
+        521,
+        276,
+        683,
+        287
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a23",
+       "text": "NEW YORK, November 24.—A cable to the Herald from Havana says: On Sunday morning, for the first time in",
+       "box": [
+        521,
+        293,
+        683,
+        312
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a24",
+       "text": "WORK FOR PARLIAMENT."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a25",
+       "text": "Irish Reform Measures Will Occupy Most of the Session."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a26",
+       "text": "LONDON, November 24.—Rt. Hon. Joseph Chamberlain, Secretary of State for the Colonies"
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a27",
+       "text": "DENIAL BY ENGLAND."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a28",
+       "text": "She Will Not Cede the Channel Islands to France."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a29",
+       "text": "LONDON, November 24.—Inquiry today in official circles regarding the statements contained in a letter"
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a30",
+       "text": "BYRNES GETS NO PLACE."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a31",
+       "text": "Police Changes Show That He Is Out of It."
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a32",
+       "text": "NEW YORK, November 23.—Deputy Superintendent John Makeler of the Brooklyn police was named Superintendent"
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a33",
+       "text": "BIMETALLIC INHARMONY.",
+       "box": [
+        534,
+        1231,
+        659,
+        1243
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a34",
+       "text": "The English League Divided on the Ratio.",
+       "box": [
+        521,
+        1258,
+        683,
+        1269
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a35",
+       "text": "LONDON, November 23.—The Bimetallic League is about to issue a manifesto defining its position",
+       "box": [
+        521,
+        1274,
+        683,
+        1292
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a36",
+       "text": "MELBOURNE FIRE LOSS.",
+       "box": [
+        545,
+        1429,
+        650,
+        1441
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a37",
+       "text": "block of buildings bounded by Elizabeth, Flanders and Swanson streets and Flanders lane",
+       "box": [
+        690,
+        148,
+        851,
+        164
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a38",
+       "text": "THREAT FROM THE KAISER.",
+       "box": [
+        701,
+        236,
+        840,
+        247
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a39",
+       "text": "Norway May Feel the Heavy Hand of the German Ruler.",
+       "box": [
+        690,
+        262,
+        851,
+        272
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a40",
+       "text": "LONDON, November 23.—A dispatch to the Daily Chronicle from Christiania with reference to the political",
+       "box": [
+        690,
+        278,
+        851,
+        297
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a41",
+       "text": "FOREIGN NEWS NOTES.",
+       "box": [
+        712,
+        397,
+        827,
+        409
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a42",
+       "text": "CHICAGO, November 26.—The coal mining strike in the Northern Illinois district ended today.",
+       "box": [
+        690,
+        415,
+        851,
+        432
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a43",
+       "text": "YOKOHAMA, November 24.—The British steamer Pelican, Captain Gove, which sailed from Tacoma",
+       "box": [
+        690,
+        454,
+        851,
+        470
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a44",
+       "text": "SYDNEY, New South Wales, November 23.—The steamer Moana of the Union Steamship Company",
+       "box": [
+        690,
+        501,
+        851,
+        517
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a45",
+       "text": "WASHINGTON, November 23.—In a report to the State Department Consul Sprague refers to work in progress",
+       "box": [
+        690,
+        549,
+        851,
+        565
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a46",
+       "text": "LONDON, November 23.—A dense fog is hanging over England today.",
+       "box": [
+        690,
+        632,
+        851,
+        648
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a47",
+       "text": "BOSTON, November 22.—Mrs. O'Reilly, the widow of the late John Boyle O'Reilly",
+       "box": [
+        690,
+        698,
+        851,
+        714
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a48",
+       "text": "Football scores for November 25:—Pennsylvania 4, Cornell 0",
+       "box": [
+        690,
+        740,
+        851,
+        756
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a49",
+       "text": "LONDON, November 23.—The Rome correspondent of the Daily Chronicle says: The report is confirmed",
+       "box": [
+        690,
+        803,
+        851,
+        819
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a50",
+       "text": "MILWAUKEE, Wis., November 18.—Dr. Nansen, who delivered a lecture here tonight",
+       "box": [
+        690,
+        876,
+        851,
+        893
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a51",
+       "text": "Kona Lands To Be Leased.",
+       "box": [
+        701,
+        958,
+        828,
+        970
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a52",
+       "text": "The land suitable for coffee growing in the Ahupuaa of Keei, in Kona, belonging to the Bishop Estate",
+       "box": [
+        690,
+        971,
+        851,
+        990
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a53",
+       "text": "Board May Help.",
+       "box": [
+        722,
+        1195,
+        798,
+        1207
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a54",
+       "text": "The ladies of the Free Kindergarten Association have done the best thing yet,",
+       "box": [
+        690,
+        1208,
+        851,
+        1226
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a55",
+       "text": "Because the Wells Fargo & Company Express Company wanted $5,000",
+       "box": [
+        690,
+        1378,
+        851,
+        1396
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a56",
+       "text": "ON DIAMOND HEAD",
+       "box": [
+        858,
+        152,
+        1021,
+        176
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a57",
+       "text": "Landmark is at Last to Have a Fixed Light.",
+       "box": [
+        858,
+        203,
+        1021,
+        244
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a58",
+       "text": "TO TOP AN IRON TOWER",
+       "box": [
+        858,
+        274,
+        1021,
+        287
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a59",
+       "text": "Lens From France—Red Sectors Can Be Seen Twenty Miles—To Tap Electric Line.",
+       "box": [
+        858,
+        313,
+        1021,
+        344
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a60",
+       "text": "For years and years a lighthouse for Diamond Head has been planned and promised.",
+       "box": [
+        857,
+        370,
+        1021,
+        392
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a61",
+       "text": "The Minister of the Interior for the Government is an old seafaring man himself",
+       "box": [
+        857,
+        714,
+        1021,
+        732
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a62",
+       "text": "The lens for the new tower has been ordered from Paris.",
+       "box": [
+        857,
+        973,
+        1021,
+        990
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a63",
+       "text": "So soon as this light is in place news of its erection will be published all over the world.",
+       "box": [
+        857,
+        1143,
+        1021,
+        1160
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a64",
+       "text": "Successful Bazaar.",
+       "box": [
+        888,
+        1239,
+        975,
+        1251
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a65",
+       "text": "All of Saturday afternoon and evening there were crowds at the bazaar of the Portuguese ladies",
+       "box": [
+        857,
+        1252,
+        1021,
+        1270
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p1-a66",
+       "text": "Mr. C. M. Dixon a well known merchant of Pleasant Ridge, Fulton, Co., Pa.",
+       "box": [
+        857,
+        1418,
+        1021,
+        1436
+       ]
+      }
+     ],
+     "note": "Left ad column (x<180) not anchored. Reading order is column by column; boxes omitted for some anchors in column 2-3 whose position was not measured; the Japan/Nicaragua article continues in column 2 only by headline logic, and the tariff article starts at bottom of column 1 and continues at top of column 2."
+    },
+    {
+     "id": "NEWS-03-hg1897-p2",
+     "page": 2,
+     "crop": [
+      10,
+      20,
+      700,
+      1500
+     ],
+     "dpi": 300,
+     "anchors": [
+      {
+       "id": "NEWS-03-hg1897-p2-a01",
+       "text": "MR. JOS. MARSDEN",
+       "box": [
+        17,
+        52,
+        176,
+        79
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a02",
+       "text": "Sound Talk By the Commissioner of Agriculture.",
+       "box": [
+        15,
+        105,
+        176,
+        147
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a03",
+       "text": "ANNEXATION SURE IN FEBRUARY",
+       "box": [
+        15,
+        174,
+        176,
+        192
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a04",
+       "text": "Friends of the Measure--The Senate—Mining—Royalty and Coffee in an Interview.",
+       "box": [
+        15,
+        215,
+        176,
+        250
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a05",
+       "text": "Jos. Marsden returned from the States and Canada by the \"Rio,\" and of course was at the theater Saturday night",
+       "box": [
+        15,
+        275,
+        176,
+        298
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a06",
+       "text": "It was over the Canadian Pacific that the official journeyed to the Atlantic coast.",
+       "box": [
+        15,
+        477,
+        176,
+        495
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a07",
+       "text": "Mr. Marsden feels confident that Annexation will be accomplished by February.",
+       "box": [
+        15,
+        600,
+        176,
+        620
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a08",
+       "text": "commissioners who went to negotiate the annexation treaty five years ago which President Cleveland withdrew.",
+       "box": [
+        183,
+        46,
+        348,
+        62
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a09",
+       "text": "'Our Islands can easily support 500,000 people, and the present population is but 110,000.",
+       "box": [
+        183,
+        142,
+        348,
+        158
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a10",
+       "text": "is increasing every year. The entire product is bought up at once, and sold to consumers.",
+       "box": [
+        183,
+        560,
+        348,
+        578
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a11",
+       "text": "'Last year 200 tons of coffee were shipped and next year the product will be doubled.",
+       "box": [
+        183,
+        588,
+        348,
+        606
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a12",
+       "text": "though they cannot, of course, leave the islands. The Islands are constantly swept by breezes from the Pacific ocean",
+       "box": [
+        350,
+        40,
+        515,
+        56
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a13",
+       "text": "The people there are different from most people in warm climates, being of an energetic nature.",
+       "box": [
+        350,
+        77,
+        515,
+        92
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a14",
+       "text": "Mr. Marsden said that Honolulu was the prettiest city in the new world",
+       "box": [
+        350,
+        190,
+        515,
+        206
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a15",
+       "text": "IS A MODEL TOWN",
+       "box": [
+        352,
+        256,
+        515,
+        282
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a16",
+       "text": "New Plan for a Tenement House Business.",
+       "box": [
+        352,
+        306,
+        515,
+        338
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a17",
+       "text": "Thirty-eight Cottages All Occupied. Artesian Water—Affords a Study in Sociology.",
+       "box": [
+        352,
+        368,
+        515,
+        400
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a18",
+       "text": "Mr. Frank Hustace, the well known kamaaina and business man, is not a student of any branch of the sociological problem",
+       "box": [
+        352,
+        422,
+        515,
+        440
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a19",
+       "text": "This Hr. Hustace is of the transfer company of Hustace & Company.",
+       "box": [
+        352,
+        780,
+        515,
+        800
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a20",
+       "text": "Some of the students around town and of course any number of the business men are watching closely this new tenement district",
+       "box": [
+        352,
+        1270,
+        515,
+        1288
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a21",
+       "text": "FUNERAL HELD.",
+       "box": [
+        404,
+        1408,
+        494,
+        1420
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a22",
+       "text": "The funeral of Chas. Thierbach, the unfortunate young photographer who committed suicide on Thursday",
+       "box": [
+        366,
+        1448,
+        530,
+        1465
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a23",
+       "text": "vault space was secured by a few intimate friends of the deceased.",
+       "box": [
+        522,
+        36,
+        685,
+        54
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a24",
+       "text": "Deputy Marshal Hitchcock held a coroner's inquest in the afternoon",
+       "box": [
+        522,
+        106,
+        685,
+        124
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a25",
+       "text": "FOR KAIULANI.",
+       "box": [
+        559,
+        196,
+        643,
+        208
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a26",
+       "text": "Princess Was Serenaded By the National Band.",
+       "box": [
+        522,
+        217,
+        685,
+        228
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a27",
+       "text": "There was a concert, reception and dancing party at Ainahau, Waikiki, last evening.",
+       "box": [
+        522,
+        235,
+        685,
+        254
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a28",
+       "text": "LADY TO INSPECT",
+       "box": [
+        524,
+        454,
+        685,
+        480
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a29",
+       "text": "Mrs. Thompson Will Be a Sanitary Officer.",
+       "box": [
+        524,
+        511,
+        685,
+        535
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a30",
+       "text": "To Represent the Kindergarten Association—Reports and Resignations—New Salaries.",
+       "box": [
+        524,
+        565,
+        685,
+        596
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a31",
+       "text": "The ladies who conduct the Free Kindergarten Association had yesterday forenoon a business meeting",
+       "box": [
+        522,
+        622,
+        685,
+        640
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a32",
+       "text": "HOW TO PREVENT PNEUMONIA.",
+       "box": [
+        536,
+        1272,
+        690,
+        1284
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a33",
+       "text": "At this time of the year a cold is very easily contracted, and if left to run its course",
+       "box": [
+        526,
+        1290,
+        690,
+        1308
+       ]
+      },
+      {
+       "id": "NEWS-03-hg1897-p2-a34",
+       "text": "The recent \" hard times\" have made people cut off expenses.",
+       "box": [
+        714,
+        38,
+        1012,
+        54
+       ]
+      }
+     ],
+     "note": "Right ad column (x>700) mostly not anchored. Marsden interview runs col 1 -> col 2 top; col 2 also holds two portraits; 'FUNERAL HELD' begins bottom of col 3 and continues at top of col 4."
+    }
+   ]
+  },
+  {
+   "filename": "oakland-tribune-1900-11-30_1900-11-30.pdf",
+   "sha256": "fa0d9d3257e96547f2faa4f63ae720c7ed1af6f71f81f39127553cefe64dde54",
+   "pages": 7,
+   "items": [
+    {
+     "id": "NEWS-03-ot1900-p4",
+     "page": 4,
+     "crop": [
+      10,
+      40,
+      600,
+      1450
+     ],
+     "dpi": 300,
+     "anchors": [
+      {
+       "id": "NEWS-03-ot1900-p4-a01",
+       "text": "S. P. COOKS HAVE SMALLPOX.",
+       "box": [
+        21,
+        603,
+        161,
+        669
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a02",
+       "text": "Porters on Southern Train Stricken Down in This City.",
+       "box": [
+        21,
+        691,
+        161,
+        748
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a03",
+       "text": "Considerable alarm has been caused in the Health Department over the report of the existence of four cases of smallpox within this city.",
+       "box": [
+        24,
+        771,
+        161,
+        790
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a04",
+       "text": "SYMPATHY FOR KRUGER",
+       "box": [
+        21,
+        1029,
+        159,
+        1045
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a05",
+       "text": "PARIS, Nov. 30.—The Senate today unanimously adopted a resolution of sympathy with Mr. Kruger",
+       "box": [
+        21,
+        1064,
+        159,
+        1085
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a06",
+       "text": "Licensed to Marry.",
+       "box": [
+        48,
+        1115,
+        130,
+        1128
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a07",
+       "text": "Eugene Day, Livermore",
+       "box": [
+        21,
+        1128,
+        159,
+        1140
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a08",
+       "text": "Bitten By His Dog.",
+       "box": [
+        46,
+        1354,
+        129,
+        1367
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a09",
+       "text": "George Wright, of 206 Second street, was a little too gay with his pet pug dog yesterday afternoon",
+       "box": [
+        21,
+        1366,
+        159,
+        1385
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a10",
+       "text": "WILL PROTECT THE CONSUMERS",
+       "box": [
+        166,
+        603,
+        304,
+        669
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a11",
+       "text": "Board of Health Will Look After the Milk Supply.",
+       "box": [
+        166,
+        691,
+        304,
+        746
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a12",
+       "text": "In the face of the sensational report made by City Bacteriologist R. A. Archibald concerning the startling condition of milk",
+       "box": [
+        166,
+        771,
+        304,
+        790
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a13",
+       "text": "GATES GETS A RECEIVER.",
+       "box": [
+        165,
+        1058,
+        302,
+        1122
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a14",
+       "text": "Scores a Point in the Trust Company Fight.",
+       "box": [
+        165,
+        1146,
+        302,
+        1204
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a15",
+       "text": "KANSAS CITY, Mo., Nov. [illegible]—Judge Thayer in the United States District Court has appointed P. M. Black",
+       "box": [
+        165,
+        1241,
+        302,
+        1262
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a16",
+       "text": "DEFENDS HER SISTER'S CHILD",
+       "box": [
+        312,
+        48,
+        449,
+        122
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a17",
+       "text": "Sensational Question Asked in Campbell Estate Case.",
+       "box": [
+        312,
+        148,
+        449,
+        203
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a18",
+       "text": "The final account of the executors of the estate of the late Alexander Campbell was approved by Judge Greene today",
+       "box": [
+        312,
+        226,
+        449,
+        244
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a19",
+       "text": "CZAR STEADILY GETTING WELL.",
+       "box": [
+        311,
+        680,
+        446,
+        744
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a20",
+       "text": "LIVADIA, Nov. 30.—The improvements in the condition of the Czar continue, as shown by the following bulletin",
+       "box": [
+        311,
+        780,
+        446,
+        805
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a21",
+       "text": "THE ARMY OF HEALTH.",
+       "box": [
+        318,
+        868,
+        439,
+        882
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a22",
+       "text": "The Army in the Philippines Insignificant Compared With This One.",
+       "box": [
+        311,
+        890,
+        446,
+        916
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a23",
+       "text": "If all the people in the United States, Canada and Great Britain who make daily use of Stuart's Dyspepsia Tablets",
+       "box": [
+        311,
+        918,
+        446,
+        938
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a24",
+       "text": "DEATH CLAIMS O. C. KIRK.",
+       "box": [
+        456,
+        52,
+        592,
+        125
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a25",
+       "text": "Passed Away at His Home in East Oakland.",
+       "box": [
+        456,
+        148,
+        592,
+        206
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a26",
+       "text": "After an illness extending over half a dozen years, which it was known could not be eradicated, Owen Charles Kirk",
+       "box": [
+        456,
+        226,
+        592,
+        244
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a27",
+       "text": "Mr. Kirk was industrious, thrifty and successful in business.",
+       "box": [
+        456,
+        481,
+        592,
+        499
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a28",
+       "text": "The funeral will take place tomorrow. Services will be held in St. Anthony's Church, East Oakland.",
+       "box": [
+        456,
+        915,
+        592,
+        935
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a29",
+       "text": "SENATOR DAVIS LIES IN STATE.",
+       "box": [
+        454,
+        950,
+        564,
+        1013
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a30",
+       "text": "Hundreds View the Remains of Eminent Statesman.",
+       "box": [
+        454,
+        1042,
+        592,
+        1102
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a31",
+       "text": "ST. PAUL, Minn., Nov. 30.—The mortal remains of the late United States Senator Davis",
+       "box": [
+        454,
+        1134,
+        592,
+        1152
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a32",
+       "text": "BOUGHT GOODS ON A WORTHLESS CHECK.",
+       "box": [
+        454,
+        1193,
+        592,
+        1212
+       ]
+      },
+      {
+       "id": "NEWS-03-ot1900-p4-a33",
+       "text": "Judge Stetson, this morning, turned over to Nathan Joseph of San Francisco, the agates and mineral specimens",
+       "box": [
+        454,
+        1230,
+        592,
+        1250
+       ]
+      }
+     ],
+     "note": "Page printed no. 5. Top of cols 1-2 (The Fair ad, partly blacked out by scan damage) and the right-hand ad area not anchored. Ads and the notice columns Married/Died not anchored. Print is damaged; the dateline digit in the Gates item is unreadable."
+    }
+   ]
+  }
+ ]
+}
