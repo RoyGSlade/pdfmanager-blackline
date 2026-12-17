@@ -10,6 +10,7 @@ import type { OcrService } from '../ocr/service';
 import { renderPageToCanvas } from '../platform/render';
 import type { Platform } from '../platform/types';
 import { layoutPage, type LayoutOptions, type PageKind, type PageLayout } from './page';
+import { detectKind, type KindGuess } from './kind';
 import { detectRules, dropTextRules, findFrames, findInkRegions } from './rules';
 
 /**
@@ -108,25 +109,12 @@ export async function layoutPages(doc: PDFDocumentProxy, platform: Platform, opt
   return out;
 }
 
-/** Guess the document kind from laid-out pages: newspaper (wide pages, many columns), manual (numbered paragraphs), paper (two columns), else book. */
+/** Guess the document kind from laid-out pages (page structure only). See kind.ts for what each answer means and why. */
 export function guessKind(pages: readonly LaidOutPage[]): Exclude<PageKind, 'auto'> {
-  if (pages.length === 0) return 'book';
-  const widths = pages.map(p => p.analysis.width).sort((a, b) => a - b);
-  const medianWidth = widths[widths.length >> 1];
-  const tallBodies = (p: LaidOutPage) => p.layout.blocks.filter(b => b.type === 'body' && b.lines.length >= 12 && b.box.w < p.analysis.width * 0.3).length;
-  const cols = pages.map(tallBodies).sort((a, b) => a - b)[pages.length >> 1];
-  if (medianWidth >= 800 && cols >= 3) return 'newspaper';
-  if (cols >= 4) return 'newspaper';
-  let marker = 0;
-  let lines = 0;
-  for (const p of pages) {
-    for (const b of p.layout.blocks) for (const l of b.lines) {
-      lines++;
-      if (/^(\d{1,2}\.|[a-z]\.|\(\d{1,2}\)|\([a-z]\))\s+[A-Z]/.test(l.text)) marker++;
-    }
-  }
-  if (lines > 20 && marker / lines >= 0.04) return 'manual';
-  const twoCol = pages.filter(p => tallBodies(p) >= 2 && p.analysis.width > p.analysis.height * 0.9).length;
-  if (twoCol >= pages.length * 0.5 && medianWidth > 500) return 'paper';
-  return 'book';
+  return detectKind(pages).kind;
+}
+
+/** The same guess with a confidence (0 to 1), a label and a plain reason the app can show. */
+export function guessKindDetailed(pages: readonly LaidOutPage[]): KindGuess {
+  return detectKind(pages);
 }
