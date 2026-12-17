@@ -9,6 +9,7 @@ import { linesOf } from './geometry';
 import { findTables, mergeContinued, type Table } from './finder';
 import { findRuledTables } from './ruled';
 import { findPairTables } from './pairs';
+import { findNumberRowTables } from './stubRows';
 import { getPageWords, imageBoxes, type PageWordsOptions } from './pageWords';
 
 export interface ExtractTablesOptions extends PageWordsOptions {
@@ -64,7 +65,10 @@ export async function extractTables(doc: PDFDocumentProxy, options: ExtractTable
     if (!found.length && pw.source === 'ocr' && options.ocrService && options.listPass !== false) {
       // Lists read badly in Tesseract's page-layout mode (numbers at the end of leader lines are dropped): read the page line by line once more.
       const pw6 = await getPageWords(doc, pageNumber, { ...options, psm: 6, stripLeaders: true, stripRules: false });
-      for (const t of findPairTables(pw6.words, { page: pageNumber, pageWidth: pw6.width, pageHeight: pw6.height })) found.push(t);
+      const dims6 = { page: pageNumber, pageWidth: pw6.width, pageHeight: pw6.height };
+      const stubs = findNumberRowTables(pw6.words, dims6);
+      found.push(...stubs);
+      for (const t of findPairTables(pw6.words, dims6)) if (!stubs.some(s => overlap(s.box, t.box) > 0.3)) found.push(t);
     }
     found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
     if (options.imageTables !== false && options.ocrService && pw.source === 'textLayer') {
