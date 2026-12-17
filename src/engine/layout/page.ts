@@ -38,7 +38,7 @@ export interface PageLayout {
 }
 
 const NUMBERISH = /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7}|page\s*\d{1,4})[\W_]*$/i;
-const CAPTION = /^(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b/i;
+const CAPTION = /^(?:frontispiece\b|(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b)/i;
 const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]/;
 const CLASSIFIED_HEAD = /\b(classified|wanted|for sale|for rent|to let|help wanted|personals?|business (?:cards|directory|notices|locals)|lost and found|real estate)\b/i;
 const CLASSIFIED_WORD = /\b(wanted|for sale|for rent|to let|lost|found|apply to|inquire|situation|board and rooms?|rooms? to let)\b/gi;
@@ -460,7 +460,10 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
-    if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7)) { c.type = 'headline'; continue; }
+    // a piece that opens in lower case or stops on a comma is the tail of a sentence (a wrapped line of verse), not a headline
+    const lead = compact.replace(/^[^A-Za-z0-9]+/, '');
+    const tail = /^[a-z]/.test(lead) || /[,;]["\u201d\u2019']*$/.test(compact) || /\b(?:the|a|an|of|and|or|to|in|on|with|that|for|by|as|at|from|his|her|their|our|my|your)$/i.test(compact);
+    if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7) && !(tail && ratio < 1.7)) { c.type = 'headline'; continue; }
     // small type at the foot of the page that opens with a note marker
     if (bottom(c.box) > page.height * 0.6 && ratio <= 0.92 && /^[*†‡§]|^\d{1,2}[\s.)]/.test(compact) && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
     // books: a short block at the foot that opens with a note number is a note even when OCR heights make it look full size
@@ -470,11 +473,11 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     // two justified lines that fill the column are the cut-off start of a paragraph, not a heading
     const fillsColumn = colWidth > 0 && c.lines.length >= 1 && c.lines.every(l => l.box.w >= colWidth * 0.9) && !isAllCaps(compact);
     // section heading in running text: short, no full stop, set apart
-    if (!fillsColumn && nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered))) {
+    if (!fillsColumn && nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered && !tail))) {
       c.type = 'headline';
       continue;
     }
-    if (ratio >= 1.2 && nLines <= 3 && c.words >= 3 && c.words <= 16 && !/[a-z]{3,}[,;]\s/.test(compact)) { c.type = 'headline'; continue; }
+    if (ratio >= 1.2 && nLines <= 3 && c.words >= 3 && c.words <= 16 && !tail && !/[a-z]{3,}[,;]\s/.test(compact)) { c.type = 'headline'; continue; }
     // classified runs and display ads
     if (ctx.kind === 'newspaper' || ctx.kind === 'auto') {
       const hits = (compact.match(CLASSIFIED_WORD) ?? []).length;

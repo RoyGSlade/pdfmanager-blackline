@@ -41,14 +41,14 @@ export interface ReflowRun {
   pagesRead: number;
 }
 
-export async function reflowFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags']): Promise<ReflowRun> {
+export async function reflowFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], overrides: { curlyQuotes?: boolean } = {}): Promise<ReflowRun> {
   const { result } = await runPipelineFromFlags(ctx, input, flags);
   const pages = toReflowPages(result.pages);
   const doc = buildReflow(pages, {
     kind: result.kind,
     keepAds: flags.ads !== false,
     repairOcr: flags.clean !== false,
-    curlyQuotes: flags.clean !== false,
+    curlyQuotes: overrides.curlyQuotes ?? flags.clean !== false,
     steps: flags.steps === undefined ? undefined : flags.steps !== false,
   });
   // baseline for the OOV measure: the raw text of the words in reading order, one line per laid-out line

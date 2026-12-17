@@ -5,6 +5,7 @@
  */
 import type { Block, Line } from '../doc/model';
 import { decideHyphen, dehyphenateLines } from '../textclean/hyphen';
+import { isKnownWord } from '../textclean/lexicon';
 import { balanceQuotes, curlyQuotes, normalizeChars, repairOcrLine } from '../textclean/normalize';
 import type { CalloutLabel, Element, ReflowDocument, ReflowStats, StepItem } from './model';
 import { detectRunningParts, type ReflowPage } from './running';
@@ -68,9 +69,11 @@ export function splitParagraphs(lines: Line[], steps: boolean): Para[] {
     const indent = lineLeft(cur) - margin;
     const prevShort = lineRight(prev) < margin + full * 0.72;
     const prevEnds = TERMINAL.test(prev.text.trim());
+    // verse and wrapped lines: an indented line after a line that stops mid-sentence continues it
+    const prevSentenceEnd = /[.?!\u2026]["\u201d\u2019')\]]*$/.test(prev.text.trim());
     const gap = cur.box.y - (prev.box.y + prev.box.h);
     let newPara = false;
-    if (indent > h * 0.9 && lineLeft(prev) - margin < h * 0.9 && (prevEnds || prevShort || lineRight(prev) < margin + full * 0.95)) newPara = true;
+    if (indent > h * 0.9 && lineLeft(prev) - margin < h * 0.9 && (prevEnds || prevShort || lineRight(prev) < margin + full * 0.95) && (prevSentenceEnd || !prevShort || lineRight(prev) > margin + full * 0.8)) newPara = true;
     else if (prevShort && prevEnds) newPara = true;
     else if (gap > Math.max(typicalGap * 1.8, h * 0.9) && gap > 0) newPara = true;
     else if (steps && startsWithMarker(cur.text)) newPara = true;
@@ -156,10 +159,26 @@ function endsWithHyphen(text: string): boolean {
   return /[A-Za-zÀ-ɏ][-‐¬]$/.test(text);
 }
 
+/**
+ * OCR often reads a line-end hyphen as a full stop or comma ("orthog." / "raphy.").
+ * True when the last word of `prev` is not a word, but joined with the first word of `next` it is.
+ */
+export function strayHyphenJoin(prev: string, next: string): { stem: string; word: string } | null {
+  const a = /([a-z]{3,})[.,]$/.exec(prev.trimEnd());
+  const b = /^([a-z]{2,})/.exec(next.trimStart());
+  if (!a || !b) return null;
+  if (isKnownWord(a[1]) || !isKnownWord(a[1] + b[1])) return null;
+  return { stem: a[1], word: b[1] };
+}
+
 /** Joins the text of two paragraphs that were one paragraph broken by a column or page. */
 export function mergeParagraphText(a: string, b: string, stats: { joined: number; kept: number }): string {
   const left = a.trimEnd();
   const right = b.trimStart();
+  if (strayHyphenJoin(left, right)) {
+    stats.joined++;
+    return left.slice(0, left.length - 1) + right;
+  }
   if (endsWithHyphen(left)) {
     const m = /([A-Za-zÀ-ɏ]+)[-‐¬]$/.exec(left);
     const nm = /^([A-Za-zÀ-ɏ]+)/.exec(right);
@@ -179,6 +198,7 @@ export function continuesParagraph(prevText: string, nextText: string, nextInden
   const next = nextText.trimStart();
   if (!prev || !next) return false;
   if (endsWithHyphen(prev)) return true;
+  if (strayHyphenJoin(prev, next)) return true;
   if (/[.?!…]["”’')]*$/.test(prev)) return false;
   if (/[:;]$/.test(prev) && /^[A-Z]/.test(next)) return false;
   if (nextIndented && /^[A-Z]/.test(next)) return false;
@@ -196,6 +216,7 @@ function cleanText(text: string, opts: Required<Pick<ReflowOptions, 'repairOcr' 
 export function tidySpacing(text: string): string {
   return text
     .replace(/\s+/g, ' ')
+    .replace(/\s*\u2014\s*/g, '\u2014')
     .replace(/\s+([,.;:!?\u2026)\]\u201d])/g, '$1')
     .replace(/([(\[\u201c])\s+/g, '$1')
     .replace(/\s+(\u2019)(?=\s|$)/g, '$1')
