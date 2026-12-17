@@ -61,6 +61,11 @@ Optional on any item: `checked_by` (second reader), `note`.
 | index_groups | MISC-03 | `page, letter, entries[{text,pages[]}]` entries in printed order | 3+ letters per file, 20+ entries |
 | math_tokens | RES-03 | `page, crop, dpi, text` (as printed), `latex` (optional), `category` (greek/operator/script/equation) | 20+ per file |
 
+## Table marks: unscored rows and accepted alternates (review round 5c)
+Two optional fields on a `tables` item, read by `recipes.apply_marks` / `match_table`:
+- `unscored_rows`: `[int]`, indices into `rows` whose cells are not scored (and are not counted in cells or rows), e.g. column names the page does not print. Body cells and the column count still count. Give a short `unscored_note`.
+- `alternates`: `[{"row": int, "col": int, "accepted": [string], "note": string}]`: values accepted for that cell besides the one in `rows` (compared with the usual cell normalisation; in numeric tables also by number). Use only for a damaged or misprinted cell: `rows` keeps the printed text, `accepted` the intended reading, `note` says what the page image shows. Row indices refer to `rows` as written (before unscored rows are removed).
+
 ## Hyphenation passages (BOOK-02, reviewer round 1)
 BOOK-02 is scored as a clean-word rate over transcribed running text, so a hyphenation file entry may carry, next to `items`,
 a file-level array `passages`: `[{"id": "...", "page": 9, "text": "..."}]` (optional `crop`, `dpi`).
