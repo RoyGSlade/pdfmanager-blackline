@@ -49,7 +49,9 @@ export function splitColumns(words: readonly Word[], pageWidth: number, options:
       start = -1;
     }
   }
-  const chosen = gutters.sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, maxColumns - 1).sort((a, b) => a[0] - b[0]);
+  const widest = gutters.reduce((m, g) => Math.max(m, g[1] - g[0]), 0);
+  // Later gutters count only when nearly as wide as the widest (a gap between a name and its number is narrower than a column gutter).
+  const chosen = gutters.filter(g => g[1] - g[0] >= widest * 0.7).sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, maxColumns - 1).sort((a, b) => a[0] - b[0]);
   if (!chosen.length) return [wholePage(words, pageWidth)];
   const bounds = [0, ...chosen.map(g => (g[0] + g[1]) / 2), pageWidth];
   const cols: Column[] = [];

@@ -77,8 +77,9 @@ export function parseQuantity(text: string): { value: number; unit: string } | u
     value = fv; rest = f[2];
   }
   rest = rest.replace(/^\.\s*/, '').trim();
-  if (!rest || rest.length > 28 || /^\d/.test(rest) || !/[A-Za-z°℉℃%µ]/.test(rest)) return undefined;
+  if (!rest || rest.length > 28 || !/^[A-Za-z°℉℃%µ]/.test(rest)) return undefined;
   if (rest.split(/\s+/).length > 6) return undefined;
+  if (/^[A-Za-z]\d+$/.test(rest) || /^\w*\d\w*$/.test(rest) && /^[A-Za-z]{1}[0-9]/.test(rest)) return undefined; // "O5" is a misread number, not a unit
   if (!Number.isFinite(value)) return undefined;
   return { value, unit: rest };
 }

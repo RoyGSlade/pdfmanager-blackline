@@ -240,6 +240,10 @@ const NUMBER_PATTERNS: Array<{ re: RegExp; build: (m: RegExpExecArray) => { prin
     re: /\b(ARR|ACR|MR|WR|TN|TR|RM|TM)\s*(?:No[.,]?|Number)?\s*([A-Z1|]\s?[0-9ilOS]\s?[A-Z]\s?[0-9ilO]{1,3}[a-z]?)\b/,
     build: m => ({ printed: m[0].trim(), id: `NACA-${m[1]}-${fixNaca(m[2])}` }),
   },
+  {
+    re: /\bAdvance\s+(Restricted|Confidential)\s+Report\s+([A-Z1|][0-9ilOS][A-Z][0-9ilO]{1,3}[a-z]?)\b/,
+    build: m => ({ printed: m[0].trim(), id: `NACA-${/^R/i.test(m[1]) ? 'ARR' : 'ACR'}-${fixNaca(m[2])}` }),
+  },
   { re: /\bPaper\s*ID\s*:?\s*([A-Za-z0-9][A-Za-z0-9-]{3,})/, build: m => ({ printed: m[0].trim(), id: m[1] }) },
   { re: /\b(AIAA)[\s-]*(?:Paper\s*)?(\d{4}[-\s]\d{3,5})\b/, build: m => ({ printed: m[0].trim(), id: `AIAA-${m[2].replace(/\s/g, '-')}` }) },
   { re: /\b([A-Z]{2,4}-\d{2}-\d{3,5}(?:-\d+)?)\b/, build: m => ({ printed: m[1], id: m[1] }) },
