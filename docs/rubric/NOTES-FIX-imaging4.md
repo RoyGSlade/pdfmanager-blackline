@@ -72,3 +72,25 @@ Round 3 official -> this branch (harness, final code, run ids fx-img4-fin2-*; ma
 Shared-code re-runs (must not move): NEWS-01 CER 0.0885 (3) -> 0.0885 (3); NEWS-02 0.3525 (2) -> 0.3525 (2); MAN-03 0.6207 (2) -> 0.6207 (2); MISC-04 0.5476 (2) -> 0.5476 (2); RES-04 0.8571 (4) -> 0.8571 (4); BOOK-05 1.0 (5) -> 1.0 (5); RES-06 0.9741 (5) -> 0.9741 (5); FORM-05 0.9999 (5) -> 0.9999 (5); FORM-02 1.0 (5) -> 1.0 (5); FORM-04 1.0 (5) -> 1.0 (5).
 A regression caught on the way: the row-splat in the skew profile, first applied to every estimate, moved RES-04 0.857 -> 0.821 and MAN-03 0.6207 -> 0.603 (the OCR preparation uses the same function). It is now only used with the local-ink option (clean), the OCR preparation is bit-for-bit the old estimator, and both goals are back to the round 3 numbers (checked against a clean checkout of the integration commit, run side by side).
 Cost notes: redaction of a scan under 240 ppi reads each page at three sizes instead of one (FORM-04 under load 175 s -> 378 s for 6 pages, MAN-06 unchanged at about 180 s); scans of 240 ppi or more are read as before.
+
+## NEWS-06 stage breakdown
+
+Run: `node --cpu-prof cli/bin.mjs pipeline <5 harness files> --out ...` in `systemd-run --user --scope -p MemoryMax=12G`, after merging claude/project-thread-9qje7m (6eea9ef). 24 pages, 5 files. Wall 206.7 s = 8.58 s/page; user CPU 1622.6 s, sys 72.5 s; peak RSS 6.8 GB; machine load average 13.6 at start, 17.9 to 18.8 during and after (other agents running). Workers: default 12 (all cores but one, capped at 12), page threads min(pages,6,6) = 4 to 6 per file, 2 to 3 readers per page thread. Lanes: 1 (the cgroup cap of 12 GB is below the 2 x 12 x 900 MB the check wants, so the two-file overlap was off in this run). Mean page latency 31.7 s (max 38.8 s).
+CPU seconds are Node profiler busy samples summed over all threads (SMT inflates them under load); per page = / 24. Wall per stage is not separable: stages run on different threads at the same time; the wall is 206.7 s in total.
+
+| stage | CPU s total | CPU s / page | share |
+| --- | --- | --- | --- |
+| Tesseract reads (LSTM + layout, wasm workers; the batch path runs only the column pass: no headline, sweep or re-read passes) | 1557.3 | 64.89 | 87.2 % |
+| PNG encode and hand-off of blocks (node.ts recognize, canvas toBuffer, createImageData) | 58.3 | 2.43 | 3.3 % |
+| Page prep: pixel conversion and resize (gray.ts) | 26.6 | 1.11 | 1.5 % |
+| Page prep: background / bleed (ops.ts) | 9.4 | 0.39 | 0.5 % |
+| Page prep: skew estimate and rotate (skew.ts) | 10.0 | 0.42 | 0.6 % |
+| Page prep: column finder + chunking + glyph size (columns.ts, ocr.ts) | 8.6 | 0.36 | 0.5 % |
+| Load / render (pdf.js main + worker) | 12.6 | 0.53 | 0.7 % |
+| Layout (geometry, segment, rules, page, model) | 17.7 | 0.74 | 1.0 % |
+| Searchable PDF / text / manifest writing, startup (index-*.mjs, main.js, zlib) | 16.0 | 0.67 | 0.9 % |
+| Messaging between threads (postMessage) and GC | 30.9 | 1.29 | 1.7 % |
+| total busy (idle threads excluded: 1331 s) | 1784.9 | 74.4 | 100 % |
+
+Reading: Tesseract is 87 % of busy CPU (one LSTM kernel alone is 558 s, the next 191 s). All imaging preparation together (conversion, background, skew, columns) is about 50 s, 2.1 s per page, 2.8 %; render about 0.5 s per page; PDF/text writing under 1 s per page. Block encoding and hand-off is 3.3 %. The wall per page (8.6 s) is therefore about one third reading CPU spread over the readers that were actually scheduled (about 9 cores busy on average, 1785 busy s / 206 s) and the rest waiting for cores under the other jobs.
+Method limits: profiler self-time by source file; pdf.js wasm/native render time sits in the 'program' and native buckets (7.8 s) and is not split from the canvas conversions; no code was changed to take the numbers.
