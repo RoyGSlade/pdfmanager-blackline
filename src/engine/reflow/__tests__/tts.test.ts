@@ -83,3 +83,26 @@ describe('speech stream', () => {
     expect(s).toContain('Three &amp; four.');
   });
 });
+
+describe('front matter, lists and debris are not read', () => {
+  it('skips imprint lines and a list of illustrations', () => {
+    const d = doc([
+      para('Entered according to Act of Congress, in the year 1881, by LEE AND SHEPARD.'),
+      para('1881, By LEE AND SHEPARD.'),
+      { kind: 'heading', level: 1, text: 'List of Illustrations.', page: 1 },
+      para('"The great house crowded full of guests" Frontispiece.'),
+      para('"At her old home" 7'),
+      para('Designed by S. G. McCutcheon.'),
+      { kind: 'heading', level: 1, text: 'Hannah Jane', page: 2 },
+      para('She sat by the window and watched the long road, and the evening came down slowly over the hills.'),
+    ]);
+    const t = buildTts(d).text;
+    expect(t).not.toMatch(/Lee and Shepard|LEE AND SHEPARD|Frontispiece|old home|McCutcheon/);
+    expect(t).toContain('She sat by the window');
+  });
+  it('drops scan debris and dot-leader rows', () => {
+    const t = buildTts(doc([para('Ro eee oe se ee ee.'), para('At her old home in Piketon ........ 7'), para('The evening came down over the quiet hills.')])).text;
+    expect(t).not.toMatch(/eee|Piketon/);
+    expect(t).toContain('quiet hills');
+  });
+});

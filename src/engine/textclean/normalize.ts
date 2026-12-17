@@ -26,6 +26,8 @@ export function normalizeChars(text: string): string {
   // OCR renders curly double quotes as pairs of single marks
   out = out.replace(/``/g, '“').replace(/''/g, '”');
   out = out.replace(/,,/g, '„');
+  // guillemets in English text are OCR's reading of curly double quotes
+  if (!/[«»]\S*\s*[àâçéèêëîïôùûœ]/i.test(out)) out = out.replace(/«/g, '“').replace(/»/g, '”');
   out = out.replace(/[ ]{2,}/g, ' ');
   return out;
 }
@@ -148,5 +150,9 @@ export function repairOcrWord(token: string): string {
 
 /** Repairs every word of a line. */
 export function repairOcrLine(line: string): string {
+  // "Twas", "Tis" with the elision's apostrophe lost (it was read as part of a dash, or not at all)
+  line = line.replace(/(^|[\s\u2014\u2013-])["\u201c\u201d\u2018`\u00b4]?(Twas|Twere|Twill|Twould|Twixt|Tis)\b/g, "$1'$2");
+  // a full stop after a word that cannot end a sentence ("with. Ophelia") is a speck read as a stop
+  line = line.replace(/\b(with|the|an|and|or|my|your|their|its|his)\.(?=\s+\p{L})/giu, '$1');
   return line.split(/(\s+)/).map(t => (/^\s+$/.test(t) ? t : repairOcrWord(t))).join('');
 }

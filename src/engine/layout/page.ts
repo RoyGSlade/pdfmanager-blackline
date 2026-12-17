@@ -4,8 +4,8 @@
  * regions) comes from rules.ts; without it layout still works from words alone.
  */
 import type { Block, Box, Line, PageAnalysis, RegionType, Word } from '../doc/model';
-import { groupWordsIntoLines, unionBox } from '../doc/model';
-import { bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
+import { unionBox } from '../doc/model';
+import { groupLines, bottom, median, right, roundBox, weightedMedian, xOverlap } from './geometry';
 import { readingOrder } from './order';
 import { deskewBox, deskewWords, estimateSkew, reskewBox, type Rotation } from './skew';
 import type { Frame, Rule } from './rules';
@@ -39,7 +39,7 @@ export interface PageLayout {
 
 const NUMBERISH = /^[\W_]*(?:\d{1,4}|[ivxlcdm]{1,7}|page\s*\d{1,4})[\W_]*$/i;
 const CAPTION = /^(?:frontispiece\b|(?:fig(?:ure)?s?\.?|plate|table|chart|illustration|map)\s*[0-9ivx]+[a-z]?\b)/i;
-const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]/;
+const CALLOUT = /^[\W_]{0,3}(WARNING|CAUTION|NOTE|DANGER|IMPORTANT|NOTICE)\b[\s:.—–-]|^[\W_]{0,3}(?:Note|Caution|Warning|Danger|Important|Notice)\s*[.:—–-]/;
 const CLASSIFIED_HEAD = /\b(classified|wanted|for sale|for rent|to let|help wanted|personals?|business (?:cards|directory|notices|locals)|lost and found|real estate)\b/i;
 const CLASSIFIED_WORD = /\b(wanted|for sale|for rent|to let|lost|found|apply to|inquire|situation|board and rooms?|rooms? to let)\b/gi;
 
@@ -194,7 +194,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
     raw = buildBlocks(segments, { lineGap: stats.lineGap, rules: options.rules });
   }
 
-  const makeLines = (ws: Word[]): Line[] => groupWordsIntoLines(ws);
+  const makeLines = (ws: Word[]): Line[] => groupLines(ws);
   const cands: Cand[] = [];
   for (const r of raw) {
     const ws = r.segments.flatMap(s => s.words);
@@ -246,7 +246,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
-  const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
+  const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height, kind);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
 }
 
@@ -379,7 +379,7 @@ function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Ru
     }
     if (!best) continue;
     const ws = [...best.lines.flatMap(l => l.words), ...b.lines.flatMap(l => l.words)];
-    best.lines = groupWordsIntoLines(ws);
+    best.lines = groupLines(ws);
     best.words = ws.length;
     best.text = textOf(best.lines);
     best.box = unionBox([best.box, b.box]);
@@ -394,6 +394,16 @@ function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Ru
  * that sit away from the running text columns become one 'ad' block each.
  * Headlines stuck to the top of a text column are left alone.
  */
+function overlapBox(a: Box, b: Box): Box {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return { x, y, w: Math.max(0, Math.min(right(a), right(b)) - x), h: Math.max(0, Math.min(bottom(a), bottom(b)) - y) };
+}
+
+function areaOf(b: Box): number {
+  return b.w * b.h;
+}
+
 function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, makeLines: (ws: Word[]) => Line[]): void {
   const isRegular = (c: Cand) => c.type === 'body' && c.lines.length >= 6 && c.words >= 25 && c.h / bodyHeight >= 0.75 && c.h / bodyHeight <= 1.3;
   const regular = cands.filter(isRegular);
@@ -415,7 +425,10 @@ function groupDisplayAds(cands: Cand[], bodyHeight: number, pageArea: number, ma
   }
   const groups = new Map<number, Cand[]>();
   free.forEach((c, i) => { const r = find(i); const g = groups.get(r); if (g) g.push(c); else groups.set(r, [c]); });
-  for (const g of groups.values()) {
+  for (const group of groups.values()) {
+    if (group.length < 4) continue;
+    // a stray line of a neighbouring column (it overlaps that column's text block) is not part of the ad
+    const g = group.filter(c => !regular.some(r => areaOf(overlapBox(r.box, c.box)) >= 0.3 * c.box.w * c.box.h));
     if (g.length < 4) continue;
     const box = unionBox(g.map(c => c.box));
     if (box.w * box.h < pageArea * 0.012) continue;
@@ -471,7 +484,7 @@ function absorbFragments(cands: Cand[], wordHeight: number): void {
     }
     if (host && best >= 0.6) {
       const ws = [...host.lines.flatMap(l => l.words), ...s.lines.flatMap(l => l.words)];
-      host.lines = groupWordsIntoLines(ws);
+      host.lines = groupLines(ws);
       host.words = ws.length;
       host.text = textOf(host.lines);
       host.box = unionBox([host.box, s.box]);
@@ -480,13 +493,13 @@ function absorbFragments(cands: Cand[], wordHeight: number): void {
   }
 }
 
-function orderBlocks(blocks: Block[], bodyHeight: number, pageHeight: number): Block[] {
+function orderBlocks(blocks: Block[], bodyHeight: number, pageHeight: number, kind: PageKind = 'auto'): Block[] {
   const front = blocks.filter(b => b.type === 'masthead' || b.type === 'header');
   const back = blocks.filter(b => b.type === 'footer' || b.type === 'pageNumber');
   const mid = blocks.filter(b => !front.includes(b) && !back.includes(b));
   const flow = mid.filter(b => b.type !== 'footnote');
   const notes = mid.filter(b => b.type === 'footnote');
-  const order = (list: Block[]) => readingOrder(list.map(b => b.box), { bodyHeight }).map(i => list[i]);
+  const order = (list: Block[]) => readingOrder(list.map(b => b.box), { bodyHeight, rowRuns: kind !== 'newspaper' }).map(i => list[i]);
   const byY = (list: Block[]) => [...list].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   const ordered = [...byY(front), ...order(flow), ...order(notes), ...byY(back)];
   void pageHeight;
@@ -528,7 +541,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
         const ov = Math.min(bottom(o.box), bottom(top.box)) - Math.max(o.box.y, top.box.y);
         if (o.h >= top.h * 0.6 && ov >= 0.5 * Math.min(o.box.h, top.box.h) && o.words <= 8) {
           const ws = [...top.lines.flatMap(l => l.words), ...o.lines.flatMap(l => l.words)];
-          top.lines = groupWordsIntoLines(ws);
+          top.lines = groupLines(ws);
           top.box = unionBox([top.box, o.box]);
           top.words = ws.length;
           top.text = textOf(top.lines);
@@ -552,7 +565,7 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
     if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
     // a running head stands alone on its row; lines that start the columns beside it are text, and a head has a gap below it
-    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
+    if (c.box.y < topZone && nLines <= (ctx.kind === 'newspaper' ? 1 : 2) && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx) && !isRunningProse(compact) && (ctx.kind !== 'newspaper' || (!hasRowNeighbour(c, cands, bodyHeight) && !textRightBelow(c, cands, bodyHeight)))) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
     if (CALLOUT.test(compact) && nLines <= 10) { c.type = 'callout'; continue; }
@@ -627,6 +640,13 @@ function hasBodyBelow(c: Cand, cands: Cand[]): boolean {
 }
 
 /** True when another real piece of text (three words or more) shares the rows of `c`. */
+/** A running head is a short title or number; lines that open in lower case, or run to nine words or more, are text (the top of a continued step or paragraph). */
+function isRunningProse(text: string): boolean {
+  const lead = text.replace(/^[^A-Za-z0-9]+/, '');
+  if (/^[a-z]/.test(lead)) return true;
+  return text.split(/\s+/).filter(w => /\p{L}{2,}/u.test(w)).length >= 9;
+}
+
 function hasRowNeighbour(c: Cand, cands: Cand[], bodyHeight: number): boolean {
   return cands.some(o => o !== c && o.words >= 3 && o.type === 'body' && o.box.h < bodyHeight * 12
     && Math.min(bottom(o.box), bottom(c.box)) - Math.max(o.box.y, c.box.y) >= 0.5 * Math.min(o.box.h, c.box.h)

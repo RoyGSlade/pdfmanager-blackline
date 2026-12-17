@@ -2,7 +2,7 @@
  * Page words -> a flow document (headings, paragraphs, quotes, footnotes,
  * tables, figures, equations) for the DOCX and Markdown writers.
  */
-import { mathDensity, hasMathSymbols, hasUnmappedGlyphs, toLatex } from './math';
+import { mathDensity, hasMathSymbols, hasUnmappedGlyphs, toLatex, toUnicodeScript } from './math';
 import { detectTables } from './tables';
 import type { Box, Word } from '../doc/model';
 import { unionBox } from '../doc/model';
@@ -112,7 +112,7 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
       const smaller = body > 0 && median(lines.map(l => l.height)) <= body * 0.92;
       const firstIndent = lines[0].box.x - left;
       const isQuote = lines.length >= 2 && firstIndent > body * 0.9 && ((indent > body * 1.6 && rightGap > body * 0.6) || (smaller && indent > body * 0.9));
-      const runs = runsFor(page, lines);
+      const runs = runsFor(page, lines, false, page.kind === 'digital' ? 'inline' : false);
       if (!runs.length) return;
       const text = lines.map(l => l.text).join(' ');
       const cap = CAPTION.exec(text.trim());
@@ -203,12 +203,12 @@ export function buildFlow(pages: readonly StructurePage[], options: FlowOptions)
           const rowsN = distinctRows(core);
           const clean = page.kind === 'digital' && !hasUnmappedGlyphs(text) && rowsN <= 1;
           if (clean) {
-            const runs = runsFor(page, core, true);
+            const runs = runsFor(page, core, true, true);
             pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, runs, latex: latexFor(page, core) });
           } else {
             const readable = page.kind === 'digital' && !hasUnmappedGlyphs(text);
             const ordered = [...core].sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
-            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, ...(readable ? { fallbackText: runsFor(page, ordered, true) } : {}) });
+            pageBlocks.push({ kind: 'equation', number, page: page.pageNumber, box, ...(readable ? { fallbackText: runsFor(page, ordered, true, true) } : {}) });
           }
           continue;
         }
@@ -364,7 +364,7 @@ export function tightJoin(prev: string, next: string): boolean {
 }
 
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
-export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false): Run[] {
+export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false): Run[] {
   type Tok = { text: string; bold: boolean; italic: boolean; sub: boolean; sup: boolean; cx: number; w: number };
   const toks: Tok[] = [];
   const lineStart: number[] = [];
@@ -432,6 +432,18 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
       else if (page.kind === 'scan' && /^[xX]$/.test(text) && /^\d[\d.,]*$/.test(prevText) && toks[k + 1] && /^10/.test(toks[k + 1].text)) text = '×';
       push(text, tok, space);
       prevText = text;
+    }
+  }
+  // Equations as text: a superscript that has a Unicode form (T, -1, 2) is written as that character, so copy and search keep it.
+  if (unicodeSup) {
+    for (let i = 0; i < out.length; i++) {
+      const r = out[i];
+      if (!r.sup) continue;
+      // In running text only a transpose or an exponent after a bracket is maths; a superscript after a word is a note mark.
+      if (unicodeSup === 'inline' && !(r.text.trim() === 'T' || /[\])]$/.test(out[i - 1]?.text ?? ''))) continue;
+      const lead = /^\s*/.exec(r.text)![0];
+      const u = toUnicodeScript(r.text.trim(), 'sup');
+      if (u) { r.text = lead + u; delete r.sup; }
     }
   }
   return out;
