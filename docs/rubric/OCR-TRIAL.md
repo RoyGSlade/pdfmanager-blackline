@@ -63,14 +63,14 @@ Reading the table:
 ### What improved, with evidence
 - MAN-03 (codes, typewriter dates): Tesseract found 36 of 58 codes, v6 43. Only-new hits: 8-20-47, 7-22-48, 3-6-47, 2-20-46, 6-17-46, 9-22-49, 103.2, F76 (digit slips of typewriter dates are what the round-3 notes said no voting could fix). Only-old hits: "XVIII" and one title line.
 - MISC-04 (index names), BOOK-06 (headings), NEWS-01/02/04: more words read whole; NEWS-02 phrase hit 0.352 -> 0.451 / 0.459, NEWS-04 block F1 0.067 -> 0.221 / 0.201, still band 1 (band 2 starts 0.30).
-- Word boxes agree with Tesseract's: on one broadsheet page, 2,342 words matched by text and position had mean box IoU 0.83, median edge differences 0 pt. (NEWS-02 `mean_iou` fell 0.396 -> 0.293, but it is the mean over *hit* phrases only and 17 more phrases are now hit; not a box regression, not proven either way.)
+- Word boxes agree with Tesseract's: on one broadsheet page, 2,342 words matched by text and position had mean box IoU 0.83, median edge differences 0 pt. (NEWS-02 `mean_iou` fell 0.396 -> 0.293, but it is the mean over *hit* phrases only and 12 more phrases are now hit (43 -> 55 of 122); not a box regression, not proven either way.)
 
 ### What broke / what does not work yet
 - Speed (see section 5): 2 to 6 times the CPU of Tesseract per page.
 - Lost readings: Tesseract-only hits in MAN-03 ("XVIII", a title); in RES-03 v5 lost the "×" glyph (v6 recovers it); v6 dropped the unit "K" in "810 K" in one equation sentence.
 - Concurrency: one wasm module cannot serve two overlapping calls (fixed by one thread per worker; a browser build must serialise calls or use one web worker per engine).
 - Memory: peak RSS is 0.3 to 0.6 GB higher per process (see section 5).
-- NEWS-05 stays 0.0: the tables command gets no rows from either engine; not an OCR-engine limit.
+- NEWS-05 stays 0.0 with all three engines: the harness measures table rows from the `tables` command, so the cap is not recognition (cause not diagnosed here).
 - Not measured: browser behaviour, GPU/WebGPU backends, multi-threaded wasm (Node cannot run it), int8 models, rotated-text detection (the box finder is axis-aligned; the pipeline deskews first).
 
 ## 5. Speed and size
