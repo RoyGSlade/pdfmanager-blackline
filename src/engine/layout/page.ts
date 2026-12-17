@@ -227,11 +227,29 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
 
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
+  demoteFragments(finalCands, bodyHeight);
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
   const sortedBlocks = orderBlocks(blocks, bodyHeight, page.height);
   return { blocks: sortedBlocks, bodyHeight, droppedWords };
+}
+
+/**
+ * A short piece of type that lies inside a text column and is not clearly bigger
+ * than the text is a stray fragment (OCR split a line), not a headline.
+ */
+function demoteFragments(cands: Cand[], bodyHeight: number): void {
+  const regular = cands.filter(c => c.type === 'body' && c.lines.length >= 6 && c.words >= 25 && c.h / bodyHeight >= 0.75 && c.h / bodyHeight <= 1.3);
+  if (regular.length < 2) return;
+  for (const c of cands) {
+    if (c.type !== 'headline') continue;
+    const ratio = c.h / bodyHeight;
+    const clearlyBig = ratio >= (c.words <= 2 ? 2.2 : 1.7);
+    if (clearlyBig) continue;
+    const host = regular.find(r => xOverlap(r.box, c.box) >= 0.8 * c.box.w && c.box.w < r.box.w * 0.65 && c.box.y > r.box.y - bodyHeight * 8 && bottom(c.box) < bottom(r.box) + bodyHeight * 8);
+    if (host) c.type = 'body';
+  }
 }
 
 /**
