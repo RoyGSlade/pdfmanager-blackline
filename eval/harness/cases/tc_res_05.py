@@ -38,4 +38,4 @@ def run(ctx):
         return ctx.finish("metadata_f1", None)
     per = {k: R.mean([r[k] for r in rows]) for k in rows[0]}
     ctx.note("fields " + ", ".join(f"{k}={v:.2f}" for k, v in per.items()))
-    return ctx.finish("metadata_f1", R.mean(list(per.values())), per)
+    return ctx.finish("metadata_f1", R.mean(list(per.values())), per, n=len(rows))

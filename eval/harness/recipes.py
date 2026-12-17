@@ -127,7 +127,7 @@ def reading_order(ctx: Ctx, key: str, strip=False, cap_pages=6) -> Record:
                 loc = M.locate(a, text, 80.0)
                 if loc and loc[2] < 92:
                     spliced += 1
-    return ctx.finish("kendall_tau", mean(taus), {"anchors_found": found_n / tot_n if tot_n else 0.0, "splice_rate": spliced / tot_n if tot_n else 0.0, "groups": len(taus)})
+    return ctx.finish("kendall_tau", mean(taus), {"anchors_found": found_n / tot_n if tot_n else 0.0, "splice_rate": spliced / tot_n if tot_n else 0.0, "groups": len(taus), "anchors": tot_n})
 
 
 # ---------------------------------------------------------------- tables

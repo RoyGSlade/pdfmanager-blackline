@@ -27,4 +27,4 @@ def run(ctx):
     comp = min(res["completion"], valid / len(FILES) if FILES else 0, 1.0 if total_in == total_out else 0.9)
     acc = exact / len(FILES)
     ctx.note(f"rows={len(rows)} outputs={len(outs)} pages in={total_in} out={total_out}")
-    return ctx.finish("manifest_accuracy", min(comp, acc), {"completion": comp, "manifest_exact": acc})
+    return ctx.finish("manifest_accuracy", min(comp, acc), {"completion": comp, "manifest_exact": acc}, n=len(FILES))

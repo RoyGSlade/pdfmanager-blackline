@@ -39,4 +39,4 @@ def run(ctx):
         starts = {s for s, _ in rng}
         sec = [i for i in f["items"] if i.get("role", "section") in ("chapter", "section") and i["level"] <= 2] or f["items"]
         acc += [1.0 if i["page"] in starts else 0.0 for i in sec]
-    return ctx.finish("boundary_accuracy", R.mean(acc), {"coverage_ok": min(cover) if cover else 0})
+    return ctx.finish("boundary_accuracy", R.mean(acc), {"coverage_ok": min(cover) if cover else 0}, n=len(acc))

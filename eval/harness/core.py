@@ -19,6 +19,10 @@ ROOT = Path(os.environ.get("PDFM_CLI_ROOT", Path(__file__).resolve().parents[2])
 EVAL = Path(__file__).resolve().parents[1]
 DEFAULT_CORPUS = Path.home() / "Desktop/pdfmanager-data/corpus-full"
 DAMAGED = Path.home() / "Desktop/pdfmanager-data/corpus-damaged"
+LOW_N_MIN = 20
+# secondary-metric keys that already count the items a test scored on (fallback when a test does not pass n=)
+N_KEYS = ("snippets", "phrases", "hyphen_sites", "codes", "entries", "cells", "lines", "values", "tokens", "charts",
+          "figures", "terms", "links_checked", "anchors", "labels", "n")
 CSV_FIELDS = ["run_id", "goal_id", "test_case_id", "score", "status", "metric_name", "metric_value", "latency_sec_per_page", "notes"]
 
 
@@ -47,6 +51,8 @@ class Record:
     notes: str = ""
     secondary: dict = field(default_factory=dict)
     label: str = "measured"   # measured | unverified (thin or assumed inputs)
+    n: int = 0                # ground-truth items the metric was computed on (also written into notes)
+    low_n: bool = False       # measured on fewer than LOW_N_MIN items
 
     def row(self) -> dict:
         d = asdict(self)
@@ -98,6 +104,7 @@ class Ctx:
         self.cli_pages = 0
         self.notes: list[str] = []
         self.thin = False
+        self.n: int | None = None
 
     def begin(self, goal_id: str, tc: str):
         self.goal_id, self.tc = goal_id, tc
@@ -131,7 +138,8 @@ class Ctx:
         src = self.pdf(name)
         total = self.page_count(src)
         pages = sorted({p for p in pages if 1 <= p <= total}) or [1]
-        key = hashlib.sha1((name + str(src.stat().st_size) + ",".join(map(str, pages)) + str(strip_text)).encode()).hexdigest()[:16]
+        from .pdfutil import STRIP_VERSION
+        key = hashlib.sha1((name + str(src.stat().st_size) + ",".join(map(str, pages)) + (STRIP_VERSION if strip_text else "raw")).encode()).hexdigest()[:16]
         dst = self.cache / "subsets" / f"{Path(name).stem[:40]}-{key}.pdf"
         mapping = {p: i + 1 for i, p in enumerate(pages)}
         if not dst.exists():
@@ -144,12 +152,25 @@ class Ctx:
             with open(tmp, "wb") as f:
                 w.write(f)
             if strip_text:
-                from .pdfutil import strip_text_layer
-                strip_text_layer(tmp, dst)
+                from .pdfutil import strip_text_layer, text_chars
+                part = dst.with_suffix(".part")
+                strip_text_layer(tmp, part)
                 tmp.unlink()
+                left = text_chars(part)
+                if left:
+                    part.unlink()
+                    raise Failed(f"cannot make an image-only input for {name}: {left} text characters survive stripping")
+                part.rename(dst)
             else:
                 tmp.rename(dst)
+        if strip_text:
+            self.note(f"input image-only (text layer stripped by harness, {STRIP_VERSION})")
         return dst, mapping
+
+    def image_only(self, name: str, pages: list[int]) -> tuple[Path, dict[int, int]]:
+        """Image-only input: the pages of `name` with every inherited text layer removed (and verified gone),
+        cached under eval/.cache (not in git). Any text layer read from the CLI output must come from PDFManager."""
+        return self.subset(name, pages, strip_text=True)
 
     # ---- ground truth ---------------------------------------------------
     def gt(self, tc: str | None = None, min_items: int = 1) -> dict:
@@ -227,14 +248,33 @@ class Ctx:
         return CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or (outdir if cmd.out_ext == ".d" or "{outdir}" in " ".join(cmd.args) else None), full)
 
     # ---- result ---------------------------------------------------------
-    def finish(self, metric_name: str, value: float | None, secondary: dict | None = None, notes: str = "") -> Record:
+    def resolve_n(self, n: int | None, secondary: dict) -> int:
+        if n is None:
+            n = self.n
+        if n is None:
+            for k in N_KEYS:
+                v = secondary.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    n = int(v)
+                    break
+        return int(n or 0)
+
+    def finish(self, metric_name: str, value: float | None, secondary: dict | None = None, notes: str = "",
+               n: int | None = None) -> Record:
+        """n = number of ground-truth items the metric was computed on. Always written first into notes;
+        fewer than LOW_N_MIN items on a measured result adds LOW-N."""
         secondary = {k: (round(v, 6) if isinstance(v, float) else v) for k, v in (secondary or {}).items()}
         band = self.bands[self.goal_id]
         rec = Record(self.run_id, self.goal_id, self.tc, metric_name=metric_name, secondary=secondary)
+        rec.n = self.resolve_n(n, secondary)
+        head = f"n={rec.n}"
         if value is None:
             rec.status, rec.score = "Failed", 0
-            rec.notes = "; ".join(self.notes + [notes or "no metric value"])
+            rec.notes = "; ".join([head] + self.notes + [notes or "no metric value"])
             return rec
+        rec.low_n = rec.n < LOW_N_MIN
+        if rec.low_n:
+            head += "; LOW-N"
         rec.metric_value = round(float(value), 6)
         score = map_score(float(value), band)
         score, hits = apply_caps(score, band, secondary)
@@ -245,12 +285,12 @@ class Ctx:
         if self.thin:
             rec.label = "unverified"
         extra = ", ".join(f"{k}={v}" for k, v in secondary.items())
-        rec.notes = "; ".join([n for n in ([notes] + self.notes + hits + ([extra] if extra else [])) if n])
+        rec.notes = "; ".join([x for x in ([head, notes] + self.notes + hits + ([extra] if extra else [])) if x])
         return rec
 
 
 def blank(ctx_run: str, goal: str, tc: str, status: str, notes: str) -> Record:
-    return Record(ctx_run, goal, tc, 0, status, notes=notes)
+    return Record(ctx_run, goal, tc, 0, status, notes=f"n=0; {notes}")
 
 
 def run_case(ctx: Ctx, module) -> Record:

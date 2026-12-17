@@ -13,4 +13,4 @@ def run(ctx):
     ctx.note(f"exit={res['rc']} outputs={res['produced']}/{len(FILES)} pages={res['pages']}")
     comp = res["completion"] * (0.5 if res["rc"] != 0 else 1.0)
     return ctx.finish("completion_rate", comp, {"nonempty_rate": res["nonempty"], "deterministic": 1 if res["deterministic"] else 0,
-                                                 "sec_per_page": res["sec_per_page"]})
+                                                 "sec_per_page": res["sec_per_page"]}, n=len(FILES))
