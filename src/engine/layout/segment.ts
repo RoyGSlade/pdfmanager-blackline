@@ -242,13 +242,18 @@ function riverBetween(map: RiverMap, a: Box, b: Box): boolean {
   return false;
 }
 
+const BULLET_MARK = /^[\u2022\u25aa\u25e6\u2023\u25cf\u25cb\u25a0\u25a1\u2043\u00b7\u2219]$/;
+
 export function buildSegments(words: readonly Word[], stats: SegmentStats, rivers?: RiverMap, vRules: readonly Box[] = []): Segment[] {
   const order = [...words].sort((a, b) => a.box.x - b.box.x || a.box.y - b.box.y);
   const set = new DisjointSet(order.length);
   for (let i = 0; i < order.length; i++) {
     const a = order[i];
     // local threshold follows the word's own height (headlines have wider spaces)
-    const T = Math.max(stats.splitGap, stats.splitGap * (a.box.h / stats.wordHeight) * 0.9);
+    let T = Math.max(stats.splitGap, stats.splitGap * (a.box.h / stats.wordHeight) * 0.9);
+    // A bullet mark hangs out to the left of its text, further than a word space: it belongs to the line it leads.
+    const bullet = BULLET_MARK.test(a.text.trim());
+    if (bullet) T = Math.max(T, 2.2 * a.box.h);
     let best = -1;
     let bestGap = Infinity;
     for (let j = i + 1; j < order.length; j++) {
@@ -260,7 +265,7 @@ export function buildSegments(words: readonly Word[], stats: SegmentStats, river
       }
       if (!sameRowWords(a, b)) continue;
       if (gap < -a.box.w * 0.6) continue; // overlapping duplicate
-      if (rivers && gap > 0 && riverBetween(rivers, a.box, b.box)) continue;
+      if (rivers && gap > 0 && !bullet && riverBetween(rivers, a.box, b.box)) continue;
       if (vRules.length && ruleBetween(vRules, a.box, b.box)) continue;
       if (gap < bestGap) { bestGap = gap; best = j; }
     }
@@ -337,7 +342,9 @@ export function buildBlocks(segments: readonly Segment[], options: BlockOptions 
       const ov = xOverlap(s.box, last.box);
       if (ov < 0.5 * Math.min(s.box.w, last.box.w)) continue;
       const blockW = Math.max(b.box.w, last.box.w);
-      if (s.box.w > blockW * 1.3 + 3 * ref) continue;
+      // A one-line block says nothing about the column width: a short first line (a one-line bullet) may head a wider wrapped one.
+      const lone = b.segments.length === 1 && Math.abs(s.box.x - last.box.x) <= 0.5 * ref;
+      if (!lone && s.box.w > blockW * 1.3 + 3 * ref) continue;
       const tol = 2.5 * ref;
       const leftAligned = Math.abs(s.box.x - last.box.x) <= tol || Math.abs(s.box.x - b.box.x) <= tol;
       const rightAligned = Math.abs(right(s.box) - right(last.box)) <= tol || Math.abs(right(s.box) - right(b.box)) <= tol;
