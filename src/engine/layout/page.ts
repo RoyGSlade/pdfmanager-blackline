@@ -128,6 +128,8 @@ type PageInput = Pick<PageAnalysis, 'pageNumber' | 'width' | 'height' | 'words'>
  * result are always in page coordinates and lines hold the original words.
  */
 export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLayout {
+  const mid = findSpreadGutter(page);
+  if (mid !== undefined) return layoutSpread(page, options, mid);
   const usable = usableWords(page.words);
   const theta = estimateSkew(usable);
   if (Math.abs(theta) < 0.0035) return layoutUpright(page, options);
@@ -153,6 +155,62 @@ export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLa
     return { ...b, lines, box: roundBox(box) };
   });
   return { ...inner, blocks, skewDegrees: Math.round((theta * 180 * 100) / Math.PI) / 100 };
+}
+
+/**
+ * x of the spine of a two-page spread (a landscape scan of an open book), or undefined. The two pages are tilted differently and
+ * their lines are not on one baseline, so they must be read apart: a wide empty band down the middle, text on both sides.
+ */
+export function findSpreadGutter(page: PageInput): number | undefined {
+  if (page.width < page.height * 1.0) return undefined;
+  const words = usableWords(page.words);
+  if (words.length < 120) return undefined;
+  const W = Math.ceil(page.width);
+  const covered = new Uint8Array(W + 1);
+  for (const w of words) for (let x = Math.max(0, Math.floor(w.box.x)); x <= Math.min(W, Math.ceil(w.box.x + w.box.w)); x++) covered[x] = 1;
+  let best: [number, number] | undefined;
+  let start = -1;
+  for (let x = Math.floor(W * 0.3); x <= Math.ceil(W * 0.7); x++) {
+    if (!covered[x]) { if (start < 0) start = x; } else if (start >= 0) { if (!best || x - start > best[1] - best[0]) best = [start, x]; start = -1; }
+  }
+  if (start >= 0 && (!best || Math.ceil(W * 0.7) - start > best[1] - best[0])) best = [start, Math.ceil(W * 0.7)];
+  if (!best || best[1] - best[0] < page.width * 0.07) return undefined;
+  const m = (best[0] + best[1]) / 2;
+  const left = words.filter(w => w.box.x + w.box.w / 2 < m);
+  const rightW = words.length - left.length;
+  const span = (ws: Word[]) => ws.length ? Math.max(...ws.map(w => w.box.x + w.box.w)) - Math.min(...ws.map(w => w.box.x)) : 0;
+  const rightWords = words.filter(w => w.box.x + w.box.w / 2 >= m);
+  if (left.length < words.length * 0.25 || rightW < words.length * 0.25) return undefined;
+  if (span(left) < page.width * 0.25 || span(rightWords) < page.width * 0.25) return undefined;
+  return m;
+}
+
+const shiftBox = (b: Box, dx: number): Box => ({ ...b, x: b.x + dx });
+const shiftWord = (w: Word, dx: number): Word => ({ ...w, box: shiftBox(w.box, dx) });
+
+/** Reads the two halves of a spread as two pages (each with its own skew), left page first. */
+function layoutSpread(page: PageInput, options: LayoutOptions, mid: number): PageLayout {
+  const half = (isLeft: boolean): PageLayout => {
+    const dx = isLeft ? 0 : -mid;
+    const inHalf = (b: Box) => (b.x + b.w / 2 < mid) === isLeft;
+    const sub: PageInput = { ...page, width: isLeft ? mid : page.width - mid, words: page.words.filter(w => (w.box.x + w.box.w / 2 < mid) === isLeft).map(w => shiftWord(w, dx)) };
+    const opts: LayoutOptions = {
+      ...options,
+      rules: options.rules?.filter(r => inHalf(r.box)).map(r => ({ ...r, box: shiftBox(r.box, dx) })),
+      frames: options.frames?.filter(f => inHalf(f.box)).map(f => ({ ...f, box: shiftBox(f.box, dx) })),
+      inkRegions: options.inkRegions?.filter(inHalf).map(b => shiftBox(b, dx)),
+    };
+    const out = layoutPage(sub, opts);
+    if (isLeft) return out;
+    return {
+      ...out,
+      blocks: out.blocks.map(b => ({ ...b, box: shiftBox(b.box, mid), lines: b.lines.map(l => ({ ...l, box: shiftBox(l.box, mid), words: l.words.map(w => shiftWord(w, mid)), baseline: l.baseline })) })),
+    };
+  };
+  const l = half(true);
+  const r = half(false);
+  const blocks = [...l.blocks, ...r.blocks.map(b => ({ ...b, readingIndex: b.readingIndex + l.blocks.length }))];
+  return { blocks, bodyHeight: Math.max(l.bodyHeight, r.bodyHeight), droppedWords: l.droppedWords + r.droppedWords };
 }
 
 function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {

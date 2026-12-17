@@ -249,6 +249,7 @@ export function buildTts(doc: ReflowDocument, options: TtsOptions = {}): TtsResu
     switch (el.kind) {
       case 'heading': {
         if (LIST_HEADING.test(el.text.trim())) { inList = true; break; }
+        if (isStrayMarks(el.text)) break;
         const text = unshout(speakable(el.text), el.text);
         if (!text) break;
         if (el.level === 1 && (cur().blocks.length || cur().notes.length)) chapters.push({ blocks: [], notes: [] });

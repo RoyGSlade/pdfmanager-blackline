@@ -58,6 +58,17 @@ function sameRow(a: Box, b: Box): boolean {
   return ov >= 0.55 * Math.min(a.h, b.h);
 }
 
+/**
+ * Two words on one row: their boxes overlap vertically and, for OCR words, their baselines agree. A box that is far too short
+ * (a misread word with a 2 pt box on 6 pt type) overlaps the line above or below by a point or two; its baseline says which
+ * line it belongs to.
+ */
+function sameRowWords(a: Word, b: Word): boolean {
+  if (!sameRow(a.box, b.box)) return false;
+  if (a.source === 'ocr' && b.source === 'ocr') return Math.abs(a.baseline - b.baseline) <= 0.6 * Math.max(a.box.h, b.box.h);
+  return true;
+}
+
 /** Estimates spacing statistics from the words themselves. */
 export function measure(words: readonly Word[]): SegmentStats {
   const wordHeight = median(words.map(w => w.box.h)) || 10;
@@ -70,7 +81,7 @@ export function measure(words: readonly Word[]): SegmentStats {
       const b = sorted[j];
       if (b.box.x - right(a.box) > wordHeight * 3) break;
       if (b.box.x < a.box.x) continue;
-      if (!sameRow(a.box, b.box)) continue;
+      if (!sameRowWords(a, b)) continue;
       const g = b.box.x - right(a.box);
       if (g < best) best = g;
     }
@@ -236,7 +247,7 @@ export function buildSegments(words: readonly Word[], stats: SegmentStats, river
         if (b.box.x - a.box.x > T + a.box.w) break;
         continue;
       }
-      if (!sameRow(a.box, b.box)) continue;
+      if (!sameRowWords(a, b)) continue;
       if (gap < -a.box.w * 0.6) continue; // overlapping duplicate
       if (rivers && gap > 0 && riverBetween(rivers, a.box, b.box)) continue;
       if (vRules.length && ruleBetween(vRules, a.box, b.box)) continue;

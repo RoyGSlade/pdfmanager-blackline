@@ -253,3 +253,36 @@ describe('line grouping and reading order for verse', () => {
     expect(readingOrder(boxes, { bodyHeight: 10, rowRuns: true })).toEqual([0, 2, 1]);
   });
 });
+
+describe('round 4: spreads, text-as-rules, short boxes', () => {
+  const text = (blocks: Block[]) => blocks.map(b => b.lines.map(l => l.text).join(' ')).join(' | ');
+
+  it('reads the two pages of a spread apart, left page first', () => {
+    const words = [
+      ...makeColumn({ x: 30, y: 30, width: 150, lines: 22, h: 6, words: 'left page text runs down the first sheet of this book'.split(' ') }),
+      ...makeColumn({ x: 250, y: 30, width: 150, lines: 22, h: 6, words: 'right page text runs down the second sheet of that book'.split(' ') }),
+    ];
+    const out = layoutPage({ pageNumber: 1, width: 430, height: 200, words }, { kind: 'book' });
+    expect(out.blocks.length).toBeGreaterThanOrEqual(2);
+    const t = text(out.blocks);
+    expect(t.indexOf('first sheet')).toBeLessThan(t.indexOf('second sheet'));
+    // no line mixes words of both pages
+    for (const b of out.blocks) for (const l of b.lines) expect(/left/.test(l.text) && /right/.test(l.text)).toBe(false);
+  });
+
+  it('does not treat a single wide page as a spread', () => {
+    const words = makeColumn({ x: 30, y: 30, width: 380, lines: 12, h: 8 });
+    const out = layoutPage({ pageNumber: 1, width: 430, height: 200, words }, { kind: 'book' });
+    expect(out.blocks.length).toBe(1);
+  });
+
+  it('keeps a line whose short misread box overlaps the line below by a point', () => {
+    const upper = makeColumn({ x: 30, y: 30, width: 150, lines: 1, h: 7, words: ['alpha', 'beta', 'gamma', 'delta'] });
+    const lower = makeColumn({ x: 30, y: 37, width: 150, lines: 1, h: 7, words: ['one', 'two', 'three', 'four'] });
+    // a misread word of the lower line with a 2 pt box that reaches up into the upper line's band
+    const odd: Word = { ...lower[3], box: { ...lower[3].box, y: 36, h: 2 }, baseline: lower[3].baseline };
+    const out = layoutPage({ pageNumber: 1, width: 200, height: 100, words: [...upper, ...lower.slice(0, 3), odd] }, { kind: 'book' });
+    const lines = out.blocks.flatMap(b => b.lines.map(l => l.text));
+    expect(lines.some(l => /alpha/.test(l) && /four/.test(l))).toBe(false);
+  });
+});
