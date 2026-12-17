@@ -87,3 +87,29 @@ export function requireOne(ctx: CommandContext, usage: string): string {
   if (!input || extra.length) throw new CliError(`Give exactly one PDF.\n\n${usage}`, 2);
   return input;
 }
+
+/**
+ * Resolves --out for a single-file command. `--out dir` (or no extension) puts
+ * `<name><ext>` inside dir; `--out file<ext>` is used as is. Without --out the
+ * result goes next to nothing: callers print to stdout or raise.
+ */
+export function resolveOut(out: string | undefined, baseName: string, ext: string): string | undefined {
+  if (!out) return undefined;
+  if (ext && out.toLowerCase().endsWith(ext)) return out;
+  return path.join(out, baseName + ext);
+}
+
+/** Wraps a per-file function as a FileResult (shared by every WP4 command under batch). */
+export async function asFileResult(input: string, work: () => Promise<{ sha256: string; outputs: string[]; stats?: Record<string, number | string> }>): Promise<import('../lib/types').FileResult> {
+  const started = Date.now();
+  const res: import('../lib/types').FileResult = { input, sha256: '', status: 'ok', outputs: [], ms: 0 };
+  try {
+    const r = await work();
+    res.sha256 = r.sha256; res.outputs = r.outputs; if (r.stats) res.stats = r.stats;
+  } catch (error) {
+    res.status = 'error';
+    res.error = error instanceof CliError ? error.message : `Unexpected problem: ${(error as Error).message}`;
+  }
+  res.ms = Date.now() - started;
+  return res;
+}
