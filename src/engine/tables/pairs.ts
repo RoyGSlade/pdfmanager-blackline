@@ -207,4 +207,4 @@ function buildPairTable(run: PairLine[], k: number, h: number, options: { page: 
   };
 }
 
-export const __toLines = toLines;
+

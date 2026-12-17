@@ -43,3 +43,6 @@ Without `--out-dir` the JSON goes to stdout. `--out <file>` writes only the JSON
 - **form-schema**: `fields[]` of `{line, label, part?, page, boxRef?, hasEntryBox}`, `parts[]`, `title`.
 - **parquet**: `pages[]` (id, date, edition, page, fileName, wordCount, textWordCount, lineCount, text),
   `rejected[]`, `structuredRows[]` (schedule and quote rows from compact blocks), `columns`, `rowCount`.
+
+## Fix round 2 changes
+- `tables` now defaults to `--leaders strip`. Scans are levelled (deskewed) before OCR; label -> value lists (leader contents lists, typed blocks, side-by-side panels) and number-row tables (rows ending in the same count of numbers, optional units header) are found in addition to gap-based tables, with a second line-by-line OCR read (psm 6) for scans where that helps. Text-layer cells are normalised (math letters to ASCII, `∗` to `*`, raised digits kept as `10⁵`, `ft²`). Output shapes are unchanged; a list table has `header: []`. See docs/rubric/NOTES-FIX-tables.md.

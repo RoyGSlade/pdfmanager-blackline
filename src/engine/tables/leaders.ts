@@ -56,7 +56,7 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
         .map(cleanValueWord);
       // Ditto marks sit small and apart from the label; attach them to the nearest label line below or level with them.
       const dittos = col.words.filter(w => /^[“”‘’"'¢«]{1,2}[6o]?$/.test(w.text));
-      const cand: Array<LeaderRow & { x: number; bottom: number }> = [];
+      const cand: Array<LeaderRow & { x: number; bottom: number; tail?: boolean }> = [];
       for (const line of groupLines(textWords, h)) {
         const words = line.words;
         // split off trailing numeric tokens
@@ -69,7 +69,8 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
         const cy = line.box.y + line.box.h / 2;
         const hadLeader = dotsY.some(y => Math.abs(y - cy) < h * 0.9) || /\.{2,}|(?:\s\.){2,}/.test(words.map(w => w.text).join(' '));
         const hasValue = valueWords.length > 0;
-        if (!hasValue && !hadLeader) continue;
+        const tail = !hasValue && !hadLeader && /^[a-z]/.test(labelText);
+        if (!hasValue && !hadLeader && !tail) continue;
         const first = words[0];
         if (!labelText.startsWith('"') && dittos.some(d => d.box.x + d.box.w < first.box.x && first.box.x - d.box.x < h * 5 && Math.abs(d.box.y + d.box.h / 2 - cy) < h * 1.1)) labelText = `" ${labelText}`;
         cand.push({
@@ -81,6 +82,7 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
           y: Math.round(line.box.y * 10) / 10,
           x: first.box.x,
           bottom: line.box.y + line.box.h,
+          ...(tail ? { tail: true } : {}),
         });
       }
       // Wrapped labels: a line without values just under a valued line and indented from it is the tail of that label;
@@ -99,7 +101,8 @@ export function parseLeaderRows(pages: Array<{ pageNumber: number; width: number
           prev.bottom = r.bottom;
         } else merged.push(r);
       }
-      for (const { x: _x, bottom: _b, ...row } of merged) rows.push(row);
+      // a lowercase line kept only as a possible label tail is dropped when nothing took it
+      for (const { x: _x, bottom: _b, tail, ...row } of merged) if (!tail) rows.push(row);
     });
   }
   const withValues = rows.filter(r => r.values.length > 0);
