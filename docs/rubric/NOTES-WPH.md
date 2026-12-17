@@ -242,3 +242,51 @@ Fable's rulings on round 4: the per-column joined-header comparison for RES-01 s
 - Measured on the current build: RES-01 0.965 (score 5) -> 4; NEWS-05 stays 1 (row recovery 0.0; its two labels are missing too but the cap does not bind).
 - MAN-01 hand re-derivation: `docs/rubric/rederive.md` (34/36 agree; 2 disagreements, one cause: the product dropped "driver's" in one step, so the harness loses two pairs; by hand 1.0 = score 5, harness 0.971 = 4).
 - Tests: `eval/tests/test_round4.py` (generated fixtures).
+
+## Review round 4c (harness-r4c branch): MAN-05 registration against a slightly tilted reference
+
+Claim checked (imaging agent, NOTES-FIX-imaging4.md): the reference pages are tilted a fraction of a degree, the product levels them, and the comparison charges the tool about 0.3 SSIM per page. Runs `hr4c-old` / `hr4c-new-MAN-05` (same product build, same degraded input and output files; not committed). 7 new tests in `eval/tests/test_round4c.py` (generated fixtures). Rubric, ground truth, bands and thresholds untouched; the reference is not levelled by hand.
+
+### What the code actually did
+The registration was already rigid with rotation (coarse-to-fine ECC, Euclidean: rotation + shift). The defect was one line in `degscan.apply_registration`: a registration angle under 0.15 deg was thrown away and only a whole-pixel shift was applied ("already level"). That is exactly the range of the claim: the tool's output is level, the reference is tilted 0.05 to 0.15 deg, the registration finds the angle (ECC) and then discards it. Pages with an angle over 0.15 (both covers, 1.5 deg) were already registered with rotation.
+
+### 1. Reference skew, measured (not taken from the product's note)
+Own methods: (a) `page_skew` at 100 DPI (the harness estimator), (b) projection profile at 300 DPI on ink points rotated and split between rows (no image resampling, so no bias to angle 0), text plus rules, (c) HoughLinesP on long rules (0.1 deg resolution; coarse, shown for cover/rule pages only). Positive = counter-clockwise. "ECC" is the angle the registration finds between the tool's output and the reference.
+
+| figure page | reference skew (a) | reference (b) | output skew (a) / (b) | ECC angle out vs ref |
+| --- | --- | --- | --- | --- |
+| Manual of Interior Guard Duty p3 (cover plate) | -1.53 | -1.50 | 0.01 / +0.14 | -1.653 |
+| same manual p6 (seal / small print) | -0.01 | -0.21 (rule-weighted -0.25) | -0.01 / -0.07 | -0.126 |
+| same manual p31 | -0.01 | +0.07 | -0.01 / +0.07 | -0.001 |
+| National Forest Manual p2 (cover) | -1.49 | -1.51 | -0.01 / 0.00 | -1.442 |
+| same p4 (title page seal) | +0.01 | 0.00 (ink is mostly seal and large blobs: no usable lines) | -0.01 / 0.00 | +0.059 |
+
+Verdict on the claim: confirmed for the covers (1.5 deg, three independent methods) and for Manual p6 (reference 0.12 to 0.25 deg tilted by the 300 DPI profile and its long rules at -0.02 to -0.12; the output is level, ECC reads -0.126, i.e. the same size as the claimed 0.13 to 0.17). For NF p4 the evidence is only the ECC angle (+0.059): the page has no long rules and my estimators read 0; the imaging note's "0.13 to 0.17 on the Manual p2" lines up with Manual p6 here, not with NF p4 where the tilt is about 0.06. Both pages' real loss was the dropped rotation. Caveat: the 300 DPI profile is noisy at this level (+-0.07 on level outputs), so the per-page tilt of a reference is known only to about 0.1 deg; the ECC angle is the better single number and is what the registration uses.
+
+### 2. SSIM per figure, old (rotation dropped under 0.15 deg) vs new (rotation always, whole-pixel snap only under 0.02 deg)
+| figure | old | new |
+| --- | --- | --- |
+| Manual p3 | 0.963 | 0.963 |
+| Manual p6 | 0.681 | **0.951** |
+| Manual p31 | 0.968 | 0.968 |
+| NF p2 | 0.948 | 0.948 |
+| NF p4 | 0.545 | **0.785** |
+Interpolation: cubic vs linear vs Lanczos for the rotation changes the two recovered figures by under 0.01, so cubic stays. The two covers and p31 do not move (identical code path; they are checks that the change does not touch pages that were already right).
+
+### 3. MAN-05, same build
+Old: figure_ssim 0.8209, score 2. New: **0.9230, score 4** (band 4 is 0.905, band 5 needs 0.96; residual skew 0.01 deg, so no cap binds). RES-06 uses the same registration: 0.9741 / 5 before and after (run `hr4c-new-RES-06`, `hr4c-old-RES-06`).
+
+Fine-tooth comb on a result that moved 0.10: it moves only the two pages with a registration angle under 0.15 deg and by an amount the ECC angle explains; the other three are bit-identical; a rotation-resampled level page is not flattered (a blurred level output still scores under 0.8 in the test). NF p4 still scores 0.785 after the page-level registration. An oracle search around the ECC fit (angle +-0.3, shift +-1.5 px) on that figure reaches 0.951, so the rest is local drift of a seal against the page fit (about 1 px), not content. I did NOT add a per-figure local re-registration: it would lift MAN-05 to about 0.96 (band 5), but it is more freedom than the ruling gave (page-level rigid transform) and an extra, tunable stage between the tool and the score. If Fable wants it, it is a small addition; it is left as a decision, not done.
+
+### 4. Adversarial cases on the real corpus pages (old -> new registration)
+| output | per figure (new) | mean old -> new | score (caps applied) |
+| --- | --- | --- | --- |
+| the tool (level) | .963 .951 .968 .948 .785 | .821 -> .923 | 2 -> 4 |
+| pass-through of the degraded input (+-3 deg, speckle) | .939 .901 .850 .913 .750 | .871 -> .871 | 3 -> 3 (residual skew 3.14 deg caps it at 3; uncapped it would also be 3) |
+| thresholded black-and-white copy of the tool output (Otsu per page) | .642 .637 .965 .001 .636 | .558 -> .576 | 1 -> 1 |
+Registration recovers a rotated input's content (that is the point of registering), so pass-through is kept off the top bands by the absolute residual-skew cap in bands.json plus the `did_work` check, not by SSIM. In the tests (generated pages): a level output against a reference tilted 0.12 deg: old registration under 0.8, new over 0.9; a 3 deg tilt, -1.5 deg and shift still register; identical level page is 0.99+ (the snap keeps it unblurred); thresholded grain figure scores under 0.6 against a tilted reference while the same page in grey scores over 0.9; a blurred output stays under 0.8; a perfect-content output tilted 3 deg has SSIM of a 4 or better but is capped at 3 by the residual skew; the identity tool (pass-through) does no work and scores 3 or less.
+
+### What it taught
+- Why needed: the harness named "registration with rotation" in its docs while a cut-off silently turned rotations under 0.15 deg into a shift; the goal sat at 2 although every number the tool controls was right (levelled to 0.01 deg).
+- Why not right the first time: round 2's cut-off guarded against blurring a level page; it was checked on pages that are tilted by 0 or by whole degrees, never on a reference that is slightly crooked.
+- Next time: when a registration angle is dropped, log it. Any cut-off in a comparison step gets a test at both sides of it (0.12 deg reference here); when a product agent claims a harness penalty, print the registration angle per page next to the SSIM first.
