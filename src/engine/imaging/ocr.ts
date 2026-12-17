@@ -15,9 +15,9 @@ import { renderPageToCanvas } from '../platform/render';
 import type { Platform } from '../platform/types';
 import { xyCutSplitter, type ColumnSplitter } from './columns';
 import { canvasToGray, cropGray, grayToCanvas, histogram, padGray, resizeGray, type GrayImage, type Rect } from './gray';
-import { despeckle, medianGlyphHeight, normalizeBackground, rotateGray, speckleLimit, suppressBleed } from './ops';
+import { despeckle, medianGlyphHeight, normalizeBackground, rotateGray, shearGray, speckleLimit, suppressBleed } from './ops';
 import { correctWords } from './postcorrect';
-import { estimateSkew } from './skew';
+import { estimateShear, estimateSkew } from './skew';
 
 export interface EnhancedOcrOptions {
   /** Render resolution for the working image. Default: 300, lowered so the page is at most 3000 px wide (broadsheet scans are about 200 dpi at source; reading them at 200 measured better than 300). */
@@ -30,6 +30,10 @@ export interface EnhancedOcrOptions {
   minSkewDeg?: number;
   /** Column finder; false reads the whole page as one block. Default `xyCutSplitter()`. */
   columns?: ColumnSplitter | false;
+  /** Straighten sideways drift of the columns before finding them. Default true. */
+  deshear?: boolean;
+  /** Smallest drift (pixels sideways per pixel down) that is corrected. Default 0.002. */
+  minShear?: number;
   /** Median glyph height (px) the reader should see. Default 22; smaller print is scaled up. */
   targetGlyphPx?: number;
   /** Most the print is enlarged. Default 2.5. */
@@ -146,8 +150,17 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
   else if (work === gray) work = { ...gray, data: new Uint8Array(gray.data) };
   if (options.despeckle) despeckle(work, speckleLimit(dpi));
 
-  // 3. blocks
+  // 3. blocks. Scanned columns often drift sideways down the page while the lines stay level;
+  // straighten that so the gutters line up (words are mapped back below).
   const splitter = options.columns === false ? undefined : options.columns ?? xyCutSplitter();
+  let shear = 0;
+  if (splitter && options.deshear !== false) {
+    const sh = estimateShear(work);
+    if (Math.abs(sh.slope) >= (options.minShear ?? 0.002) && sh.confidence > 1.15) {
+      shear = sh.slope;
+      work = shearGray(work, shear);
+    }
+  }
   const rects: Rect[] = (splitter ? splitter.split(work) : [{ x: 0, y: 0, w: work.width, h: work.height }]).flatMap(r => chunkTall(work, r, options.maxChunkIn ?? 1.5));
 
   // 4. read each block
@@ -155,7 +168,9 @@ export async function ocrGrayEnhanced(service: OcrService, platform: Platform, g
   const sinA = Math.sin((skew * Math.PI) / 180);
   const cxPt = ((work.width - 1) / 2) * k;
   const cyPt = ((work.height - 1) / 2) * k;
-  const toOriginal = (x: number, y: number): [number, number] => {
+  const shearCy = ((work.height - 1) / 2) * k;
+  const toOriginal = (x0: number, y: number): [number, number] => {
+    const x = x0 + shear * (y - shearCy);
     if (skew === 0) return [x, y];
     const dx = x - cxPt;
     const dy = y - cyPt;

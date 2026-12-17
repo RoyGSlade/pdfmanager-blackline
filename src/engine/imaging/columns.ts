@@ -27,6 +27,8 @@ export interface XyCutOptions {
   separateHeadlines?: boolean;
   /** Bands shorter than this (inches) are never split into columns, so headlines stay whole. Default 1.2. */
   minColumnHeightIn?: number;
+  /** A column-wide dip counts as a gutter when its ink is at most this share of the median text density of the region. Default 0.6. */
+  valleyRatio?: number;
 }
 
 /** Bilevel copy of the page (0 ink, 255 paper) with column rules and borders erased. */
@@ -36,7 +38,7 @@ function binarizeWithoutRules(page: GrayImage): GrayImage {
   for (let i = 0; i < bin.length; i++) bin[i] = page.data[i] <= thr ? 0 : 255;
   const out = { ...page, data: bin };
   // Rules (column lines, borders) are not text; erase any run longer than 1.2 inch.
-  eraseRules(out, Math.round(page.dpi * 1.2), 128);
+  eraseRules(out, Math.round(page.dpi * 1.2), 128, { gap: Math.max(2, Math.round(page.dpi / 60)), wobble: 1 });
   return out;
 }
 
@@ -135,6 +137,7 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
   const blankShare = options.blankShare ?? 0.07;
   const minColumnHeightIn = options.minColumnHeightIn ?? 1.2;
   const minAreaSqIn = options.minAreaSqIn ?? 0.02;
+  const valleyRatio = options.valleyRatio ?? 0.6;
   return {
     split(page) {
       const bin = binarizeWithoutRules(page);
@@ -177,9 +180,17 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
         const height = y1 - y0;
         const tryAxis = (axis: 'x' | 'y'): boolean => {
           if (axis === 'x' && height * cellIn < minColumnHeightIn) return false;
+          // Gutters of a scanned page are rarely empty: rules, specks and headlines that
+          // cross them leave some ink. For columns also accept a clear valley, far below
+          // the typical text density of the region.
+          let colLimit = blankShare * height;
+          if (axis === 'x') {
+            const sorted = c.filter(n => n > 0).sort((a, b) => a - b);
+            if (sorted.length >= 20) colLimit = Math.max(colLimit, valleyRatio * sorted[Math.floor(sorted.length / 2)]);
+          }
           const blank = axis === 'y'
             ? r.map(n => n <= blankShare * width)
-            : c.map(n => n <= blankShare * height);
+            : c.map(n => n <= colLimit);
           const runs = blankRuns(blank, axis === 'y' ? minRow : minGutter);
           if (runs.length === 0) return false;
           let from = 0;
@@ -194,7 +205,21 @@ export function xyCutSplitter(options: XyCutOptions = {}): ColumnSplitter {
           return true;
         };
         // Prefer the axis we did not just cut on; fall back to the other.
-        const order: Array<'x' | 'y'> = lastAxis === 'y' ? ['x', 'y'] : ['y', 'x'];
+        let order: Array<'x' | 'y'> = lastAxis === 'y' ? ['x', 'y'] : ['y', 'x'];
+        // A tall multi-column region (newspaper page) has text lines whose gaps line up across
+        // columns, so a horizontal cut first would slice it into bands too short to split into
+        // columns, and lines of neighbouring columns would be read as one line. When the
+        // horizontal cut leaves mostly short bands, cut the columns first.
+        if (order[0] === 'y' && height * cellIn >= minColumnHeightIn * 2 && width * cellIn >= 2.5) {
+          const runs = blankRuns(r.map(n => n <= blankShare * width), minRow);
+          let from = 0;
+          let shortRows = 0;
+          const bounds: Array<[number, number]> = [];
+          for (const [s0, e0] of runs) { bounds.push([from, s0]); from = e0; }
+          bounds.push([from, r.length]);
+          for (const [a, b] of bounds) if ((b - a) * cellIn < minColumnHeightIn) shortRows += Math.max(0, b - a);
+          if (runs.length > 0 && shortRows > 0.5 * height) order = ['x', 'y'];
+        }
         for (const axis of order) if (tryAxis(axis)) return;
         leaves.push([x0, y0, x1, y1]);
       };

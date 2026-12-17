@@ -280,7 +280,7 @@ export function medianGlyphHeight(g: GrayImage, thr = 128): number {
  * horizontal or vertical run of ink at least `minRun` pixels long is painted
  * white. Used on the copy that is analysed for gutters, not on pixels that are OCR'd.
  */
-export function eraseRules(g: GrayImage, minRun: number, thr = 128): GrayImage {
+export function eraseRules(g: GrayImage, minRun: number, thr = 128, vertical: { gap?: number; wobble?: number } = {}): GrayImage {
   const { width: w, height: h, data } = g;
   for (let y = 0; y < h; y++) {
     let run = 0;
@@ -292,17 +292,58 @@ export function eraseRules(g: GrayImage, minRun: number, thr = 128): GrayImage {
       }
     }
   }
+  // Scanned rules are not perfectly straight or unbroken: follow a rule that
+  // wobbles by `wobble` pixels sideways and has gaps of up to `gap` pixels.
+  const gap = vertical.gap ?? 0;
+  const wobble = vertical.wobble ?? 0;
+  const dark = (x: number, y: number) => {
+    for (let dx = -wobble; dx <= wobble; dx++) {
+      const xx = x + dx;
+      if (xx >= 0 && xx < w && data[y * w + xx] < thr) return true;
+    }
+    return false;
+  };
   for (let x = 0; x < w; x++) {
-    let run = 0;
+    let start = -1;
+    let last = -1;
     for (let y = 0; y <= h; y++) {
-      if (y < h && data[y * w + x] < thr) run++;
-      else {
-        if (run >= minRun) for (let k = y - run; k < y; k++) data[k * w + x] = 255;
-        run = 0;
+      if (y < h && dark(x, y)) {
+        if (start < 0) start = y;
+        last = y;
+      } else if (start >= 0 && (y >= h || y - last > gap + 1)) {
+        if (last - start + 1 >= minRun) {
+          for (let k = start; k <= last; k++) for (let dx = -wobble; dx <= wobble; dx++) {
+            const xx = x + dx;
+            if (xx >= 0 && xx < w && data[k * w + xx] < thr) data[k * w + xx] = 255;
+          }
+        }
+        start = -1;
       }
     }
   }
   return g;
+}
+
+/**
+ * Shears the page sideways: output pixel (x, y) reads the source at
+ * (x + slope * (y - cy), y). Rows keep their height, so text lines stay level.
+ */
+export function shearGray(g: GrayImage, slope: number, fill = 255): GrayImage {
+  if (Math.abs(slope) < 1e-6) return g;
+  const { width: w, height: h } = g;
+  const out = createGray(w, h, g.dpi, fill);
+  const cy = (h - 1) / 2;
+  for (let y = 0; y < h; y++) {
+    const shift = slope * (y - cy);
+    const base = Math.floor(shift);
+    const fr = shift - base;
+    for (let x = 0; x < w; x++) {
+      const sx = x + base;
+      if (sx < 0 || sx + 1 >= w) continue;
+      out.data[y * w + x] = Math.round(g.data[y * w + sx] * (1 - fr) + g.data[y * w + sx + 1] * fr);
+    }
+  }
+  return out;
 }
 
 /** Bilinear rotation about the centre, same canvas size, corners filled with `fill`. Positive `deg` turns the content counter-clockwise on screen. */
