@@ -82,13 +82,19 @@ export function detectRunningParts(pages: readonly ReflowPage[], options: { zone
   const cands: Cand[] = [];
   let pageNumbers = 0;
   pages.forEach((p, pi) => {
-    const lines = p.blocks.filter(b => b.type !== 'figure').flatMap(b => b.lines).sort((a, b) => a.box.y - b.box.y);
+    const real = p.blocks.filter(b => b.type !== 'figure');
+    const lines = real.flatMap(b => b.lines).sort((a, b) => a.box.y - b.box.y);
     if (!lines.length) return;
+    // outside the edge zone only a line that stands alone (a slide footer) can be a running head
+    const lone = new Set<Line>(real.filter(b => b.lines.length === 1).flatMap(b => b.lines));
     // repetition is looked for in a wide band (slides keep footers well above the edge); bare numbers only near the edge
     const wide = Math.max(zone, 0.22);
-    const top = lines.filter(l => l.box.y + l.box.h / 2 < p.height * wide).slice(0, 3);
-    const bottom = lines.filter(l => l.box.y + l.box.h / 2 > p.height * (1 - wide)).slice(-3);
     const near = (l: Line) => l.box.y + l.box.h / 2 < p.height * zone || l.box.y + l.box.h / 2 > p.height * (1 - zone);
+    // a numbered step or a sentence-final paragraph is content, even if it repeats
+    const content = (l: Line) => /^(\d{1,3}[.)]|[a-z][.)]|\(\w{1,2}\))\s/.test(l.text.trim()) || /^(WARNING|CAUTION|NOTE)\b/.test(l.text.trim());
+    const eligible = (l: Line) => (near(l) || lone.has(l)) && !(content(l) && !near(l));
+    const top = lines.filter(l => l.box.y + l.box.h / 2 < p.height * wide && eligible(l)).slice(0, 3);
+    const bottom = lines.filter(l => l.box.y + l.box.h / 2 > p.height * (1 - wide) && eligible(l)).slice(-3);
     for (const l of top) cands.push({ page: pi, line: l, zone: 'top', key: headKey(l.text), y: (l.box.y + l.box.h / 2) / p.height });
     for (const l of bottom) cands.push({ page: pi, line: l, zone: 'bottom', key: headKey(l.text), y: (l.box.y + l.box.h / 2) / p.height });
     // bare page numbers in either zone go regardless of repetition
