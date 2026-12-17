@@ -22,7 +22,7 @@ def run(ctx):
         src = ctx.pdf(f["filename"])
         flat = ctx.outdir / f"flat-{f['filename']}"
         F.flatten_form(src, flat)
-        r = ctx.cli("FORM-03", flat, pages=ctx.page_count(src), tag=f["filename"][:12])
+        r = ctx.cli("FORM-03", flat, pages=ctx.page_count(src), tag=ctx.tag(f["filename"], 12))
         got = pairs(U.load_json(r.out))
         for it in f["items"]:
             n += 1

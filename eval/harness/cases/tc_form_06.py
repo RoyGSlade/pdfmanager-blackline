@@ -12,7 +12,7 @@ def run(ctx):
         src = ctx.pdf(name)
         filled = ctx.outdir / f"filled-{name}"
         values = F.fill_with_pypdf(src, filled, limit=40)
-        r = ctx.cli("FORM-06", filled, pages=ctx.page_count(src), tag=name[:12])
+        r = ctx.cli("FORM-06", filled, pages=ctx.page_count(src), tag=ctx.tag(name, 12))
         rep = F.acroform_report(r.out)
         remaining += rep["fields"]
         text = re.sub(r"\s+", "", U.pdftotext(r.out) + " ".join(U.text_layer_pages(r.out)))

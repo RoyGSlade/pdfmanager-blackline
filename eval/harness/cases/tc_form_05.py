@@ -18,7 +18,7 @@ def run(ctx):
     for name in FILES:
         src = ctx.pdf(name)
         n = ctx.page_count(src)
-        r = ctx.cli("FORM-05", src, pages=n, tag=name[:12])
+        r = ctx.cli("FORM-05", src, pages=n, tag=ctx.tag(name, 12))
         m = ctx.page_count(r.out)
         counts.append(m == n)
         for p in range(1, min(n, m, 4) + 1):

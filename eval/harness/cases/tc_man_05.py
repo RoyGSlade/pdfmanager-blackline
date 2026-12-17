@@ -35,13 +35,13 @@ def run(ctx):
         pages = R.limit_pages(R.pages_of(items), 8)
         sub, mp = ctx.subset(f["filename"], pages)                       # the clean original
         dg = G.degraded_scan(ctx.cache, sub, recipe="skew3-speckle", dpi=200, quality=90, skew=True, speckle=True)
-        r = ctx.cli("MAN-05", dg, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("MAN-05", dg, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         s, a = measure(sub, r.out, items, mp)
         s0, a0 = measure(sub, dg, items, mp)
         ss += s; resid += a; base += s0; resid_in += a0
         ratios.append(r.out.stat().st_size / dg.stat().st_size)
         # secondary: the unchanged original must pass through untouched, captions must survive
-        r2 = ctx.cli("MAN-05", sub, pages=len(pages), tag="pt-" + f["filename"][:16], passthrough=True)
+        r2 = ctx.cli("MAN-05", sub, pages=len(pages), tag="pt-" + ctx.tag(f["filename"], 16), passthrough=True)
         in_text = [M.norm_text(t, True) for t in U.text_layer_pages(sub)]
         out_text = [M.norm_text(t, True) for t in U.text_layer_pages(r2.out)]
         for it in items:

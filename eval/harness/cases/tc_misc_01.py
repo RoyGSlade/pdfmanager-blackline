@@ -73,7 +73,7 @@ def run(ctx):
         items = f["items"]
         pages = R.limit_pages(R.pages_of(items), 12)
         sub, _ = ctx.subset(f["filename"], pages, strip_text=True)
-        r = ctx.cli("MISC-01", sub, pages=len(pages), tag=Path(f["filename"]).stem[:24])
+        r = ctx.cli("MISC-01", sub, pages=len(pages), tag=ctx.tag(f["filename"], 24))
         n += len(items)
         ok += score_entries(items, U.load_json(r.out))
     return ctx.finish("entry_recall", ok / n if n else None, {"entries": n})

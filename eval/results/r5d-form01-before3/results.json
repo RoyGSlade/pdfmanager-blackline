@@ -1,0 +1,94 @@
+{
+ "run_id": "r5d-form01-before3",
+ "generated": "2026-12-17T21:35:01Z",
+ "commit": "973ecf0",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 12,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r5d-form01-before3",
+   "goal_id": "FORM-01",
+   "test_case_id": "TC-FORM-01",
+   "score": 4,
+   "status": "Passed",
+   "metric_name": "field_f1",
+   "metric_value": 0.886326,
+   "latency_sec_per_page": 0.484,
+   "notes": "n=278; recall by type text=180/189, checkbox=89/89; precision=0.817629, recall=0.967626, overlap_count=0, acroform_valid=1",
+   "n": 278,
+   "low_n": false,
+   "secondary": {
+    "precision": 0.817629,
+    "recall": 0.967626,
+    "overlap_count": 0,
+    "acroform_valid": 1
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "3 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 12,
+   "low_n": "",
+   "percent": 16.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

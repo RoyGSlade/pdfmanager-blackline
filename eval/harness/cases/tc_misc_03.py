@@ -39,7 +39,7 @@ def run(ctx):
         items = f["items"]
         pages = R.limit_pages(R.pages_of(items), 10)
         sub, mp = ctx.subset(f["filename"], pages, strip_text=True)
-        r = ctx.cli("MISC-03", sub, pages=len(pages), tag=f["filename"][:20])
+        r = ctx.cli("MISC-03", sub, pages=len(pages), tag=ctx.tag(f["filename"], 20))
         groups = flatten(U.load_json(r.out))
         if not groups:
             raise Failed("no groups in output")

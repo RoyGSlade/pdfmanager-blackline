@@ -122,6 +122,7 @@ class Ctx:
         self.work_checks: list[tuple[bool, str]] = []   # explicit did_work verdicts a test gives (replace the generic ones)
         self.files_used: set[str] = set()
         self._stems: set[str] = set()       # output stems used by this test (see unique_stem)
+        self._stem_inputs: dict[str, str] = {}   # requested stem -> input file name (collision guard in cli)
 
     def begin(self, goal_id: str, tc: str):
         self.goal_id, self.tc = goal_id, tc
@@ -227,6 +228,12 @@ class Ctx:
         used.add(cand)
         return cand
 
+    @staticmethod
+    def tag(name: str, n: int = 20) -> str:
+        """Review round 5d: output-name tag for an input file. The first n characters of the name plus a short hash of the WHOLE name, so two
+        files that share a prefix (sim_christian-heritage_...) can never map to one output name. Never build a tag as name[:n] alone."""
+        return f"{Path(name).name[:n]}-{hashlib.sha1(Path(name).name.encode()).hexdigest()[:6]}"
+
     def cli(self, key: str, input: Path | None = None, out_name: str | None = None, pages: int | None = None,
             timeout: int | None = None, check: bool = True, passthrough: bool = False, **fmt: Any) -> CliResult:
         """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails.
@@ -237,6 +244,11 @@ class Ctx:
         if self._cli_ok is False:
             raise Blocked("npm run cli is not available")
         stem = out_name or (self.tc + (("-" + str(fmt.get("tag"))) if fmt.get("tag") else ""))
+        if input is not None and stem in self._stem_inputs and self._stem_inputs[stem] != Path(input).name:
+            # Review round 5d: unique_stem below used to hide this silently; a case that gives two inputs one name is a harness bug.
+            raise Failed(f"harness: inputs {self._stem_inputs[stem]!r} and {Path(input).name!r} map to one output name {stem!r}; build the tag with Ctx.tag()")
+        if input is not None:
+            self._stem_inputs.setdefault(stem, Path(input).name)
         stem = self.unique_stem(stem, input)
         out = None
         outdir = self.outdir / f"{stem}.d"

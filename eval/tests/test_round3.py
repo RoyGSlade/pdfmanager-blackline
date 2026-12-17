@@ -46,6 +46,7 @@ def test_man01_callout_check_reads_the_normalised_window(tmp_path, monkeypatch):
                                                   "callouts": [{"type": "NOTE", "text_start": "If the machine gun is on mount M32", "page": 1}]}]}]}
     out = tmp_path / "o.md"; out.write_text(text)
     ctx = type("C", (), {})()
+    ctx.tag = core.Ctx.tag
     monkeypatch.setattr(T.R, "gt_files", lambda c, k: gt["files"])
     monkeypatch.setattr(T.R, "limit_pages", lambda p, n: p)
     ctx.subset = lambda n, p, strip_text=False: (tmp_path / "s.pdf", {1: 1})

@@ -11,7 +11,7 @@ def run(ctx):
         src = ctx.pdf(name)
         flat = ctx.outdir / f"flat-{name}"
         F.flatten_form(src, flat)
-        r = ctx.cli("FORM-02", flat, pages=ctx.page_count(src), tag=name[:12])
+        r = ctx.cli("FORM-02", flat, pages=ctx.page_count(src), tag=ctx.tag(name, 12))
         wd = ctx.outdir / f"rt-{name[:12]}"
         rt = F.browser_roundtrip(r.out, wd)
         if not rt["plan"] and not rt["checks"]:
