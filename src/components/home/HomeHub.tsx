@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowUpRight, FileText, FolderOpen, LockKeyhole } from 'lucide-react';
+import { ArrowUpRight, FileText, FolderOpen, LockKeyhole, Wrench } from 'lucide-react';
 import { useEditor } from '../../context/EditorContext';
 import { SAMPLE_PRESETS } from '../../fixtures/samplePdfs';
 
@@ -11,9 +11,10 @@ const SAMPLE_LABELS: Record<string, string> = {
 
 interface HomeHubProps {
   onOpenPrivacy: () => void;
+  onOpenTools?: () => void;
 }
 
-export function HomeHub({ onOpenPrivacy }: HomeHubProps) {
+export function HomeHub({ onOpenPrivacy, onOpenTools }: HomeHubProps) {
   const { openDocumentFromFile, loadSample } = useEditor();
   const [isDragging, setIsDragging] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
@@ -60,6 +61,12 @@ export function HomeHub({ onOpenPrivacy }: HomeHubProps) {
             <span aria-hidden="true" className="underplain-mark">U</span>
             underplain
           </span>
+          {onOpenTools && (
+            <button type="button" className="underplain-privacy" onClick={onOpenTools}>
+              <Wrench aria-hidden="true" size={15} />
+              Tools
+            </button>
+          )}
           <button type="button" className="underplain-privacy" onClick={onOpenPrivacy}>
             <LockKeyhole aria-hidden="true" size={15} />
             Privacy &amp; offline use
