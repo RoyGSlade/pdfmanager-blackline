@@ -81,9 +81,10 @@ function boxMeanOf(g: GrayImage, radius: number, f: (v: number) => number): Floa
  * Estimates the paper colour at every pixel (so stains and vignetting can be
  * divided out) as a smooth surface through the bright tile percentiles, then
  * sets paper to 255 and keeps ink contrast. Pure paper pages come out
- * unchanged; microfilm with a gray cast comes out white.
+ * unchanged; microfilm with a gray cast comes out white. Paper darker than
+ * `floor` is never brightened past that level (a dark cover stays dark).
  */
-export function normalizeBackground(g: GrayImage, tile = 64): GrayImage {
+export function normalizeBackground(g: GrayImage, tile = 64, floor = 40): GrayImage {
   const tw = Math.max(1, Math.ceil(g.width / tile));
   const th = Math.max(1, Math.ceil(g.height / tile));
   const bg = new Float32Array(tw * th);
@@ -136,7 +137,7 @@ export function normalizeBackground(g: GrayImage, tile = 64): GrayImage {
       const wx = fx - ix;
       const ix2 = Math.min(tw - 1, ix + 1);
       const b = (smooth[iy * tw + ix] * (1 - wx) + smooth[iy * tw + ix2] * wx) * (1 - wy) + (smooth[iy2 * tw + ix] * (1 - wx) + smooth[iy2 * tw + ix2] * wx) * wy;
-      const v = (g.data[y * g.width + x] * 255) / Math.max(40, b);
+      const v = (g.data[y * g.width + x] * 255) / Math.max(floor, b);
       out.data[y * g.width + x] = v > 255 ? 255 : v;
     }
   }
@@ -254,6 +255,56 @@ export function despeckle(g: GrayImage, maxArea: number, thr = 128): GrayImage {
   return g;
 }
 
+/**
+ * Removes salt-and-pepper noise at the resolution it was made at: a pixel that
+ * differs by more than `margin` from at least `need` of its 8 neighbours in the
+ * same direction (all of them darker, or all lighter) is replaced by the
+ * median of its neighbours. Lines, edges and dots of two pixels or more are
+ * untouched because their neighbours include pixels like themselves.
+ * Mutates and returns `g`.
+ */
+export function removeImpulseNoise(g: GrayImage, margin = 70, need = 7): GrayImage {
+  impulsePass(g, margin, need, true);
+  return g;
+}
+
+/** Share of pixels `removeImpulseNoise` would change (0..1); the image is not modified. */
+export function impulseNoiseFraction(g: GrayImage, margin = 100, need = 8): number {
+  return impulsePass(g, margin, need, false) / Math.max(1, g.width * g.height);
+}
+
+function impulsePass(g: GrayImage, margin: number, need: number, apply: boolean): number {
+  const { width: w, height: h } = g;
+  if (w < 3 || h < 3) return 0;
+  let changed = 0;
+  const src = g.data.slice();
+  const d = g.data;
+  const nb = new Int32Array(8);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const v = src[i];
+      const a = src[i - w - 1], b = src[i - w], c = src[i - w + 1], l = src[i - 1], r = src[i + 1], e = src[i + w - 1], f = src[i + w], k = src[i + w + 1];
+      let lighter = 0, darker = 0;
+      if (a - v > margin) lighter++; else if (v - a > margin) darker++;
+      if (b - v > margin) lighter++; else if (v - b > margin) darker++;
+      if (c - v > margin) lighter++; else if (v - c > margin) darker++;
+      if (l - v > margin) lighter++; else if (v - l > margin) darker++;
+      if (r - v > margin) lighter++; else if (v - r > margin) darker++;
+      if (e - v > margin) lighter++; else if (v - e > margin) darker++;
+      if (f - v > margin) lighter++; else if (v - f > margin) darker++;
+      if (k - v > margin) lighter++; else if (v - k > margin) darker++;
+      if (lighter < need && darker < need) continue;
+      nb[0] = a; nb[1] = b; nb[2] = c; nb[3] = l; nb[4] = r; nb[5] = e; nb[6] = f; nb[7] = k;
+      changed++;
+      if (!apply) continue;
+      nb.sort();
+      d[i] = (nb[3] + nb[4]) >> 1;
+    }
+  }
+  return changed;
+}
+
 /** Speckle area limit (pixels) for a render at `dpi`: about a 0.007 inch square, scaled. */
 export function speckleLimit(dpi: number): number {
   const side = Math.max(1, (dpi * 0.011));
@@ -346,35 +397,51 @@ export function shearGray(g: GrayImage, slope: number, fill = 255): GrayImage {
   return out;
 }
 
-/** Bilinear rotation about the centre, same canvas size, corners filled with `fill`. Positive `deg` turns the content counter-clockwise on screen. */
-export function rotateGray(g: GrayImage, deg: number, fill = 255): GrayImage {
+/**
+ * Rotation about the centre, same canvas size, corners filled with `fill`.
+ * Positive `deg` turns the content counter-clockwise on screen.
+ * Bilinear sampling by default (fast, fine for OCR); `cubic` uses Catmull-Rom,
+ * which keeps thin strokes crisp when the pixels are kept as the output.
+ */
+export function rotateGray(g: GrayImage, deg: number, fill = 255, cubic = false): GrayImage {
   if (Math.abs(deg) < 1e-4) return g;
   const rad = (deg * Math.PI) / 180;
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   const { width: w, height: h } = g;
+  const src = g.data;
   const cx = (w - 1) / 2;
   const cy = (h - 1) / 2;
   const out = createGray(w, h, g.dpi, fill);
+  const dst = out.data;
   for (let y = 0; y < h; y++) {
     const dy = y - cy;
-    for (let x = 0; x < w; x++) {
-      const dx = x - cx;
-      // Inverse map: where in the source does this output pixel come from?
-      const sx = cos * dx - sin * dy + cx;
-      const sy = sin * dx + cos * dy + cy;
+    // Inverse map: where in the source does this output pixel come from? (sx, sy) advance by (cos, sin) per output x.
+    let sx = cos * (0 - cx) - sin * dy + cx;
+    let sy = sin * (0 - cx) + cos * dy + cy;
+    for (let x = 0; x < w; x++, sx += cos, sy += sin) {
       if (sx < 0 || sy < 0 || sx > w - 1 || sy > h - 1) continue;
-      const x0 = Math.floor(sx);
-      const y0 = Math.floor(sy);
-      const x1 = Math.min(w - 1, x0 + 1);
-      const y1 = Math.min(h - 1, y0 + 1);
+      const x0 = sx | 0;
+      const y0 = sy | 0;
       const fx = sx - x0;
       const fy = sy - y0;
-      const a = g.data[y0 * w + x0];
-      const b = g.data[y0 * w + x1];
-      const c = g.data[y1 * w + x0];
-      const d = g.data[y1 * w + x1];
-      out.data[y * w + x] = Math.round((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy);
+      if (!cubic || x0 < 1 || y0 < 1 || x0 > w - 3 || y0 > h - 3) {
+        const x1 = x0 + 1 < w ? x0 + 1 : x0;
+        const y1 = y0 + 1 < h ? y0 + 1 : y0;
+        const a = src[y0 * w + x0], b = src[y0 * w + x1], c = src[y1 * w + x0], d = src[y1 * w + x1];
+        dst[y * w + x] = ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy + 0.5) | 0;
+        continue;
+      }
+      const fx2 = fx * fx, fx3 = fx2 * fx, fy2 = fy * fy, fy3 = fy2 * fy;
+      const wx0 = (-fx3 + 2 * fx2 - fx) / 2, wx1 = (3 * fx3 - 5 * fx2 + 2) / 2, wx2 = (-3 * fx3 + 4 * fx2 + fx) / 2, wx3 = (fx3 - fx2) / 2;
+      const wy0 = (-fy3 + 2 * fy2 - fy) / 2, wy1 = (3 * fy3 - 5 * fy2 + 2) / 2, wy2 = (-3 * fy3 + 4 * fy2 + fy) / 2, wy3 = (fy3 - fy2) / 2;
+      let i = (y0 - 1) * w + x0 - 1;
+      const r0 = wx0 * src[i] + wx1 * src[i + 1] + wx2 * src[i + 2] + wx3 * src[i + 3]; i += w;
+      const r1 = wx0 * src[i] + wx1 * src[i + 1] + wx2 * src[i + 2] + wx3 * src[i + 3]; i += w;
+      const r2 = wx0 * src[i] + wx1 * src[i + 1] + wx2 * src[i + 2] + wx3 * src[i + 3]; i += w;
+      const r3 = wx0 * src[i] + wx1 * src[i + 1] + wx2 * src[i + 2] + wx3 * src[i + 3];
+      const v = wy0 * r0 + wy1 * r1 + wy2 * r2 + wy3 * r3;
+      dst[y * w + x] = v < 0 ? 0 : v > 255 ? 255 : (v + 0.5) | 0;
     }
   }
   return out;

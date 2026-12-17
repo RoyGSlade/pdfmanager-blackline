@@ -16,14 +16,14 @@ import type { Platform, PlatformCanvas } from '../platform/types';
 import { renderPageToCanvas } from '../platform/render';
 import { pagesWithVisibleText } from '../searchable';
 import { dropUnreachable } from '../searchable';
-import { canvasToGray, grayToCanvas, histogram, type GrayImage, type Rect } from './gray';
-import { normalizeBackground, rotateGray } from './ops';
-import { estimateSkew } from './skew';
+import { canvasToGray, cropGray, grayToCanvas, histogram, type GrayImage, type Rect } from './gray';
+import { despeckle, impulseNoiseFraction, normalizeBackground, removeImpulseNoise, rotateGray, speckleLimit } from './ops';
+import { estimateSkew, refineSkew } from './skew';
 
 export interface CleanOptions {
   /** Render resolution of re-rastered pages. Default 300. */
   dpi?: number;
-  /** Pages straighter than this many degrees are left untouched. Default 1.5 (smaller skews are barely visible and every resample costs fidelity). */
+  /** Pages straighter than this many degrees are left untouched. Default 1 (under a degree is barely visible and within the natural tilt of most scans; every resample costs a little fidelity). */
   minSkewDeg?: number;
   /** Largest skew searched, degrees. Default 6. */
   maxSkewDeg?: number;
@@ -68,16 +68,21 @@ export function findFigureRegions(g: GrayImage, minAreaIn = 0.6): Rect[] {
   const flag = new Uint8Array(tw * th);
   for (let ty = 0; ty < th; ty++) {
     for (let tx = 0; tx < tw; tx++) {
-      let mid = 0, ink = 0, n = 0;
+      let mid = 0, ink = 0, n = 0, flips = 0;
       for (let y = ty * tile; y < Math.min(g.height, (ty + 1) * tile); y++) {
+        let prev = -1;
         for (let x = tx * tile; x < Math.min(g.width, (tx + 1) * tile); x++) {
           const v = g.data[y * g.width + x];
           n++;
           if (v < 200) ink++;
           if (v > 45 && v < 210) mid++;
+          const dark = v < 128 ? 1 : 0;
+          if (prev >= 0 && dark !== prev) flips++;
+          prev = dark;
         }
       }
-      if (n > 0 && ink / n > 0.25 && mid / n > 0.3) flag[ty * tw + tx] = 1;
+      // Continuous tone (mid grays) or a halftone (dense ink that flips black/white about every third pixel; text flips far less).
+      if (n > 0 && ink / n > 0.25 && (mid / n > 0.3 || (ink / n < 0.9 && flips / n > 0.3))) flag[ty * tw + tx] = 1;
     }
   }
   // Connected tile groups -> boxes
@@ -113,7 +118,7 @@ function isNearlyBilevel(g: GrayImage): boolean {
   return mid / g.data.length < 0.12;
 }
 
-function packBits(g: GrayImage, thr = 128): Uint8Array {
+function packBits(g: GrayImage, thr = 128, skip: Rect[] = []): Uint8Array {
   const rowBytes = Math.ceil(g.width / 8);
   const out = new Uint8Array(rowBytes * g.height);
   for (let y = 0; y < g.height; y++) {
@@ -121,28 +126,64 @@ function packBits(g: GrayImage, thr = 128): Uint8Array {
       if (g.data[y * g.width + x] >= thr) out[y * rowBytes + (x >> 3)] |= 0x80 >> (x & 7);
     }
   }
+  // Figure boxes are drawn from their own gray image on top: leave them paper-white here.
+  for (const r of skip) {
+    for (let y = Math.max(0, r.y); y < Math.min(g.height, r.y + r.h); y++) {
+      for (let x = Math.max(0, r.x); x < Math.min(g.width, r.x + r.w); x++) out[y * rowBytes + (x >> 3)] |= 0x80 >> (x & 7);
+    }
+  }
   return out;
+}
+
+/** Colour components of a JPEG (1 gray, 3 colour), read from its SOF marker. Encoders that draw from an RGBA canvas write 3. */
+export function jpegComponents(jpeg: Uint8Array): number {
+  let i = 2;
+  while (i + 9 < jpeg.length) {
+    if (jpeg[i] !== 0xff) { i++; continue; }
+    const m = jpeg[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return jpeg[i + 9];
+    i += 2 + ((jpeg[i + 2] << 8) | jpeg[i + 3]);
+  }
+  return 3;
+}
+
+function padRect(r: Rect, g: GrayImage, pad: number): Rect {
+  const x0 = Math.max(0, r.x - pad), y0 = Math.max(0, r.y - pad);
+  const x1 = Math.min(g.width, r.x + r.w + pad), y1 = Math.min(g.height, r.y + r.h + pad);
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
 const N = (s: string) => PDFName.of(s);
 
-function pageImages(doc: PDFDocument, pageIndex: number): number {
+interface ImageInfo { width: number; height: number; bilevel: boolean }
+
+/** Images on a page: count (a form XObject counts as 2 so the page is treated as layered) and, for a single image, how it is stored. */
+function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?: ImageInfo } {
   const page = doc.getPage(pageIndex);
   const res = page.node.Resources();
   const xo = res?.lookup(N('XObject'));
-  if (!(xo instanceof PDFDict)) return 0;
+  if (!(xo instanceof PDFDict)) return { count: 0 };
   let n = 0;
+  let info: ImageInfo | undefined;
   for (const [, v] of xo.entries()) {
     const o = v instanceof PDFRef ? doc.context.lookup(v) : v;
-    if (o instanceof PDFStream && o.dict.get(N('Subtype'))?.toString() === '/Image') n++;
-    else if (o instanceof PDFStream) n += 2; // a form XObject: treat the page as layered
+    if (o instanceof PDFStream && o.dict.get(N('Subtype'))?.toString() === '/Image') {
+      n++;
+      const get = (k: string) => { const x = o.dict.get(N(k)); const r = x instanceof PDFRef ? doc.context.lookup(x) : x; return r?.toString() ?? ''; };
+      const filter = get('Filter');
+      info = {
+        width: Number(get('Width')) || 0,
+        height: Number(get('Height')) || 0,
+        bilevel: get('BitsPerComponent') === '1' || get('ImageMask') === 'true' || /CCITT|JBIG2/.test(filter),
+      };
+    } else if (o instanceof PDFStream) n += 2; // a form XObject: treat the page as layered
   }
-  return n;
+  return { count: n, info };
 }
 
 export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options: CleanOptions = {}): Promise<CleanResult> {
   const dpi = options.dpi ?? 300;
-  const minSkew = options.minSkewDeg ?? 1.5;
+  const minSkew = options.minSkewDeg ?? 1.0;
   const quality = options.quality ?? 80;
   const visible = await pagesWithVisibleText(pdfBytes);
   const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
@@ -155,42 +196,62 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
       reports.push(rep);
       if (options.pages && !options.pages.includes(n)) continue;
       try {
-        const images = pageImages(doc, i);
+        const { count: images, info } = pageImages(doc, i);
         if (visible[i] || images === 0) { rep.action = 'untouched-vector'; continue; }
         if (images > 1) { rep.action = 'untouched-layered'; continue; }
+        const cropBox = doc.getPage(i).getCropBox();
+        // Render at the scan's own resolution when it is lower than `dpi`: no upsampling blur, less work, smaller output.
+        const native = info && info.width > 0 ? info.width / (cropBox.width / 72) : 0;
+        const pageDpi = native >= 72 && native < dpi * 0.97 ? native : dpi;
         const page = await pdfjsDoc.getPage(n);
-        const canvas = await renderPageToCanvas(platform, page, dpi);
+        const canvas = await renderPageToCanvas(platform, page, pageDpi);
         page.cleanup();
-        let gray = canvasToGray(platform, canvas, dpi);
+        let gray = canvasToGray(platform, canvas, pageDpi);
         const skew = estimateSkew(gray, options.maxSkewDeg ?? 6);
         rep.skewDeg = Math.abs(skew.angle) >= 0.05 && skew.confidence > 1.3 ? skew.angle : 0;
         rep.skewConfidence = Math.round(skew.confidence * 100) / 100;
         rep.figures = findFigureRegions(gray).length;
         if (Math.abs(rep.skewDeg) < minSkew && !options.force) { rep.action = 'untouched-level'; continue; }
         if (doc.getPage(i).getRotation().angle !== 0) { rep.action = 'untouched-skipped'; rep.note = 'rotated page (/Rotate) is not re-rastered'; continue; }
-        const bilevel = isNearlyBilevel(gray);
-        const angle = Math.abs(rep.skewDeg) < minSkew ? 0 : rep.skewDeg;
-        if (angle !== 0) gray = rotateGray(gray, -angle);
-        if (!bilevel) gray = normalizeBackground(gray);
+        const sourceBilevel = info?.bilevel ?? isNearlyBilevel(gray);
+        // Speckle first, at the resolution it was made at (before any resampling smears it).
+        if (sourceBilevel) despeckle(gray, speckleLimit(pageDpi) / 2); else if (impulseNoiseFraction(gray) > 0.001) removeImpulseNoise(gray); // only pages that are measurably speckled: on a clean scan the filter eats real detail
+        let angle = Math.abs(rep.skewDeg) < minSkew ? 0 : rep.skewDeg;
+        if (angle !== 0) angle = refineSkew(gray, angle);
+        rep.skewDeg = angle;
+        if (angle !== 0) gray = rotateGray(gray, -angle, 255, true);
+        if (!sourceBilevel) gray = normalizeBackground(gray, 64, 210);
         const { width, height } = gray;
-        let imgRef: PDFRef;
-        if (bilevel) {
-          const stream = doc.context.flateStream(packBits(gray), { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 1 });
-          imgRef = doc.context.register(stream);
+        const figures = sourceBilevel ? findFigureRegions(gray).map(r => padRect(r, gray, Math.round(pageDpi / 50))) : [];
+        const gimage = async (g: GrayImage): Promise<PDFRef> => {
+          if (!options.encodeJpeg) throw new Error('a JPEG encoder is needed for gray pages');
+          const jpeg = await options.encodeJpeg(grayToCanvas(platform, g), quality);
+          return doc.context.register(PDFRawStream.of(doc.context.obj({ Type: 'XObject', Subtype: 'Image', Width: g.width, Height: g.height, ColorSpace: jpegComponents(jpeg) === 1 ? 'DeviceGray' : 'DeviceRGB', BitsPerComponent: 8, Filter: 'DCTDecode', Length: jpeg.length }) as PDFDict, jpeg));
+        };
+        const xobjects: Record<string, PDFRef> = {};
+        const draws: string[] = [];
+        const pw = cropBox.width;
+        const ph = cropBox.height;
+        if (sourceBilevel) {
+          // Text and line art stay bilevel; photo / halftone boxes are kept as gray JPEG on top.
+          const stream = doc.context.flateStream(packBits(gray, 128, figures), { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 1 });
+          xobjects.ImClean = doc.context.register(stream);
+          draws.push(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${cropBox.x.toFixed(3)} ${cropBox.y.toFixed(3)} cm /ImClean Do Q`);
+          for (let k = 0; k < figures.length; k++) {
+            const r = figures[k];
+            xobjects[`ImFig${k}`] = await gimage(normalizeBackground(cropGray(gray, r), 64, 210));
+            const sx = pw / width, sy = ph / height;
+            draws.push(`q ${(r.w * sx).toFixed(3)} 0 0 ${(r.h * sy).toFixed(3)} ${(cropBox.x + r.x * sx).toFixed(3)} ${(cropBox.y + (height - r.y - r.h) * sy).toFixed(3)} cm /ImFig${k} Do Q`);
+          }
           rep.action = 'rerastered-bilevel';
         } else {
-          if (!options.encodeJpeg) throw new Error('a JPEG encoder is needed for gray pages');
-          const jpeg = await options.encodeJpeg(grayToCanvas(platform, gray), quality);
-          imgRef = doc.context.register(PDFRawStream.of(doc.context.obj({ Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 8, Filter: 'DCTDecode', Length: jpeg.length }) as PDFDict, jpeg));
+          xobjects.ImClean = await gimage(gray);
+          draws.push(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${cropBox.x.toFixed(3)} ${cropBox.y.toFixed(3)} cm /ImClean Do Q`);
           rep.action = 'rerastered-gray';
         }
         const target = doc.getPage(i);
-        const box = target.getCropBox();
-        const pw = box.width;
-        const ph = box.height;
-        const content = doc.context.register(doc.context.flateStream(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${box.x.toFixed(3)} ${box.y.toFixed(3)} cm /ImClean Do Q`));
-        target.node.set(N('Contents'), content);
-        target.node.set(N('Resources'), doc.context.obj({ XObject: { ImClean: imgRef }, ProcSet: ['PDF', 'ImageB', 'ImageC'] }));
+        target.node.set(N('Contents'), doc.context.register(doc.context.flateStream(draws.join('\n'))));
+        target.node.set(N('Resources'), doc.context.obj({ XObject: xobjects, ProcSet: ['PDF', 'ImageB', 'ImageC'] }));
       } catch (e) {
         rep.action = 'failed';
         rep.note = (e as Error).message;

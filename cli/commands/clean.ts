@@ -29,7 +29,7 @@ async function run(ctx: CommandContext, input: string, outPath: string, flags: P
   const spec = stringFlag({ flags }, 'pages');
   const result = await cleanPdf(ctx.platform, bytes, {
     dpi: intFlag(flags, 'dpi', 300, 100, 600),
-    quality: intFlag(flags, 'quality', 80, 10, 100),
+    quality: intFlag(flags, 'quality', 86, 10, 100),
     minSkewDeg: flags['min-skew'] === undefined ? undefined : Number(stringFlag({ flags }, 'min-skew')),
     force: flags.force === true,
     pages: spec ? parsePageRange(spec) : undefined,
