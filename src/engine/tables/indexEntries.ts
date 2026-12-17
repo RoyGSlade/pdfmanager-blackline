@@ -102,6 +102,8 @@ export function splitLineRefs(rawText: string): { text: string; refs: PageRef[];
       const head = noLeader.slice(0, m.index + (m[0].startsWith(m[1]) ? 0 : m[0].indexOf(m[1]))).replace(/[\s.,;:…-]+$/, '').trim();
       const plausible = hadLeader || refs.length > 1 || /[.,;:]\s*$/.test(noLeader.slice(0, m.index + 1)) || /\s/.test(m[0].charAt(0)) || head.length > 0;
       if (plausible && head.length > 0) return { text: head, refs, leader: hadLeader };
+      // The whole line is page references (the list of an entry that wrapped): no text, only refs.
+      if (head.length === 0 && (refs.length > 1 || refs[0].from > 0) && /^[\d\s,;.\-–—OlIS]+$/.test(noLeader)) return { text: '', refs, leader: hadLeader };
     }
   }
   return { text: noLeader.replace(/[\s.,;:…]+$/, '').trim() || noLeader, refs: [], leader: hadLeader };
@@ -146,6 +148,12 @@ export function parseIndexPages(pages: IndexPageInput[]): IndexParse {
         const indent = (line.box.x - margin) / indentStep;
         const { text: head, refs, leader } = splitLineRefs(text);
         const p: Parsed = { text: head, refs, x: line.box.x, h, leader };
+        if (!head && refs.length && current) {
+          // wrapped list of page references belongs to the entry above
+          current.target.pages.push(...refs);
+          current.complete = true;
+          continue;
+        }
         const startsLower = /^[a-z]/.test(head);
         const isIndented = indent >= 0.8;
         if (current && !current.complete && (isIndented || startsLower) && head) {

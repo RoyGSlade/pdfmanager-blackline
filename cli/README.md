@@ -14,6 +14,20 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | --- | --- |
 | `analyze <pdf> [--pages 1-3] [--ocr auto\|force\|off] [--dpi 300] [--psm 3] [--workers N] [--json] [--out file]` | document model: page size, rotation, text layer, OCR words (points, origin top-left) |
 | `batch <command> <dir> --out <dir> [command options]` | runs a command on every PDF in a folder; one result file per PDF plus `run-log.json` |
+| `tables <pdf> [--pages] [--source auto\|text\|ocr] [--out-dir dir]` | finds tables (borderless and ruled, multi-row headers, continued across pages) and writes JSON + one CSV per table |
+| `index <pdf> [--pages] [--dedupe] [--out-dir dir]` | parses an index (entries, sub-entries, page refs, leaders, columns) and groups it A-Z with a duplicate and gap report |
+| `catalog <pdf> [--pages] [--out-dir dir]` | reads numbered catalog items (heading, number, description, price, printed page) |
+| `listing <pdf> [--pages] [--out-dir dir]` | reads dotted-leader listings and census tables into label + numbers rows |
+| `metadata <pdf> [--pages 1-5] [--out-dir dir]` | report metadata: title, authors, report number, date, abstract, figure and table lists |
+| `form-schema <pdf> [--pages] [--out-dir dir]` | form line numbers to labels (IRS 1040 schedules) |
+| `parquet <file.parquet> [--out-dir dir] [--no-text]` | newspaper Parquet shard to page records and structured rows |
+| `schema [record-type] [--out-dir dir]` | prints the JSON Schema of a data output |
+
+The data commands (`tables`, `index`, `catalog`, `listing`, `metadata`, `form-schema`, `parquet`) print JSON to
+stdout, or with `--out-dir` write `<stem>.<command>.json` plus CSV/Markdown files. Every JSON output carries
+`recordType` and `schemaVersion`, is checked against its JSON Schema before it is written (`--no-validate` to skip),
+and is byte-identical across runs. Scans are read by OCR (2 workers by default, `--workers 1-4`); a scan's hidden
+text layer is never used. Full flags and outputs: `docs/rubric/CLI-WP3.md`.
 
 Exit code is 0 only on full success; 1 for failures (damaged PDF, missing
 file, any failed file in a batch); 2 for usage errors. Errors print as one

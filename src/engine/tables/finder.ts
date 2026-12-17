@@ -110,6 +110,10 @@ function findInRegion(region: Region, options: FindOptions): Table[] {
       const runBox = unionBox(lines.slice(i, end + 1).map(l => l.box));
       const wrap = lines[j].words.length <= 8 && gap <= h * 1.1 && lines[j].box.x >= runBox.x - 2 && lines[j].box.x + lines[j].box.w <= runBox.x + runBox.w + 6;
       if (wrap) { end = j; j++; continue; }
+      // Scans leave a few short stray fragments (rule remains, cell wraps) between table rows: look ahead for the next row.
+      let k = j;
+      while (k < lines.length && k - j < 3 && !tabular[k] && lines[k].words.length <= 6) k++;
+      if (k < lines.length && tabular[k] && k > j && lines[k].box.y - (lines[j - 1].box.y + lines[j - 1].box.h) <= h * 5) { end = k; j = k + 1; continue; }
       break;
     }
     runs.push([i, end]);
