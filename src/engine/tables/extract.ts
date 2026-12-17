@@ -1,0 +1,100 @@
+/**
+ * Whole-document table extraction: words from the right source per page,
+ * tables per page, tables that are embedded as pictures inside born-digital
+ * pages (read by OCR of the picture only), and tables continued across pages.
+ */
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { Box, Word } from '../doc/model';
+import { linesOf } from './geometry';
+import { findTables, mergeContinued, type Table } from './finder';
+import { findRuledTables } from './ruled';
+import { getPageWords, imageBoxes, type PageWordsOptions } from './pageWords';
+
+export interface ExtractTablesOptions extends PageWordsOptions {
+  /** 1-based pages to read. Default all. */
+  pages?: number[];
+  /** Read tables that are pictures inside born-digital pages (needs ocrService). Default true. */
+  imageTables?: boolean;
+  /** Join tables continued over pages. Default true. */
+  joinContinued?: boolean;
+  onPage?: (info: PageTableInfo) => void;
+}
+
+export interface PageTableInfo {
+  page: number;
+  source: 'textLayer' | 'ocr';
+  isScan: boolean;
+  wordCount: number;
+  tableCount: number;
+}
+
+export interface TableExtraction {
+  tables: Table[];
+  pages: PageTableInfo[];
+}
+
+function overlap(a: Box, b: Box): number {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+  const h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? (w * h) / Math.min(a.w * a.h, b.w * b.h) : 0;
+}
+
+const CAPTION = /^\s*(table|tab\.)\s+[\dIVXLC]+[A-Za-z]?[.:\s-]/i;
+
+export async function extractTables(doc: PDFDocumentProxy, options: ExtractTablesOptions = {}): Promise<TableExtraction> {
+  const pageNumbers = (options.pages ?? Array.from({ length: doc.numPages }, (_, i) => i + 1)).filter(n => n >= 1 && n <= doc.numPages);
+  const tables: Table[] = [];
+  const infos: PageTableInfo[] = [];
+  const heights: Record<number, number> = {};
+  for (const pageNumber of [...new Set(pageNumbers)].sort((a, b) => a - b)) {
+    const pw = await getPageWords(doc, pageNumber, options);
+    heights[pageNumber] = pw.height;
+    let found = findTables(pw.words, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+    if (pw.rules) {
+      // A grid of ruling lines beats word gaps: ruled tables replace gap-based ones that sit on the same spot.
+      const ruled = findRuledTables(pw.words, pw.rules, { page: pageNumber, pageWidth: pw.width, pageHeight: pw.height });
+      found = [...found.filter(t => !ruled.some(r => overlap(r.box, t.box) > 0.4)), ...ruled];
+    }
+    if (options.imageTables !== false && options.ocrService && pw.source === 'textLayer') {
+      found.push(...(await imageTablesOnPage(doc, pageNumber, pw.words, pw.width, pw.height, options)));
+      found.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+    }
+    tables.push(...found);
+    const info = { page: pageNumber, source: pw.source, isScan: pw.isScan, wordCount: pw.words.length, tableCount: found.length };
+    infos.push(info);
+    options.onPage?.(info);
+  }
+  const joined = options.joinContinued === false ? tables : mergeContinued(tables, heights);
+  return { tables: joined, pages: infos };
+}
+
+/** Pictures with a "Table N" caption right above or below them, no text of their own: read them with OCR. */
+async function imageTablesOnPage(doc: PDFDocumentProxy, pageNumber: number, words: Word[], width: number, height: number, options: ExtractTablesOptions): Promise<Table[]> {
+  const page = await doc.getPage(pageNumber);
+  try {
+    const boxes = (await imageBoxes(page)).filter(b => b.w >= 120 && b.h >= 50 && b.w * b.h < width * height * 0.9);
+    if (!boxes.length) return [];
+    const lines = linesOf(words);
+    const out: Table[] = [];
+    for (const box of boxes) {
+      const inside = words.filter(w => w.box.x >= box.x - 2 && w.box.x + w.box.w <= box.x + box.w + 2 && w.box.y >= box.y - 2 && w.box.y + w.box.h <= box.y + box.h + 2);
+      if (inside.length > 8) continue;
+      const above = lines.filter(l => l.box.y + l.box.h <= box.y + 4 && box.y - (l.box.y + l.box.h) < 40).slice(-2);
+      const below = lines.filter(l => l.box.y >= box.y + box.h - 4 && l.box.y - (box.y + box.h) < 40).slice(0, 2);
+      const cap = [...above, ...below].find(l => CAPTION.test(l.text));
+      if (!cap) continue;
+      const pad = 6;
+      const crop: Box = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), w: Math.min(width, box.w + 2 * pad), h: Math.min(height, box.h + 2 * pad) };
+      const r = await options.ocrService!.ocrPage(page, { dpi: Math.max(options.dpi ?? 300, 450), psm: 6, crop });
+      const t = findTables(r.words, { page: pageNumber, pageWidth: width, pageHeight: height });
+      if (!t.length) continue;
+      // Take the largest table in the picture; the caption is the page-level one.
+      const best = t.sort((a, b) => b.rows.length * b.columnCount - a.rows.length * a.columnCount)[0];
+      best.title = cap.text.trim();
+      out.push(best);
+    }
+    return out;
+  } finally {
+    page.cleanup();
+  }
+}
