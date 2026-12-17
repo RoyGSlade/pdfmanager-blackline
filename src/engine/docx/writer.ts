@@ -88,7 +88,9 @@ export function writeDocx(flow: FlowDoc, options: { title?: string } = {}): Uint
       case 'equation': {
         const label = `[Equation ${b.number}]`;
         if (b.runs && !b.image) {
-          body.push(para('Equation', [...b.runs.map(r => runXml(r)), runXml({ text: `\t(${b.number})` })].join(''), '<w:jc w:val="center"/>'));
+          // Word's own equation layout: a centre tab for the equation and a right tab for its number, so the number is a separate run at the margin.
+          const tab = '<w:r><w:tab/></w:r>';
+          body.push(para('Equation', [tab, ...b.runs.map(r => runXml(r)), tab, runXml({ text: `(${b.number})` })].join(''), '<w:tabs><w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/></w:tabs>'));
         } else if (b.image) {
           body.push(para('Equation', addImage(b.image, label) + runXml({ text: `  ${label}`, italic: true }), '<w:jc w:val="center"/>'));
           if (b.fallbackText?.length) body.push(para('Equation', [runXml({ text: `${label} text: `, italic: true }), ...b.fallbackText.map(r => runXml(r))].join(''), '<w:jc w:val="center"/>'));

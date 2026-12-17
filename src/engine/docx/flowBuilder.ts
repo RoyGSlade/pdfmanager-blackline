@@ -17,6 +17,11 @@ export interface FlowOptions {
   headings: readonly HeadingCandidate[];
   /** Figure boxes found on scanned pages (page number -> boxes, page points). Born-digital pictures come from the pages themselves. */
   scanFigures?: ReadonlyMap<number, Box[]>;
+  /**
+   * Scanned text only: write a unit exponent the reader dropped back ("0.008 m3/s" is m³/s, "m™3" is m^3). Off by default: it
+   * is a guess about OCR mistakes, fitted on a few files, and waits for an independent check before it ships on.
+   */
+  repairScanUnits?: boolean;
 }
 
 type Item = { kind: 'line'; line: StructLine; col: 0 | 1 | 2 } | { kind: 'image'; box: Box; col: 0 | 1 | 2 };
@@ -74,7 +79,8 @@ export function buildFlow(inputPages: readonly StructurePage[], options: FlowOpt
 
     const candidatesRaw = ls.filter(l => !noteLines.has(l));
     const gutter = findGutter(candidatesRaw, page);
-    const candidates = gutter === undefined ? candidatesRaw : candidatesRaw.flatMap(l => splitAtGutter(l, gutter));
+    const gutterBand = gutter === undefined ? undefined : gutterBandOf(candidatesRaw, gutter);
+    const candidates = gutterBand === undefined ? candidatesRaw : candidatesRaw.flatMap(l => splitAtGutter(l, gutterBand));
     const tables = detectTables(candidates).filter(t => gutter === undefined || t.box.w > page.width * 0.6);
     const tableLines = new Set(tables.flatMap(t => [...t.lines]));
 
@@ -115,7 +121,7 @@ export function buildFlow(inputPages: readonly StructurePage[], options: FlowOpt
       const smaller = body > 0 && median(lines.map(l => l.height)) <= body * 0.92;
       const firstIndent = lines[0].box.x - left;
       const isQuote = lines.length >= 2 && firstIndent > body * 0.9 && ((indent > body * 1.6 && rightGap > body * 0.6) || (smaller && indent > body * 0.9));
-      const runs = runsFor(page, lines, false, page.kind === 'digital' ? 'inline' : false);
+      const runs = runsFor(page, lines, false, page.kind === 'digital' ? 'inline' : false, !!options.repairScanUnits);
       if (!runs.length) return;
       const text = lines.map(l => l.text).join(' ');
       const cap = CAPTION.exec(text.trim());
@@ -289,26 +295,47 @@ function stripTag(l: StructLine): { line: StructLine; tag?: string } {
   const last = l.words[l.words.length - 1];
   const rest = l.words.slice(0, -1);
   const right = Math.max(...rest.map(w => w.box.x + w.box.w));
-  if (last.box.x < right + Math.max(l.height, 6) * 0.5) return { line: l };
+  if (last.box.x < right + Math.max(last.box.h, 6) * 0.5) return { line: l };
   return { line: { ...l, words: rest, text: rest.map(w => w.text).join(' '), box: unionBox(rest.map(w => w.box)) }, tag: last.text.trim() };
 }
 
-/** A line that runs across the column gutter (a tall bracket made it merge with the next column) becomes two lines. */
-function splitAtGutter(l: StructLine, gx: number): StructLine[] {
-  if (l.words.length < 4 || !(l.box.x < gx - 4 && l.box.x + l.box.w > gx + 4)) return [l];
+/** The empty strip between the columns: from the usual right edge of the left column to the usual left edge of the right one. */
+function gutterBandOf(lines: readonly StructLine[], gx: number): { lo: number; hi: number } | undefined {
+  const lefts = lines.filter(l => l.words.length >= 3 && l.box.x + l.box.w <= gx + 4).map(l => l.box.x + l.box.w).sort((a, b) => a - b);
+  const rights = lines.filter(l => l.words.length >= 3 && l.box.x >= gx - 4).map(l => l.box.x).sort((a, b) => a - b);
+  if (lefts.length < 4 || rights.length < 4) return undefined;
+  const lo = lefts[Math.floor(lefts.length * 0.9)], hi = rights[Math.floor(rights.length * 0.1)];
+  return hi - lo >= 6 ? { lo, hi } : undefined;
+}
+
+/** A line that runs across the column gutter (a tall bracket made it merge with the next column) becomes two lines, cut at its widest gap inside the gutter. */
+function splitAtGutter(l: StructLine, band: { lo: number; hi: number }): StructLine[] {
+  if (l.words.length < 4 || !(l.box.x < band.lo && l.box.x + l.box.w > band.hi)) return [l];
   const ws = l.words;
   const gaps = ws.slice(1).map((w, i) => w.box.x - (ws[i].box.x + ws[i].box.w));
   const typical = median(gaps.filter(g => g > 0)) || 2;
+  let best = -1;
   for (let i = 0; i < gaps.length; i++) {
-    const left = ws[i], right = ws[i + 1];
-    if (left.box.x + left.box.w > gx + 4 || right.box.x < gx - 4) continue;
+    const a1 = ws[i].box.x + ws[i].box.w, b0 = ws[i + 1].box.x;
+    if (a1 > band.hi || b0 < band.lo) continue;
     if (gaps[i] < Math.max(8, typical * 3)) continue;
-    const a = ws.slice(0, i + 1), b = ws.slice(i + 1);
-    if ((a.length === 1 && TAG.test(a[0].text.trim())) || (b.length === 1 && TAG.test(b[0].text.trim()))) return [l];
-    const mk = (part: typeof ws): StructLine => ({ ...l, words: part, text: part.map(w => w.text).join(' '), box: unionBox(part.map(w => w.box)) });
-    return [mk(a), mk(b)];
+    if (best < 0 || gaps[i] > gaps[best]) best = i;
   }
-  return [l];
+  if (best < 0) return [l];
+  const a = ws.slice(0, best + 1), b = ws.slice(best + 1);
+  if ((a.length === 1 && TAG.test(a[0].text.trim())) || (b.length === 1 && TAG.test(b[0].text.trim()))) return [l];
+  const mk = (part: typeof ws): StructLine => ({ ...l, words: part, text: part.map(w => w.text).join(' '), box: unionBox(part.map(w => w.box)) });
+  return [mk(a), mk(b)];
+}
+
+const SUPERSCRIPT_DIGIT: Record<string, string> = { '2': '²', '3': '³' };
+/** "m3/s" after a number is m³/s and "m™3" is m^3 (OCR drops the raised position or reads the caret as a trademark sign). Scans only, opt-in. */
+export function repairUnitExponent(text: string, prev: string): string {
+  const caret = text.replace(/(?<=\p{L})™(?=\d)/gu, '^');
+  if (caret !== text) return caret;
+  if (!/^\d[\d.,]*$/.test(prev)) return text;
+  const m = /^((?:[A-Za-z]+\/)?(?:mm|cm|km|m|ft|in))([23])(?=$|\/|[.,;:)])/.exec(text);
+  return m ? m[1] + SUPERSCRIPT_DIGIT[m[2]] + text.slice(m[0].length) : text;
 }
 
 function hasLongProse(t: string): boolean {
@@ -411,7 +438,7 @@ export function tightJoin(prev: string, next: string): boolean {
 }
 
 /** Words of lines as styled runs. `math` keeps sub/superscripts as separate runs. */
-export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false): Run[] {
+export function runsFor(page: StructurePage, lines: readonly StructLine[], math = false, unicodeSup: boolean | 'inline' = false, repairUnits = false): Run[] {
   if (math && page.kind === 'digital') {
     const laid = layoutMath(page, lines);
     if (laid) return runsFromLaid(laid.tokens, unicodeSup);
@@ -481,6 +508,7 @@ export function runsFor(page: StructurePage, lines: readonly StructLine[], math 
       // OCR reads the times sign of scientific notation as a letter: "3 x10" is 3 × 10.
       if (page.kind === 'scan' && /^[xX]10/.test(text) && /^\d[\d.,]*$/.test(prevText)) text = '×' + text.slice(1);
       else if (page.kind === 'scan' && /^[xX]$/.test(text) && /^\d[\d.,]*$/.test(prevText) && toks[k + 1] && /^10/.test(toks[k + 1].text)) text = '×';
+      if (repairUnits && page.kind === 'scan') text = repairUnitExponent(text, prevText);
       push(text, tok, space);
       prevText = text;
     }

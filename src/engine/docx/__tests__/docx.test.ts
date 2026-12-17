@@ -62,6 +62,14 @@ describe('DOCX writer', () => {
     expect(strFromU8(files['word/footnotes.xml'])).toContain('A footnote &amp; more &lt;tag&gt;');
   });
 
+  it('sets an equation between a centre tab and a right tab, with its number in a run of its own', () => {
+    const doc = strFromU8(files['word/document.xml']);
+    const para = doc.split('<w:p>').find(p => p.includes('E = mc')) ?? '';
+    expect(para).toContain('<w:tab w:val="center" w:pos="4680"/><w:tab w:val="right" w:pos="9360"/>');
+    expect(para.match(/<w:r><w:tab\/><\/w:r>/g)).toHaveLength(2);
+    expect(para).toContain('<w:t xml:space="preserve">(1)</w:t>');
+  });
+
   it('is byte-identical on a second run', () => {
     const again = writeDocx(flow, { title: 'Test' });
     expect(Buffer.from(again).equals(Buffer.from(bytes))).toBe(true);

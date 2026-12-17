@@ -32,14 +32,29 @@ export function hasUnmappedGlyphs(text: string): boolean {
 }
 
 /** LaTeX for one piece of text (Greek and operators spelled as commands). */
+const COMBINING_TO_LATEX: Record<string, string> = { '\u0302': 'hat', '\u0303': 'tilde', '\u0304': 'bar', '\u0307': 'dot', '\u0308': 'ddot', '\u030C': 'check', '\u0301': 'acute', '\u0306': 'breve', '\u20D7': 'vec' };
+
 export function toLatex(text: string): string {
+  const one = (ch: string): string => {
+    if (GREEK_LOWER[ch]) return `\\${GREEK_LOWER[ch]} `;
+    if (GREEK_UPPER[ch]) return `\\${GREEK_UPPER[ch]} `;
+    if (OPERATORS[ch]) return OPERATORS[ch] + (OPERATORS[ch].startsWith('\\') ? ' ' : '');
+    if ('%$&#_{}'.includes(ch)) return `\\${ch}`;
+    return ch;
+  };
+  // a letter with a combining mark (ĉ, ȳ) is written \hat{c}, \bar{y}
+  const chars = [...text].flatMap(c => (/\p{L}/u.test(c) ? [...c.normalize('NFD')] : [c]));
   let out = '';
-  for (const ch of text) {
-    if (GREEK_LOWER[ch]) out += `\\${GREEK_LOWER[ch]} `;
-    else if (GREEK_UPPER[ch]) out += `\\${GREEK_UPPER[ch]} `;
-    else if (OPERATORS[ch]) out += OPERATORS[ch] + (OPERATORS[ch].startsWith('\\') ? ' ' : '');
-    else if ('%$&#_{}'.includes(ch)) out += `\\${ch}`;
-    else out += ch;
+  for (let i = 0; i < chars.length; i++) {
+    let t = one(chars[i]);
+    let j = i + 1;
+    while (j < chars.length && /[\u0300-\u036F\u20D7]/.test(chars[j])) {
+      const cmd = COMBINING_TO_LATEX[chars[j]];
+      if (cmd) t = `\\${cmd}{${t.trim()}}`;
+      j++;
+    }
+    out += t;
+    i = j - 1;
   }
   return out.replace(/\s+/g, ' ').replace(/ ([,.)\]}])/g, '$1').trim();
 }
