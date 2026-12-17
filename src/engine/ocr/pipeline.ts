@@ -26,15 +26,14 @@ function isNearlyBilevel(g: GrayImage): boolean {
 
 /** Reads a rendered page: column pass, then headlines on their own, merged. */
 export async function ocrGrayFull(service: OcrService, platform: Platform, gray: GrayImage, options: FullOcrOptions = {}): Promise<EnhancedOcrResult> {
-  if (process.env.OCR_OPTS) options = { ...options, ...JSON.parse(process.env.OCR_OPTS) };
   let result = await ocrGrayEnhanced(service, platform, gray, options);
   const clean = isNearlyBilevel(gray) ? gray : suppressBleed(normalizeBackground(gray), 0.6);
-  if (options.display !== false && !process.env.NODISP) {
+  if (options.display !== false) {
     const vocab = buildVocabulary(result.words);
     const display = await readDisplayBlocks(service, platform, clean, (x, y) => [x, y], { bodyTargetGlyphPx: options.targetGlyphPx, ...(options.display ?? {}) }, result.words, vocab);
     if (display.length) result = withBlocks(result, mergeDisplayBlocks(result.blocks, display));
   }
-  if (options.sweep !== false && !process.env.NOSWEEP) {
+  if (options.sweep !== false) {
     const block = await sparseSweep(service, platform, clean, result.words, options.sweep ?? {});
     if (block) result = withBlocks(result, [...result.blocks, block]);
   }
@@ -86,7 +85,7 @@ export async function ocrPagesFull(
     onPage?.(n, result, Date.now() - started);
   }
   // The document's own confidently-read words are its dictionary: fix one-letter misreads against it.
-  if (options.postCorrect !== false && !process.env.NOLEX && out.size) {
+  if (options.postCorrect !== false && out.size) {
     const vocab = buildVocabulary([...out.values()].flatMap(r => r.words));
     for (const [n, r] of out) out.set(n, applyVocabulary(r, vocab));
   }

@@ -270,7 +270,6 @@ export async function readDisplayBlocks(
     const area = regionOf({ x0: l.rect.x, y0: l.rect.y, x1: l.rect.x + l.rect.w, y1: l.rect.y + l.rect.h }, l.glyph * 0.15);
     const old = bodyWords.filter(w => { const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2; return cx >= area.x && cx <= area.x + area.w && cy >= area.y && cy <= area.y + area.h; }).sort((a, b) => a.box.x - b.box.x);
     if (old.length) cands.push({ words: old, conf: wordsConfidence(old), key: key(old), body: true });
-    if (process.env.DISPLAY_DEBUG) console.log('LINE', JSON.stringify(area), l.glyph, cands.map(c => (c.body ? 'B:' : '') + c.words.map(w => w.text + '/' + Math.round(w.confidence)).join(' ')).join('  ||  '));
     const votes = new Map<string, number>();
     for (const c of cands) votes.set(c.key, (votes.get(c.key) ?? 0) + (c.body ? (c.conf >= (options.trustConfidence ?? 90) ? bodyVotes + 2 : bodyVotes) : 1));
     const maxVotes = Math.max(...votes.values());
