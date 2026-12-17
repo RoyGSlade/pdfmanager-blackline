@@ -138,7 +138,7 @@ function guessTitle(page: ReportPage): TitleGuess | undefined {
     if (avgConfidence(l) < 45) return false;
     const letters = (t.match(/[A-Za-z]/g) ?? []).length;
     if (letters < t.replace(/\s/g, '').length * 0.6) return false;
-    if (/^(?:report|no\.?|vol)/i.test(t)) return false;
+    if (/^(?:report|no\.?|vol)/i.test(t) || /^[A-Z]{1,5}[-\s]?\d[\d-]{3,}$/.test(t)) return false;
     // junk lines: mostly very short "words"
     const wordsN = t.split(' ');
     if (wordsN.length >= 3 && wordsN.filter(w => w.replace(/[^A-Za-z]/g, '').length >= 3).length < wordsN.length * 0.34) return false;
@@ -178,14 +178,15 @@ function guessTitle(page: ReportPage): TitleGuess | undefined {
   // Looser test for growing: same-size lines are part of the title even when they read like names.
   const looseOk = (l: Line): boolean => {
     const t = l.text.replace(/\s+/g, ' ').trim();
-    return t.length >= 6 && !BOILERPLATE.test(t) && !isDateLine(t) && !/^by\s/i.test(t) && !isAffiliation(t) && avgConfidence(l) >= 45 && !/\bby\s+[A-Z][a-z]+\s+[A-Z]/i.test(t);
+    return (t.length >= 6 || t.split(' ').every(w => GLUE.test(w))) && !BOILERPLATE.test(t) && !isDateLine(t) && !/^by\s/i.test(t) && !isAffiliation(t) && !/^[A-Z]{1,5}[-\s]?\d[\d-]{3,}$/.test(t) && avgConfidence(l) >= 45 && !/\bby\s+[A-Z][a-z]+\s+[A-Z]/i.test(t);
   };
   const looseAll = all.filter(looseOk);
   const idxAll = (l: Line) => looseAll.indexOf(l);
   for (let guard = 0; guard < 4; guard++) {
     const first = block[0], last = block[block.length - 1];
     const before = looseAll[idxAll(first) - 1], after = looseAll[idxAll(last) + 1];
-    const fits = (l: Line | undefined, gapTo: number) => !!l && gapTo < bh * 2.4 && lineHeight(l) >= bh * 0.8 && lineHeight(l) <= bh * 1.3;
+    const lo = block[0].words[0]?.source === 'textLayer' ? 0.92 : 0.8, hi = block[0].words[0]?.source === 'textLayer' ? 1.1 : 1.3;
+    const fits = (l: Line | undefined, gapTo: number) => !!l && gapTo < bh * 2.4 && lineHeight(l) >= bh * lo && lineHeight(l) <= bh * hi;
     if (before && !block.includes(before) && fits(before, first.box.y - (before.box.y + before.box.h))) { block = [before, ...block]; continue; }
     if (after && !block.includes(after) && fits(after, after.box.y - (last.box.y + last.box.h))) { block = [...block, after]; continue; }
     break;
