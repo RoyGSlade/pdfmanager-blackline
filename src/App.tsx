@@ -17,6 +17,8 @@ const SpreadsheetModal = lazy(() => import('./components/modals/SpreadsheetModal
   .then(module => ({ default: module.SpreadsheetModal })));
 const FormDoctorModal = lazy(() => import('./components/modals/FormDoctorModal')
   .then(module => ({ default: module.FormDoctorModal })));
+const ToolsHub = lazy(() => import('./components/tools/ToolsHub')
+  .then(module => ({ default: module.ToolsHub })));
 const RebuilderModal = lazy(() => import('./components/rebuild/RebuilderModal')
   .then(module => ({ default: module.RebuilderModal })));
 
@@ -40,6 +42,7 @@ const WorkbenchContent: React.FC = () => {
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isToolsOpen, setIsToolsOpen] = useState(false);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -119,7 +122,9 @@ const WorkbenchContent: React.FC = () => {
       <div className="h-dvh w-full flex flex-col overflow-hidden bg-[#0a0a0c]">
         <HomeHub
           onOpenPrivacy={() => setIsPrivacyOpen(true)}
+          onOpenTools={() => setIsToolsOpen(true)}
         />
+        {isToolsOpen && <Suspense fallback={null}><ToolsHub onClose={() => setIsToolsOpen(false)} /></Suspense>}
         <PrivacyModal
           isOpen={isPrivacyOpen}
           onClose={() => setIsPrivacyOpen(false)}
@@ -139,6 +144,7 @@ const WorkbenchContent: React.FC = () => {
       onOpenDocInfo={() => setIsDocInfoOpen(true)}
       onOpenPrivacy={() => setIsPrivacyOpen(true)}
       onOpenShortcuts={() => setIsShortcutsOpen(true)}
+      onOpenTools={() => setIsToolsOpen(true)}
     >
       {/* Dynamic Context Strip */}
       <ContextStrip
@@ -180,6 +186,10 @@ const WorkbenchContent: React.FC = () => {
 
       {isFormDoctorOpen && <Suspense fallback={null}>
         <FormDoctorModal key={state.sources[0].sourceId} onClose={() => setIsFormDoctorOpen(false)} />
+      </Suspense>}
+
+      {isToolsOpen && <Suspense fallback={null}>
+        <ToolsHub onClose={() => setIsToolsOpen(false)} />
       </Suspense>}
 
       {isRebuilderOpen && <Suspense fallback={null}>
