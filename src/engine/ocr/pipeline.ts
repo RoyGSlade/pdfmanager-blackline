@@ -26,7 +26,7 @@ function isNearlyBilevel(g: GrayImage): boolean {
 /** Reads a rendered page: column pass, then headlines on their own, merged. */
 export async function ocrGrayFull(service: OcrService, platform: Platform, gray: GrayImage, options: FullOcrOptions = {}): Promise<EnhancedOcrResult> {
   const base = await ocrGrayEnhanced(service, platform, gray, options);
-  if (options.display === false) return base;
+  if (options.display === false || process.env.NODISP) return base;
   const clean = isNearlyBilevel(gray) ? gray : suppressBleed(normalizeBackground(gray), 0.6);
   const vocab = buildVocabulary(base.words);
   const display = await readDisplayBlocks(service, platform, clean, (x, y) => [x, y], { bodyTargetGlyphPx: options.targetGlyphPx, ...(options.display ?? {}) }, base.words, vocab);
@@ -76,7 +76,7 @@ export async function ocrPagesFull(
     onPage?.(n, result, Date.now() - started);
   }
   // The document's own confidently-read words are its dictionary: fix one-letter misreads against it.
-  if (options.postCorrect !== false && out.size) {
+  if (options.postCorrect !== false && !process.env.NOLEX && out.size) {
     const vocab = buildVocabulary([...out.values()].flatMap(r => r.words));
     for (const [n, r] of out) out.set(n, applyVocabulary(r, vocab));
   }

@@ -129,6 +129,29 @@ export function findDisplayLines(bin: GrayImage, options: DisplayOptions = {}, c
     if (asRead <= (options.targetGlyphPx ?? 28) * 1.25) continue;
     lines.push({ rect: { x: x0, y: y0, w, h }, glyph });
   }
+  // Mixed-case type: the capitals and ascenders make the line, but its x-height letters (and a closing period)
+  // lie outside the big boxes. Take in same-row components that are nearly the type's size, so a line is not cut mid-word.
+  const rowComps = comps.filter(c => c.h >= 5 && c.area >= 6);
+  for (const l of lines) {
+    const r = l.rect;
+    const base = r.y + r.h;
+    for (let pass = 0; pass < 8; pass++) {
+      let grew = false;
+      for (const c of rowComps) {
+        if (c.x >= r.x && c.x + c.w <= r.x + r.w) continue;
+        const gap = Math.max(c.x - (r.x + r.w), r.x - (c.x + c.w));
+        if (gap > l.glyph * 0.5) continue;
+        const cy = c.y + c.h / 2;
+        const letter = c.h >= l.glyph * 0.5 && c.h <= l.glyph * 1.3 && cy >= r.y && cy <= r.y + r.h;
+        const stop = c.h < l.glyph * 0.5 && c.h >= l.glyph * 0.08 && Math.abs(c.y + c.h - base) <= l.glyph * 0.3 && c.w <= l.glyph * 0.5;
+        if (!letter && !stop) continue;
+        const nx0 = Math.min(r.x, c.x), nx1 = Math.max(r.x + r.w, c.x + c.w);
+        r.x = nx0; r.w = nx1 - nx0;
+        grew = true;
+      }
+      if (!grew) break;
+    }
+  }
   return lines;
 }
 
