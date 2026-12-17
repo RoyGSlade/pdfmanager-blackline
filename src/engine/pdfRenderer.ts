@@ -2,8 +2,8 @@
 import * as pdfjsLib from 'pdfjs-dist';
 // Vite emits the worker as a local static asset. Never fall back to a CDN:
 // PDFs can contain sensitive documents and rendering must work offline.
-// @ts-expect-error Vite resolves `?url` asset imports; pdfjs-dist does not ship a declaration for it.
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import type { TextRun } from './formDoctor/layout';
 
 // Configure worker reliably for Vite sandbox
 try {
@@ -29,6 +29,17 @@ export interface PageTextContent {
   }[];
 }
 
+/**
+ * Where PDF.js finds its image decoders (JBIG2, JPEG 2000) and standard fonts.
+ * The build serves them from this app's own origin (scripts/pdfjs-assets.ts).
+ * The worker fetches them, so the URLs must be absolute.
+ */
+export function pdfJsAssetOptions(): { wasmUrl?: string; standardFontDataUrl?: string } {
+  if (typeof window === 'undefined') return {};
+  const root = new URL(`${import.meta.env.BASE_URL}pdfjs/`, window.location.href).href;
+  return { wasmUrl: `${root}wasm/`, standardFontDataUrl: `${root}standard_fonts/` };
+}
+
 // In-memory document cache to avoid re-parsing during single session
 const docCache = new Map<string, pdfjsLib.PDFDocumentProxy>();
 
@@ -45,6 +56,7 @@ export async function getPdfJsDocument(
   const loadingTask = pdfjsLib.getDocument({
     data: dataCopy,
     useSystemFonts: true,
+    ...pdfJsAssetOptions(),
   } as any);
   
   const doc = await loadingTask.promise;
@@ -154,6 +166,32 @@ export async function extractPageText(
   } catch (err) {
     console.warn('Text extraction note:', err);
     return '';
+  }
+}
+
+/**
+ * The page's own text as runs in PDF space (points, origin bottom-left of the
+ * unrotated page, y = baseline). Sideways text is skipped. Scans have no text:
+ * use Form Doctor's readPageLayouts for OCR.
+ */
+export async function extractTextRuns(
+  sourceId: string,
+  bytes: Uint8Array,
+  pageIndex: number
+): Promise<TextRun[]> {
+  try {
+    const doc = await getPdfJsDocument(sourceId, bytes);
+    const page = await doc.getPage(pageIndex + 1);
+    const { items } = await page.getTextContent();
+    return items.flatMap((item: any) => {
+      if (!('str' in item) || !item.str.trim() || item.width <= 0) return [];
+      const [a, b, c, d, x, y] = item.transform as number[];
+      if (a <= 0 || Math.abs(b) > a * 0.05 || Math.abs(c) > Math.abs(d) * 0.05) return [];
+      return [{ text: item.str as string, x, y, width: item.width as number, size: item.height || Math.hypot(c, d) }];
+    });
+  } catch (err) {
+    console.warn('Text run extraction note:', err);
+    return [];
   }
 }
 

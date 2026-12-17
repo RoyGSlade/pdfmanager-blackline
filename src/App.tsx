@@ -11,9 +11,14 @@ import { ExportModal } from './components/modals/ExportModal';
 import { DocInfoModal } from './components/modals/DocInfoModal';
 import { PrivacyModal } from './components/modals/PrivacyModal';
 import { ShortcutsModal } from './components/modals/ShortcutsModal';
+import { FormPanel } from './components/forms/FormPanel';
 
 const SpreadsheetModal = lazy(() => import('./components/modals/SpreadsheetModal')
   .then(module => ({ default: module.SpreadsheetModal })));
+const FormDoctorModal = lazy(() => import('./components/modals/FormDoctorModal')
+  .then(module => ({ default: module.FormDoctorModal })));
+const RebuilderModal = lazy(() => import('./components/rebuild/RebuilderModal')
+  .then(module => ({ default: module.RebuilderModal })));
 
 const WorkbenchContent: React.FC = () => {
   const {
@@ -27,6 +32,9 @@ const WorkbenchContent: React.FC = () => {
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isSpreadsheetOpen, setIsSpreadsheetOpen] = useState(false);
+  const [isFormDoctorOpen, setIsFormDoctorOpen] = useState(false);
+  const [isRebuilderOpen, setIsRebuilderOpen] = useState(false);
+  const [isFormPanelOpen, setIsFormPanelOpen] = useState(true);
   const [isSignatureOpen, setIsSignatureOpen] = useState(false);
   const [isDocInfoOpen, setIsDocInfoOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
@@ -124,6 +132,10 @@ const WorkbenchContent: React.FC = () => {
     <Shell
       onOpenExport={() => setIsExportOpen(true)}
       onOpenSpreadsheet={() => setIsSpreadsheetOpen(true)}
+      onOpenFormDoctor={() => setIsFormDoctorOpen(true)}
+      onOpenRebuilder={() => setIsRebuilderOpen(true)}
+      isFormPanelOpen={isFormPanelOpen}
+      onToggleFormPanel={() => setIsFormPanelOpen(prev => !prev)}
       onOpenDocInfo={() => setIsDocInfoOpen(true)}
       onOpenPrivacy={() => setIsPrivacyOpen(true)}
       onOpenShortcuts={() => setIsShortcutsOpen(true)}
@@ -145,6 +157,9 @@ const WorkbenchContent: React.FC = () => {
             onToggle={() => setIsSidebarOpen(prev => !prev)}
           />
           <DocumentCanvas />
+          {state.activeMode === 'form' && isFormPanelOpen && (
+            <FormPanel onClose={() => setIsFormPanelOpen(false)} />
+          )}
         </div>
       )}
 
@@ -161,6 +176,14 @@ const WorkbenchContent: React.FC = () => {
 
       {isSpreadsheetOpen && <Suspense fallback={null}>
         <SpreadsheetModal key={state.sources[0].sourceId} onClose={() => setIsSpreadsheetOpen(false)} />
+      </Suspense>}
+
+      {isFormDoctorOpen && <Suspense fallback={null}>
+        <FormDoctorModal key={state.sources[0].sourceId} onClose={() => setIsFormDoctorOpen(false)} />
+      </Suspense>}
+
+      {isRebuilderOpen && <Suspense fallback={null}>
+        <RebuilderModal key={state.sources[0].sourceId} onClose={() => setIsRebuilderOpen(false)} />
       </Suspense>}
 
       <DocInfoModal

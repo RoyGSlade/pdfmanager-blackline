@@ -10,6 +10,7 @@ import {
   ZoomOut,
   Search,
   Table2,
+  Wand2,
   ChevronDown,
   Download,
   Info,
@@ -18,6 +19,8 @@ import {
   FolderOpen,
   ChevronUp,
   X,
+  LayoutTemplate,
+  PanelRightOpen,
 } from 'lucide-react';
 import { useEditor } from '../../context/EditorContext';
 
@@ -25,6 +28,10 @@ interface ShellProps {
   children: React.ReactNode;
   onOpenExport: () => void;
   onOpenSpreadsheet: () => void;
+  onOpenFormDoctor: () => void;
+  onOpenRebuilder: () => void;
+  isFormPanelOpen: boolean;
+  onToggleFormPanel: () => void;
   onOpenDocInfo: () => void;
   onOpenPrivacy: () => void;
   onOpenShortcuts: () => void;
@@ -34,6 +41,10 @@ export const Shell: React.FC<ShellProps> = ({
   children,
   onOpenExport,
   onOpenSpreadsheet,
+  onOpenFormDoctor,
+  onOpenRebuilder,
+  isFormPanelOpen,
+  onToggleFormPanel,
   onOpenDocInfo,
   onOpenPrivacy,
   onOpenShortcuts,
@@ -268,6 +279,17 @@ export const Shell: React.FC<ShellProps> = ({
             <HelpCircle className="w-4 h-4" />
           </button>
 
+          {state.activeMode === 'form' && !isFormPanelOpen && (
+            <button
+              onClick={onToggleFormPanel}
+              className="p-2 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
+              title="Show form panel"
+              aria-label="Show form panel"
+            >
+              <PanelRightOpen className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             onClick={onOpenDocInfo}
             className="p-2 rounded-full hover:bg-white/10 text-white/60 hover:text-white transition-colors cursor-pointer"
@@ -368,6 +390,26 @@ export const Shell: React.FC<ShellProps> = ({
           >
             <Table2 className="w-4 h-4" />
             <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Table</span>
+          </button>
+
+          <button
+            onClick={onOpenFormDoctor}
+            className="flex h-12 w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-amber-300 transition-colors hover:bg-amber-300/10 cursor-pointer"
+            title="Fix this form: rebuild clean pages or repair its boxes"
+            aria-label="Fix this form"
+          >
+            <Wand2 className="w-4 h-4" />
+            <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Fix</span>
+          </button>
+
+          <button
+            onClick={onOpenRebuilder}
+            className="flex h-12 w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl text-sky-300 transition-colors hover:bg-sky-300/10 cursor-pointer"
+            title="Modernize form: rebuild an old form as a clean HTML or PDF template"
+            aria-label="Modernize form"
+          >
+            <LayoutTemplate className="w-4 h-4" />
+            <span className="text-[8px] uppercase tracking-widest font-mono font-medium">Modern</span>
           </button>
 
           {/* Bottom Lock Indicator */}

@@ -7,10 +7,12 @@ import {
   X,
   ArrowRight,
   RefreshCw,
+  Layers,
+  TextCursorInput,
 } from 'lucide-react';
 import { useEditor } from '../../context/EditorContext';
 import { ExportSettings, VerificationReport } from '../../types';
-import { exportModifiedPdf, downloadBlob } from '../../engine/pdfEngine';
+import { exportModifiedPdf, downloadBlob, editableExportBlocker } from '../../engine/pdfEngine';
 import { formatBytes } from '../../utils/crypto';
 
 interface ExportModalProps {
@@ -19,7 +21,7 @@ interface ExportModalProps {
 }
 
 export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => {
-  const { state } = useEditor();
+  const { state, inspections } = useEditor();
 
   const [settings, setSettings] = useState<ExportSettings>({
     format: 'final',
@@ -48,6 +50,30 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
 
   if (!isOpen) return null;
 
+  const fieldCount = state.sources.reduce(
+    (total, source) => total + (inspections.get(source.sourceId)?.formFields.length ?? 0), 0);
+  const editableBlocker = fieldCount === 0
+    ? 'This PDF has no fillable boxes to keep.'
+    : editableExportBlocker(state.pages, settings, state.sources);
+  const exportSettings: ExportSettings = { ...settings, flattenForms: settings.flattenForms || !!editableBlocker };
+  const boxFixes = state.sources.reduce((total, source) => total + (source.boxFixes ?? 0), 0);
+  const profiles = [
+    {
+      flatten: true,
+      title: 'Flattened PDF',
+      detail: 'Answers burned in so nobody breaks them by accident.',
+      Icon: Layers,
+      blocker: null as string | null,
+    },
+    {
+      flatten: false,
+      title: 'Editable PDF',
+      detail: 'Boxes stay fillable, with your answers in them.',
+      Icon: TextCursorInput,
+      blocker: editableBlocker,
+    },
+  ];
+
   const handleStartProofPass = async () => {
     setIsProcessing(true);
     setCurrentStep(1);
@@ -66,7 +92,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
         state.pages,
         state.objects,
         state.formValues,
-        settings
+        exportSettings
       );
 
       await new Promise(r => setTimeout(r, 200));
@@ -140,19 +166,36 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
                 </div>
               </div>
 
-              {/* Proven MVP export profile */}
+              {/* Flattened (default) or editable */}
               <div className="space-y-2">
-                <label className="block text-[10px] uppercase tracking-widest font-mono text-white/40">
-                  Export Profile
-                </label>
-                <div className="p-5 rounded-2xl border border-white bg-white/10">
-                  <div className="flex items-center justify-between text-xs font-mono text-white font-semibold">
-                    <span>Final Flattened PDF</span>
-                    <span className="text-[9px] uppercase tracking-widest text-emerald-400">MVP</span>
-                  </div>
-                  <p className="text-xs text-white/40 mt-2 font-light leading-relaxed">
-                    Bakes supported form values and added marks into a new PDF. Interactive form preservation is not part of this MVP.
-                  </p>
+                <span id="export-profile-label" className="block text-[10px] uppercase tracking-widest font-mono text-white/40">
+                  Kind of copy
+                </span>
+                <div role="radiogroup" aria-labelledby="export-profile-label" className="grid gap-2 sm:grid-cols-2">
+                  {profiles.map(({ flatten, title, detail, Icon, blocker }) => {
+                    const selected = exportSettings.flattenForms === flatten;
+                    return (
+                      <button
+                        key={title}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        disabled={!!blocker}
+                        onClick={() => setSettings(prev => ({ ...prev, flattenForms: flatten }))}
+                        className={`rounded-2xl border p-4 text-left transition-colors ${
+                          selected ? 'border-white bg-white/10' : 'border-white/15 bg-white/[0.02] hover:border-white/35'
+                        } disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer`}
+                      >
+                        <span className="flex items-center gap-2 text-xs font-mono font-semibold text-white">
+                          <Icon className="h-3.5 w-3.5" />
+                          {title}
+                          {flatten && <span className="ml-auto text-[9px] uppercase tracking-widest text-emerald-400">Default</span>}
+                        </span>
+                        <span className="mt-1.5 block text-xs font-light leading-relaxed text-white/50">{detail}</span>
+                        {blocker && <span className="mt-1.5 block text-[11px] leading-snug text-amber-200/80">{blocker}</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -174,7 +217,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
                   ✓ Gate 1: Materializing virtual page graph ({state.pages.length} pages)
                 </div>
                 <div className={currentStep >= 2 ? 'text-emerald-400' : 'text-white/20'}>
-                  ✓ Gate 2: Applying {state.objects.length} vector marks & form values
+                  ✓ Gate 2: Applying {state.objects.length} marks & form values ({exportSettings.flattenForms ? 'flattened' : 'boxes kept fillable'})
                 </div>
                 <div className={currentStep >= 3 ? 'text-emerald-400' : 'text-white/20'}>
                   ✓ Gate 3: Writing binary payload & verifying structural reopening
@@ -247,7 +290,11 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
         <div className="h-16 px-8 border-t border-white/10 bg-white/[0.02] flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
             <ShieldCheck className="w-4 h-4" />
-            <span className="text-[10px] uppercase tracking-wider hidden sm:inline">Original source unmodified</span>
+            <span className="text-[10px] uppercase tracking-wider hidden sm:inline">
+              {boxFixes
+                ? `File on disk never changed · copy includes ${boxFixes} box ${boxFixes === 1 ? 'fix' : 'fixes'}`
+                : 'File on disk never changed'}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">

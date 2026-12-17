@@ -18,10 +18,19 @@ browser; CI runs both.
 Vitest covers:
 
 - SHA-256 known vectors and typed-array slice handling;
-- coordinate round trips at 0, 90, 180, and 270 degrees;
+- coordinate round trips at 0, 90, 180, and 270 degrees, form boxes on pages
+  with an offset CropBox, and overlays turning with their page;
 - PDF page selection, reorder, rotation, and flattened overlay export;
 - source-byte immutability;
-- structural output reopen and typed invalid-input failures.
+- structural output reopen and typed invalid-input failures;
+- forms (`src/engine/forms/__tests__/`): sanitizing, reading order, unlinking,
+  auto-fit, both export paths, and regressions for pre-filled answers with
+  stale appearances, characters Helvetica can't encode, widgets without
+  `/Subtype`, broken boxes nobody touched, marks over boxes with a background,
+  CropBox geometry, inline streams and object streams, and the proof wording;
+- editor history under StrictMode (`src/context/__tests__/`): one undo per
+  edit, undoing an unlink relinks, source swaps that race with typing,
+  closing or a second document, and page turns moving overlays.
 
 Playwright covers:
 

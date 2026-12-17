@@ -22,17 +22,77 @@ const SCRIPT_FONTS = [
   { id: 'serif', name: 'Classic Executive', font: 'Playfair Display, serif' },
 ];
 
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+
+/** Crops a transparent canvas to its ink (plus a little margin) so placement is exact. */
+function trimToInk(source: HTMLCanvasElement): { dataUrl: string; width: number; height: number } {
+  const full = { dataUrl: source.toDataURL('image/png'), width: source.width, height: source.height };
+  const ctx = source.getContext('2d');
+  if (!ctx || !source.width || !source.height) return full;
+  const { data, width, height } = ctx.getImageData(0, 0, source.width, source.height);
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (data[(y * width + x) * 4 + 3] > 8) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) return full;
+  const pad = 4;
+  minX = Math.max(0, minX - pad);
+  minY = Math.max(0, minY - pad);
+  maxX = Math.min(width - 1, maxX + pad);
+  maxY = Math.min(height - 1, maxY + pad);
+  const out = document.createElement('canvas');
+  out.width = maxX - minX + 1;
+  out.height = maxY - minY + 1;
+  const outCtx = out.getContext('2d');
+  if (!outCtx) return full;
+  outCtx.drawImage(source, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  return { dataUrl: out.toDataURL('image/png'), width: out.width, height: out.height };
+}
+
+function imageSize(dataUrl: string): Promise<{ width: number; height: number }> {
+  return new Promise(resolve => {
+    const image = new Image();
+    image.onload = () => resolve({ width: image.naturalWidth || 300, height: image.naturalHeight || 100 });
+    image.onerror = () => resolve({ width: 300, height: 100 });
+    image.src = dataUrl;
+  });
+}
+
+function initialsOf(name: string) {
+  return name.trim().split(/\s+/).filter(Boolean).map(word => word[0]?.toUpperCase() ?? '').join('').slice(0, 4);
+}
+
+/**
+ * Make or pick a signature (or initials). Choosing one arms it as a stamp: in
+ * Sign mode each click on the page then places it, until Esc or another tool.
+ */
 export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose }) => {
   const {
     state,
     savedSignatures,
     saveSignatureToVault,
     deleteSavedSignature,
-    addObject,
+    setArmedStamp,
+    setTool,
+    setMode,
   } = useEditor();
 
+  const kind: 'signature' | 'initials' = state.activeTool === 'initials' ? 'initials' : 'signature';
+  const noun = kind === 'initials' ? 'initials' : 'signature';
   const [tab, setTab] = useState<'draw' | 'type' | 'upload' | 'vault'>('draw');
-  const [typedName, setTypedName] = useState('Alex Sterling');
+  const [typedName, setTypedName] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [applying, setApplying] = useState(false);
   const [selectedFont, setSelectedFont] = useState(SCRIPT_FONTS[0].id);
   const [strokeColor, setStrokeColor] = useState('#000000');
   const [saveToVault, setSaveToVault] = useState(false);
@@ -54,22 +114,49 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
         ctx.lineJoin = 'round';
       }
     }
-  }, [tab, strokeColor]);
+  }, [tab, strokeColor, isOpen]);
+
+  // Each opening starts with a clean drawing pad.
+  useEffect(() => {
+    if (!isOpen) return;
+    setHasInk(false);
+    setUploadError('');
+  }, [isOpen]);
+
+  // Esc closes the dialog and nothing else (it doesn't also put the tool away).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  // The canvas is stretched by CSS; map the pointer into its own pixels.
+  const canvasPoint = (
+    canvas: HTMLCanvasElement,
+    e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>,
+  ) => {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
+    return {
+      x: (clientX - rect.left) * (canvas.width / (rect.width || canvas.width)),
+      y: (clientY - rect.top) * (canvas.height / (rect.height || canvas.height)),
+    };
+  };
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     isDrawingRef.current = true;
     setHasInk(true);
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    lastPointRef.current = {
-      x: clientX - rect.left,
-      y: clientY - rect.top,
-    };
+    lastPointRef.current = canvasPoint(canvas, e);
   };
 
   const draw = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -78,13 +165,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const rect = canvas.getBoundingClientRect();
-    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
-    const currentPoint = {
-      x: clientX - rect.left,
-      y: clientY - rect.top,
-    };
+    const currentPoint = canvasPoint(canvas, e);
 
     ctx.beginPath();
     ctx.moveTo(lastPointRef.current.x, lastPointRef.current.y);
@@ -110,71 +191,81 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setUploadError('');
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
+      const isImage = file.type === 'image/png' || file.type === 'image/jpeg' || /\.(png|jpe?g)$/i.test(file.name);
+      if (!isImage) {
+        setUploadError('Use a PNG or JPEG image.');
+        e.target.value = '';
+        return;
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        setUploadError('Use an image of 5 MB or less.');
+        e.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         setUploadedImage(reader.result as string);
       };
+      reader.onerror = () => setUploadError('Could not read that image. Try another PNG or JPEG.');
       reader.readAsDataURL(file);
     }
   };
 
-  const generateTypedDataUrl = (): string => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 500;
-    canvas.height = 150;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
+  const typedText = kind === 'initials' ? (typedName.trim().includes(' ') ? initialsOf(typedName) : typedName.trim()) : typedName.trim();
 
+  const renderTyped = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 220;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
     ctx.fillStyle = strokeColor;
-    ctx.font = `italic 42px ${SCRIPT_FONTS.find(f => f.id === selectedFont)?.font || 'sans-serif'}`;
+    ctx.font = `italic 96px ${SCRIPT_FONTS.find(f => f.id === selectedFont)?.font || 'cursive'}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(typedName, 250, 75);
-    return canvas.toDataURL('image/png');
+    ctx.fillText(typedText, 450, 110, 880);
+    return trimToInk(canvas);
   };
 
-  const handleApplySignature = (dataUrl?: string, sigType: 'drawn' | 'typed' | 'imported' = 'drawn') => {
-    let finalUrl = dataUrl;
-
-    if (!finalUrl) {
-      if (tab === 'draw' && canvasRef.current) {
-        finalUrl = canvasRef.current.toDataURL('image/png');
-      } else if (tab === 'type') {
-        finalUrl = generateTypedDataUrl();
-      } else if (tab === 'upload' && uploadedImage) {
-        finalUrl = uploadedImage;
-      }
+  const handleApplySignature = async (dataUrl?: string, sigType: 'drawn' | 'typed' | 'imported' = 'drawn', title?: string) => {
+    if (applying) return;
+    let image: { dataUrl: string; width: number; height: number } | undefined;
+    if (dataUrl) {
+      image = { dataUrl, ...(await imageSize(dataUrl)) };
+    } else if (tab === 'draw' && canvasRef.current && hasInk) {
+      image = trimToInk(canvasRef.current);
+    } else if (tab === 'type' && typedText) {
+      image = renderTyped();
+    } else if (tab === 'upload' && uploadedImage) {
+      image = { dataUrl: uploadedImage, ...(await imageSize(uploadedImage)) };
     }
-
-    if (!finalUrl || (tab === 'draw' && !hasInk)) return;
-
-    const targetPageId = state.selectedPageId || state.pages[0]?.pageId;
-    if (!targetPageId) return;
-
-    addObject({
-      pageId: targetPageId,
-      type: 'signature',
-      x: 150,
-      y: 350,
-      width: 180,
-      height: 60,
-      imageDataUrl: finalUrl,
-      signatureType: sigType,
-      signerName: typedName,
-      signedAt: Date.now(),
-    });
-
-    if (saveToVault) {
-      saveSignatureToVault({
-        title: typedName || 'Signature',
-        dataUrl: finalUrl,
-        type: sigType,
+    if (!image) return;
+    setApplying(true);
+    try {
+      setArmedStamp({
+        kind,
+        dataUrl: image.dataUrl,
+        pixelWidth: image.width,
+        pixelHeight: image.height,
+        signatureType: sigType,
+        signerName: typedName.trim() || title || undefined,
       });
+      if (state.activeMode !== 'form') setMode('form');
+      setTool(kind);
+      if (saveToVault && !dataUrl) {
+        saveSignatureToVault({
+          title: typedName.trim() || (kind === 'initials' ? 'Initials' : 'Signature'),
+          dataUrl: image.dataUrl,
+          type: sigType,
+        });
+      }
+      onClose();
+    } finally {
+      setApplying(false);
     }
-
-    onClose();
   };
 
   return (
@@ -189,17 +280,17 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
             </span>
             <div>
               <span className="text-[9px] uppercase tracking-[0.3em] text-white/40 font-mono block">
-                Signature Overlay
+                {kind === 'initials' ? 'Initials' : 'Signature'}
               </span>
               <h3 id="signature-dialog-title" className="text-base font-serif italic font-normal text-white">
-                Signature Studio
+                {kind === 'initials' ? 'Your initials' : 'Your signature'}
               </h3>
             </div>
           </div>
           <button
             onClick={onClose}
             className="text-white/40 hover:text-white p-2 rounded-full hover:bg-white/10 cursor-pointer"
-            aria-label="Close signature studio"
+            aria-label="Close signature dialog"
           >
             <X className="w-4 h-4" />
           </button>
@@ -285,7 +376,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
                 </button>
               </div>
               <p className="text-[10px] uppercase tracking-widest font-mono text-white/40">
-                Draw your signature gesture using pointer or stylus.
+                Draw your {noun} with a mouse, finger or pen.
               </p>
             </div>
           )}
@@ -293,14 +384,16 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
           {tab === 'type' && (
             <div className="space-y-5">
               <div>
-                <label className="block text-[10px] uppercase tracking-widest font-mono text-white/40 mb-2">
-                  Legal Name
+                <label htmlFor="signature-typed-name" className="block text-[10px] uppercase tracking-widest font-mono text-white/40 mb-2">
+                  {kind === 'initials' ? 'Your name or initials' : 'Your name'}
                 </label>
                 <input
+                  id="signature-typed-name"
                   type="text"
                   value={typedName}
+                  placeholder={kind === 'initials' ? 'Initials' : 'Full name'}
                   onChange={e => setTypedName(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-white/5 border border-white/15 rounded-xl text-white text-sm font-mono focus:outline-none focus:border-white"
+                  className="w-full px-4 py-2.5 bg-white/5 border border-white/15 rounded-xl text-white text-sm font-mono placeholder:text-white/25 focus:outline-none focus:border-white"
                 />
               </div>
 
@@ -320,7 +413,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
                       className="text-2xl text-white truncate"
                       style={{ fontFamily: f.font }}
                     >
-                      {typedName || 'Signature'}
+                      {typedText || (kind === 'initials' ? 'AB' : 'Your name')}
                     </div>
                   </div>
                 ))}
@@ -339,9 +432,11 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
                 />
                 <Upload className="w-8 h-8 text-white/60 mb-2" />
                 <span className="text-xs font-mono text-white">
-                  Select signature PNG / JPEG asset
+                  Choose a PNG or JPEG of your {noun}
                 </span>
+                <span className="mt-1 text-[10px] font-mono text-white/40">A transparent PNG looks best.</span>
               </label>
+              {uploadError && <p role="alert" className="text-xs text-rose-300">{uploadError}</p>}
 
               {uploadedImage && (
                 <div className="p-4 border border-white/10 rounded-2xl bg-white flex items-center justify-center">
@@ -362,13 +457,13 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
                     <img src={sig.dataUrl} alt={sig.title} className="h-10 max-w-32 bg-white rounded-lg p-1 object-contain" />
                     <div>
                       <div className="text-xs font-serif italic text-white">{sig.title}</div>
-                      <div className="text-[9px] uppercase tracking-wider font-mono text-white/40">Stored Vault Stamp</div>
+                      <div className="text-[9px] uppercase tracking-wider font-mono text-white/40">Saved in this browser</div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => handleApplySignature(sig.dataUrl, sig.type)}
+                      onClick={() => handleApplySignature(sig.dataUrl, sig.type, sig.title)}
                       className="px-4 py-1.5 bg-white text-black font-mono text-[10px] uppercase tracking-widest font-semibold rounded-full cursor-pointer"
                     >
                       Use
@@ -376,6 +471,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
                     <button
                       onClick={() => deleteSavedSignature(sig.id)}
                       className="p-1.5 text-white/40 hover:text-red-400 rounded-full cursor-pointer"
+                      aria-label={`Delete ${sig.title}`}
+                      title="Delete from this browser"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -418,7 +515,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
         {/* Modal Footer */}
         <div className="h-16 px-8 border-t border-white/10 bg-white/[0.02] flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-wider font-mono text-white/40">
-            Will place signature on active viewport page
+            Then click the page where it goes
           </span>
 
           <div className="flex items-center gap-3">
@@ -428,13 +525,16 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose 
             >
               Cancel
             </button>
-            <button
-              onClick={() => handleApplySignature(undefined, tab === 'type' ? 'typed' : (tab === 'upload' ? 'imported' : 'drawn'))}
-              className="px-6 py-2 bg-white hover:bg-white/90 text-black font-mono text-[10px] uppercase tracking-[0.2em] font-semibold rounded-full flex items-center gap-2 cursor-pointer shadow-lg"
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>Place Signature</span>
-            </button>
+            {tab !== 'vault' && (
+              <button
+                onClick={() => handleApplySignature(undefined, tab === 'type' ? 'typed' : (tab === 'upload' ? 'imported' : 'drawn'))}
+                disabled={applying || (tab === 'draw' ? !hasInk : tab === 'type' ? !typedText : !uploadedImage)}
+                className="px-6 py-2 bg-white hover:bg-white/90 text-black font-mono text-[10px] uppercase tracking-[0.2em] font-semibold rounded-full flex items-center gap-2 cursor-pointer shadow-lg disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>Use {kind === 'initials' ? 'Initials' : 'Signature'}</span>
+              </button>
+            )}
           </div>
         </div>
 
