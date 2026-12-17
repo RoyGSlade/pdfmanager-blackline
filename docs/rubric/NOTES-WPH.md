@@ -420,3 +420,13 @@ Counts: 278 truth fields (fw4 48, fw9 23, f1040 207; 189 text, 89 checkbox). Hid
 - Why needed: a product agent found three items that looked like harness defects; two were (a dash fold, a header count that included a legitimate title), one GT line was incomplete, one needed a fix different from the one suggested (a token match still matches the dateline), one was wrong (forms).
 - Why not right first time: the metrics matched on substrings and on whole-text counts, and the GT transcriber skipped last printed lines of pages.
 - Next: for any GT item that fails, render the page before blaming either side; when GT lists "pages that have X", also list "pages where the same string is a heading". Re-read all continuation end_text lines (the last printed line of each page) once, to find the rest of this class.
+
+## Review round 5b: held-out check of the closing-bracket-superscript spacing rule (mathLayout.ts)
+
+Branch merged with claude/project-thread-9qje7m (cf743a1). Rule: in `spaceBetween`, `if (p.delim === 'close' && p.scripts.length > 0) return true;` (a space before the next factor after `)ᵀ` or `]⁻¹`). Temporary instrumentation logged every time that line returned true, with the two atoms, the page gap and whether the result differed from the default gap rule (patch saved outside git at `~/Desktop/pdfmanager-data/_tools/heldout/instrument5b.diff`, reverted; no product change; result folders deleted). Measured (own check), one reader.
+
+Files (research folder, none of the two tuning files): nasa_20250000680 (17 equations found, 9 as text, 8 as picture), nasa_20030000845, nasa_20250006213, nasa_19930092590, nasa_19730022970, nasa_20250004156 (pages 1-20 or whole file, born-digital pages read from the text layer), plus the scans nasa_19750006642, nasa_20190029042, nasa_19930092795. Control: nasa_19990008037 (a tuning file) run with the same patch fired 8 times (`)ᵀ(`, `]⁻¹P`, `)²(`), so the instrument works.
+
+Events on the 9 held-out files: **0**. Right 0, wrong 0. A grep of the written Markdown for a closing bracket followed by a superscript found only the control file's own equations. So no page image could be judged; the held-out files have no such run in a form the layout reads.
+
+Verdict: the bar (any wrong case puts the rule behind a flag) is met, since there is no wrong case, but there is also no held-out case where the rule does anything: its whole evidence is the two files it was fitted on (the control shows 8 events, of which 2 groups changed the output, `]⁻¹ P`). Recommendation, as with round 4e: harmless on the evidence, but unproven; Fable may leave it on or flag it off, and a held-out file with `)ᵀx` or `]⁻¹x` (a least-squares or matrix paper) is needed before it counts.
