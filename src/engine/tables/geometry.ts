@@ -34,7 +34,9 @@ export function splitColumns(words: readonly Word[], pageWidth: number, options:
   const last = real.reduce((m, w) => Math.max(m, w.box.x + w.box.w), 0);
   const spanCover = cover.slice(Math.floor(first / bin), Math.ceil(last / bin)).filter(c => c > 0);
   // A gutter is a strip that is empty, or nearly (stray OCR words), compared with the text on either side.
-  const tolerance = Math.max(1, Math.floor(real.length * 0.004), Math.floor(median(spanCover) * 0.18));
+  const sortedCover = [...spanCover].sort((a, b) => a - b);
+  const p90 = sortedCover[Math.floor(sortedCover.length * 0.9)] ?? 0;
+  const tolerance = Math.max(1, Math.floor(real.length * 0.004), Math.floor(p90 * 0.07));
   const gutters: Array<[number, number]> = [];
   let start = -1;
   for (let i = 0; i <= n; i++) {

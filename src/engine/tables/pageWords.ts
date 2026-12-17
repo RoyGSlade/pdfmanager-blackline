@@ -10,6 +10,7 @@ import type { OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
 import type { Platform } from '../platform/types';
 import { renderRotatedCanvas } from './rotate';
+import { stripLeadersFromCanvas } from './leaderStrip';
 
 export type WordSourceMode = 'auto' | 'text' | 'ocr';
 
@@ -21,6 +22,8 @@ export interface PageWordsOptions {
   psm?: number;
   /** Lets OCR try a sideways page (needs the platform that made the OCR service). Without it, sideways pages are read as they are. */
   platform?: Platform;
+  /** Erase dotted leaders from the page image before OCR (census tables, indexes, catalogs). Needs `platform`. */
+  stripLeaders?: boolean;
 }
 
 export interface PageWords {
@@ -105,8 +108,14 @@ export async function getPageWords(doc: PDFDocumentProxy, pageNumber: number, op
     if (useOcr) {
       if (!options.ocrService) throw new Error('This page is a scan and needs OCR, but no OCR service was given.');
       const dpi = options.dpi ?? 300;
-      const r = await options.ocrService.ocrPage(page, { dpi, psm: options.psm });
-      let words = r.words;
+      let words: Word[];
+      if (options.stripLeaders && options.platform) {
+        const canvas = await renderRotatedCanvas(options.platform, page, dpi, 0);
+        stripLeadersFromCanvas(options.platform, canvas, dpi);
+        words = await options.ocrService.recognizeCanvas(canvas, dpi, { psm: options.psm });
+      } else {
+        words = (await options.ocrService.ocrPage(page, { dpi, psm: options.psm })).words;
+      }
       let rotation = 0;
       let outW = width, outH = height;
       if (options.platform && isScan && looksSideways(words)) {
