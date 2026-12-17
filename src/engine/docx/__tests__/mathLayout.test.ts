@@ -23,6 +23,14 @@ describe('equation layout from glyph geometry', () => {
     expect(text).toBe('PᵀP = Pᵀ y');
   });
 
+  it('sets no space after a bracket with a superscript unless asked (the rule is off by default, review round 5b)', () => {
+    // [ P ] ⁻¹ P, with the second P touching the superscript
+    const words = [g('[', 150, 300, 10, 3), g('P', 153.5, 300, 10, 6), g(']', 160, 300, 10, 3), g('−1', 163.5, 296.5, 9, 7), g('P', 171, 300, 10, 6), g('(9)', 400, 300, 10, 11)];
+    const page = makePage(1, [...para('B', 4, 72, 100), ...words, ...para('C', 4, 72, 360)]);
+    expect(eqText(buildFlow([page], { headings: [] }).blocks)[0]).toBe('[P]⁻¹P');
+    expect(eqText(buildFlow([page], { headings: [], bracketScriptSpace: true }).blocks)[0]).toBe('[P]⁻¹ P');
+  });
+
   it('puts a space before a comma only when the page leaves a real gap', () => {
     const words = [g('0', 150, 300), g(',', 170, 300, 10, 2.5), g('i', 182, 300, 10, 3), g(',', 186, 300, 10, 2.5), g('j', 192, 300, 10, 3), g('=', 200, 300, 10, 5.5), g('1', 209, 300), g('(2)', 400, 300, 10, 11)];
     const [text] = eqText(equations(words).blocks);

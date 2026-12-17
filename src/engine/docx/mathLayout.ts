@@ -70,9 +70,18 @@ interface Tok {
 }
 
 /** Lays out the words of `lines` (an equation region). Undefined when the region is not a layout this code understands. */
+/** Options for equation layout. */
+export interface MathOptions {
+  /**
+   * Space after a bracket that carries a superscript (`]⁻¹ P`). Off by default: fitted on one file, it fired 8 times there and
+   * 0 times on 9 held-out research files (review round 5b), so it waits for evidence before it ships on.
+   */
+  bracketScriptSpace?: boolean;
+}
+
 export interface MathLayout { tokens: LaidToken[]; /** Fractions or operator limits were written on one line. */ stacked: boolean }
 
-export function layoutMath(page: StructurePage, lines: readonly StructLine[]): MathLayout | undefined {
+export function layoutMath(page: StructurePage, lines: readonly StructLine[], mathOptions: MathOptions = {}): MathLayout | undefined {
   const words = lines.flatMap(l => l.words);
   if (!words.length) return undefined;
   const toks: Tok[] = words.map(w => {
@@ -241,7 +250,7 @@ export function layoutMath(page: StructurePage, lines: readonly StructLine[]): M
   for (const item of items) {
     item.toks.forEach((a, i) => {
       const gap = i === 0 ? item.x0 - (prev?.right ?? item.x0) : a.x0 - (prev?.right ?? a.x0);
-      const space = prev ? spaceBetween(prev, a, gap, H) : false;
+      const space = prev ? spaceBetween(prev, a, gap, H, mathOptions) : false;
       out.push({ text: a.text, bold: a.bold, italic: a.italic, sub: false, sup: false, space });
       for (const s of a.scripts) out.push({ text: s.text, bold: a.bold, italic: a.italic, sub: s.sub, sup: s.sup, space: false });
       prev = { atom: a, right: Math.max(a.x1, ...a.scripts.map(s => s.x1)), unary: isUnaryAfter(prev, a) };
@@ -263,7 +272,7 @@ function isUnaryAfter(prev: { atom: { text: string; delim?: string; scripts: unk
   return p.delim === 'open' || isBinaryAtom(p) || p.text === ',' || p.text === ';';
 }
 
-function spaceBetween(prev: { atom: { text: string; delim?: string; frac?: boolean; scripts: unknown[] }; unary: boolean } | undefined, a: { text: string; delim?: string; frac?: boolean; scripts: unknown[] }, gap: number, H: number): boolean {
+function spaceBetween(prev: { atom: { text: string; delim?: string; frac?: boolean; scripts: unknown[] }; unary: boolean } | undefined, a: { text: string; delim?: string; frac?: boolean; scripts: unknown[] }, gap: number, H: number, mathOptions: MathOptions = {}): boolean {
   if (!prev) return false;
   const p = prev.atom;
   if (a.frac || p.frac) return false;
@@ -273,6 +282,6 @@ function spaceBetween(prev: { atom: { text: string; delim?: string; frac?: boole
   if (/[,;]$/.test(p.text)) return true;
   if (isUnaryAfter(prev, a)) return true;
   if (isBinaryAtom(a) || isBinaryAtom(p)) return true;
-  if (p.delim === 'close' && p.scripts.length > 0) return true;
+  if (mathOptions.bracketScriptSpace && p.delim === 'close' && p.scripts.length > 0) return true;
   return gap >= H * 0.18;
 }
