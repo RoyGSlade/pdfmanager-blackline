@@ -5,7 +5,7 @@
  "kind": "running_headers",
  "made_by": "groundtruth-agent (vision transcription)",
  "date": "2026-12-16",
- "method": "Read 300 DPI header/footer strips and page-bottom/page-top crops of PDF pages 14-49 of hawncourse; printed page numbers read from the images (PDF page = printed page + 12). Hidden text layer not used.",
+ "method": "Read 300 DPI header/footer strips and page-bottom/page-top crops of PDF pages 14-49 of hawncourse; printed page numbers read from the images (PDF page = printed page + 12). Hidden text layer not used. Thickened 2026-12-16 by groundtruth-agent-2c: second book gospelwoeslents01hallgoog (running heads on every page; PDF 28-49 = printed 23-44, 22 consecutive pages; header strips and page-top/bottom lines read from 300 DPI renders). Chosen from corpus-full/books because the harness reads files from the ground-truth file, not sample_files; henryclewsrevolu00bowe (the other sample_file) is a pamphlet without running heads.",
  "files": [
   {
    "filename": "hawncourseinpub01hawngoog_1921-01-01.pdf",
@@ -209,6 +209,283 @@
      "next_start_text": "be in curves when the thought is gracious, but in angles when force is called for.",
      "note": "",
      "id": "BOOK-01-hawncoursein-018"
+    }
+   ]
+  },
+  {
+   "filename": "gospelwoeslents01hallgoog_1891-01-01.pdf",
+   "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+   "pages": 107,
+   "items": [
+    {
+     "type": "header",
+     "pattern": "THE GOSPEL WOES.",
+     "pages": [
+      29,
+      31,
+      33,
+      35,
+      37,
+      39,
+      43,
+      45,
+      47,
+      49
+     ],
+     "note": "Even printed pages 24-44 (PDF page = printed + 5); italic running head, page number at LEFT of it.",
+     "id": "BOOK-01-gospelwoesle-001",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "header",
+     "pattern": "WORLDLY POPULARITY.",
+     "pages": [
+      28,
+      30,
+      32,
+      34,
+      36,
+      38,
+      40
+     ],
+     "note": "Odd printed pages 23-35, number at RIGHT of the running head.",
+     "id": "BOOK-01-gospelwoesle-002",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "header",
+     "pattern": "ABUSE OF RELIGIOUS PRIVILEGES.",
+     "pages": [
+      42,
+      44,
+      46,
+      48
+     ],
+     "note": "Odd printed pages 37-43 (new chapter III), number at RIGHT.",
+     "id": "BOOK-01-gospelwoesle-003",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "page_number",
+     "pattern": "^\\d{1,2}$",
+     "pages": [
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+     ],
+     "note": "Header-line page numbers 23-44 (left on even, right on odd printed pages). PDF 41 (printed 36) is the chapter-opening page with no header and no printed number.",
+     "id": "BOOK-01-gospelwoesle-004",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 28,
+     "end_text": "There is no sort of encouragement given by",
+     "next_start_text": "of others' opinions, still less to a heedless incurring of odium",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-005",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 29,
+     "end_text": "and stature so in favor both with God and",
+     "next_start_text": "man. When He entered on His ministry all wondered at His gracious words.",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-006",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 30,
+     "end_text": "our friends, with those with whom we have",
+     "next_start_text": "business relations and contact? Are we free from blame save for our religion?",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-007",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 31,
+     "end_text": "II. Hitherto I have been guarding against",
+     "next_start_text": "I think without reason. But what do they mean?",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-008",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 32,
+     "end_text": "The Book of Wisdom describes the attitude",
+     "next_start_text": "of the world toward the righteous man. When he is seen",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-009",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 33,
+     "end_text": "ger, with dislike, with hatred. The Christian",
+     "next_start_text": "is called to live for nobler aims, by a stricter and more lofty standard",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-010",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 34,
+     "end_text": "Imlah, who was hated by King Ahab, because",
+     "next_start_text": "he did not prophesy good things concerning him.",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-011",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 36,
+     "end_text": "Bishop of Durham, that \"he was one of the few",
+     "next_start_text": "who all his life long seems to have escaped from the stings of malice and detraction.",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-012",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 37,
+     "end_text": "compromise. But if anyone be led to seek",
+     "next_start_text": "the Scylla and Charybdis of Yes and No—or acquiring a reputation for safety",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-013",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 42,
+     "end_text": "this would seem with little doubt to be the",
+     "next_start_text": "real historical setting of the utterance. The words have about them something of the nature of a Farewell",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-014",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 43,
+     "end_text": "such as each Evangelist selected from the mass",
+     "next_start_text": "of material at his disposal as being particularly suitable for his special purpose.",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-015",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 44,
+     "end_text": "saida and Chorazin cannot be fixed with cer-",
+     "next_start_text": "tainty. Probably they were smaller cities, suburbs as we might say",
+     "note": "Word hyphenated across the break: cer-/tainty",
+     "id": "BOOK-01-gospelwoesle-016",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 45,
+     "end_text": "of the Plain, or in later judicial catastrophes,",
+     "next_start_text": "were eternally lost. Rather we may hope that in many cases the destruction of the flesh",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-017",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 46,
+     "end_text": "Lord surveyed the towns on or near the brink",
+     "next_start_text": "of the Sea of Galilee—Chorazin and Bethsaida",
+     "note": "",
+     "id": "BOOK-01-gospelwoesle-018",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "type": "continuation",
+     "page": 47,
+     "end_text": "certainly not. Judgment is according to op-",
+     "next_start_text": "portunity. There are the many stripes for those who knew and did not their Lord's will",
+     "note": "Word hyphenated across the break: op-/portunity",
+     "id": "BOOK-01-gospelwoesle-019",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "ad84db507848335103df908acb6312e6a1fda0e74f52ca544b86b85d1b108d65",
+     "date": "2026-12-16",
+     "confidence": "high"
     }
    ]
   }
