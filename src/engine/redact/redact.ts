@@ -302,7 +302,10 @@ async function redactOnce(bytes: Uint8Array, spec: RedactSpec, options: RedactOp
       if (service && targets.length && regions.length) {
         pdfjsDoc ??= await platform.loadPdf(bytes);
         const jsPage = await pdfjsDoc.getPage(i + 1);
-        const read = await readPixels(platform, service, jsPage, regions, 300, [200, 150]);
+        // A low-resolution scan enlarged to 300 dpi reads worse than at other sizes (an old 90 ppi page lost two words of 38): read it at
+        // two more sizes. A page whose image already has 240 ppi or more gains nothing from them (and every size is 3 more reads).
+        const native = nativeImageDpi(doc, pt.images.filter(img => (img.box[2] - img.box[0]) * (img.box[3] - img.box[1]) > 400));
+        const read = await readPixels(platform, service, jsPage, regions, 300, native !== undefined && native >= 240 ? [] : [200, 150]);
         regions.forEach((crop, ri) => {
           const perTarget: Record<string, number> = {};
           const seenBoxes = new Set<string>();
@@ -417,6 +420,21 @@ async function redactOnce(bytes: Uint8Array, spec: RedactSpec, options: RedactOp
  * first round's render, so what the proof saw is now found and covered. At most 3 rounds; the proof is never relaxed,
  * and a result that still fails it is not written.
  */
+/** The lowest resolution (pixels per inch) among the images placed on a page; undefined when none is a stream with a known width (then nothing is assumed). */
+function nativeImageDpi(doc: PDFDocument, images: { ref?: PDFRef; box: [number, number, number, number] }[]): number | undefined {
+  let lowest: number | undefined;
+  for (const img of images) {
+    if (!img.ref) return undefined;
+    const stream = doc.context.lookup(img.ref);
+    const width = stream instanceof PDFStream ? stream.dict.lookup(PDFName.of('Width')) : undefined;
+    const inches = (img.box[2] - img.box[0]) / 72;
+    if (!(width instanceof PDFNumber) || inches <= 0) return undefined;
+    const ppi = width.asNumber() / inches;
+    lowest = lowest === undefined ? ppi : Math.min(lowest, ppi);
+  }
+  return lowest;
+}
+
 export async function redactPdf(bytes: Uint8Array, spec: RedactSpec, options: RedactOptions): Promise<RedactResult> {
   let result = await redactOnce(bytes, spec, options);
   for (let round = 1; round < 3 && !result.bytes && result.rejected; round++) {
