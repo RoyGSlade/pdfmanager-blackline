@@ -165,6 +165,8 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   const kind = options.kind ?? 'auto';
   const stats = measure(words);
   const rivers = findRivers(words, page.width, page.height, stats);
+  // one column and no rules: a wide gap inside a row is a paragraph start or a loose justified line, not a column break
+  if (kind === 'book' && rivers.boxes.length === 0 && vRules.length === 0) stats.splitGap *= 2.8;
 
   // words inside picture regions belong to the picture
   const ink = options.inkRegions ?? [];
@@ -228,6 +230,7 @@ function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
   classify(finalCands, { page, bodyHeight, kind, allowMasthead: options.allowMasthead ?? (kind === 'newspaper' || kind === 'auto' ? page.pageNumber === 1 : false) });
 
   demoteFragments(finalCands, bodyHeight);
+  mergeColumnStacks(finalCands, bodyHeight, options.rules ?? []);
   if (kind === 'newspaper' || kind === 'auto') groupDisplayAds(finalCands, bodyHeight, page.width * page.height, makeLines);
 
   const blocks: Block[] = finalCands.filter(c => c.words >= 0).map(c => ({ type: c.type, box: roundBox(c.box), lines: c.lines, readingIndex: 0 }));
@@ -250,6 +253,47 @@ function demoteFragments(cands: Cand[], bodyHeight: number): void {
     const host = regular.find(r => xOverlap(r.box, c.box) >= 0.8 * c.box.w && c.box.w < r.box.w * 0.65 && c.box.y > r.box.y - bodyHeight * 8 && bottom(c.box) < bottom(r.box) + bodyHeight * 8);
     if (host) c.type = 'body';
   }
+}
+
+/**
+ * Running text that OCR (or a type-size wobble) cut into stacked pieces within
+ * one column is one text block again: same column edges, a gap of no more than
+ * about a line, no rule between. Headlines, ads and the rest stay separate.
+ */
+function mergeColumnStacks(cands: Cand[], bodyHeight: number, rules: readonly Rule[]): void {
+  const hRules = rules.filter(r => r.orientation === 'h');
+  const isText = (c: Cand) => c.type === 'body' && c.words >= 0;
+  const list = cands.filter(isText).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const tol = bodyHeight * 2.5;
+  for (const b of list) {
+    if (b.words < 0) continue;
+    let best: Cand | undefined;
+    let bestScore = Infinity;
+    for (const a of list) {
+      if (a === b || a.words < 0 || a.box.y > b.box.y) continue;
+      const gap = b.box.y - bottom(a.box);
+      if (gap > bodyHeight * 1.8 || gap < -bodyHeight * 0.8) continue;
+      const ov = xOverlap(a.box, b.box);
+      if (ov < 0.7 * Math.min(a.box.w, b.box.w)) continue;
+      const left = Math.abs(a.box.x - b.box.x) <= tol;
+      const rightEdge = Math.abs(right(a.box) - right(b.box)) <= tol;
+      if (!left && !rightEdge) continue;
+      if (a.box.w > b.box.w * 1.5 + tol || b.box.w > a.box.w * 1.5 + tol) continue;
+      const yMid = (bottom(a.box) + b.box.y) / 2;
+      if (hRules.some(r => Math.abs(r.box.y + r.box.h / 2 - yMid) < bodyHeight * 1.2 && xOverlap(r.box, b.box) >= 0.5 * Math.min(r.box.w, b.box.w))) continue;
+      const score = Math.abs(gap) + Math.abs(a.box.x - b.box.x) * 0.1;
+      if (score < bestScore) { bestScore = score; best = a; }
+    }
+    if (!best) continue;
+    const ws = [...best.lines.flatMap(l => l.words), ...b.lines.flatMap(l => l.words)];
+    best.lines = groupWordsIntoLines(ws);
+    best.words = ws.length;
+    best.text = textOf(best.lines);
+    best.box = unionBox([best.box, b.box]);
+    best.h = median([best.h, b.h]);
+    b.words = -1;
+  }
+  for (let i = cands.length - 1; i >= 0; i--) if (cands[i].words < 0 && cands[i].type === 'body') cands.splice(i, 1);
 }
 
 /**
@@ -362,11 +406,18 @@ interface ClassifyCtx {
   allowMasthead: boolean;
 }
 
+/** Typical width of a column of running text: word-weighted median of the wide, tall body blocks. */
+function columnWidth(cands: Cand[]): number {
+  const cols = cands.filter(c => c.type === 'body' && c.lines.length >= 6 && c.words >= 40);
+  return weightedMedian(cols.map(c => ({ v: c.box.w, w: c.words })));
+}
+
 function classify(cands: Cand[], ctx: ClassifyCtx): void {
   const { page, bodyHeight } = ctx;
   const topZone = page.height * 0.075;
   const bottomZone = page.height * 0.925;
   let mastheadTaken = false;
+  const colWidth = columnWidth(cands);
 
   // masthead: the biggest type in the top quarter of the first page
   if (ctx.allowMasthead) {
@@ -403,6 +454,8 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     const centered = Math.abs(midX - page.width / 2) < page.width * 0.12;
 
     if (nLines <= 2 && c.words <= 4 && NUMBERISH.test(compact) && (c.box.y < topZone || bottom(c.box) > bottomZone)) { c.type = 'pageNumber'; continue; }
+    // a lone number on the first or last row of the page, nothing but small pieces beyond it, is a page number even when the margin is deep
+    if (nLines === 1 && c.words === 1 && NUMBERISH.test(compact) && c.box.h < bodyHeight * 2 && isEdgeRow(c, cands, page.height, bodyHeight)) { c.type = 'pageNumber'; continue; }
     if (c.box.y < topZone && nLines <= 2 && ratio < 1.6 && c.box.h < bodyHeight * 4 && !isFirstBig(c, ctx)) { c.type = 'header'; continue; }
     if (ctx.kind !== 'newspaper' && bottom(c.box) > bottomZone && nLines <= 2 && ratio < 1.4 && c.box.h < bodyHeight * 4 && !hasBodyAbove(c, cands, bodyHeight)) { c.type = 'footer'; continue; }
     if (CAPTION.test(compact) && nLines <= 7) { c.type = 'caption'; continue; }
@@ -410,8 +463,14 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     if (ratio >= 1.35 && nLines <= 6 && c.words <= 40 && (c.words >= 3 || ratio >= 1.7)) { c.type = 'headline'; continue; }
     // small type at the foot of the page that opens with a note marker
     if (bottom(c.box) > page.height * 0.6 && ratio <= 0.92 && /^[*†‡§]|^\d{1,2}[\s.)]/.test(compact) && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
+    // books: a short block at the foot that opens with a note number is a note even when OCR heights make it look full size
+    if (ctx.kind === 'book' && bottom(c.box) > page.height * 0.7 && ratio <= 1.08 && nLines <= 4 && /^\d{1,2}[\s.)]\s*[A-Z(]/.test(compact) && !hasBodyBelow(c, cands)) { c.type = 'footnote'; continue; }
+    // note number glued to the first word by OCR ("1S. John xiv. 30")
+    if (bottom(c.box) > page.height * 0.6 && ratio <= 0.97 && /^\d{1,2}\s?[A-Z(]/.test(compact) && nLines <= 6 && ctx.kind !== 'newspaper') { c.type = 'footnote'; continue; }
+    // two justified lines that fill the column are the cut-off start of a paragraph, not a heading
+    const fillsColumn = colWidth > 0 && c.lines.length >= 1 && c.lines.every(l => l.box.w >= colWidth * 0.9) && !isAllCaps(compact);
     // section heading in running text: short, no full stop, set apart
-    if (nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered))) {
+    if (!fillsColumn && nLines <= 2 && c.words <= 14 && !/[.,;:]$/.test(compact.replace(/\s+$/, '')) && (isAllCaps(compact) || /^(\d+(\.\d+)*\.?|[IVXLC]+\.|[A-Z]\.)\s+[A-Z]/.test(compact) || (ratio >= 1.12 && centered))) {
       c.type = 'headline';
       continue;
     }
@@ -424,6 +483,34 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
     }
   }
 
+  // footnotes: the first small block set off below the text, then everything of note size under it (wrapped notes, notes without a marker)
+  if (ctx.kind !== 'newspaper') {
+    let notes = cands.filter(c => c.type === 'footnote');
+    if (ctx.kind === 'book' || ctx.kind === 'auto') {
+      const text = cands.filter(c => c.type === 'body' && c.words >= 3).sort((a, b) => a.box.y - b.box.y);
+      for (let i = 1; i < text.length; i++) {
+        const c = text[i];
+        if (c.box.y < page.height * 0.6 || c.lines.length > 6 || c.h / bodyHeight > 0.9) continue;
+        const above = text.filter(o => o !== c && bottom(o.box) <= c.box.y + bodyHeight * 0.3 && xOverlap(o.box, c.box) > 0.3 * Math.min(o.box.w, c.box.w));
+        if (!above.length) continue;
+        const gap = c.box.y - Math.max(...above.map(o => bottom(o.box)));
+        if (gap < bodyHeight * 1.2) continue;
+        c.type = 'footnote';
+        notes = [...notes, c];
+        break;
+      }
+    }
+    if (notes.length) {
+      const top = Math.min(...notes.map(c => c.box.y));
+      const span = unionBox(notes.map(n => n.box));
+      for (const c of cands) {
+        if (c.type !== 'body' || c.box.y < top - bodyHeight * 0.3 || c.h / bodyHeight > 1.15 || c.lines.length > 6) continue;
+        if (xOverlap(c.box, span) <= 0) continue;
+        c.type = 'footnote';
+      }
+    }
+  }
+
   // headings of classified columns pull the next block with them
   const bodies = cands.filter(c => c.type === 'body' || c.type === 'headline');
   for (const c of bodies) {
@@ -433,6 +520,21 @@ function classify(cands: Cand[], ctx: ClassifyCtx): void {
       .sort((a, b) => a.box.y - b.box.y)[0];
     if (below && below.box.y - bottom(c.box) < bodyHeight * 3) below.type = 'classified';
   }
+}
+
+/** True when running-text blocks lie below `c`. */
+function hasBodyBelow(c: Cand, cands: Cand[]): boolean {
+  return cands.some(o => o !== c && o.type === 'body' && o.lines.length >= 3 && o.box.y >= bottom(c.box) - 2);
+}
+
+/** True when only small pieces (a few words, one line) lie between `c` and the top or the bottom of the page. */
+function isEdgeRow(c: Cand, cands: Cand[], pageHeight: number, bodyHeight: number): boolean {
+  const small = (o: Cand) => o.lines.length <= 2 && o.words <= 8;
+  const above = cands.filter(o => o !== c && o.words >= 0 && bottom(o.box) <= c.box.y + bodyHeight * 0.5 && !small(o));
+  const below = cands.filter(o => o !== c && o.words >= 0 && o.box.y >= bottom(c.box) - bodyHeight * 0.5 && !small(o));
+  if (c.box.y < pageHeight * 0.22 && above.length === 0) return true;
+  if (bottom(c.box) > pageHeight * 0.78 && below.length === 0) return true;
+  return false;
 }
 
 /** True when a running-text block sits right above `c` in the same column (so `c` is not a stand-alone footer). */
