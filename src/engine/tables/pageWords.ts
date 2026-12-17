@@ -5,7 +5,7 @@
  * layer is never used for them. Pure TypeScript, no DOM.
  */
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
-import type { Word } from '../doc/model';
+import type { Box, Word } from '../doc/model';
 import type { OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
 
@@ -44,15 +44,14 @@ export async function loadOps(): Promise<OpsTable> {
   return opsPromise;
 }
 
-/** Fraction of the page covered by the largest painted image (0..1). */
-export async function largestImageCoverage(page: PDFPageProxy): Promise<number> {
+/** Boxes (page points, origin top-left) of every image painted on the page. */
+export async function imageBoxes(page: PDFPageProxy): Promise<Box[]> {
   const ops = await loadOps();
   const list = await page.getOperatorList();
   const vt = page.getViewport({ scale: 1 }).transform as number[];
-  const pageArea = page.getViewport({ scale: 1 }).width * page.getViewport({ scale: 1 }).height;
   let ctm = [1, 0, 0, 1, 0, 0];
   const stack: number[][] = [];
-  let best = 0;
+  const boxes: Box[] = [];
   const imageOps = new Set([ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageMaskXObject, ops.paintJpegXObject].filter(v => v !== undefined));
   for (let i = 0; i < list.fnArray.length; i++) {
     const fn = list.fnArray[i];
@@ -60,14 +59,22 @@ export async function largestImageCoverage(page: PDFPageProxy): Promise<number> 
     else if (fn === ops.restore) ctm = stack.pop() ?? ctm;
     else if (fn === ops.transform) ctm = mul(ctm, list.argsArray[i] as number[]);
     else if (imageOps.has(fn)) {
-      // Image occupies the unit square under the current matrix.
+      // The image fills the unit square under the current matrix.
       const m = mul(vt, ctm);
-      const w = Math.hypot(m[0], m[1]);
-      const h = Math.hypot(m[2], m[3]);
-      best = Math.max(best, (w * h) / pageArea);
+      const xs = [m[4], m[4] + m[0], m[4] + m[2], m[4] + m[0] + m[2]];
+      const ys = [m[5], m[5] + m[1], m[5] + m[3], m[5] + m[1] + m[3]];
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      boxes.push({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     }
   }
-  return best;
+  return boxes;
+}
+
+/** Fraction of the page covered by the largest painted image (0..1). */
+export async function largestImageCoverage(page: PDFPageProxy): Promise<number> {
+  const vp = page.getViewport({ scale: 1 });
+  const boxes = await imageBoxes(page);
+  return boxes.reduce((m, b) => Math.max(m, (b.w * b.h) / (vp.width * vp.height)), 0);
 }
 
 function mul(a: number[], b: number[]): number[] {
