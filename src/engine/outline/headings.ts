@@ -7,6 +7,7 @@
 import { capsRatio, buildLines, findGutter, letters, median, normKey, type StructLine } from './lines';
 import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
+import { isKnownWord } from '../textclean/lexicon';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
 
 const KEYWORD_NUMBERED = /^(chapter|part|book|section|article|lesson|appendix|volume|title|canto|act|scene|plate|table of)\b\.?\s*([ivxlcdm]+\b|\d+\b|[a-z]\b|[a-z]-\d+\b)?/i;
@@ -38,7 +39,29 @@ export function runInHeading(line: StructLine): { words: StructLine['words']; te
 export interface HeadingOptions {
   /** Lowest score to accept. Default 3. */
   threshold?: number;
+  /**
+   * Cover-title stacking across junk lines (a title set over several lines with specks between them). Off by default: on 19 held-out
+   * files it fired 4 times and was wrong 4 times. When on, junk is skipped only on sparse cover pages and only capital or title-case
+   * lines that do not end in a hyphen or start in lower case are stacked.
+   */
+  stackAcrossJunk?: boolean;
+  /**
+   * Repeated-display reconciliation (a badly read display line takes the text of a well-read twin). Off by default: wrong on 1 of 3 held-out
+   * events. When on, only display-size lines whose own text holds no dictionary word are changed.
+   */
+  reconcileRepeated?: boolean;
 }
+
+/** Lines that are never headings: imprints, publisher and printer lines, library and scanner notices, archive stamps. */
+const CITY = '(?:new york|boston|london|chicago|philadelphia|cambridge|washington|edinburgh|paris)';
+export const NOT_HEADING = new RegExp(
+  `\\b(?:copyright|all rights reserved|printed (?:in|by|at)|published by|government printing office|digitized|digitised|internet archive|archive\\.org|date due|` +
+  `university libraries|historic[,.]?\\s+archive[d]?|archived document|advance copy|master negative|bibliographic irregularities|intentional second exposure|do not assume content|` +
+  `\\d+\\s*cents?)\\b|\\b(?:publishers?|press|printers?|company|co\\.)\\b[ ,.]*\\b${CITY}\\b|\\b${CITY}\\b[ ,.:]*(?:.{0,40}\\b(?:publishers?|press|printers?)\\b|d\\.?\\s?c\\b)`, 'i');
+/** Captions and plate labels. */
+const CAPTION_LINE = /^(?:fig(?:ure)?s?\.?|plate|illustration|photo(?:graph)?|view of)\b|[-\u2013\u2014]\s*(?:number|no\.?)\s*\d+\s*$|^[^.]{3,50}[\u2013\u2014]\s*$/i;
+/** A contents entry: leader dots or a trailing page number after a title. */
+const LEADER_ENTRY = /(?:\.\s?){3,}\s*\d{1,4}\s*$|[._\u2026]{3,}\s*[ivxlc\d]{1,6}\s*$/i;
 
 interface Scored { line: StructLine; page: number; score: number; signals: string[]; hint: number | undefined; rel: number }
 
@@ -88,9 +111,9 @@ export function trimNoise(line: StructLine): StructLine {
 }
 
 /** Lines that stack into one heading (a title over several lines, a heading that wraps). Same column, tight, alike. */
-function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean): StructLine[] {
+export function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean, across = false): StructLine[] {
   // Specks and ornament read as junk ("Fue", "oR") sit between the real lines of a stacked title; they neither join nor break it.
-  const junk = (l: StructLine) => l.confidence < 60 && l.words.length <= 3;
+  const junk = (l: StructLine) => across && sparse && l.confidence < 60 && l.words.length <= 3;
   const noise = ls.filter(junk);
   ls = ls.filter(l => !junk(l));
   const order = [...ls].sort((a, b) => colOf(a) - colOf(b) || a.box.y - b.box.y || a.box.x - b.box.x);
@@ -122,12 +145,15 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
       const sameH = Math.abs(l.height - a.height) <= Math.max(a.height, l.height) * 0.35 || Math.abs(l.size - a.size) <= Math.max(a.size, l.size) * 0.25;
       const short = a.words.length <= 9 && l.words.length <= 9 && group.length < 4;
       const capsBoth = capsRatio(a.text) >= 0.85 && capsRatio(l.text) >= 0.85;
+      // across junk only capital or title-case lines stack, never a hyphen-ended or lower-case fragment
+      const lineOk = (x: StructLine) => !/-$/.test(x.text.trim()) && !/^\p{Ll}/u.test(x.text.trim()) && (capsRatio(x.text) >= 0.85 || isTitleCase(x.text));
+      const gate = !across || (lineOk(a) && lineOk(l));
       const wrap = /-$/.test(a.text.trim()) && l.words.length <= 3 && /^\p{Ll}/u.test(l.text.trim());
       const centred = Math.abs(centre(l) - centre(a)) < blockW(c) * 0.06 && (isTitleCase(a.text) || smallOnly(a)) && (isTitleCase(l.text) || smallOnly(l)) && !sentence(a) && !sentence(l);
-      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && (capsBoth || wrap || centred)) { group.push(l); continue; }
+      if (colOf(a) === c && a.row !== l.row && gap < Math.max(a.height, l.height) * 1.0 && gap > -a.height * 0.5 && sameH && short && gate && (capsBoth || wrap || centred)) { group.push(l); continue; }
       // A cover or title page: few lines, centred capitals set well apart still read as one title.
       const spread = sparse && capsBoth && short && a.confidence >= 70 && l.confidence >= 70 && gap < Math.max(a.height, l.height) * 6 && Math.abs(centre(l) - centre(a)) < blockW(c) * 0.12;
-      if (colOf(a) === c && a.row !== l.row && spread) { group.push(l); continue; }
+      if (colOf(a) === c && a.row !== l.row && spread && gate) { group.push(l); continue; }
     }
     flush();
     group = [l];
@@ -169,17 +195,20 @@ export function reconcileRepeatedDisplay(pages: readonly StructurePage[], pageLi
   const swaps = new Map<StructLine, StructLine>();
   type Ref = { line: StructLine; key: string };
   const refs: Ref[] = [];
+  const bodyOf = pageLines.map(ls => median(ls.filter(l => l.words.length >= 5).map(l => l.size)));
+  const isDisplay = (l: StructLine, i: number) => bodyOf[i] > 0 && l.size >= bodyOf[i] * 1.3;
+  const hasDictionaryWord = (text: string) => text.split(/\s+/).some(t => { const w = t.replace(/[^\p{L}]/gu, ''); return w.length >= 3 && isKnownWord(w); });
   pages.forEach((p, i) => {
     if (p.kind !== 'scan') return;
     for (const raw of pageLines[i]) {
       const l = trimNoise(raw);
-      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6 && !hasNumeral(l.text)) refs.push({ line: l, key: normKey(l.text) });
+      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6 && !hasNumeral(l.text) && isDisplay(l, i)) refs.push({ line: l, key: normKey(l.text) });
     }
   });
   if (!refs.length) return swaps;
   pageLines.forEach((ls, i) => { if (pages[i].kind === 'scan') for (const raw of ls) {
     const l = trimNoise(raw);
-    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6 || hasNumeral(l.text)) continue;
+    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6 || hasNumeral(l.text) || !isDisplay(l, i) || hasDictionaryWord(l.text)) continue;
     const key = normKey(l.text);
     let best: Ref | undefined;
     let bestSim = 0;
@@ -208,7 +237,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
     name: 'heuristic',
     detect(pages) {
       const pageLines = pages.map(p => buildLines(p));
-      const swaps = reconcileRepeatedDisplay(pages, pageLines);
+      const swaps = options.reconcileRepeated === true ? reconcileRepeatedDisplay(pages, pageLines) : new Map<StructLine, StructLine>();
       const furniture = detectFurniture(pages, pageLines);
       // A scanned book with a few born-digital pages: those are the scanner's own cover or notice pages, not book content.
       const scanShare = pages.filter(p => p.kind !== 'digital').length / Math.max(1, pages.length);
@@ -246,7 +275,9 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
         }
         const pitchOf = (c: number) => pitches.get(c) ?? 0;
         const sparse = trimmed.filter(l => l.confidence >= 70).length <= 12;
-        const ls = stackHeadingLines(trimmed, colOf, c => extents.get(c)!.w, sparse);
+        const contentsRows = new Set<number>(pageLines[pi].filter(o => /^\W*\d{1,3}\W*$/.test(o.text) && pageLines[pi].some(t => t !== o && t.row === o.row && t.box.x < o.box.x && t.words.length >= 2)).map(o => o.row));
+        if (contentsRows.size < 3) contentsRows.clear();
+        const ls = stackHeadingLines(trimmed, colOf, c => extents.get(c)!.w, sparse, options.stackAcrossJunk === true);
         if (!ls.length) return;
         const stacked = new Set(ls.filter(l => l.words.length > 0 && trimmed.every(t => t !== l)));
         ls.forEach((line, i) => {
@@ -274,6 +305,14 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           if (odd / text.length > 0.2 || digits / text.length > 0.45) return;
           if (line.confidence < 60 && page.kind === 'scan') return;
           const kw = KEYWORD_NUMBERED.exec(text);
+          const numbered0 = !!kw?.[2] || ROMAN_HEAD.test(text) || NUM_HEAD.test(text) || ALPHA_HEAD.test(text) || KEYWORD_STRUCT.test(text);
+          // not headings: imprints and notices, captions, contents entries, one- and two-letter fragments, running heads with their page number
+          if (NOT_HEADING.test(text) || CAPTION_LINE.test(text) || LEADER_ENTRY.test(text)) return;
+          if (!numbered0 && wordsN <= 2 && line.words.every(w => letters(w.text).length <= 3)) return;
+          // a number on the same row: beside a line at the top edge it is a running head with its page number; on a page where several rows end in a
+          // number (a contents page) it is a contents entry
+          const numberBeside = pageLines[pi].some(o => o !== line && o.row === line.row && /^\W*\d{1,3}\W*$/.test(o.text));
+          if (numberBeside && (line.box.y + line.box.h / 2 < page.height * 0.12 || contentsRows.has(line.row))) return;
           const structKw = KEYWORD_STRUCT.test(text) && wordsN <= 6;
           const hint = levelHint(text, false);
           if (kw && kw[2] && wordsN <= 10) { score += 3; signals.push('keyword+number'); }
