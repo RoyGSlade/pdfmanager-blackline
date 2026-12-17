@@ -15,6 +15,26 @@ const ROMAN_HEAD = /^([IVXLC]{1,7})\s*[.)\]]\s*(?!\p{Lu}\.\s)\S/u;
 const NUM_HEAD = /^(?:(\d{1,3}(?:\.\d{1,3}){1,3})\.?|(\d{1,3})[.)])\s+\p{Lu}/u;
 const ALPHA_HEAD = /^([A-Z])[.)]\s+(?!\p{Lu}\.)\p{Lu}/u;
 
+/** A numbered side heading run into its paragraph: "5. The operations section.—This branch of ..." (manuals, regulations). */
+const RUN_IN = /^(\d{1,3})\.\s+(\p{Lu}[\p{L}'’ ,\-]{2,58}?)\.\s?[—–]\s?\p{L}/u;
+
+/** The words of a run-in heading and its text, when the line opens with one. */
+export function runInHeading(line: StructLine): { words: StructLine['words']; text: string } | undefined {
+  const m = RUN_IN.exec(line.text.replace(/\s+/g, ' ').trim());
+  if (!m || m[2].split(/\s+/).length > 8) return undefined;
+  const title = m[2].trim();
+  const upTo = m[0].length - 1; // the dash ends the heading, the first letter after it is the body
+  let pos = 0;
+  const words: StructLine['words'] = [];
+  for (const w of line.words) {
+    if (pos >= upTo - 1) break;
+    words.push(w);
+    pos += w.text.length + 1;
+  }
+  if (!words.length) return undefined;
+  return { words, text: `${m[1]}. ${title}.` };
+}
+
 export interface HeadingOptions {
   /** Lowest score to accept. Default 3. */
   threshold?: number;
@@ -207,6 +227,13 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
         if (!ls.length) return;
         const stacked = new Set(ls.filter(l => l.words.length > 0 && trimmed.every(t => t !== l)));
         ls.forEach((line, i) => {
+          const runIn = runInHeading(line);
+          if (runIn && (page.kind === 'digital' || line.confidence >= 75)) {
+            const hd = runIn;
+            const lineHead: StructLine = { ...line, words: hd.words, text: hd.text, box: unionBox(hd.words.map(w => w.box)) };
+            scored.push({ line: lineHead, page: pi, score: 4, signals: ['numbered', 'run-in'], hint: 2, rel: 1 });
+            return;
+          }
           const col = colOf(line);
           const { l: blockL, w: blockW } = extents.get(col)!;
           const sameCol = (o: StructLine) => col === 0 || colOf(o) === 0 || colOf(o) === col;
