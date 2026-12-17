@@ -4,7 +4,7 @@
  * the HeadingSource interface so layout blocks from WP2 can replace it:
  * `blocksHeadingSource` already reads 'headline' blocks when a page has them.
  */
-import { capsRatio, buildLines, findGutter, letters, median, type StructLine } from './lines';
+import { capsRatio, buildLines, findGutter, letters, median, normKey, similarity, type StructLine } from './lines';
 import { unionBox } from '../doc/model';
 import { detectFurniture, isRoman } from './furniture';
 import type { HeadingCandidate, HeadingSource, StructurePage } from './types';
@@ -62,12 +62,17 @@ export function trimNoise(line: StructLine): StructLine {
   if (!changed) return line;
   return {
     ...line, words: ws, text: ws.map(w => w.text).join(' '), box: unionBox(ws.map(w => w.box)),
+    ...(line.bold === 0 && line.italic === 0 ? { size: median(ws.map(w => w.box.h)), height: Math.max(...ws.map(w => w.box.h)) } : {}),
     confidence: ws.reduce((a, w) => a + w.confidence, 0) / ws.length,
   };
 }
 
 /** Lines that stack into one heading (a title over several lines, a heading that wraps). Same column, tight, alike. */
 function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, blockW: (c: number) => number, sparse: boolean): StructLine[] {
+  // Specks and ornament read as junk ("Fue", "oR") sit between the real lines of a stacked title; they neither join nor break it.
+  const junk = (l: StructLine) => l.confidence < 60 && l.words.length <= 3;
+  const noise = ls.filter(junk);
+  ls = ls.filter(l => !junk(l));
   const order = [...ls].sort((a, b) => colOf(a) - colOf(b) || a.box.y - b.box.y || a.box.x - b.box.x);
   const out: StructLine[] = [];
   let group: StructLine[] = [];
@@ -108,7 +113,42 @@ function stackHeadingLines(ls: StructLine[], colOf: (l: StructLine) => number, b
     group = [l];
   }
   flush();
+  out.push(...noise);
   return out.sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+}
+
+/**
+ * A heading set in the same display type on several pages ("PROGRAMME." over each programme page) is one text. When OCR read one
+ * copy badly (ornate letters) and another copy well, the badly read line takes the well-read text. Needs a close match in letter
+ * bigrams, the same size and capitals, so unrelated lines are never rewritten.
+ */
+export function reconcileRepeatedDisplay(pages: readonly StructurePage[], pageLines: StructLine[][]): Map<StructLine, StructLine> {
+  const swaps = new Map<StructLine, StructLine>();
+  type Ref = { line: StructLine; key: string };
+  const refs: Ref[] = [];
+  pages.forEach((p, i) => {
+    if (p.kind !== 'scan') return;
+    for (const raw of pageLines[i]) {
+      const l = trimNoise(raw);
+      if (l.confidence >= 88 && l.words.length <= 6 && capsRatio(l.text) >= 0.85 && letters(l.text).length >= 6) refs.push({ line: l, key: normKey(l.text) });
+    }
+  });
+  if (!refs.length) return swaps;
+  pageLines.forEach((ls, i) => { if (pages[i].kind === 'scan') for (const raw of ls) {
+    const l = trimNoise(raw);
+    if (l.confidence >= 70 || l.words.length > 6 || capsRatio(l.text) < 0.85 || letters(l.text).length < 6) continue;
+    const key = normKey(l.text);
+    let best: Ref | undefined;
+    let bestSim = 0;
+    for (const r of refs) {
+      if (r.key === key || Math.abs(r.line.size - l.size) > Math.max(r.line.size, l.size) * 0.5 || Math.abs(r.key.length - key.length) > 3) continue;
+      const sim = similarity(r.key, key);
+      if (sim > bestSim) { bestSim = sim; best = r; }
+    }
+    if (!best || bestSim < 0.55) continue;
+    swaps.set(raw, { ...l, words: best.line.words, text: best.line.text, confidence: Math.min(best.line.confidence, 85) });
+  } });
+  return swaps;
 }
 
 /** A scan page that OCR could not read (rotated plate, photograph): little confident text. A noisy cover with a clear title is not garbage. */
@@ -125,6 +165,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
     name: 'heuristic',
     detect(pages) {
       const pageLines = pages.map(p => buildLines(p));
+      const swaps = reconcileRepeatedDisplay(pages, pageLines);
       const furniture = detectFurniture(pages, pageLines);
       // A scanned book with a few born-digital pages: those are the scanner's own cover or notice pages, not book content.
       const scanShare = pages.filter(p => p.kind !== 'digital').length / Math.max(1, pages.length);
@@ -139,7 +180,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
         // Garbage pages (rotated plates, photographs): OCR finds a few noisy words, no real text.
         if (page.kind === 'scan' && isGarbagePage(page)) return;
         const kept = pageLines[pi].filter(l => !furniture.skip[pi].has(l) && !(tocPages.has(pi) && !/^(table of )?contents\b/i.test(l.text.trim())));
-        const trimmed = page.kind === 'scan' ? kept.map(trimNoise) : kept;
+        const trimmed = page.kind === 'scan' ? kept.map(l => trimNoise(swaps.get(l) ?? l)) : kept;
         if (!trimmed.length) return;
         // Two text columns (or a two-page spread): neighbours, margins and centring are measured inside the line's own column.
         const gx = findGutter(trimmed, page);
@@ -274,6 +315,20 @@ function finish(pages: readonly StructurePage[], scored: Scored[], pageLines: St
         g.push({ line: next, page: first.page, score: 0, signals: ['title-under-keyword'], hint: undefined, rel: 1 });
         for (let i = groups.length - 1; i >= 0; i--) if (groups[i] !== g && groups[i].length === 1 && groups[i][0].line === next) groups.splice(i, 1);
       }
+    }
+  }
+  // A heading whose line above is a centred display line ending in a comma continues it ("United States Department of Agriculture," over
+  // "BUREAU OF ENTOMOLOGY."): the comma says the sentence is not finished, the shared axis and tight spacing say it is one block.
+  for (const g of groups) {
+    const first = g[0];
+    const ls = pageLines[first.page].filter(l => !skip[first.page].has(l));
+    const prev = ls[ls.indexOf(first.line) - 1];
+    if (!prev || prev.row === first.line.row || scored.some(s => s.line === prev)) continue;
+    const pageW = pages[first.page].width;
+    const centred = Math.abs((prev.box.x + prev.box.w / 2) - (first.line.box.x + first.line.box.w / 2)) < pageW * 0.05;
+    const tight = first.line.box.y - (prev.box.y + prev.box.h) < Math.max(prev.height, first.line.height) * 1.2;
+    if (centred && tight && /,$/.test(prev.text.trim()) && prev.confidence >= 85 && prev.words.length >= 2 && prev.words.length <= 8 && prev.size >= first.line.size * 1.2 && first.line.box.y > prev.box.y) {
+      g.unshift({ line: prev, page: first.page, score: 0, signals: ['continues-above'], hint: undefined, rel: first.rel });
     }
   }
   // A page with five or more candidates is a table, a target card or a list, not a run of headings: keep only the numbered/keyword ones.

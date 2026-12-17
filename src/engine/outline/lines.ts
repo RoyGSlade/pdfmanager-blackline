@@ -54,8 +54,9 @@ export function buildLines(page: StructurePage): StructLine[] {
   // Born-digital text keeps every symbol (math); OCR drops stray marks that carry no letter, digit or math sign.
   let words = page.words.filter(w => page.kind === 'digital' || /[\p{L}\p{N}=+<>±×÷∑∫√≤≥≈()\[\]]/u.test(w.text));
   if (!words.length) return [];
-  const hs = words.map(w => w.box.h);
-  const typical = median(hs);
+  // Ornament and speck noise is many tiny low-confidence "words"; the typical size is that of the words read with confidence.
+  const sure = words.filter(w => w.confidence >= 60);
+  const typical = median((page.kind === 'scan' && sure.length >= 5 ? sure : words).map(w => w.box.h));
   if (page.kind === 'scan') words = words.filter(w => w.box.h >= typical * 0.45 && w.box.h <= typical * 4 && w.confidence >= 20);
   const rows = page.kind === 'digital' ? groupDigitalWords(words) : groupWordsIntoLines(words);
   const out: StructLine[] = [];

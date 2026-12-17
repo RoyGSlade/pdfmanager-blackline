@@ -28,7 +28,7 @@ export interface LoadedPdf {
   fromCache: boolean;
 }
 
-const CACHE_VERSION = 'wp4-structure-v1';
+const CACHE_VERSION = 'wp4-structure-v2';
 
 let opsPromise: Promise<PdfOps> | undefined;
 export function pdfOps(): Promise<PdfOps> {
@@ -61,7 +61,7 @@ export async function loadStructure(ctx: CommandContext, input: string, flags: F
       if (!pages.length) throw new CliError(`"${input}" has ${doc.numPages} page(s); --pages ${pagesFlag} selects none of them.`, 2);
     }
     const structure = await readStructure(doc, {
-      pages, ocrService: service, dpi: dpiFlag, ops: await pdfOps(), forceOcr: ocr === 'all',
+      pages, ocrService: service, platform: ctx.platform, dpi: dpiFlag, ops: await pdfOps(), forceOcr: ocr === 'all',
       onPage: p => ctx.note(`read page ${p.pageNumber}/${doc.numPages} (${p.kind}, ${p.words.length} words)`),
     });
     if (cacheFile) {

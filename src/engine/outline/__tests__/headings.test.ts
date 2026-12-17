@@ -53,6 +53,56 @@ describe('heading detection on small scanned pages', () => {
   });
 });
 
+/** A line of words centred on x = cx. */
+const centredLine = (text: string, cx: number, y: number, h: number) => {
+  const toks = text.split(' ');
+  const width = toks.reduce((a, t) => a + t.length * h * 0.5, 0) + (toks.length - 1) * h * 0.3;
+  return lineWords(text, cx - width / 2, y, h);
+};
+
+describe('round 4 heading rules', () => {
+  it('stacks a cover title across specks and ornament noise between its lines', () => {
+    const words = [
+      ...centredLine('GRADUATION', 250, 60, 20),
+      word('Gu', 250, 112, 8, { conf: 55 }),
+      ...centredLine('HENRY WILSON SCHOOL,', 250, 130, 12),
+      word('Fue', 250, 160, 6, { conf: 37 }),
+      ...centredLine('NATICK,', 250, 175, 8),
+      ...body(58, 300, 6),
+    ];
+    const found = detectHeadings([scan(1, words), scan(2, body(58, 60, 30))]);
+    expect(found.some(h => /GRADUATION HENRY WILSON SCHOOL, NATICK,/.test(h.text))).toBe(true);
+  });
+
+  it('takes a display line badly read on one page from the same heading read well on another', () => {
+    const ornate = [word('PROGRATTIE.', 100, 30, 19, { conf: 33 }), word('[5+', 200, 30, 17, { conf: 20 })];
+    const pages = [
+      scan(1, [...ornate, ...body(58, 100, 20)]),
+      scan(2, [...lineWords('PROGRAMME.', 100, 30, 12), ...body(58, 100, 20)]),
+    ];
+    const found = detectHeadings(pages).filter(h => h.text === 'PROGRAMME.');
+    expect(found.map(h => h.page).sort()).toEqual([1, 2]);
+  });
+
+  it('does not rewrite an unrelated low-confidence line', () => {
+    const pages = [
+      scan(1, [word('QZXKWVJPL', 100, 30, 12, { conf: 33 }), ...body(58, 100, 20)]),
+      scan(2, [...lineWords('PROGRAMME.', 100, 30, 12), ...body(58, 100, 20)]),
+    ];
+    expect(detectHeadings(pages).some(h => h.page === 1 && /PROGRAMME/.test(h.text))).toBe(false);
+  });
+
+  it('joins a centred line ending in a comma with the heading directly under it', () => {
+    const words = [
+      ...centredLine('United States Department of Agriculture,', 250, 60, 14),
+      ...centredLine('BUREAU OF ENTOMOLOGY.', 250, 82, 8),
+      ...body(58, 200, 20),
+    ];
+    const found = detectHeadings([scan(1, words), scan(2, body(58, 60, 30))]);
+    expect(found.some(h => h.text.startsWith('United States Department of Agriculture, BUREAU OF ENTOMOLOGY'))).toBe(true);
+  });
+});
+
 describe('fallback title', () => {
   it('takes the stacked letterhead lines at the top of the first page when nothing else is a heading', () => {
     const words = [...lineWords('Mint of the United States', 100, 40, 30), ...lineWords('MELTING AND REFINING DEPARTMENT', 140, 84, 14), ...body(58, 300, 6, 20, 14)];
