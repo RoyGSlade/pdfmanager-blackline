@@ -5,7 +5,7 @@
  "kind": "index_groups",
  "made_by": "groundtruth-agent (vision transcription)",
  "date": "2026-12-16",
- "method": "Read 300 DPI render of the index page; entries in printed order with dotted leaders dropped. Sub-entries indented under a main heading are flattened as \"Heading—Sub\". Page numbers kept as printed strings. Printed order is not strictly alphabetical in places (e.g. \"A Priestly Benediction\" after \"Anthony's\"), kept as printed.",
+ "method": "Read 300 DPI render of the index page; entries in printed order with dotted leaders dropped. Sub-entries indented under a main heading are flattened as \"Heading—Sub\". Page numbers kept as printed strings. Printed order is not strictly alphabetical in places (e.g. \"A Priestly Benediction\" after \"Anthony's\"), kept as printed. Thickened 2026-12-16 by groundtruth-agent-2c: 1912 file added (letters A-F from the first index page, read from 300 DPI crops).",
  "files": [
   {
    "filename": "sim_christian-heritage_1905_22_index_1905-01-01.pdf",
@@ -835,6 +835,606 @@
       }
      ],
      "id": "MISC-03-sim_christia-010"
+    }
+   ]
+  },
+  {
+   "filename": "sim_christian-heritage_1912_29_index_1912-01-01.pdf",
+   "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+   "pages": 5,
+   "items": [
+    {
+     "id": "MISC-03-sim_christia-001",
+     "page": 1,
+     "letter": "A",
+     "entries": [
+      {
+       "text": "Again Congress Appropriates the Money and the Catholics Do the Celebrating, by C. Bradway, Washington, D. C.",
+       "pages": [
+        "281"
+       ]
+      },
+      {
+       "text": "Aggressive Spirit of Romanism",
+       "pages": [
+        "31"
+       ]
+      },
+      {
+       "text": "American Spirit, The True",
+       "pages": [
+        "68"
+       ]
+      },
+      {
+       "text": "Are Roman Catholics Free?",
+       "pages": [
+        "21"
+       ]
+      },
+      {
+       "text": "Atrocities and Intolerance",
+       "pages": [
+        "308"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-03-sim_christia-002",
+     "page": 1,
+     "letter": "B",
+     "entries": [
+      {
+       "text": "Because It Is Roman Catholic",
+       "pages": [
+        "51"
+       ]
+      },
+      {
+       "text": "Bible House of Los Angeles, Carlos Campo",
+       "pages": [
+        "139"
+       ]
+      },
+      {
+       "text": "Bible in the Public Schools, The",
+       "pages": [
+        "395"
+       ]
+      },
+      {
+       "text": "Bible in the Public Schools, The—President of Mexico and the",
+       "pages": [
+        "89"
+       ]
+      },
+      {
+       "text": "Bible in the Public Schools, The—What It Really Does",
+       "pages": [
+        "186"
+       ]
+      },
+      {
+       "text": "Bible in the Public Schools, The—The Weapon Against Rome",
+       "pages": [
+        "147"
+       ]
+      },
+      {
+       "text": "Bishop Manuel Ferrando, D.D., and Christ's Mission, by Rev. W. R. Collins, D.D.",
+       "pages": [
+        "426"
+       ]
+      },
+      {
+       "text": "Bishop Schiner and Mr. Bryant",
+       "pages": [
+        "194"
+       ]
+      },
+      {
+       "text": "Bohemia, Protestantism in",
+       "pages": [
+        "141"
+       ]
+      },
+      {
+       "text": "Bonzano? What is Mgr.",
+       "pages": [
+        "219"
+       ]
+      },
+      {
+       "text": "Books Must Be Open For Inspection",
+       "pages": [
+        "121"
+       ]
+      },
+      {
+       "text": "Books, New",
+       "pages": [
+        "179"
+       ]
+      },
+      {
+       "text": "Booth, William, by Rev. W. R. Collins, D.D.",
+       "pages": [
+        "310"
+       ]
+      },
+      {
+       "text": "Boston a Principality of Rome",
+       "pages": [
+        "157"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin: \"Again Congress Appropriates the Money and the Catholics Do the Celebrating\"",
+       "pages": [
+        "281"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin—\"Cardinal Gibbons' Pre-election Sermon\"",
+       "pages": [
+        "403"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin—\"The Catholic Church's Recent Moves Against Mr. and Mrs. Wilson\"",
+       "pages": [
+        "382"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin—\"The Patriotic Vote vs. the Roman Catholic Vote\"",
+       "pages": [
+        "311"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin—\"The Political Leaders and the Catholic Vote\"",
+       "pages": [
+        "196",
+        "226"
+       ]
+      },
+      {
+       "text": "Bradway, Chattin—\"Taft and the Garb Muddle\"",
+       "pages": [
+        "353"
+       ]
+      },
+      {
+       "text": "Burrell, Rev. James David, D.D., LL.D.: \"Protestantism, What It Means\"",
+       "pages": [
+        "349",
+        "390"
+       ]
+      },
+      {
+       "text": "Bush, Clarence M., Treasurer of Christ's Mission",
+       "pages": [
+        "431"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-03-sim_christia-003",
+     "page": 1,
+     "letter": "C",
+     "entries": [
+      {
+       "text": "Canada's Marriage Law",
+       "pages": [
+        "251"
+       ]
+      },
+      {
+       "text": "Caracas, Venezuela",
+       "pages": [
+        "291"
+       ]
+      },
+      {
+       "text": "Catholic Church's Recent Moves Against Mr. and Mrs. Wilson, The, by Chattin Bradway",
+       "pages": [
+        "382"
+       ]
+      },
+      {
+       "text": "Catholics in the News",
+       "pages": [
+        "51"
+       ]
+      },
+      {
+       "text": "Catholicism Spurring Protestantism",
+       "pages": [
+        "99"
+       ]
+      },
+      {
+       "text": "Central America, Mission Work in, by D. H. Scott, Paris, Tex.",
+       "pages": [
+        "105"
+       ]
+      },
+      {
+       "text": "Charity in the Furnace",
+       "pages": [
+        "185"
+       ]
+      },
+      {
+       "text": "Christ's Mission",
+       "pages": [
+        "218",
+        "293"
+       ]
+      },
+      {
+       "text": "Christ's Mission and Bishop Manuel Ferrando, D.D., by Rev. W. R. Collins, D.D.",
+       "pages": [
+        "426"
+       ]
+      },
+      {
+       "text": "Christ's Mission Building Debt",
+       "pages": [
+        "3"
+       ]
+      },
+      {
+       "text": "Christ's Mission Building Debt—Contributions",
+       "pages": [
+        "144",
+        "180",
+        "216",
+        "252",
+        "288",
+        "324",
+        "360",
+        "396",
+        "432"
+       ]
+      },
+      {
+       "text": "Christ's Mission Building Debt—Extension of, by W. R. C.",
+       "pages": [
+        "307"
+       ]
+      },
+      {
+       "text": "Christ's Mission Building Debt—Services",
+       "pages": [
+        "6",
+        "41",
+        "90",
+        "166",
+        "358"
+       ]
+      },
+      {
+       "text": "Clergymen, A Special Offer to",
+       "pages": [
+        "71"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R): \"Bishop Manuel Ferrando, D.D., and Christ's Mission\"",
+       "pages": [
+        "426"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"Extension\"",
+       "pages": [
+        "307"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"To the Help of the Lord\"",
+       "pages": [
+        "362"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"The Rev. Eugenio Hernando, Spanish Work in Brooklyn\"",
+       "pages": [
+        "160"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"The Oldest Diocese of the United States\"",
+       "pages": [
+        "221"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"Our Journeying\"",
+       "pages": [
+        "255"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"Our Mission\"",
+       "pages": [
+        "283"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"To Our Subscribers\"",
+       "pages": [
+        "396"
+       ]
+      },
+      {
+       "text": "Collins (Rev. Dr. W. R)—\"William Booth\"",
+       "pages": [
+        "310"
+       ]
+      },
+      {
+       "text": "Confessional, Violation of the, by Rev. James A. O'Connor",
+       "pages": [
+        "18"
+       ]
+      },
+      {
+       "text": "Converted Catholic, The",
+       "pages": [
+        "75"
+       ]
+      },
+      {
+       "text": "Converted Catholics Condemned",
+       "pages": [
+        "14"
+       ]
+      },
+      {
+       "text": "Converted, Many Roman Catholics",
+       "pages": [
+        "13",
+        "103"
+       ]
+      },
+      {
+       "text": "Converts from Romanism",
+       "pages": [
+        "112"
+       ]
+      },
+      {
+       "text": "Converts from Rome",
+       "pages": [
+        "192"
+       ]
+      },
+      {
+       "text": "Cook (Rev. Charles C.), \"The Roman Catholic Mass and the Bible\"",
+       "pages": [
+        "386",
+        "422"
+       ]
+      },
+      {
+       "text": "Correspondence",
+       "pages": [
+        "287"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice. The \"Christ's Mission and Bishop Manuel Ferrando\" page number sits under a library stamp; read as 426, medium confidence.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-03-sim_christia-004",
+     "page": 1,
+     "letter": "D",
+     "entries": [
+      {
+       "text": "Darkness to Light, From, by Mrs. Augusta M. Chance",
+       "pages": [
+        "16"
+       ]
+      },
+      {
+       "text": "Death of Charles Loyson—Father Hyacinthe",
+       "pages": [
+        "77"
+       ]
+      },
+      {
+       "text": "Decline of Romanism",
+       "pages": [
+        "103"
+       ]
+      },
+      {
+       "text": "Decrees, New Papal",
+       "pages": [
+        "129"
+       ]
+      },
+      {
+       "text": "Dismissed for Parading May 4th",
+       "pages": [
+        "184"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-03-sim_christia-005",
+     "page": 1,
+     "letter": "E",
+     "entries": [
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.): \"Penalizing Our Rights and Institutions\"",
+       "pages": [
+        "149",
+        "215"
+       ]
+      },
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.)—\"The Pope's Religious Test for Office\"",
+       "pages": [
+        "342"
+       ]
+      },
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.)—\"The Orangemen's Furnace and the Pope's Hell\"",
+       "pages": [
+        "376"
+       ]
+      },
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.)—\"Our Worst Enemy\"",
+       "pages": [
+        "415"
+       ]
+      },
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.)—\"Self-government and the Papacy\"",
+       "pages": [
+        "54"
+       ]
+      },
+      {
+       "text": "Eaton (Charles, Waterloo, N. H.)—\"Shall the Pope Rule?\"",
+       "pages": [
+        "271"
+       ]
+      },
+      {
+       "text": "Editorials, by Bishop Manuel Ferrando, D.D., Director of Christ's Mission",
+       "pages": [
+        "1",
+        "37",
+        "73",
+        "109",
+        "145",
+        "181",
+        "217",
+        "253",
+        "289",
+        "326",
+        "362",
+        "397"
+       ]
+      },
+      {
+       "text": "England Become Romanist? Will",
+       "pages": [
+        "210"
+       ]
+      },
+      {
+       "text": "Extension, by W. R. C.",
+       "pages": [
+        "307"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "MISC-03-sim_christia-006",
+     "page": 1,
+     "letter": "F",
+     "entries": [
+      {
+       "text": "Farley (Cardinal), Flags Ordered Lowered for",
+       "pages": [
+        "250"
+       ]
+      },
+      {
+       "text": "Farley (Cardinal), Letter to, by Bishop Manuel Ferrando, D.D.",
+       "pages": [
+        "45"
+       ]
+      },
+      {
+       "text": "Fees at Church Doors",
+       "pages": [
+        "247"
+       ]
+      }
+     ],
+     "crop": [
+      62,
+      100,
+      380,
+      545
+     ],
+     "dpi": 300,
+     "note": "Two-column index page, left column then right column; sub-entries flattened as \"Heading—Sub\" (Christ's Mission Building Debt sub-lines read as its sub-entries, indentation ambiguous). PDF pages 1 and 2 are the same page imaged twice.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "669b6b9200d91d7441e706f8a305c6849b9a45ec02f8d77b433cc2ffca91d12e",
+     "date": "2026-12-16",
+     "confidence": "high"
     }
    ]
   }

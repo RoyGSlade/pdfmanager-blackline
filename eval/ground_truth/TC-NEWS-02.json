@@ -5,7 +5,7 @@
  "kind": "phrases",
  "made_by": "groundtruth-agent (vision transcription)",
  "date": "2026-12-16",
- "method": "Phrases read from 300 DPI renders of the page image; boxes drawn by eye in PDF points (origin top-left) and verified by overlaying them on the render. Box accuracy about +-4 pt. No text layer or OCR used.",
+ "method": "Phrases read from 300 DPI renders of the page image; boxes drawn by eye in PDF points (origin top-left) and verified by overlaying them on the render. Box accuracy about +-4 pt. No text layer or OCR used. Thickened 2026-12-16 by groundtruth-agent-2c: PDF pages 2 and 3 added (headlines, ad display lines, mastheads, with boxes drawn by eye in points and overlay-checked, about +-6 pt).",
  "files": [
   {
    "filename": "oakland-tribune-1898-11-25_1898-11-25.pdf",
@@ -349,6 +349,1734 @@
      ],
      "note": "",
      "id": "NEWS-02-oakland-trib-026"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-027",
+     "text": "FRIDAY EVENING",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      91,
+      29,
+      243,
+      40
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-028",
+     "text": "OAKLAND TRIBUNE",
+     "category": "name",
+     "page": 2,
+     "box": [
+      448,
+      29,
+      659,
+      40
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-029",
+     "text": "NOVEMBER 25, 1898",
+     "category": "year",
+     "page": 2,
+     "box": [
+      850,
+      29,
+      1014,
+      40
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-030",
+     "text": "IRA BISHOP TENDERS HIS RESIGNATION.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      323,
+      57,
+      464,
+      149
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-031",
+     "text": "Retires From Management of Syndicate Car Lines.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      323,
+      178,
+      464,
+      234
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-032",
+     "text": "Private Interests Now Demand His Undivided Attention.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      323,
+      257,
+      464,
+      301
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-033",
+     "text": "SUCCESSOR NOT YET NAMED.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      323,
+      324,
+      464,
+      335
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-034",
+     "text": "THE NEW ISSUE IN TEMPERANCE.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      471,
+      57,
+      616,
+      98
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-035",
+     "text": "WHISKY MEDICINES.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      481,
+      112,
+      616,
+      123
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-036",
+     "text": "PHI DELTA THETA ELECTS OFFICERS.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      622,
+      57,
+      765,
+      98
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-037",
+     "text": "Eugene Field's Daughter Is Honored by the Fraternity.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      627,
+      112,
+      765,
+      154
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-038",
+     "text": "Rah! Rah! Rah!",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      794,
+      76,
+      1044,
+      104
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-039",
+     "text": "U. C.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      827,
+      107,
+      1015,
+      190
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-040",
+     "text": "True Economy.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      910,
+      238,
+      1015,
+      252
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-041",
+     "text": "Men's Sack Suits",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      794,
+      265,
+      917,
+      284
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-042",
+     "text": "Berkeley Has a Right to Yell.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      25,
+      279,
+      317,
+      341
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-043",
+     "text": "DUFFY MALT WHISKEY CO., ROCHESTER, N.Y.",
+     "category": "name",
+     "page": 2,
+     "box": [
+      46,
+      241,
+      290,
+      250
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-044",
+     "text": "LICENSED TO MARRY.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      648,
+      393,
+      747,
+      402
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-045",
+     "text": "OAKLAND EXPOSITION",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      627,
+      498,
+      772,
+      521
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-046",
+     "text": "Mizuno's Great Troupe of Royal Japs from Tokio",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      629,
+      604,
+      770,
+      636
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-047",
+     "text": "New Features Nightly.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      650,
+      695,
+      751,
+      709
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-048",
+     "text": "C. J. HEESEMAN",
+     "category": "name",
+     "page": 2,
+     "box": [
+      798,
+      630,
+      1052,
+      659
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-049",
+     "text": "BE WITH US TO-MORROW",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      848,
+      591,
+      1004,
+      609
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-050",
+     "text": "BIDS FOR THE PRINTING OF POLICE DOINGS.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      28,
+      635,
+      175,
+      738
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-051",
+     "text": "Rival Local Institutions Strive for the Work.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      29,
+      760,
+      174,
+      818
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-052",
+     "text": "Union Printers Protest the Offer of Non-Union Typos.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      29,
+      842,
+      174,
+      887
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-053",
+     "text": "FUNERAL OF AN IOWA VOLUNTEER.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      178,
+      863,
+      323,
+      888
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-054",
+     "text": "Recruiting More Sailors.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      203,
+      972,
+      305,
+      983
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-055",
+     "text": "WOOLEN YARNS",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      183,
+      1072,
+      270,
+      1080
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-056",
+     "text": "Exposition Orchestra",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      629,
+      722,
+      770,
+      736
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-057",
+     "text": "WM. J. McCOY, Conductor.",
+     "category": "name",
+     "page": 2,
+     "box": [
+      644,
+      740,
+      756,
+      748
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-058",
+     "text": "TOMORROW NIGHT RELIANCE CLUB",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      629,
+      765,
+      770,
+      803
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-059",
+     "text": "STILL TOO MANY OVERCOATS!",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      656,
+      859,
+      993,
+      890
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-060",
+     "text": "We don't need the Coats",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      732,
+      901,
+      914,
+      922
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-061",
+     "text": "We do need the Money",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      732,
+      929,
+      964,
+      946
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-062",
+     "text": "FABIOLA HOSPITAL'S ANNUAL DONATION.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      335,
+      1061,
+      482,
+      1116
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-063",
+     "text": "Good Shopping Weather Now.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      35,
+      1156,
+      281,
+      1178
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-064",
+     "text": "COULD NOT ENJOY HIS LIBERTY.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      484,
+      1223,
+      629,
+      1250
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-065",
+     "text": "VON KAPFF TO BE TRIED IN JANUARY.",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      339,
+      1311,
+      484,
+      1340
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-066",
+     "text": "FANCY FRONTS",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      185,
+      1218,
+      255,
+      1229
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-067",
+     "text": "CHEMISETTE FRONTS—New",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      185,
+      1279,
+      310,
+      1290
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-068",
+     "text": "BLACK SILK RUFFS",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      185,
+      1319,
+      267,
+      1330
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-069",
+     "text": "OSTRICH FEATHER BOAS",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      185,
+      1370,
+      281,
+      1381
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-070",
+     "text": "FUR BOAS",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      38,
+      1385,
+      87,
+      1394
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-071",
+     "text": "Ladies' Stocking Bargains",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      35,
+      1218,
+      145,
+      1229
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-072",
+     "text": "Ladies' Stock Collars",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      35,
+      1295,
+      123,
+      1307
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-073",
+     "text": "3 Elegant Baby Carriages Will be Given Away",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      653,
+      1306,
+      946,
+      1342
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-074",
+     "text": "The Jones' Bazaar Co.",
+     "category": "name",
+     "page": 2,
+     "box": [
+      653,
+      1368,
+      886,
+      1399
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-075",
+     "text": "1063-1065 BROADWAY, OAKLAND",
+     "category": "phrase",
+     "page": 2,
+     "box": [
+      819,
+      1207,
+      996,
+      1218
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-076",
+     "text": "THE H. C. CAPWELL CO.",
+     "category": "name",
+     "page": 2,
+     "box": [
+      35,
+      1105,
+      178,
+      1118
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 2 is printed page 2",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-077",
+     "text": "FRIDAY EVENING",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      102,
+      24,
+      250,
+      33
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-078",
+     "text": "OAKLAND TRIBUNE",
+     "category": "name",
+     "page": 3,
+     "box": [
+      437,
+      22,
+      642,
+      35
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-079",
+     "text": "NOVEMBER 25, 1898",
+     "category": "year",
+     "page": 3,
+     "box": [
+      852,
+      22,
+      1010,
+      35
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-080",
+     "text": "Oakland Tribune",
+     "category": "name",
+     "page": 3,
+     "box": [
+      25,
+      49,
+      178,
+      64
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-081",
+     "text": "35c per Month",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      28,
+      141,
+      172,
+      154
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-082",
+     "text": "HOTEL FIRE-TRAPS.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      203,
+      48,
+      301,
+      55
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-083",
+     "text": "CAPT. MAHAN ON LESSONS OF THE LATE WAR.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      325,
+      46,
+      471,
+      149
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-084",
+     "text": "Points Out Strategic Importance of Porto Rico.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      326,
+      173,
+      471,
+      250
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-085",
+     "text": "High Praise for the Oregon and Sampson's Blocade of Cervera.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      326,
+      254,
+      471,
+      305
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-086",
+     "text": "A LITTLE LIGHT.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      484,
+      51,
+      537,
+      58
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-087",
+     "text": "KAHN BROS.",
+     "category": "name",
+     "page": 3,
+     "box": [
+      747,
+      78,
+      946,
+      109
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-088",
+     "text": "Linens for Thanksgiving",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      649,
+      78,
+      729,
+      109
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-089",
+     "text": "Oakland's Busiest Store",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      980,
+      78,
+      1044,
+      109
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-090",
+     "text": "TELL TROUBLES TO POLICEMAN.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      794,
+      145,
+      1048,
+      210
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-091",
+     "text": "NOTICE TO SUBSCRIBERS.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      36,
+      243,
+      167,
+      250
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-092",
+     "text": "Early Morning Trading Early Morning Trading",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      696,
+      433,
+      1008,
+      500
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-093",
+     "text": "Here's How We'll Bring About Early Trading:",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      649,
+      537,
+      989,
+      560
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-094",
+     "text": "The following idea is not copyrighted, competitors may use it.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      717,
+      512,
+      1050,
+      523
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-095",
+     "text": "The Creamerie",
+     "category": "name",
+     "page": 3,
+     "box": [
+      526,
+      735,
+      588,
+      742
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-096",
+     "text": "Every Day",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      537,
+      784,
+      577,
+      791
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-097",
+     "text": "The Oakland Loan Office",
+     "category": "name",
+     "page": 3,
+     "box": [
+      524,
+      836,
+      606,
+      843
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-098",
+     "text": "The Oakland Grotto",
+     "category": "name",
+     "page": 3,
+     "box": [
+      537,
+      894,
+      591,
+      901
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-099",
+     "text": "Good Second Hand",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      515,
+      951,
+      609,
+      959
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-100",
+     "text": "Ducked His Head",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      526,
+      990,
+      587,
+      998
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-101",
+     "text": "Always Vote For",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      526,
+      1029,
+      587,
+      1037
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-102",
+     "text": "\"30\" WRITTEN TO LIFE'S BRIGHT STORY",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      334,
+      853,
+      479,
+      894
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-103",
+     "text": "Impressive Funeral Services Over the Remains of W. E. Bond.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      334,
+      916,
+      482,
+      951
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-104",
+     "text": "YOU GET YOUR MONEY BACK.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      732,
+      845,
+      961,
+      854
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-105",
+     "text": "Early Morning Trading.",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      725,
+      901,
+      964,
+      930
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-106",
+     "text": "KAHN BROS.",
+     "category": "name",
+     "page": 3,
+     "box": [
+      754,
+      959,
+      914,
+      988
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-107",
+     "text": "To Chicago in 3½ Days",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      634,
+      1075,
+      754,
+      1086
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-108",
+     "text": "OVERLAND TICKET OFFICE",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      787,
+      1067,
+      925,
+      1077
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-109",
+     "text": "To New York in 4½ Days",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      667,
+      1092,
+      772,
+      1100
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-110",
+     "text": "Are You Going East?",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      631,
+      1247,
+      732,
+      1258
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-111",
+     "text": "PABST BEER",
+     "category": "name",
+     "page": 3,
+     "box": [
+      696,
+      1358,
+      772,
+      1374
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-112",
+     "text": "Pears'",
+     "category": "name",
+     "page": 3,
+     "box": [
+      491,
+      1232,
+      623,
+      1265
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-113",
+     "text": "HOTEL ARRIVALS",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      359,
+      1330,
+      464,
+      1342
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-114",
+     "text": "Where Is Mr. Hallett?",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      392,
+      1100,
+      471,
+      1109
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-115",
+     "text": "DEWEY OPERA HOUSE",
+     "category": "name",
+     "page": 3,
+     "box": [
+      935,
+      1084,
+      1077,
+      1093
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-116",
+     "text": "Under the Dome!",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      932,
+      1126,
+      1044,
+      1138
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-117",
+     "text": "PACIFIC COAST JOCKEY CLUB",
+     "category": "name",
+     "page": 3,
+     "box": [
+      934,
+      1174,
+      1055,
+      1184
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-118",
+     "text": "THROUGH TO CHICAGO WITHOUT CHANGE",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      785,
+      1221,
+      931,
+      1232
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-119",
+     "text": "California Limited Santa Fe Route",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      804,
+      1281,
+      931,
+      1337
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-120",
+     "text": "Dr. LUM WEH",
+     "category": "name",
+     "page": 3,
+     "box": [
+      935,
+      1335,
+      1037,
+      1349
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-121",
+     "text": "Rah! Rah! Berkeley—there was only",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      187,
+      1319,
+      330,
+      1329
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-02-oakland-trib-122",
+     "text": "Chinese Physician",
+     "category": "phrase",
+     "page": 3,
+     "box": [
+      935,
+      1351,
+      1062,
+      1367
+     ],
+     "dpi": 300,
+     "note": "display text/headline; box by eye on 300 DPI render, overlay-checked (+-6 pt); PDF page 3 is printed page 4",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+     "date": "2026-12-16",
+     "confidence": "high"
     }
    ]
   }
