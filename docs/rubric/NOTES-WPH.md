@@ -471,3 +471,34 @@ Branch wp/gt-news05. Two jobs: re-read the NEWS-05 answer key against the page i
 - (c) Accepted alternates: optional item field `alternates` = `[{row, col, accepted[], note}]`, compared with the usual cell normalisation (numeric tables also by number), generic for any table. The key now holds the printed text and lists the intended reading: Gwinedd `Liverpool, via Cal'ao` (accepted `Liverpool, via Callao`) and Alameda `Mdr. 31` (accepted `Mar. 31`), each with a page-image note. These are the only alternates in the file.
 - Tests (generated fixtures, `eval/tests/test_round5c.py`): unscored row not scored or counted and column count still checked; index shifting; alternate accepts printed and intended reading and nothing else, and is inert without the list; numeric cells and a joined header. `pytest eval`: 119 passed; typecheck clean.
 - NEWS-05 on the current build (report only): before this ruling (round 5c first commit) row_recovery 0.000, score 1, 334 cells, 79 rows; after 0.000, score 1, 321 cells, 76 rows (cell_match 0.006, missing group labels still 2: ARRIVE, LEAVE). Parquet check 1.0. Alternative reading: mean of both halves 0.500, band 2 (official band 1). Product output not read beyond these scores.
+
+## Review round 5d: RES-02
+
+Checker: independent (did not build). Change under review: RES-02 part of merge 973ecf0 (`git diff ec85444 wp/r5-fours -- src/layout`).
+
+### 1. What does "research paper" key on? Verdict: NOT acceptable as stated
+Fixes 3 and 4 are gated on `kind === 'paper'` in `src/engine/layout/page.ts`:
+- `const isBanner = (r: Box) => kind === 'paper' && r.w >= 0.8 * page.width && r.h <= 0.2 * page.height && (r.y <= 0.02 * page.height || bottom(r) >= 0.98 * page.height);`
+- `if (kind === 'paper' && s.box.y + s.box.h / 2 < b.box.y) continue;` (absorbFragments)
+- `ratio < (ctx.kind === 'paper' ? 1.35 : 1.6)` (running-head test)
+
+`kind` is the caller's `--kind` option. The harness hard-codes it per goal (`eval/harness/commands.py`: `"RES-02": C("reflow", ... "--kind", "paper" ...)`), i.e. it comes from the corpus category. It is not read from the page. There is a structural guess (`guessKind` in `document.ts`: two or more tall bodies on >=50% of pages, page wider than 0.9 x height, width > 500), but it does NOT call the slide deck a paper: measured with no `--kind`, nasa_20250004156 (the slide file) is guessed "book", nasa_20250006213 "book", nasa_19730022970 "manual". So in auto mode fixes 3 and 4 never fire for the file they were written for; they only fire because the harness names the category. That is exactly the "keys on CLI --kind passed in by the harness" case. The constants (0.8, 0.2, 0.02/0.98 page fractions, 1.35 vs 1.6) are generic fractions, not corpus lookups, but 1.35 is tuned on one slide (title 1.55 vs body).
+Fix: drop the kind gate and key on page structure (banner = full-width top/foot picture with text over it; heading-above-host = fragment centre above host top and larger than body), then re-run the all-kind diff below. Fixes 1 and 2 (bullet marks) are ungated and structural: fine.
+
+### 2/3. Harm check (base ec85444 vs 973ecf0, `reflow --pages 1-6 --ocr off --format md`, kind as the harness passes it: book/manual/newspaper; misc and spot files with auto)
+Files with zero output difference (identical): books: heandsheorapoet02, headgearantique00, helperforfurnacerepairs, hannahjane00, nationalelectric00, henrywilsonschoo00; manuals: airservicemedic00, FM16-100, st-31-179 Vietnam handbook, nationalforestm01, provisionalinst00, CAT11099675082; misc (auto): sim_dial_1917 index, censusstatistic00, sim_christian-heritage index; auto on books hawncourseinpub01, gospelwoeslents01; papers (--kind paper): 9 of 11. One newspaper (portsmouth 1894 sample). That is 6 books, 6 manuals, 3 misc, 2 auto-books: no change at all.
+Files that changed:
+
+| File | Kind | Diff | Class |
+|---|---|---|---|
+| hawaiian-gazette-1902-03-18 p4 | newspaper (auto also) | noisy 6-column page; block order reshuffled (shipping list/court text), same cross-column splices before and after; "SATURDAY IN CIRCUIT COURT" now followed by Judge Robinson text instead of junk | neutral |
+| oakland-tribune-1898-11-25 p1 | newspaper | line order reshuffled inside a noisy region, same tokens (±14 lines); spliced lines in both | neutral |
+| hawaiian-gazette-1896-04-14 | newspaper | stray "•" kept in 2 places, one "—" dropped, "OP HAMBURG" heading split from its figures | neutral (slightly worse on the stray bullets) |
+| portsmouth-daily-times 1895-06-12 | newspaper | "Third”" split to its own paragraph; one stray "•" kept | neutral |
+| nasa_20250006213 p1-2 (paper) | paper | NASA STI list items now keep their "•" and stay separate lines; two mid-line bullets | better/neutral |
+| nasa_20250004156 p3 (slide, paper) | paper | title "Case description" now kept, "Experiment" and bullet list in right order, no "• • • •" lead line; BUT "CFD" heading is demoted into the citation line and its bullets are split ("conference..." separated from first bullets) | mixed: top half better, CFD block worse |
+
+Cause for the newspaper changes: fix 1 lets any single bullet-like token (OCR noise "•") join the line next to it ignoring the whitespace river, up to 2.2 x its height. On newspapers with noisy OCR this only moves junk. No regression found in clean books, manuals or misc. Caveat: samples are text-layer only (`--ocr off`) pages 1-6; scanned pages with OCR bullets not tested. Newspaper pages are unreadable either way, so "neutral" there means no new real sentence was broken that was intact before.
+
+### Should the RES-02 5 count?
+Measured effect (0.807 -> 0.938) is real and caused by the slide page, and I found no harm to non-paper kinds. But the two fixes that produced most of the gain are gated by the harness-supplied `--kind paper`, and auto-detection would not enable them on that file. Recommendation: do not count the 5 as a product score until fixes 3 and 4 are re-keyed on page structure (see Fix above) and RES-02 re-run with the same CLI; as is, it is a harness-category score. The slide page also still has a visible regression (CFD heading folded into the citation), so "flawless" is not met either.
