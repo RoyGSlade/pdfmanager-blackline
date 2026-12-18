@@ -79,7 +79,12 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   let frame: LevelFrame | undefined;
   let rings: Rect[] = [];
   let slashes: { x: number; y: number; w: number; h: number }[] = [];
-  if (looksScanned(vec)) {
+  // A page with its own text and only pictures of part of its area (a pasted strip of ruled lines) is a text page, not a scan.
+  const pageArea = vec.width * vec.height;
+  const biggestPic = Math.max(0, ...(vec.imageRects ?? []).map(r => r.w * r.h));
+  const textLayer: Word[] = await extractTextLayerWords(page);
+  const isScan = looksScanned(vec) && (biggestPic >= 0.4 * pageArea || textLayer.length < 20);
+  if (isScan) {
     const st = await rasterStructure(platform, page);
     vec.rules = mergeRules([...vec.rules, ...st.rules]);
     rings = st.rings;
@@ -89,18 +94,23 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
     linesFrom = 'raster';
   }
   else if (!(options.plainForms === false)) {
-    // A text page with a pasted picture of ruled lines: read the picture's pixels like a scan region and keep the rules inside it.
-    const pics = (vec.imageRects ?? []).filter(r => r.w >= 60 && r.h >= 20 && Math.min(r.w, r.h) >= 6);
+    // A text page with pasted pictures (a scanned strip of ruled lines, tick boxes): read the picture's pixels like a scan
+    // region. Rules and small boxes inside a picture join the page's own lines; nothing outside a picture is taken from pixels.
+    const pics = (vec.imageRects ?? []).filter(r => r.w >= 30 && r.h >= 8 && Math.min(r.w, r.h) >= 6);
     if (pics.length) {
-      const st = await rasterStructure(platform, page);
+      const st = await rasterStructure(platform, page, 200, pics);
       if (st.frame.angle === 0) {
-        const within = (a: number, b: number, c: number, d: number) => pics.some(p => a >= p.x - 1 && b <= p.x + p.w + 1 && c >= p.y - 1 && d <= p.y + p.h + 1);
-        const found = st.rules.filter(r => r.dir === 'h' ? within(r.from, r.to, r.at, r.at) : within(r.at, r.at, r.from, r.to));
-        if (found.length >= 3) vec.rules = mergeRules([...vec.rules, ...found]);
+        const inPic = (x0: number, x1: number, y0: number, y1: number) => pics.some(p => x0 >= p.x - 1.5 && x1 <= p.x + p.w + 1.5 && y0 >= p.y - 1.5 && y1 <= p.y + p.h + 1.5);
+        const found = st.rules.filter(r => r.to - r.from >= 12 && (r.dir === 'h' ? inPic(r.from, r.to, r.at, r.at) : inPic(r.at, r.at, r.from, r.to))).map(r => (r.width <= 2.5 ? { ...r, width: 0.6 } : r));
+        const boxes = st.rings.filter(r => inPic(r.x, r.x + r.w, r.y, r.y + r.h));
+        if (found.length || boxes.length) {
+          vec.rules = mergeRules([...vec.rules, ...found, ...boxes.flatMap(ringRules)]);
+          vec.rects.push(...boxes);
+        }
       }
     }
   }
-  let words: Word[] = await extractTextLayerWords(page);
+  let words: Word[] = textLayer;
   let wordsFrom: PageDetection['words'] = 'textLayer';
   if (words.length < 3 && (options.ocr ?? 'auto') === 'auto') {
     const service = options.ocrService ?? createOcrService(platform, { maxWorkers: 2 });

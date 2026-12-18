@@ -296,7 +296,7 @@ export function findMarks(dark: Uint8Array, W: number, H: number, scale: number)
     }
     if (w < lo || h < lo || w > hi || h > hi) continue;
     const ratio = w / h;
-    if (ratio < 0.7 || ratio > 1.45) continue;
+    if (ratio < 0.55 || ratio > 1.8) continue;
     const fill = count / (w * h);
     if (fill < 0.1 || fill > 0.6) continue;
     // Empty inside: the middle half holds (almost) nothing dark.
