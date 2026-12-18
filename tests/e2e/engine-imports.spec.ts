@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { createServer, type ViteDevServer } from 'vite';
 import { readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -21,15 +22,25 @@ test('every engine module imports in a browser without throwing', async ({ page 
   test.setTimeout(120_000);
   const pageErrors: string[] = [];
   page.on('pageerror', e => pageErrors.push(e.message));
-  await page.goto('./');
-  const failures = await page.evaluate(async (list: string[]) => {
+  // Source modules are only served by Vite's dev server, so this test starts its own on a free port: it then runs the
+  // same way whether the suite is pointed at a dev server or at the production build (as CI does).
+  const server: ViteDevServer = await createServer({ server: { port: 0, host: '127.0.0.1', strictPort: false }, logLevel: 'error' });
+  await server.listen();
+  const url = server.resolvedUrls?.local[0];
+  if (!url) throw new Error('vite dev server gave no local URL');
+  try {
+    await page.goto(url);
+    const failures = await page.evaluate(async (list: string[]) => {
     const bad: string[] = [];
     for (const m of list) {
       try { await import(/* @vite-ignore */ `/src/engine/${m}`); } catch (e) { bad.push(`${m}: ${(e as Error).message}`); }
     }
     return bad;
   }, modules);
-  expect(modules.length).toBeGreaterThan(50);
-  expect(failures).toEqual([]);
-  expect(pageErrors).toEqual([]);
+    expect(modules.length).toBeGreaterThan(50);
+    expect(failures).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await server.close();
+  }
 });
