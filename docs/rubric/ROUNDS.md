@@ -276,3 +276,28 @@ The red eval test (my gate slip):
   eval suite after each merge. Next time: the push gate is one script with `set -e` that runs
   typecheck, unit, the whole `pytest -q eval`, build and browser tests, and nothing is pushed unless
   it exits 0.
+
+## Round 6 official result: 349 / 430 (81.2%), up from 343
+
+Run round6-full at fb18ff6, 18:32–19:17, load 4.55 → 2.91. Disk was full, so the run's working
+files, cache and outputs were on tmpfs (/dev/shm), removed afterwards. Not a fully quiet machine:
+Donaven's llama-server (16 GB) and UnrealMultiUser were running. Robustness 30/30, did_work 36/36.
+
+- Up: RES-06 3→5 (0.974, auto mode; clean keeps text, file no longer grows), NEWS-06 4→5
+  (completion 1.0, 1.16 s/page; OCR ran on 0 of 24 pages, the text is the archive's own layer;
+  the same files with the layer stripped: 6.91 s/page, completed 1.0, 24 pages OCR'd).
+- Text-survival cap: no goal capped; MAN-05 4, FORM-0x 5, MAN-04 4 with 0% text lost.
+- Unchanged and still under 4: NEWS-01 3 (CER 0.070), NEWS-02 2 (0.35), NEWS-04 1 (block F1
+  0.07), NEWS-05 1 (row recovery 0.0), MAN-03 2 (0.62), FORM-01 3 (0.687), RES-03 2 (0.46),
+  MISC-04 2 (0.55), BOOK-06 3 (0.667).
+- Newspapers are the weakest category at 41/75 (54.7%); the other five are 78.7–92.0%.
+- Round 6 also shipped app work the score does not measure: the app loads in a browser again,
+  kind picker with reasons, shared data builders, Pipeline tool with resume, and the keep-text
+  default with "read again".
+
+Why needed: round 5 ended below round 4 and the app had been broken in a browser.
+Why not right first time: no check looked at the built app or at the text layer.
+Next attempt a large step better: the gate (gate.sh) and the text-survival cap now catch both;
+round 7 should go where the points are: newspapers (NEWS-04, NEWS-05, NEWS-02: 13 points
+available), MAN-03, RES-03, MISC-04, and FORM-01 field detection on surveys and prompts.
+To reach 95% (409) needs 60 more points, so round 7 has to lift the newspaper goals, not polish.
