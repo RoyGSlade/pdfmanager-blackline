@@ -8,29 +8,33 @@ import { PDFDocument } from 'pdf-lib';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import pkg from '../../../../package.json';
 import { tableToCsv } from '../../../engine/data/outputs';
+import type { FlowDoc } from '../../../engine/docx/flow';
 import { buildFlow } from '../../../engine/docx/flowBuilder';
 import { detectScanFigures, resolveImages } from '../../../engine/docx/images';
 import { flowToMarkdown } from '../../../engine/docx/markdown';
 import { writeDocx } from '../../../engine/docx/writer';
 import { checkFillable } from '../../../engine/fielddetect/verify';
 import { makeFillable } from '../../../engine/fielddetect/fillable';
-import { ocrPageEnhanced } from '../../../engine/imaging/ocr';
-import { guessKind, layoutPages, relayout } from '../../../engine/layout/document';
+import { ocrPageFull, ocrPagesFull } from '../../../engine/ocr/pipeline';
+import { SCHEMAS, toJson } from '../../../engine/data/outputs';
+import { validateJson } from '../../../engine/data/validate';
+import { buildReflow, renderText } from '../../../engine/reflow';
+import { buildManifest } from '../../../engine/reflow/render';
 import { toReflowPages } from '../../../engine/layout/run';
 import { extractTextLayerWords } from '../../../engine/ocr/textLayer';
-import { detectHeadings } from '../../../engine/outline/headings';
 import { writeBookmarks } from '../../../engine/outline/bookmarks';
-import { readStructure } from '../../../engine/outline/pageSource';
-import { buildToc, flattenToc } from '../../../engine/outline/toc';
+import { buildToc, collectHeadings, flattenToc } from '../../../engine/outline/toc';
 import { ALL_PII, type PiiKind } from '../../../engine/redact/patterns';
 import { redactPdf, type RedactSpec } from '../../../engine/redact/redact';
 import { recoverPdf } from '../../../engine/recover';
-import { buildReflow, renderMarkdown, renderText } from '../../../engine/reflow';
 import { makeSearchable, pagesWithVisibleText } from '../../../engine/searchable';
 import { checkCoverage, planSections, slugify } from '../../../engine/split/sections';
 import { loadSource, writeSectionPdf } from '../../../engine/split/writer';
 import { extractTables } from '../../../engine/tables/extract';
-import { newOcrService, openPdf, pdfOps, platform, sha256, kb, withOcr } from './shared';
+import { newOcrService, openPdf, platform, sha256, kb, withOcr, optNum } from './shared';
+import { structureOf } from './structure';
+import { KIND_OPTION, previewKind } from './kind';
+import { NEW_TOOLS, DATA_TOOLS, ocrOptionsFrom, readLaid } from './more';
 import { parsePages, raceAbort, stemOf, throwIfCancelled, CancelledError, type ToolContext, type ToolFile, type ToolOptions, type ToolResult } from './types';
 
 export interface InputFile { name: string; bytes: Uint8Array }
@@ -38,7 +42,9 @@ export interface InputFile { name: string; bytes: Uint8Array }
 export interface OptionDef {
   id: string;
   label: string;
-  kind: 'text' | 'checkbox' | 'textarea';
+  kind: 'text' | 'checkbox' | 'textarea' | 'select';
+  /** The choices of a 'select' (the first is shown when nothing is picked). */
+  choices?: { value: string; label: string }[];
   placeholder?: string;
   help?: string;
   default?: string | boolean;
@@ -54,6 +60,12 @@ export interface ToolDef {
   options: OptionDef[];
   /** The label of the main button. */
   action: string;
+  /** Which part of the hub it sits under. */
+  group?: string;
+  /** File types it takes (default: PDF). */
+  accept?: { extensions: string[]; label: string };
+  /** Optional quick look at the chosen file: plain words per option id, shown next to that option (for example the guessed document kind). */
+  preview?(files: InputFile[], signal: AbortSignal): Promise<Record<string, string>>;
   run(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult>;
 }
 
@@ -80,22 +92,19 @@ export async function runSearchable(files: InputFile[], options: ToolOptions, ct
   try {
     const pages = parsePages(text(options, 'pages'), doc.numPages) ?? Array.from({ length: doc.numPages }, (_, i) => i + 1);
     const visible = await pagesWithVisibleText(file.bytes);
-    const todo = pages.filter(n => !visible[n - 1]);
+    const force = flag(options, 'force');
+    const todo = pages.filter(n => force || !visible[n - 1]);
     const skipped = pages.length - todo.length;
-    const read: { pageNumber: number; words: ReturnType<typeof Array.prototype.slice>; groups: unknown[]; skewDeg: number }[] = [];
-    await withOcr(ctx, async service => {
-      for (const [i, n] of todo.entries()) {
-        throwIfCancelled(ctx.signal);
-        ctx.progress(`Reading page ${n} (${i + 1} of ${todo.length})`, i / Math.max(1, todo.length));
-        const page = await doc.getPage(n);
-        const r = await raceAbort(ocrPageEnhanced(service, platform, page, {}), ctx.signal);
-        page.cleanup();
-        read.push({ pageNumber: n, words: r.words, groups: r.blocks.map(b => b.words), skewDeg: r.skewDeg });
-      }
-    });
+    const read: { pageNumber: number; words: never; groups: never; skewDeg: number }[] = [];
+    // The same full reading (columns, headline pass, sweep) as the command line.
+    const results = await withOcr(ctx, service => raceAbort(ocrPagesFull(platform, service, doc, todo, ocrOptionsFrom(options), (n, r) => {
+      throwIfCancelled(ctx.signal);
+      ctx.progress(`Read page ${n} (${todo.indexOf(n) + 1} of ${todo.length}, ${r.words.length} words)`, todo.indexOf(n) / Math.max(1, todo.length));
+    }), ctx.signal));
+    for (const n of todo) { const r = results.get(n)!; read.push({ pageNumber: n, words: r.words as never, groups: r.blocks.map(b => b.words) as never, skewDeg: r.skewDeg }); }
     throwIfCancelled(ctx.signal);
     ctx.progress('Writing the text layer', 0.97);
-    const { bytes, stats } = await makeSearchable(file.bytes, read as never, { stripExisting: true });
+    const { bytes, stats } = await makeSearchable(file.bytes, read, { stripExisting: !flag(options, 'keep-existing-text') });
     const pagesOut = await pageCountOf(bytes);
     // Proof: read the new text back out of the written file.
     const check = await openPdf(bytes);
@@ -125,60 +134,45 @@ export async function runSearchable(files: InputFile[], options: ToolOptions, ct
   } finally { await doc.loadingTask.destroy(); }
 }
 
-// ---------------------------------------------------------------- Read as text
-async function readText(bytes: Uint8Array, pageSpec: string, ctx: ToolContext) {
-  const doc = await openPdf(bytes);
-  try {
-    const pages = parsePages(pageSpec, doc.numPages);
-    return await withOcr(ctx, async service => {
-      let laid = await layoutPages(doc, platform, {
-        pages, ocr: 'auto', ocrService: service, imageEvidence: false,
-        onPage: info => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${info.pageNumber}${info.scanned ? ' (scan)' : ''}`, info.pageNumber / doc.numPages); },
-      });
-      const kind = guessKind(laid);
-      laid = relayout(laid, kind);
-      const reflow = buildReflow(toReflowPages(laid), { kind });
-      return { reflow, kind, pages: laid.length, scanned: laid.filter(p => p.fromOcr).length, words: laid.reduce((s, p) => s + p.analysis.words.length, 0), pageCount: doc.numPages };
-    });
-  } finally { await doc.loadingTask.destroy(); }
-}
-
-export async function runReadAsText(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
-  const file = oneFile(files);
-  const r = await readText(file.bytes, text(options, 'pages'), ctx);
-  throwIfCancelled(ctx.signal);
-  const txt = renderText(r.reflow, { pageMarkers: true });
-  const md = renderMarkdown(r.reflow, { pageMarkers: true });
-  return {
-    headline: `Read ${r.pages} page(s) as one flowing text (${r.words} words).`,
-    checks: [
-      { label: 'Text found', ok: txt.trim().length > 0, detail: `${txt.length} characters` },
-      { label: 'Page headers and numbers are left out', ok: true, detail: r.reflow.stats ? `${(r.reflow.stats as { runningDropped?: number }).runningDropped ?? 0} running line(s) dropped` : undefined },
-    ],
-    numbers: [{ label: 'Pages read', after: `${r.pages} of ${r.pageCount}` }, { label: 'Pages read from a scan', after: String(r.scanned) }, { label: 'Layout', after: r.kind }],
-    preview: txt.slice(0, 3000),
-    files: [{ name: `${stemOf(file.name)}.txt`, data: txt, mime: TEXT_MIME }, { name: `${stemOf(file.name)}.md`, data: md, mime: 'text/markdown;charset=utf-8' }],
-  };
-}
-
 // ---------------------------------------------------------------- Extract tables
 export async function runTables(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   const file = oneFile(files);
   const doc = await openPdf(file.bytes);
   try {
     const pages = parsePages(text(options, 'pages'), doc.numPages);
+    const source = (text(options, 'source') || 'auto') as 'auto' | 'text' | 'ocr';
     const result = await withOcr(ctx, service => extractTables(doc, {
-      pages, source: 'auto', ocrService: service, platform, dpi: 300,
+      pages, source: source, ocrService: source === 'text' ? undefined : service, platform,
+      dpi: optNum(options, 'dpi', 'Detail (dpi)', 300, 72, 600),
+      psm: text(options, 'psm').trim() ? Math.round(optNum(options, 'psm', 'Reading mode', 3, 0, 13)) : undefined,
+      stripLeaders: flag(options, 'leaders'), stripRules: flag(options, 'rules'),
+      imageTables: !flag(options, 'no-image-tables'), newspaperColumns: flag(options, 'newspaper-columns'), records: flag(options, 'records'),
       onPage: info => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${info.page}: ${info.tableCount} table(s)`, info.page / doc.numPages); },
     }));
     throwIfCancelled(ctx.signal);
     const stem = stemOf(file.name);
     const out: ToolFile[] = result.tables.map((t, i) => ({ name: `${stem}.table-${i + 1}.csv`, data: tableToCsv(t), mime: 'text/csv;charset=utf-8' }));
+    const round = (n: number) => Math.round(n * 10) / 10;
+    const json = {
+      recordType: 'pdfmanager.tables', schemaVersion: 1, file: file.name,
+      pageInfo: result.pages.map(p => ({ page: p.page, source: p.source, isScan: p.isScan, words: p.wordCount, tables: p.tableCount })),
+      tables: result.tables.map((t, i) => ({
+        id: `t${i + 1}`, page: t.page, pages: t.pages, box: { x: round(t.box.x), y: round(t.box.y), w: round(t.box.w), h: round(t.box.h) }, ...(t.title ? { title: t.title } : {}),
+        columnCount: t.columnCount, headerRows: t.headerRows, header: t.header,
+        rows: t.rows.map(r => r.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) }))),
+        continued: t.continued, numericShare: t.numericShare, ...(t.ruled ? { ruled: true } : {}), ...(t.records ? { records: true } : {}),
+      })),
+    };
+    const errors = validateJson(SCHEMAS['pdfmanager.tables'], json);
+    out.unshift({ name: `${stem}.tables.json`, data: toJson(json), mime: 'application/json' });
     const first = result.tables[0];
     const rows = result.tables.reduce((s, t) => s + t.rows.length, 0);
     return {
       headline: result.tables.length ? `Found ${result.tables.length} table(s) with ${rows} row(s).` : 'No tables found on these pages.',
-      checks: [{ label: 'Every table has a header and the same number of columns on each row', ok: result.tables.every(t => t.rows.every(r => r.length === t.columnCount)), detail: `${result.tables.length} table(s) checked` }],
+      checks: [
+        { label: 'Every table has a header and the same number of columns on each row', ok: result.tables.every(t => t.rows.every(r => r.length === t.columnCount)), detail: `${result.tables.length} table(s) checked` },
+        { label: 'The JSON file matches its published layout', ok: errors.length === 0, detail: errors.slice(0, 3).join('; ') || undefined },
+      ],
       numbers: [{ label: 'Pages read', after: String(result.pages.length) }, { label: 'Tables', after: String(result.tables.length) }],
       table: first ? [first.header.map(h => (typeof h === 'string' ? h : (h as { text: string }).text ?? '')), ...first.rows.slice(0, 8).map(r => r.map(c => c.text))] : undefined,
       files: out,
@@ -186,22 +180,14 @@ export async function runTables(files: InputFile[], options: ToolOptions, ctx: T
   } finally { await doc.loadingTask.destroy(); }
 }
 
-// ---------------------------------------------------------------- Structure (bookmarks, split, Word)
-async function structureOf(bytes: Uint8Array, ctx: ToolContext) {
-  const doc = await openPdf(bytes);
-  try {
-    const structure = await withOcr(ctx, service => readStructure(doc, {
-      ocrService: service, ops: pdfOps,
-      onPage: p => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${p.pageNumber} of ${doc.numPages}`, p.pageNumber / doc.numPages); },
-    }));
-    return { structure, pageCount: doc.numPages };
-  } finally { await doc.loadingTask.destroy(); }
-}
-
-export async function runBookmarks(files: InputFile[], _options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+// ---------------------------------------------------------------- Bookmarks, split, Word
+export async function runBookmarks(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   const file = oneFile(files);
-  const { structure, pageCount } = await structureOf(file.bytes, ctx);
-  const toc = buildToc(structure.pages, { maxLevel: 3 });
+  const total = await pageCountOf(file.bytes);
+  const maxLevel = Math.round(optNum(options, 'max-level', 'Deepest level', 3, 1, 3));
+  // Scans are read with the full pipeline (headline pass and sweep), as the command line does for bookmarks.
+  const { structure, pageCount } = await structureOf(file.bytes, ctx, { pages: parsePages(text(options, 'pages'), total), full: true, forceOcr: text(options, 'ocr') === 'all' });
+  const toc = buildToc(structure.pages, { maxLevel, headings: { stackAcrossJunk: flag(options, 'stack-cover'), reconcileRepeated: flag(options, 'reconcile-repeated') } });
   const written = await writeBookmarks(file.bytes, toc.toc);
   const flat = flattenToc(toc.toc);
   // Proof: read the outline back out of the written file.
@@ -225,68 +211,93 @@ export async function runBookmarks(files: InputFile[], _options: ToolOptions, ct
   };
 }
 
-export async function runSplit(files: InputFile[], _options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+export async function runSplit(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   const file = oneFile(files);
-  const { structure, pageCount } = await structureOf(file.bytes, ctx);
+  const total = await pageCountOf(file.bytes);
+  const { structure, pageCount } = await structureOf(file.bytes, ctx, { pages: parsePages(text(options, 'pages'), total), forceOcr: text(options, 'ocr') === 'all' });
   const toc = buildToc(structure.pages);
-  const sections = planSections(toc.toc, pageCount, { printed: toc.printed });
+  const levelText = text(options, 'level').trim();
+  const sections = planSections(toc.toc, pageCount, { level: levelText ? Math.round(optNum(options, 'level', 'Level', 1, 1, 3)) : undefined, printed: toc.printed });
   const coverage = checkCoverage(sections, pageCount);
-  const source = await loadSource(file.bytes);
+  const format = text(options, 'format') || 'both';
+  const source = format === 'md' ? undefined : await loadSource(file.bytes);
+  const flow = format === 'pdf' ? undefined : (await buildFlowOf(file.bytes, structure, ctx)).flow;
   const zip: Record<string, Uint8Array> = {};
   const stem = stemOf(file.name);
   let pagesWritten = 0;
   for (const [i, s] of sections.entries()) {
     throwIfCancelled(ctx.signal);
     ctx.progress(`Writing part ${i + 1} of ${sections.length}`, i / sections.length);
-    const bytes = await writeSectionPdf(source, s);
-    pagesWritten += await pageCountOf(bytes);
-    zip[`${stem}/${String(s.index).padStart(2, '0')}-${slugify(s.title)}.pdf`] = bytes;
+    const base = `${String(s.index).padStart(2, '0')}-${slugify(s.title)}`;
+    if (source) {
+      const bytes = await writeSectionPdf(source, s);
+      pagesWritten += await pageCountOf(bytes);
+      zip[`${stem}/${base}.pdf`] = bytes;
+    }
+    if (flow) {
+      const header = ['---', `title: ${JSON.stringify(s.title)}`, `section: ${s.index}`, `source: ${JSON.stringify(file.name)}`, `pages: ${s.startPage}-${s.endPage}`, ...(s.printedStart ? [`printed_pages: ${JSON.stringify(s.printedStart + (s.printedEnd && s.printedEnd !== s.printedStart ? '-' + s.printedEnd : ''))}`] : []), '---', ''].join('\n');
+      const sub = blocksIn(flow, s);
+      zip[`${stem}/${base}.md`] = strToU8(header + flowToMarkdown(sub, { imageDir: 'images' }));
+      for (const b of sub.blocks) if ((b.kind === 'image' || b.kind === 'equation') && b.image) zip[`${stem}/images/${b.image.name}`] = b.image.png;
+    }
   }
+  if (!source) pagesWritten = pageCount;
   zip[`${stem}/index.json`] = strToU8(JSON.stringify({ file: file.name, pageCount, coverage, sections: sections.map(s => ({ index: s.index, title: s.title, startPage: s.startPage, endPage: s.endPage, pageCount: s.pageCount })) }, null, 2) + '\n');
   return {
     headline: `Split into ${sections.length} part(s).`,
     checks: [
       { label: 'No page left out and none used twice', ok: coverage.ok, detail: `${coverage.sumOfSectionPages} of ${coverage.totalPages} pages are in a part` },
-      { label: 'The written parts add up to the whole document', ok: pagesWritten === pageCount, detail: `${pagesWritten} page(s) in the new files` },
+      { label: 'The written parts add up to the whole document', ok: pagesWritten === pageCount, detail: source ? `${pagesWritten} page(s) in the new files` : 'Markdown only: checked from the page ranges' },
     ],
     table: [['Part', 'Pages'], ...sections.map(s => [s.title, s.startPage === s.endPage ? String(s.startPage) : `${s.startPage}-${s.endPage}`])],
     files: [{ name: `${stem}.parts.zip`, data: zipSync(zip, { level: 6 }), mime: ZIP_MIME }],
   };
 }
 
-export async function runWord(files: InputFile[], _options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
-  const file = oneFile(files);
-  const doc = await openPdf(file.bytes);
+/** The Word/Markdown flow of a read PDF: the same headings (collectHeadings), scan figures and pictures as the command line. */
+async function buildFlowOf(bytes: Uint8Array, structure: Awaited<ReturnType<typeof structureOf>>['structure'], ctx: ToolContext, opts: { repairScanUnits?: boolean; bracketScriptSpace?: boolean } = {}) {
+  const doc = await openPdf(bytes);
   try {
-    const structure = await withOcr(ctx, service => readStructure(doc, {
-      ocrService: service, ops: pdfOps,
-      onPage: p => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${p.pageNumber} of ${doc.numPages}`, p.pageNumber / doc.numPages); },
-    }));
-    ctx.progress('Building the Word file', 0.95);
-    const headings = detectHeadings(structure.pages);
+    ctx.progress('Building the document', 0.95);
+    const headings = collectHeadings(structure.pages).headings;
     const scanFigures = await detectScanFigures(platform, doc, structure.pages);
-    const flow = buildFlow(structure.pages, { headings, scanFigures });
+    const flow = buildFlow(structure.pages, { headings, scanFigures, repairScanUnits: opts.repairScanUnits, bracketScriptSpace: opts.bracketScriptSpace });
     await resolveImages(flow, platform, doc);
-    const stem = stemOf(file.name);
-    const docx = writeDocx(flow, { title: stem });
-    const md = flowToMarkdown(flow, { imageDir: `${stem}.images` });
-    const count = (k: string) => flow.blocks.filter(b => b.kind === k).length;
-    let opens = false;
-    try { opens = Boolean(unzipSync(docx)['word/document.xml']); } catch { opens = false; }
-    return {
-      headline: `Built an editable Word file: ${count('heading')} heading(s), ${count('paragraph')} paragraph(s), ${count('table')} table(s), ${count('image')} picture(s).`,
-      checks: [
-        { label: 'The Word file is a valid package', ok: opens, detail: 'word/document.xml found inside' },
-        { label: 'Text was found', ok: count('paragraph') + count('heading') > 0 },
-      ],
-      numbers: [{ label: 'Headings', after: String(count('heading')) }, { label: 'Paragraphs', after: String(count('paragraph')) }, { label: 'Footnotes', after: String(flow.footnotes.length) }],
-      preview: md.slice(0, 2500),
-      files: [
-        { name: `${stem}.docx`, data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
-        { name: `${stem}.md`, data: md, mime: 'text/markdown;charset=utf-8' },
-      ],
-    };
+    return { flow, headings };
   } finally { await doc.loadingTask.destroy(); }
+}
+
+function blocksIn(flow: FlowDoc, s: { startPage: number; endPage: number }): FlowDoc {
+  const blocks = flow.blocks.filter(b => b.page >= s.startPage && b.page <= s.endPage);
+  const used = new Set<number>();
+  for (const b of blocks) if (b.kind === 'paragraph' || b.kind === 'quote' || b.kind === 'caption' || b.kind === 'heading') for (const r of b.runs) if (r.noteId !== undefined) used.add(r.noteId);
+  return { blocks, footnotes: flow.footnotes.filter(f => used.has(f.id)) };
+}
+
+export async function runWord(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+  const file = oneFile(files);
+  const total = await pageCountOf(file.bytes);
+  const { structure } = await structureOf(file.bytes, ctx, { pages: parsePages(text(options, 'pages'), total), forceOcr: text(options, 'ocr') === 'all' });
+  const { flow } = await buildFlowOf(file.bytes, structure, ctx, { repairScanUnits: flag(options, 'repair-units'), bracketScriptSpace: flag(options, 'bracket-script-space') });
+  const stem = stemOf(file.name);
+  const docx = writeDocx(flow, { title: stem });
+  const md = flowToMarkdown(flow, { imageDir: `${stem}.images` });
+  const count = (k: string) => flow.blocks.filter(b => b.kind === k).length;
+  let opens = false;
+  try { opens = Boolean(unzipSync(docx)['word/document.xml']); } catch { opens = false; }
+  return {
+    headline: `Built an editable Word file: ${count('heading')} heading(s), ${count('paragraph')} paragraph(s), ${count('table')} table(s), ${count('image')} picture(s).`,
+    checks: [
+      { label: 'The Word file is a valid package', ok: opens, detail: 'word/document.xml found inside' },
+      { label: 'Text was found', ok: count('paragraph') + count('heading') > 0 },
+    ],
+    numbers: [{ label: 'Headings', after: String(count('heading')) }, { label: 'Paragraphs', after: String(count('paragraph')) }, { label: 'Equations', after: String(count('equation')) }, { label: 'Footnotes', after: String(flow.footnotes.length) }],
+    preview: md.slice(0, 2500),
+    files: [
+      { name: `${stem}.docx`, data: docx, mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+      { name: `${stem}.md`, data: md, mime: 'text/markdown;charset=utf-8' },
+    ],
+  };
 }
 
 // ---------------------------------------------------------------- Make fillable
@@ -294,7 +305,7 @@ export async function runMakeFillable(files: InputFile[], options: ToolOptions, 
   const file = oneFile(files);
   ctx.progress('Finding the boxes and lines to fill in');
   const pages = parsePages(text(options, 'pages'), (await pageCountOf(file.bytes)));
-  const result = await raceAbort(makeFillable(platform, file.bytes, { pages, ocr: 'auto', keepExisting: !flag(options, 'replace'), maxWorkers: 2 }), ctx.signal);
+  const result = await raceAbort(makeFillable(platform, file.bytes, { pages, ocr: flag(options, 'no-ocr') ? 'off' : 'auto', keepExisting: !flag(options, 'replace'), maxWorkers: 2 }), ctx.signal);
   const check = await checkFillable(result.bytes);
   const r = result.report;
   return {
@@ -306,7 +317,10 @@ export async function runMakeFillable(files: InputFile[], options: ToolOptions, 
     ],
     numbers: [{ label: 'Fields', after: String(r.fields) }, { label: 'Kept from the file', after: String(r.kept) }],
     table: [['Field', 'Kind', 'Page'], ...result.fields.slice(0, 30).map(f => [f.label || f.name, f.kind, String(f.page)])],
-    files: [{ name: `${stemOf(file.name)}.fillable.pdf`, data: result.bytes, mime: PDF_MIME }],
+    files: [
+      { name: `${stemOf(file.name)}.fillable.pdf`, data: result.bytes, mime: PDF_MIME },
+      { name: `${stemOf(file.name)}.fields.json`, data: JSON.stringify(result.fields, null, 2) + '\n', mime: 'application/json' },
+    ],
   };
 }
 
@@ -319,9 +333,19 @@ export async function runRedact(files: InputFile[], options: ToolOptions, ctx: T
   const words = text(options, 'keywords').split(/\r?\n|,/).map(s => s.trim()).filter(Boolean);
   if (words.length) spec.keywords = words;
   if (flag(options, 'signatures')) spec.signatures = true;
-  if (!spec.pii && !spec.keywords && !spec.signatures) throw new Error('Pick something to remove: a kind of number, some words, or signatures.');
+  if (flag(options, 'whole-word')) spec.wholeWord = true;
+  const regexes = text(options, 'regex').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  for (const r of regexes) { try { new RegExp(r); } catch { throw new Error(`"${r}" is not a valid pattern.`); } }
+  if (regexes.length) spec.regex = regexes;
+  const boxes = text(options, 'boxes').split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(line => {
+    const m = /^(\d+)\s*:\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)$/.exec(line);
+    if (!m) throw new Error(`"${line}" is not an area. Write page, then x, y, width, height in points from the top-left, like 1:72,100,200,20.`);
+    return { page: Number(m[1]), x: Number(m[2]), y: Number(m[3]), w: Number(m[4]), h: Number(m[5]) };
+  });
+  if (boxes.length) spec.boxes = boxes;
+  if (!spec.pii && !spec.keywords && !spec.signatures && !spec.regex && !spec.boxes) throw new Error('Pick something to remove: a kind of number, some words, a pattern, an area or signatures.');
   ctx.progress('Removing and checking');
-  const result = await raceAbort(redactPdf(file.bytes, spec, { platform, ocr: 'auto', verifyOcr: 'matches', maxWorkers: 2 }), ctx.signal);
+  const result = await raceAbort(redactPdf(file.bytes, spec, { platform, ocr: flag(options, 'no-ocr') ? 'off' : 'auto', verifyOcr: (text(options, 'verify-ocr') || 'matches') as 'matches' | 'all' | 'off', rasterDpi: text(options, 'raster-dpi').trim() ? Math.round(optNum(options, 'raster-dpi', 'Detail when blanking scans', 200, 72, 600)) : undefined, keepMetadata: flag(options, 'keep-metadata'), maxWorkers: 2 }), ctx.signal);
   const rep = result.report;
   const leaks = rep.verification.leaks;
   const hitRows = Object.entries(rep.hits).map(([k, n]) => [k.replace(/^(pii|keyword):/, ''), String(n)]);
@@ -357,7 +381,7 @@ async function needsRecovery(bytes: Uint8Array): Promise<string | undefined> {
 class Budget extends Error {}
 
 /** One file through the chosen steps. Never throws except on cancel: a bad file comes back as an error row. */
-async function batchOne(file: InputFile, steps: { recover: boolean; searchable: boolean; text: boolean }, budgetSeconds: number, pageSpec: string, ctx: ToolContext) {
+async function batchOne(file: InputFile, steps: { recover: boolean; searchable: boolean; text: boolean; layout: boolean; bookmarks: boolean }, budgetSeconds: number, pageSpec: string, kind: string, ctx: ToolContext) {
   const out: Record<string, Uint8Array> = {};
   const row = { file: file.name, status: 'ok', sha256: '', bytes: file.bytes.length, pages: 0, pagesRead: 0, pagesTimedOut: 0, recovered: false, note: '' };
   const stem = stemOf(file.name);
@@ -379,28 +403,25 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
     try {
       row.pages = doc.numPages;
       const pages = parsePages(pageSpec, doc.numPages) ?? Array.from({ length: doc.numPages }, (_, i) => i + 1);
-      if (steps.searchable || steps.text) {
+      if (steps.searchable) {
         const visible = await pagesWithVisibleText(bytes);
         const results: { pageNumber: number; words: never; groups: never; skewDeg: number }[] = [];
         let service = newOcrService();
         const stop = () => { void service.close().catch(() => {}); };
         ctx.signal.addEventListener('abort', stop, { once: true });
         try {
-          const textParts: string[] = [];
           for (const n of pages) {
             throwIfCancelled(ctx.signal);
             ctx.progress(`${file.name}: page ${n}`);
             const page = await doc.getPage(n);
             if (visible[n - 1]) {
-              if (steps.text) textParts.push(`[page ${n}]\n` + (await extractTextLayerWords(page)).map(w => w.text).join(' '));
               page.cleanup();
               row.pagesRead++;
               continue;
             }
             try {
-              const r = await raceAbort(Promise.race([ocrPageEnhanced(service, platform, page, {}), new Promise<never>((_, rej) => { if (budgetSeconds > 0) setTimeout(() => rej(new Budget()), budgetSeconds * 1000); })]), ctx.signal);
+              const r = await raceAbort(Promise.race([ocrPageFull(service, platform, page, {}), new Promise<never>((_, rej) => { if (budgetSeconds > 0) setTimeout(() => rej(new Budget()), budgetSeconds * 1000); })]), ctx.signal);
               results.push({ pageNumber: n, words: r.words as never, groups: r.blocks.map(b => b.words) as never, skewDeg: r.skewDeg });
-              if (steps.text) textParts.push(`[page ${n}]\n` + r.text);
               row.pagesRead++;
             } catch (e) {
               if (e instanceof CancelledError) throw e;
@@ -412,7 +433,6 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
             }
             page.cleanup();
           }
-          if (steps.text) out[`${stem}/${stem}.txt`] = strToU8(textParts.join('\n\n') + '\n');
         } finally {
           ctx.signal.removeEventListener('abort', stop);
           await service.close().catch(() => {});
@@ -422,6 +442,25 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
           if ((await pageCountOf(made.bytes)) !== doc.numPages) throw new Error('The searchable copy lost pages.');
           out[`${stem}/${stem}.searchable.pdf`] = made.bytes;
         }
+      }
+      if (steps.text || steps.layout) {
+        // The reading stream and the block manifest, with the same kind choice as the Read as text tool.
+        ctx.progress(`${file.name}: reading the layout`);
+        const r = await readLaid({ name: file.name, bytes }, { pages: pageSpec, kind }, ctx);
+        if (!steps.searchable) row.pagesRead = r.laid.length;
+        if (steps.text) out[`${stem}/${stem}.txt`] = strToU8(renderText(buildReflow(toReflowPages(r.laid), { kind: r.decision.kind }), { pageMarkers: true }));
+        if (steps.layout) {
+          const manifest = buildManifest(file.name, r.pageCount, r.laid.map(p => ({ pageNumber: p.analysis.pageNumber, width: p.analysis.width, height: p.analysis.height, bodyHeight: p.layout.bodyHeight, blocks: p.layout.blocks })));
+          out[`${stem}/${stem}.blocks.json`] = strToU8(JSON.stringify({ ...manifest, sha256: row.sha256, kind: r.decision.kind, textSource: r.textSource }, null, 2) + '\n');
+        }
+      }
+      if (steps.bookmarks) {
+        ctx.progress(`${file.name}: finding chapters`);
+        const { structure } = await structureOf(bytes, ctx, { pages: parsePages(pageSpec, doc.numPages), full: true });
+        const toc = buildToc(structure.pages, { maxLevel: 3 });
+        const written = await writeBookmarks(bytes, toc.toc);
+        out[`${stem}/${stem}.bookmarked.pdf`] = written.bytes;
+        out[`${stem}/${stem}.toc.json`] = strToU8(JSON.stringify({ file: file.name, pageCount: doc.numPages, entries: toc.toc }, null, 2) + '\n');
       }
     } finally { await doc.loadingTask.destroy(); }
     if (row.pagesTimedOut) row.note = `${row.note ? row.note + '; ' : ''}${row.pagesTimedOut} page(s) over the time limit`;
@@ -441,15 +480,16 @@ async function batchOne(file: InputFile, steps: { recover: boolean; searchable: 
 
 export async function runBatch(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   if (!files.length) throw new Error('Choose one or more PDFs.');
-  const steps = { recover: flag(options, 'recover'), searchable: flag(options, 'searchable'), text: flag(options, 'text') };
-  if (!steps.searchable && !steps.text && !steps.recover) throw new Error('Pick at least one step.');
+  const steps = { recover: flag(options, 'recover'), searchable: flag(options, 'searchable'), text: flag(options, 'text'), layout: flag(options, 'layout'), bookmarks: flag(options, 'bookmarks') };
+  const kindChoice = text(options, 'kind') || 'auto';
+  if (!steps.searchable && !steps.text && !steps.recover && !steps.layout && !steps.bookmarks) throw new Error('Pick at least one step.');
   const budget = Number(text(options, 'budget') || '120');
   const zip: Record<string, Uint8Array> = {};
   const rows: Awaited<ReturnType<typeof batchOne>>['row'][] = [];
   for (const [i, f] of files.entries()) {
     throwIfCancelled(ctx.signal);
     ctx.progress(`File ${i + 1} of ${files.length}: ${f.name}`, i / files.length);
-    const r = await batchOne(f, steps, Number.isFinite(budget) ? budget : 120, text(options, 'pages'), ctx);
+    const r = await batchOne(f, steps, Number.isFinite(budget) ? budget : 120, text(options, 'pages'), kindChoice, ctx);
     rows.push(r.row);
     Object.assign(zip, r.out);
   }
@@ -471,16 +511,52 @@ export async function runBatch(files: InputFile[], options: ToolOptions, ctx: To
 }
 
 // ---------------------------------------------------------------- the list
+const OCR_STYLE_OPTIONS: OptionDef[] = [
+  { id: 'dpi', label: 'Detail when reading scans (dpi)', kind: 'text', placeholder: 'Automatic', help: '100 to 600. Blank picks a good size for the page.' },
+  { id: 'deskew', label: 'Straighten tilted pages', kind: 'checkbox', default: true },
+  { id: 'columns', label: 'Keep columns apart', kind: 'checkbox', default: true },
+  { id: 'correct', label: 'Fix common reading slips', kind: 'checkbox', default: true },
+];
+const OCR_AFTER_PAGES: OptionDef = { id: 'ocr', label: 'Which pages to read by OCR', kind: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Only scanned pages' }, { value: 'all', label: 'Every page' }] };
+
+const G_SEARCH = 'Make searchable and tidy';
+const G_READ = 'Read and convert';
+const G_DATA = 'Pull out data';
+const G_FORMS = 'Forms and privacy';
+const G_MANY = 'Many files';
+
 export const TOOLS: ToolDef[] = [
-  { id: 'searchable', title: 'Make searchable', blurb: 'Add a hidden text layer to a scan so you can search and copy it.', needs: 'one', options: [PAGES_OPTION], action: 'Make searchable', run: runSearchable },
-  { id: 'text', title: 'Read as text', blurb: 'Turn a PDF into plain flowing text, columns in order, page numbers left out.', needs: 'one', options: [PAGES_OPTION], action: 'Read as text', run: runReadAsText },
-  { id: 'tables', title: 'Extract tables', blurb: 'Find tables and save each one as a CSV spreadsheet file.', needs: 'one', options: [PAGES_OPTION], action: 'Find tables', run: runTables },
-  { id: 'bookmarks', title: 'Bookmarks', blurb: 'Find the chapters and add clickable bookmarks to a copy.', needs: 'one', options: [], action: 'Add bookmarks', run: runBookmarks },
-  { id: 'split', title: 'Split', blurb: 'Cut a long PDF into one file per chapter, with no page lost.', needs: 'one', options: [], action: 'Split it', run: runSplit },
-  { id: 'word', title: 'Export Word', blurb: 'Make an editable Word file with headings, footnotes, tables and pictures.', needs: 'one', options: [], action: 'Export to Word', run: runWord },
-  { id: 'fillable', title: 'Make fillable', blurb: 'Turn a flat paper-style form into one you can type into.', needs: 'one', options: [PAGES_OPTION, { id: 'replace', label: 'Replace fields the file already has', kind: 'checkbox', default: false }], action: 'Make fillable', run: runMakeFillable },
+  { id: 'searchable', title: 'Make searchable', group: G_SEARCH, blurb: 'Add a hidden text layer to a scan so you can search and copy it.', needs: 'one', options: [PAGES_OPTION, { id: 'force', label: 'Read pages that already show real text too', kind: 'checkbox', default: false }, { id: 'keep-existing-text', label: 'Keep any hidden text already there', kind: 'checkbox', default: false }, ...OCR_STYLE_OPTIONS], action: 'Make searchable', run: runSearchable },
+  NEW_TOOLS.clean,
+  NEW_TOOLS.recover,
+  NEW_TOOLS.analyze,
+  NEW_TOOLS.text,
+  NEW_TOOLS.ocr,
+  NEW_TOOLS.tts,
+  NEW_TOOLS.layout,
+  { id: 'word', title: 'Export Word', group: G_READ, blurb: 'Make an editable Word file with headings, footnotes, tables and pictures.', needs: 'one', options: [PAGES_OPTION, OCR_AFTER_PAGES, { id: 'repair-units', label: 'Repair unit powers read wrongly in scans (a guess)', kind: 'checkbox', default: false }, { id: 'bracket-script-space', label: 'Add a space after a bracket with a raised number (a guess)', kind: 'checkbox', default: false }], action: 'Export to Word', run: runWord },
+  { id: 'tables', title: 'Extract tables', group: G_READ, blurb: 'Find tables and save each one as a CSV spreadsheet file, plus one JSON file with all of them.', needs: 'one',
+    options: [
+      PAGES_OPTION,
+      { id: 'source', label: 'Where the words come from', kind: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Auto: text for normal pages, reading for scans' }, { value: 'text', label: 'The text already in the file' }, { value: 'ocr', label: 'Read the page pictures' }] },
+      { id: 'leaders', label: 'Remove dotted lines before reading', kind: 'checkbox', default: true },
+      { id: 'rules', label: 'Use ruled lines as cell borders (straight scans only)', kind: 'checkbox', default: false },
+      { id: 'no-image-tables', label: 'Do not read pictures that are captioned "Table"', kind: 'checkbox', default: false },
+      { id: 'records', label: 'Also turn list-style notices into record tables (experimental)', kind: 'checkbox', default: false },
+      { id: 'newspaper-columns', label: 'Find the printed columns of a newspaper scan first (experimental)', kind: 'checkbox', default: false },
+      { id: 'dpi', label: 'Detail when reading scans (dpi)', kind: 'text', default: '300', help: '72 to 600.' },
+      { id: 'psm', label: 'Reading mode (advanced)', kind: 'text', placeholder: 'Automatic', help: '0 to 13.' },
+    ], action: 'Find tables', run: runTables },
+  NEW_TOOLS['index-viewer'],
+  { id: 'bookmarks', title: 'Bookmarks', group: G_READ, blurb: 'Find the chapters and add clickable bookmarks to a copy.', needs: 'one', options: [PAGES_OPTION, { id: 'max-level', label: 'Deepest level of bookmark', kind: 'text', default: '3', help: '1, 2 or 3.' }, OCR_AFTER_PAGES, { id: 'stack-cover', label: 'Join a cover title split over lines (a guess)', kind: 'checkbox', default: false }, { id: 'reconcile-repeated', label: 'Repair a badly read heading from its twin (a guess)', kind: 'checkbox', default: false }], action: 'Add bookmarks', run: runBookmarks },
+  { id: 'split', title: 'Split', group: G_READ, blurb: 'Cut a long PDF into one file per chapter, with no page lost.', needs: 'one', options: [PAGES_OPTION, { id: 'format', label: 'Save each part as', kind: 'select', default: 'both', choices: [{ value: 'both', label: 'PDF and Markdown' }, { value: 'pdf', label: 'PDF' }, { value: 'md', label: 'Markdown' }] }, { id: 'level', label: 'Deepest heading that starts a part', kind: 'text', placeholder: 'Automatic', help: '1, 2 or 3. Blank goes deeper only while parts are too big.' }, OCR_AFTER_PAGES], action: 'Split it', run: runSplit },
+  ...DATA_TOOLS,
+  NEW_TOOLS.parquet,
+  { id: 'fillable', title: 'Make fillable', group: G_FORMS, blurb: 'Turn a flat paper-style form into one you can type into.', needs: 'one', options: [PAGES_OPTION, { id: 'replace', label: 'Replace fields the file already has', kind: 'checkbox', default: false }, { id: 'no-ocr', label: 'Do not read pages that have no text', kind: 'checkbox', default: false }], action: 'Make fillable', run: runMakeFillable },
+  NEW_TOOLS.flatten,
+  NEW_TOOLS.annotate,
   {
-    id: 'redact', title: 'Redact', blurb: 'Remove private numbers, words or signatures for good, then prove they are gone.', needs: 'one',
+    id: 'redact', title: 'Redact', group: G_FORMS, blurb: 'Remove private numbers, words or signatures for good, then prove they are gone.', needs: 'one',
     options: [
       { id: 'pii-ssn', label: 'Social Security numbers', kind: 'checkbox', default: false },
       { id: 'pii-ein', label: 'Employer ID numbers', kind: 'checkbox', default: false },
@@ -488,19 +564,31 @@ export const TOOLS: ToolDef[] = [
       { id: 'pii-card', label: 'Card numbers', kind: 'checkbox', default: false },
       { id: 'pii-id9', label: 'Any nine-digit number', kind: 'checkbox', default: false },
       { id: 'keywords', label: 'Words or phrases to remove', kind: 'textarea', placeholder: 'One per line', default: '' },
+      { id: 'whole-word', label: 'Only whole words', kind: 'checkbox', default: false },
+      { id: 'regex', label: 'Patterns to remove (advanced)', kind: 'textarea', placeholder: 'One pattern per line, like \\bID-\\d{4}\\b', default: '' },
+      { id: 'boxes', label: 'Areas to blank', kind: 'textarea', placeholder: 'One per line: page:x,y,width,height  like 1:72,100,200,20', help: 'Points from the top-left of the page.', default: '' },
       { id: 'signatures', label: 'Signatures', kind: 'checkbox', default: false },
+      { id: 'keep-metadata', label: 'Keep the file\'s title and author details', kind: 'checkbox', default: false },
+      { id: 'no-ocr', label: 'Do not read scanned pages to find things', kind: 'checkbox', default: false },
+      { id: 'verify-ocr', label: 'Check by reading the pages again', kind: 'select', default: 'matches', choices: [{ value: 'matches', label: 'Pages where something was removed' }, { value: 'all', label: 'Every page' }, { value: 'off', label: 'Do not read again' }] },
+      { id: 'raster-dpi', label: 'Detail when blanking scanned pages (dpi)', kind: 'text', default: '200', help: '72 to 600.' },
     ],
     action: 'Redact', run: runRedact,
   },
   {
-    id: 'batch', title: 'Batch', blurb: 'Run several PDFs through the same steps. One bad file never stops the rest.', needs: 'many',
+    id: 'batch', title: 'Batch', group: G_MANY, blurb: 'Run several PDFs through the same steps. One bad file never stops the rest.', needs: 'many',
     options: [
       { id: 'recover', label: 'Rebuild damaged PDFs first', kind: 'checkbox', default: true },
       { id: 'searchable', label: 'Make searchable', kind: 'checkbox', default: true },
       { id: 'text', label: 'Read as text', kind: 'checkbox', default: true },
+      { id: 'layout', label: 'Page layout (JSON)', kind: 'checkbox', default: false },
+      { id: 'bookmarks', label: 'Add bookmarks', kind: 'checkbox', default: false },
+      KIND_OPTION,
       PAGES_OPTION,
       { id: 'budget', label: 'Seconds allowed per page', kind: 'text', default: '120', help: 'A page that takes longer is skipped and noted.' },
     ],
     action: 'Run the batch', run: runBatch,
   },
+  NEW_TOOLS.archive,
 ];
+void previewKind;

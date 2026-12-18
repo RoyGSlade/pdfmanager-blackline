@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, BookMarked, FileText, FileType2, Layers, ScanText, Scissors, ShieldOff, Table2, TextCursorInput, X,
+  Archive, ArrowLeft, Highlighter, Search, BookMarked, Braces, Database, Eraser, FileLock2, FileText, FileType2, Layers, LayoutPanelTop, ListTree, Lock, ScanText, Scissors, ShieldOff, Table2, TextCursorInput, Volume2, Wrench, X,
 } from 'lucide-react';
 import { ToolView } from './ToolView';
 import { TOOLS } from './runners/tools';
@@ -8,6 +8,8 @@ import { TOOLS } from './runners/tools';
 const ICONS: Record<string, typeof FileText> = {
   searchable: ScanText, text: FileText, tables: Table2, bookmarks: BookMarked, split: Scissors, word: FileType2,
   fillable: TextCursorInput, redact: ShieldOff, batch: Layers,
+  clean: Eraser, analyze: Search, annotate: Highlighter, recover: Wrench, ocr: ScanText, tts: Volume2, layout: LayoutPanelTop, 'index-viewer': ListTree, flatten: Lock,
+  'form-schema': FileLock2, metadata: Braces, catalog: Database, listing: Database, index: ListTree, parquet: Database, archive: Archive,
 };
 
 /** Full-screen Tools hub: a card for each tool; opening one shows its panel. Everything runs on this device. */
@@ -15,6 +17,7 @@ export function ToolsHub({ onClose }: { onClose: () => void }) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const active = TOOLS.find(t => t.id === activeId);
+  const groups = [...TOOLS.reduce((m, t) => m.set(t.group ?? 'More', [...(m.get(t.group ?? 'More') ?? []), t]), new Map<string, typeof TOOLS>())];
 
   useEffect(() => {
     root.current?.focus();
@@ -45,22 +48,27 @@ export function ToolsHub({ onClose }: { onClose: () => void }) {
           ) : (
             <>
               <p className="mb-4 max-w-xl text-sm text-[#a4a5ad]">Pick a job. Each one runs on this device and makes a new copy; your original is never changed.</p>
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {TOOLS.map(tool => {
-                  const Icon = ICONS[tool.id] ?? FileText;
-                  return (
-                    <li key={tool.id}>
-                      <button type="button" onClick={() => setActiveId(tool.id)} className="flex min-h-24 w-full cursor-pointer items-start gap-3 rounded-xl border border-[#2c2d32] bg-[#101013] p-4 text-left transition-colors hover:border-emerald-300/50 hover:bg-[#14151a]">
-                        <Icon className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden="true" />
-                        <span className="min-w-0">
-                          <span className="block text-sm font-semibold">{tool.title}</span>
-                          <span className="mt-1 block text-xs leading-relaxed text-[#a4a5ad]">{tool.blurb}</span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              {groups.map(([group, tools]) => (
+                <section key={group} aria-label={group} className="mb-6">
+                  <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#a4a5ad]">{group}</h2>
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {tools.map(tool => {
+                      const Icon = ICONS[tool.id] ?? FileText;
+                      return (
+                        <li key={tool.id}>
+                          <button type="button" onClick={() => setActiveId(tool.id)} className="flex min-h-24 w-full cursor-pointer items-start gap-3 rounded-xl border border-[#2c2d32] bg-[#101013] p-4 text-left transition-colors hover:border-emerald-300/50 hover:bg-[#14151a]">
+                            <Icon className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden="true" />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold">{tool.title}</span>
+                              <span className="mt-1 block text-xs leading-relaxed text-[#a4a5ad]">{tool.blurb}</span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
             </>
           )}
         </div>

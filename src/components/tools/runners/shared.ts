@@ -43,3 +43,17 @@ export async function sha256(bytes: Uint8Array): Promise<string> {
 export function kb(n: number): string {
   return n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`;
 }
+
+import type { ToolOptions } from './types';
+
+/** Option readers shared by every runner. */
+export const optText = (o: ToolOptions, id: string): string => (typeof o[id] === 'string' ? (o[id] as string) : '');
+export const optFlag = (o: ToolOptions, id: string): boolean => o[id] === true;
+/** A number option: blank gives the default; anything outside min..max is a plain error. */
+export function optNum(o: ToolOptions, id: string, label: string, def: number, min: number, max: number): number {
+  const t = optText(o, id).trim();
+  if (!t) return def;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < min || n > max) throw new Error(`${label} must be a number from ${min} to ${max}.`);
+  return n;
+}
