@@ -47,7 +47,7 @@ FORM-01 on the 20 forms (harness, ground truth not read for tuning):
 |---|---|---|---|---|
 | before (round5-full) | 0.684035 | 0.690947 | 0.687474 | 1304 / 337 |
 | after (guard on) | 0.684606 | 0.690947 | 0.687762 | 1304 / 337 |
-No true field lost (recall and both TP counts identical). Only change on the 20 forms (65 pages): 2 fields on the W-2 instruction page (right-margin leader dots captioned "is"), both false by precision. FORM-02 5 -> 5 (roundtrip 1.0); FORM-04: see report.
+No true field lost (recall and both TP counts identical). Only change on the 20 forms (65 pages): 2 fields on the W-2 instruction page (right-margin leader dots captioned "is"), both false by precision. FORM-02 5 -> 5 (roundtrip 1.0); FORM-04 5 -> 5 (pii_score 1.0).
 
 Non-form documents (52 documents, first 8 pages, 364 pages, text layer only, OCR off): false fields 456 -> 283 (1.25 -> 0.78 per page). Largest changes: NASA 19990008037 121 -> 0, 19940012018 17 -> 1 (the off-page ruling fields), 20250000680 16 -> 6, 20030000845 46 -> 25, 19730022970 16 -> 15, a few manuals 1 each. 42 documents unchanged.
 Remaining false fields (283) are mostly: archive.org scans where the raster rule search finds underlines and OCR text carries dotted leaders in index/contents pages ("blank" source, 150 or so), and cells in the NASA report-documentation page and the Hover/Computational papers (tables with words as captions). A contents-page leader followed by a page number is not an entry area; it was not handled because it needs a rule on the form side that I could not make safe on the IRS line-number leaders. Follow-up.
