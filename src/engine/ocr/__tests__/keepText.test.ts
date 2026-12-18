@@ -18,8 +18,13 @@ describe('usable existing text (one general rule)', () => {
   it('rejects a layer of single characters', () => {
     expect(assessExistingText(words(...'t h e q u i c k b r o w n f o x'.split(' '))).reason).toMatch(/single/);
   });
+  it('keeps a noisy layer with many fragments but real words, and rejects a layer of symbols', () => {
+    const noisy = [...sentence, ...'H A W A I I A N G A Z E T T E'.split(' ')];
+    expect(hasUsableText(words(...noisy))).toBe(true);
+    expect(assessExistingText(words(...Array.from({ length: 20 }, () => 'ab-*~~~~~'))).reason).toMatch(/symbols/);
+  });
   it('rejects a layer that is mostly unreadable characters', () => {
-    const junk = Array.from({ length: 20 }, () => '���ab');
+    const junk = Array.from({ length: 20 }, () => 'abcdef\uFFFD');
     const v = assessExistingText(words(...junk));
     expect(v.usable).toBe(false);
     expect(v.reason).toMatch(/unreadable/);
