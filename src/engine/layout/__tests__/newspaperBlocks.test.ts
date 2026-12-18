@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGray, type GrayImage } from '../../imaging/gray';
+import { createGray, resizeGray, type GrayImage } from '../../imaging/gray';
 import { layoutPage } from '../page';
 import { makeColumn } from './fixtures';
 import { components, gutterWalls, inkMask, segmentNewspaperPage } from '../newspaperBlocks';
@@ -120,6 +120,18 @@ describe('newspaper block segmentation from the page image', () => {
 
   it('does not invent blocks on a blank page', () => {
     expect(segmentNewspaperPage(createGray(W, H, 72)).blocks).toEqual([]);
+  });
+});
+
+describe('scale', () => {
+  it('finds the same structure when the page is rendered 1.4x larger (lengths follow the text height)', () => {
+    const base = segmentNewspaperPage(newspaperPage());
+    const big = segmentNewspaperPage(resizeGray(newspaperPage(), 1.4));
+    const count = (r: typeof base, l: string) => r.blocks.filter(b => b.label === l).length;
+    for (const l of ['masthead', 'headline', 'ad']) expect(count(big, l), l).toBe(count(base, l));
+    expect(Math.abs(count(big, 'body') - count(base, 'body'))).toBeLessThanOrEqual(2);
+    const bm = big.blocks.find(b => b.label === 'masthead')!;
+    expect(bm.box.w).toBeGreaterThan(400); // boxes come back in page points of the original, whatever the render size
   });
 });
 

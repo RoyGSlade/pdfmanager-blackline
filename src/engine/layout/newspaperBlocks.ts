@@ -48,7 +48,7 @@ interface Px { x0: number; y0: number; x1: number; y1: number } // inclusive-exc
 /** Ink mask: a pixel is ink when it is dark in absolute terms or clearly darker than its neighbourhood. */
 export function inkMask(g: GrayImage): Uint8Array {
   const { width: W, height: H, data } = g;
-  const win = Math.max(9, Math.round(g.dpi * 0.25)) | 1;
+  const win = Math.max(9, Math.round(W * 0.015)) | 1; // about 1.5% of the page width
   const half = win >> 1;
   // integral image of the grey levels
   const ii = new Float64Array((W + 1) * (H + 1));
@@ -289,20 +289,24 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const { width: W, height: H, dpi } = gray;
   const k = 72 / dpi;
   const mask = inkMask(gray);
-  const rules = findRules(lineMask(gray), W, H, Math.round(dpi * 0.4), Math.max(4, Math.round(dpi * 0.055)));
   const comps = components(mask, W, H, 4);
-  const letterH = median(comps.filter(c => c.y1 - c.y0 >= 3 && c.x1 - c.x0 >= 2 && c.area >= 6).map(c => c.y1 - c.y0)) || 6;
+  // text scale: the height of a typical letter (middle fifth of the letter heights), in pixels. Every length below is a multiple of it.
+  const heights = comps.filter(c => c.y1 - c.y0 >= 3 && c.x1 - c.x0 >= 2 && c.area >= 6).map(c => c.y1 - c.y0).sort((p, q) => p - q);
+  const mid = heights.slice(Math.floor(heights.length * 0.4), Math.max(Math.floor(heights.length * 0.4) + 1, Math.ceil(heights.length * 0.6)));
+  const letterH = mid.length ? mid.reduce((a, v) => a + v, 0) / mid.length : 6;
+  const sc = letterH;
+  const rules = findRules(lineMask(gray), W, H, Math.round(sc * 7), Math.max(4, Math.round(sc * 1)));
   // vertical hairlines are not ink: take them out so gutters read clear
-  for (const r of rules) if (!r.horizontal && r.y1 - r.y0 >= dpi * 0.4) for (let y = r.y0; y < r.y1; y++) for (let x = Math.max(0, r.x0 - 1); x < Math.min(W, r.x1 + 1); x++) mask[y * W + x] = 0;
+  for (const r of rules) if (!r.horizontal && r.y1 - r.y0 >= sc * 7) for (let y = r.y0; y < r.y1; y++) for (let x = Math.max(0, r.x0 - 1); x < Math.min(W, r.x1 + 1); x++) mask[y * W + x] = 0;
   // broken pieces of vertical hairlines (thin and tall) are not ink either
-  for (const c of comps) if (c.x1 - c.x0 <= 3 && c.y1 - c.y0 >= 10) for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) mask[y * W + x] = 0;
-  const walls = gutterWalls(mask, W, H, Math.round(dpi * 1.4), 6, Math.max(2, Math.round(dpi * 0.035)));
+  for (const c of comps) if (c.x1 - c.x0 <= sc * 0.75 && c.y1 - c.y0 >= sc * 2.5) for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) mask[y * W + x] = 0;
+  const walls = gutterWalls(mask, W, H, Math.round(sc * 25), Math.round(sc * 1.5), Math.max(2, Math.round(sc * 0.75)));
   options.trace?.('walls', { data: walls, W, H });
-  const hRules: R[] = rules.filter(r => r.horizontal && r.x1 - r.x0 >= dpi * 1.2);
+  const hRules: R[] = rules.filter(r => r.horizontal && r.x1 - r.x0 >= sc * 21);
   for (const r of hRules) for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) { walls[y * W + x] = 1; mask[y * W + x] = 0; }
-  const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 2.0)), Math.max(4, Math.round(letterH * 1.0)));
+  const sm = smear(mask, walls, W, H, Math.max(2, Math.round(sc * 2.0)), Math.max(2, Math.round(sc * 1.0)));
   const label = new Int32Array(W * H);
-  const bl = blobs(sm, mask, W, H, label).filter(b => b.ink >= 8);
+  const bl = blobs(sm, mask, W, H, label).filter(b => b.ink >= sc * sc / 2);
   const withLines = bl.map(b => ({ b, lines: linesIn(mask, W, b, label, b.id) }));
   // letter size per line: the tall end of the heights of the letters on it
   const lcomps = comps.filter(c => c.area >= 6);
@@ -322,7 +326,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   options.trace?.('lines', withLines.flatMap((t, bi) => t.lines.map(l => ({ ...l, bw: t.b.x1 - t.b.x0, bx0: t.b.x0, bx1: t.b.x1, n: t.lines.length, bi }))));
   const isCentred = (l: Line, bx0: number, bx1: number) => {
     const bw = Math.max(1, bx1 - bx0), lm = (l.x0 - bx0) / bw, rm = (bx1 - l.x1) / bw;
-    return Math.min(lm, rm) >= 0.08 && Math.abs(lm - rm) <= 0.2 && l.y1 - l.y0 >= 3;
+    return Math.min(lm, rm) >= 0.08 && Math.abs(lm - rm) <= 0.2 && l.y1 - l.y0 >= sc * 0.75;
   };
   /** A headline line: big type, short and centred in its column, or noticeably heavier than running text. */
   const isHead = (l: Line, bx0: number, bx1: number) => {
@@ -341,7 +345,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     if (!textLike) { pieces.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, kind: 'display', lines: lines.length, h: Math.max(...lines.map(l => l.y1 - l.y0)) }); continue; }
     // a table: a run of lines that stop short of the column edge (running text is justified, so a few ragged lines in a row are not prose)
     const bw = b.x1 - b.x0;
-    const ragged = lines.map(l => l.y1 - l.y0 >= 3 && l.x1 - l.x0 < 0.88 * bw);
+    const ragged = lines.map(l => l.y1 - l.y0 >= sc * 0.75 && l.x1 - l.x0 < 0.88 * bw);
     const inTable = new Array<boolean>(lines.length).fill(false);
     for (let i = 0; i < lines.length;) {
       if (!ragged[i]) { i++; continue; }
@@ -359,7 +363,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     };
     let leading = true;
     lines.forEach((l, li) => {
-      if (l.y1 - l.y0 < 3 && run.length) { run.push(l); return; }
+      if (l.y1 - l.y0 < sc * 0.75 && run.length) { run.push(l); return; }
       let kind: Piece['kind'];
       if (inTable[li]) kind = 'table';
       else {
@@ -377,7 +381,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const contentTop = Math.min(...[H, ...tall.filter(t => t.lines.length >= 12).map(t => t.b.y0)]);
   const margin = Math.round(W * 0.03);
   pieces = pieces.filter(p => !(p.x0 >= W - margin || p.x1 <= margin * 0.4));
-  pieces = pieces.filter(p => !(p.kind === 'display' && (hOf(p) <= 2 || wOf(p) >= 30 * hOf(p))));
+  pieces = pieces.filter(p => !(p.kind === 'display' && (hOf(p) <= sc * 0.5 || wOf(p) >= 30 * hOf(p))));
   const wallBetween = (a: R, b: R): boolean => {
     // is the white between two pieces on one row a gutter? sample the middle of the gap along the shared rows
     if (a.y1 < contentTop || b.y1 < contentTop) return false;
@@ -422,7 +426,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const inLattice = (p: R) => lattice.some(c => ovX(p, c) >= 0.85 * wOf(p) && wOf(p) <= wOf(c) * 1.25);
 
   // ---- masthead: the biggest type in the top fifth
-  const edge = Math.round(dpi * 0.17);
+  const edge = Math.round(W * 0.01);
   const top = pieces.filter(p => p.y1 < H * 0.2 && p.kind === 'display' && p.x0 > edge && p.x1 < W - edge);
   const hmax = top.length ? Math.max(...top.map(p => p.h)) : 0;
   if (hmax >= bodyLine * 4) {
@@ -436,7 +440,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const mast = blocks.find(b => b.label === 'masthead');
 
   // ---- frames: boxes drawn with rules are ads
-  const frameRules = rules.filter(r => r.x1 - r.x0 >= dpi * 0.4 || r.y1 - r.y0 >= dpi * 0.4);
+  const frameRules = rules.filter(r => r.x1 - r.x0 >= sc * 7 || r.y1 - r.y0 >= sc * 7);
   const frames = findFrames(frameRules.map(r => ({ orientation: r.horizontal ? 'h' as const : 'v' as const, box: toBox(r, k) })), W * k, H * k)
     .map(f => ({ x0: Math.round(f.box.x / k), y0: Math.round(f.box.y / k), x1: Math.round((f.box.x + f.box.w) / k), y1: Math.round((f.box.y + f.box.h) / k) }))
     // a frame around the page, or around several running-text columns, is the paper's border, not an ad
@@ -451,7 +455,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   // ---- header band: small lines under the masthead, above the first long rule that closes the title block
   if (mast) {
     const closing = hRules.map(r => r.y0).filter(y => y > mast.r.y1 + bodyLine * 5).sort((p, q) => p - q)[0] ?? contentTop;
-    const band = take(p => p.kind === 'display' && p.y0 >= mast.r.y1 - 2 && p.y1 <= closing + 2 && p.h >= 4 && p.h <= bodyLine * 2.5 && wOf(p) <= W * 0.5);
+    const band = take(p => p.kind === 'display' && p.y0 >= mast.r.y1 - 2 && p.y1 <= closing + 2 && p.h >= sc && p.h <= bodyLine * 2.5 && wOf(p) <= W * 0.5);
     for (const h of rowMerge(band, 2.5)) blocks.push({ label: 'header', r: h, lines: h.lines });
   }
 
@@ -466,7 +470,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   };
   // an ad is a part of the page: a join that would swallow a quarter of it, or most of its width, is not one ad
   const fits = (r: R) => wOf(r) * hOf(r) <= 0.25 * W * H && wOf(r) <= 0.6 * W;
-  const ge = Math.max(8, Math.round(bodyLine * 2.5));
+  const ge = Math.max(Math.round(sc * 2), Math.round(bodyLine * 2.5));
   const groups: Array<{ r: R; n: number }> = seeds.map(s => ({ r: { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }, n: s.lines }));
   for (let ch = true; ch;) {
     ch = false;
