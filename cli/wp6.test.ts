@@ -6,6 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { makeScanPdf, makeTextPdf } from '../src/engine/doc/testFixtures';
+import { makeSearchable } from '../src/engine/searchable';
 
 const bin = path.resolve(__dirname, 'bin.mjs');
 let dir: string;
@@ -159,4 +160,56 @@ describe('WP6 archive', () => {
     const blocks = (o: string) => fs.readFileSync(path.join(o, 'multi', 'multi.blocks.json'), 'utf8');
     expect(blocks(a)).toBe(blocks(b));
   }, 170_000);
+});
+
+describe('pipeline keeps a PDF\'s own text layer', () => {
+  const LAYER = 'archive layer sentinel alpha bravo charlie delta echo foxtrot golf hotel india'.split(' ');
+  async function layeredAndPlain(): Promise<Uint8Array> {
+    // page 1: a scan whose hidden layer says something else than the picture; page 2: the same kind of scan with no layer
+    const scan = await makeScanPdf();
+    const layered = (await makeSearchable(scan, [{ pageNumber: 1, words: LAYER.map((text, i) => ({ text, box: { x: 10 + i * 20, y: 20, w: 18, h: 8 }, confidence: 100, baseline: 27, source: 'textLayer' as const })) }])).bytes;
+    const out = await PDFDocument.create();
+    const a = await PDFDocument.load(layered);
+    const b = await PDFDocument.load(scan);
+    out.addPage((await out.copyPages(a, [0]))[0]);
+    out.addPage((await out.copyPages(b, [0]))[0]);
+    return out.save();
+  }
+
+  it('keeps a usable hidden layer by default, reads only the page without one, and says so', async () => {
+    const input = path.join(dir, 'keep-in');
+    fs.mkdirSync(input);
+    fs.writeFileSync(path.join(input, 'mixed.pdf'), await layeredAndPlain());
+    const out = path.join(dir, 'keep-out');
+    const r = cli('pipeline', input, '--out', out, '--workers', '1');
+    expect(r.status).toBe(0);
+    const row = csvRows(path.join(out, 'summary.csv'))[1];
+    expect(row[6]).toBe('1'); // pages_ocr: only page 2 was read
+    expect(row[7]).toBe('1'); // pages_text_layer: page 1 kept its own text
+    expect(r.stdout).toMatch(/kept the text already in the PDF on 1 page\(s\) \(1\); read 1 page\(s\) again \(2\)/);
+    expect(r.stdout).not.toMatch(/REPLACED/);
+    const txt = fs.readFileSync(path.join(out, 'mixed', 'mixed.txt'), 'utf8').toLowerCase();
+    expect(txt).toContain('sentinel'); // the text output reads from the kept layer
+    expect(txt).toContain('quick brown fox'); // and from the OCR of the page that had none
+    // the searchable PDF still carries the original layer on page 1
+    const { extractTextLayerWords } = await import('../src/engine/ocr/textLayer');
+    const { nodePlatform } = await import('../src/engine/platform/node');
+    const doc = await nodePlatform.loadPdf(new Uint8Array(fs.readFileSync(path.join(out, 'mixed', 'mixed.searchable.pdf'))));
+    const p1 = (await extractTextLayerWords(await doc.getPage(1))).map(w => w.text);
+    const p2 = (await extractTextLayerWords(await doc.getPage(2))).map(w => w.text.toLowerCase());
+    await doc.loadingTask.destroy();
+    expect(p1).toEqual(LAYER);
+    expect(p2).toContain('fox');
+  }, 175_000);
+
+  it('--read-again reads every scanned page and reports the replaced layer', async () => {
+    const input = path.join(dir, 'keep-in');
+    const out = path.join(dir, 'again-out');
+    const r = cli('pipeline', input, '--out', out, '--workers', '1', '--read-again');
+    expect(r.status).toBe(0);
+    const row = csvRows(path.join(out, 'summary.csv'))[1];
+    expect(row[6]).toBe('2');
+    expect(r.stdout).toMatch(/REPLACED the existing text layer on 1 page\(s\) \(1\)/);
+    expect(fs.readFileSync(path.join(out, 'mixed', 'mixed.txt'), 'utf8').toLowerCase()).not.toContain('sentinel');
+  }, 175_000);
 });

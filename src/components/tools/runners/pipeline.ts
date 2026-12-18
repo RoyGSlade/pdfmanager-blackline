@@ -16,6 +16,7 @@ import { guessKind, relayout, type LaidOutPage } from '../../../engine/layout/do
 import { layoutPage, type PageKind } from '../../../engine/layout/page';
 import { detectRules, findFrames, findInkRegions } from '../../../engine/layout/rules';
 import { toReflowPages } from '../../../engine/layout/run';
+import { assessExistingText, keepReport } from '../../../engine/ocr/keepText';
 import { extractTextLayerWords } from '../../../engine/ocr/textLayer';
 import { renderPageToCanvas } from '../../../engine/platform/render';
 import { recoverPdf } from '../../../engine/recover';
@@ -32,11 +33,11 @@ type Step = (typeof PIPELINE_STEPS)[number];
 
 class Budget extends Error {}
 
-interface PageRead { pageNumber: number; source: 'ocr' | 'textLayer' | 'timeout' | 'error'; ms: number; words: number; ocr?: EnhancedOcrResult; laid: LaidOutPage; error?: string }
+interface PageRead { pageNumber: number; source: 'ocr' | 'textLayer' | 'timeout' | 'error'; ms: number; words: number; ocr?: EnhancedOcrResult; laid: LaidOutPage; kept: boolean; hadLayer: boolean; error?: string }
 interface ReadResult { pages: PageRead[]; kind: Exclude<PageKind, 'auto'>; timedOut: number[] }
 
 /** One reading pass (OCR once per page, the text layer for born-digital pages, a time budget per page, then layout). */
-async function readDocument(bytes: Uint8Array, name: string, pages: number[] | undefined, kind: PageKind, budgetSeconds: number, ctx: ToolContext): Promise<ReadResult> {
+async function readDocument(bytes: Uint8Array, name: string, pages: number[] | undefined, kind: PageKind, budgetSeconds: number, readAgain: boolean, ctx: ToolContext): Promise<ReadResult> {
   const doc = await openPdf(bytes);
   let service = newOcrService();
   const stop = () => { void service.close().catch(() => {}); };
@@ -56,12 +57,24 @@ async function readDocument(bytes: Uint8Array, name: string, pages: number[] | u
       let source: PageRead['source'] = 'ocr';
       let ocr: EnhancedOcrResult | undefined;
       let error: string | undefined;
+      let hadLayer = false;
       try {
         if (visible[n - 1]) {
           analysis.words = await extractTextLayerWords(page);
           analysis.hasTextLayer = analysis.words.length > 0;
           source = 'textLayer';
+          hadLayer = analysis.words.length > 0;
         } else {
+          // A scan may carry a hidden text layer of its own: keep it unless it is unusable or the user asked to read again.
+          const existing = await extractTextLayerWords(page).catch(() => []);
+          hadLayer = existing.length > 0;
+          if (!readAgain && assessExistingText(existing).usable) {
+            analysis.words = existing;
+            analysis.hasTextLayer = true;
+            source = 'textLayer';
+          }
+        }
+        if (source === 'ocr') {
           let timer: ReturnType<typeof setTimeout> | undefined;
           try {
             ocr = await raceAbort(Promise.race([
@@ -94,7 +107,7 @@ async function readDocument(bytes: Uint8Array, name: string, pages: number[] | u
       const layout = layoutPage(analysis, { ...evidence, kind });
       analysis.blocks = layout.blocks;
       page.cleanup();
-      out.push({ pageNumber: n, source, ms: Date.now() - started, words: analysis.words.length, ocr, laid: { analysis, layout, fromOcr: source === 'ocr', hiddenTextIgnored: false, evidence }, error });
+      out.push({ pageNumber: n, source, ms: Date.now() - started, words: analysis.words.length, ocr, laid: { analysis, layout, fromOcr: source === 'ocr', hiddenTextIgnored: false, evidence }, kept: source === 'textLayer', hadLayer, error });
     }
     const chosen = kind !== 'auto' ? kind : guessKind(out.map(p => p.laid));
     const relaid = relayout(out.map(p => p.laid), chosen);
@@ -137,7 +150,7 @@ export async function clearPipelineStore(): Promise<void> {
 }
 
 interface Done { status: string; row: Row; outputs: Record<string, Uint8Array> }
-interface Row { file: string; status: string; sha256: string; bytes: number; pages: number; pagesRead: number; pagesOcr: number; pagesTextLayer: number; pagesTimedOut: number; words: number; blocks: number; recovered: boolean; outputs: number; note: string; ms: number; timings: { page: number; source: string; ms: number; words: number }[] }
+interface Row { file: string; status: string; sha256: string; bytes: number; pages: number; pagesRead: number; pagesOcr: number; pagesTextLayer: number; pagesReplaced: number; pagesTimedOut: number; words: number; blocks: number; recovered: boolean; outputs: number; note: string; ms: number; timings: { page: number; source: string; ms: number; words: number }[] }
 
 const csvField = (v: string | number | boolean) => { const s = String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const csv = (header: string[], rows: (string | number | boolean)[][]) => [header, ...rows].map(r => r.map(csvField).join(',')).join('\n') + '\n';
@@ -157,13 +170,16 @@ export async function runPipeline(files: InputFile[], options: ToolOptions, ctx:
   const budget = optNum(options, 'budget', 'Seconds allowed per page', 120, 0, 100000);
   const pageSpec = optText(options, 'pages');
   const resume = optFlag(options, 'resume');
-  const settings = { steps, pages: pageSpec || 'all', budgetSeconds: budget, kind, imageEvidence: true };
+  const readAgain = optFlag(options, 'read-again');
+  const settings = { steps, pages: pageSpec || 'all', budgetSeconds: budget, kind, imageEvidence: true, readAgain };
   const settingsKey = (await sha256(strToU8(JSON.stringify(settings)))).slice(0, 16);
   const { runBookmarks, runSplit } = await import('./tools');
   const sorted = [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const zip: Record<string, Uint8Array> = {};
   const rows: Row[] = [];
   const resumed: string[] = [];
+  const layerLines: string[] = [];
+  let replacedFiles = 0;
   const started = Date.now();
 
   for (const [i, f] of sorted.entries()) {
@@ -183,7 +199,7 @@ export async function runPipeline(files: InputFile[], options: ToolOptions, ctx:
     }
     const t0 = Date.now();
     const out: Record<string, Uint8Array> = {};
-    const row: Row = { file: f.name, status: 'ok', sha256: hash, bytes: f.bytes.length, pages: 0, pagesRead: 0, pagesOcr: 0, pagesTextLayer: 0, pagesTimedOut: 0, words: 0, blocks: 0, recovered: false, outputs: 0, note: '', ms: 0, timings: [] };
+    const row: Row = { file: f.name, status: 'ok', sha256: hash, bytes: f.bytes.length, pages: 0, pagesRead: 0, pagesOcr: 0, pagesTextLayer: 0, pagesReplaced: 0, pagesTimedOut: 0, words: 0, blocks: 0, recovered: false, outputs: 0, note: '', ms: 0, timings: [] };
     const notes: string[] = [];
     try {
       if (!f.bytes.length) throw new Error('The file is empty.');
@@ -203,11 +219,15 @@ export async function runPipeline(files: InputFile[], options: ToolOptions, ctx:
       let read: ReadResult | undefined;
       if (steps.some(s => s === 'searchable' || s === 'text' || s === 'layout')) {
         const list = parsePages(pageSpec, row.pages);
-        read = await readDocument(bytes, f.name, list, kind, budget, ctx);
+        read = await readDocument(bytes, f.name, list, kind, budget, readAgain, ctx);
         row.pagesRead = read.pages.length;
         row.pagesOcr = read.pages.filter(p => p.source === 'ocr').length;
         row.pagesTextLayer = read.pages.filter(p => p.source === 'textLayer').length;
         row.pagesTimedOut = read.timedOut.length;
+        const keep = keepReport(read.pages, steps.includes('searchable'));
+        row.pagesReplaced = keep.replaced.length;
+        if (keep.sentence) { notes.push(`text layers: ${keep.sentence}`); layerLines.push(`${f.name}: ${keep.sentence}`); }
+        if (keep.replaced.length) replacedFiles++;
         row.words = read.pages.reduce((s, p) => s + p.words, 0);
         row.blocks = read.pages.reduce((s, p) => s + p.laid.layout.blocks.length, 0);
         row.timings = read.pages.map(p => ({ page: p.pageNumber, source: p.source, ms: p.ms, words: p.words }));
@@ -256,21 +276,26 @@ export async function runPipeline(files: InputFile[], options: ToolOptions, ctx:
     out[`${stem}/provenance.json`] = strToU8(JSON.stringify({
       schema: 'pdfmanager.provenance/1', source: { file: f.name, bytes: f.bytes.length, sha256: hash }, tool: { name: 'PDFManager app', version: pkg.version },
       steps, settings, settingsHash: settingsKey, status: row.status, recovered: row.recovered,
-      pages: { total: row.pages, read: row.pagesRead, ocr: row.pagesOcr, textLayer: row.pagesTextLayer, timedOut: [] as number[] }, words: row.words, blocks: row.blocks, outputs: listed, notes,
+      pages: { total: row.pages, read: row.pagesRead, ocr: row.pagesOcr, textLayer: row.pagesTextLayer, replaced: row.pagesReplaced, timedOut: [] as number[] }, words: row.words, blocks: row.blocks, outputs: listed, notes,
     }, null, 2) + '\n');
     for (const [n, d] of Object.entries(out)) zip[n] = d;
     rows.push(row);
     if (row.status === 'ok') await idbPut(key, { status: 'ok', row, outputs: out } satisfies Done);
   }
 
-  zip['summary.csv'] = strToU8(csv(['file', 'status', 'sha256', 'bytes', 'pages', 'pages_read', 'pages_ocr', 'pages_text_layer', 'pages_timed_out', 'words', 'blocks', 'recovered', 'outputs', 'note'],
-    rows.map(r => [r.file, r.status === 'skipped' ? 'ok' : r.status, r.sha256, r.bytes, r.pages, r.pagesRead, r.pagesOcr, r.pagesTextLayer, r.pagesTimedOut, r.words, r.blocks, r.recovered, r.outputs, r.note])));
+  zip['summary.csv'] = strToU8(csv(['file', 'status', 'sha256', 'bytes', 'pages', 'pages_read', 'pages_ocr', 'pages_text_layer', 'pages_timed_out', 'words', 'blocks', 'recovered', 'outputs', 'note', 'pages_replaced'],
+    rows.map(r => [r.file, r.status === 'skipped' ? 'ok' : r.status, r.sha256, r.bytes, r.pages, r.pagesRead, r.pagesOcr, r.pagesTextLayer, r.pagesTimedOut, r.words, r.blocks, r.recovered, r.outputs, r.note, r.pagesReplaced])));
   zip['timing.csv'] = strToU8(csv(['file', 'page', 'source', 'seconds', 'words'], rows.flatMap(r => r.timings.map(t => [r.file, t.page, t.source, Math.round(t.ms / 10) / 100, t.words]))));
   const bad = rows.filter(r => r.status === 'error' || r.status === 'partial');
   const pagesRead = rows.filter(r => r.status !== 'skipped').reduce((s, r) => s + r.pagesRead, 0);
   const seconds = Math.round((Date.now() - started) / 100) / 10;
+  const pagesKept = rows.reduce((s, r) => s + (r.status === 'skipped' ? 0 : r.pagesTextLayer), 0);
+  const pagesReread = rows.reduce((s, r) => s + (r.status === 'skipped' ? 0 : r.pagesOcr), 0);
+  const pagesReplaced = rows.reduce((s, r) => s + r.pagesReplaced, 0);
+  const layerNote = `${pagesKept} page(s) kept their own text, ${pagesReread} read again${pagesReplaced ? `; the existing text layer was replaced on ${pagesReplaced} page(s) in ${replacedFiles} file(s)` : ''}.`;
   return {
-    headline: `${rows.length - bad.length} of ${rows.length} file(s) complete, ${resumed.length} resumed; ${pagesRead} page(s) read in ${seconds} s.`,
+    headline: `${rows.length - bad.length} of ${rows.length} file(s) complete, ${resumed.length} resumed; ${pagesRead} page(s) read in ${seconds} s. ${layerNote}`,
+    preview: layerLines.length ? layerLines.join('\n') : undefined,
     checks: [
       { label: 'Every file was tried; one bad file did not stop the run', ok: rows.length === files.length, detail: `${rows.length} of ${files.length}` },
       { label: 'Every result has a record of its source file and SHA-256', ok: rows.every(r => r.sha256.length === 64), detail: 'provenance.json inside each folder of the zip' },
@@ -289,6 +314,7 @@ const PIPELINE_OPTIONS: OptionDef[] = [
   KIND_OPTION,
   { id: 'pages', label: 'Pages (optional)', kind: 'text', placeholder: 'All pages, or e.g. 1-3,5', help: 'Reading a scan takes time. Try a few pages first.' },
   { id: 'budget', label: 'Seconds allowed per page', kind: 'text', default: '120', help: 'A page that takes longer is skipped and noted. 0 means no limit.' },
+  { id: 'read-again', label: 'Read pages again, even if they already have text', kind: 'checkbox', default: false, help: 'Off: a scan that already has usable hidden text keeps it and is not read again. On: every scanned page is read again and its old hidden text is replaced.' },
   { id: 'resume', label: 'Skip files already done with the same settings', kind: 'checkbox', default: false },
 ];
 
