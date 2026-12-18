@@ -81,6 +81,11 @@ export interface DetectOptions {
    * were not tuned on): an empty cell that is only the other half of a heading row is not a field.
    */
   headingRows?: boolean;
+  /**
+   * Fitted on three IRS data tables (default FALSE until an independent checker runs it on other forms): in a grid of
+   * empty cells two lines tall, the entry sits on the cell's bottom line, one line high.
+   */
+  gridEntryLine?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -559,6 +564,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
 
   if (P('slashDates')) mergeSlashDates(out, words);
   if (opts.headingRows === true) dropHeadingRows(out, emptyCells, textWords);
+  if (opts.gridEntryLine === true) gridEntryLines(out, emptyCells);
   const kept = resolveOverlaps(out);
   for (const f of kept) {
     f.label = labelFor(f, textWords);
@@ -669,6 +675,17 @@ function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field
     res.push({ field: { kind: 'text', page, box: { x: x0, y: top, w: x1 - x0, h: bot - top }, name: '', label: '', multiline: true, source: 'underline', confidence: 0.7 }, rules: chain });
   }
   return res;
+}
+
+/** Fitted guess (off by default): empty cells two lines tall, in a grid of at least three rows and three columns, take a one-line field on their bottom line. */
+function gridEntryLines(out: DetectedField[], empties: Set<DetectedField>): void {
+  const cells = out.filter(f => empties.has(f) && f.source === 'cell' && f.cell && f.box.h >= 21 && f.box.h <= 28);
+  for (const f of cells) {
+    const c = f.cell!;
+    const sameRow = cells.filter(o => o !== f && Math.abs(o.cell!.y - c.y) < 1.5 && Math.abs(o.cell!.h - c.h) < 1.5).length;
+    const sameCol = cells.filter(o => o !== f && Math.abs(o.cell!.x - c.x) < 1.5 && Math.abs(o.cell!.w - c.w) < 1.5).length;
+    if (sameRow >= 2 && sameCol >= 2) f.box = { x: f.box.x, y: bottom(f.box) - 12, w: f.box.w, h: 12 };
+  }
 }
 
 /** A date written as parts separated by slashes (three short boxes or lines) is one field. */
