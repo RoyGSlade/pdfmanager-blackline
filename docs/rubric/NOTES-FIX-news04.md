@@ -64,6 +64,15 @@ count only the blob's own ink); ink threshold changes (page 2 is not a threshold
 - Ships ON for the layout manifest on newspapers, because the scored command needs it on. Per the round 5 rule this should be
   treated as unverified until a non-builder scores it on held-out pages; `--blocks words` is the off switch.
 
+## Goals re-run (official harness, auto mode, ids fx-news04-*, deleted afterwards), before -> after
+| goal | before (round 6) | after |
+|------|------------------|-------|
+| NEWS-04 | score 1, F1 0.069 | score 3, F1 0.623 |
+| NEWS-03 | score 4, tau 0.7206 | score 4, tau 0.7206 (unchanged: reflow keeps the word path; with image blocks it fell to 2, tau 0.46) |
+| NEWS-06 (pipeline, runs layout) | score 4 | score 5, completion 1.0 (pipeline code path untouched; the difference is the latency cap, not this change) |
+No other goal's case calls `layout`; BOOK/MAN/RES use `reflow` with non-newspaper kinds, which never reach the new code.
+Gate: GATE-GREEN (typecheck, unit, pytest eval, build, 48 browser tests) on the final commit.
+
 ## Round questions
 1. Why was the fix needed? The word-grown path cannot find ads, tables or columns on a scan whose OCR words are poor, and it
    split every column into line-sized pieces (161 body blocks against 44 in the answer key). The picture shows the structure
