@@ -1,0 +1,7 @@
+category,goals,total_weight,max_points,weighted_score,percent,low_n
+newspapers,6,15,75,39,52.0,
+books,6,14,70,54,77.1,BOOK-04(n=13) BOOK-06(n=6)
+manuals_and_instructions,6,15,75,48,64.0,
+forms_and_printouts,6,15,75,70,93.3,
+research_papers_and_tables,6,14,70,56,80.0,RES-05(n=2)
+index_cards_and_misc,6,13,65,51,78.5,

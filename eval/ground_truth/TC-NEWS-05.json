@@ -1,0 +1,629 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-05",
+ "goal_id": "NEWS-05",
+ "kind": "tables",
+ "made_by": "groundtruth-agent-2a (vision transcription)",
+ "date": "2026-12-16",
+ "review_notes": "Review round 5c (2026-12-17, independent re-read of page 8 at 200-400 DPI, no product output used): 79 rows checked, 4 cell changes (port list Aloha and Andrew Welch rigs, S. N. Castle vessel; mail table Alameda leave date), 0 rows dropped, n stays 79. Previous values: Am. schr. / Haw. bk. / S. N. Castle / Mar. 31; reason: the print differs from the key text and the harness only normalises case, whitespace and minus signs. Kept and flagged: header rows of the port, arrivals and departures lists (Rig/Vessel/Master/From/Date, Date/Vessel/Master/From|For) are column names, not printed; Date in arrivals and departures comes from the printed group day heading.",
+ "method": "Read 300 DPI crops (pypdfium2) of page 8 of the corpus-full file with the image viewer; cells transcribed as printed (dot leaders dropped, wrapped lines joined); some cells noted as medium confidence. No text layer, OCR or PDFManager output used. Only shipping-type tables on page 8 are covered (Pacific Mail sailings, Foreign Mail Service, Vessels in Port, Arrivals, Departures); the weather and tide tables and the legal/land notices are not transcribed.",
+ "files": [
+  {
+   "filename": "hawaiian-gazette-1898-02-01_1898-02-01.pdf",
+   "sha256": "23a3431530b1040b3c2eb537ae07142eeef4451a1c5adb962c7e74e7a268bdbe",
+   "pages": 8,
+   "items": [
+    {
+     "id": "NEWS-05-hg1898-sail-pacific",
+     "page": 8,
+     "crop": [
+      690,
+      228,
+      1092,
+      352
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "FOR JAPAN AND CHINA:",
+       "",
+       "FOR SAN FRANCISCO:",
+       ""
+      ],
+      [
+       "PERU",
+       "Feb. 1",
+       "GAELIC",
+       "Feb. 6"
+      ],
+      [
+       "RIO DE JANEIRO",
+       "Feb. 19",
+       "CITY OF PEKING",
+       "Feb. 15"
+      ],
+      [
+       "GAELIC",
+       "Mar. 1",
+       "CHINA",
+       "Mar. 6"
+      ],
+      [
+       "DORIC",
+       "Mar. 19",
+       "BELGIC",
+       "Mar. 15"
+      ],
+      [
+       "CHINA",
+       "Mar. 30",
+       "COPTIC",
+       "Apr. 2"
+      ],
+      [
+       "PERU",
+       "Apr. 19",
+       "RIO DE JANEIRO",
+       "Apr. 12"
+      ],
+      [
+       "COPTIC",
+       "Apr. 28",
+       "",
+       ""
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text",
+      "text",
+      "text"
+     ],
+     "note": "Pacific Mail / Occidental & Oriental steamship advertisement, two side-by-side columns; dot leaders omitted. Day digits on CHINA Mar. 30 slightly inked (medium confidence)."
+    },
+    {
+     "id": "NEWS-05-hg1898-mail-foreign",
+     "page": 8,
+     "crop": [
+      860,
+      1128,
+      1035,
+      1312
+     ],
+     "dpi": 300,
+     "header_rows": 2,
+     "rows": [
+      [
+       "ARRIVE",
+       "",
+       "LEAVE",
+       ""
+      ],
+      [
+       "From San Francisco or Vancouver—",
+       "",
+       "For San Francisco or Vancouver—",
+       ""
+      ],
+      [
+       "Australia",
+       "Feb. 1",
+       "Mariposa",
+       "Feb. 3"
+      ],
+      [
+       "Peru",
+       "Feb. 1",
+       "Australia",
+       "Feb. 5"
+      ],
+      [
+       "Alameda",
+       "Feb. 10",
+       "Gaelic",
+       "Feb. 6"
+      ],
+      [
+       "Warrimoo",
+       "Feb. 18",
+       "Peking",
+       "Feb. 15"
+      ],
+      [
+       "Rio Janeiro",
+       "Feb. 19",
+       "Aorangi",
+       "Feb. 16"
+      ],
+      [
+       "Australia",
+       "Feb. 24",
+       "Australia",
+       "Mar. 1"
+      ],
+      [
+       "Gaelic",
+       "Mar. 1",
+       "Moana",
+       "Mar. 3"
+      ],
+      [
+       "Mariposa",
+       "Mar. 2",
+       "China",
+       "Mar. 6"
+      ],
+      [
+       "Aorangi",
+       "Mar. 18",
+       "Belgic",
+       "Mar. 15"
+      ],
+      [
+       "Doric",
+       "Mar. 19",
+       "Miowera",
+       "Mar. 16"
+      ],
+      [
+       "Australia",
+       "Mar. 19",
+       "Australia",
+       "Mar. 24"
+      ],
+      [
+       "Moana",
+       "Mar. 30",
+       "Alameda",
+       "Mdr. 31"
+      ],
+      [
+       "China",
+       "Mar. 30",
+       "Coptic",
+       "Apr. 2"
+      ],
+      [
+       "Miowera",
+       "Apr. 15",
+       "Rio Janeiro",
+       "Apr. 12"
+      ],
+      [
+       "Peru",
+       "Apr. 19",
+       "Australia",
+       "Apr. 19"
+      ],
+      [
+       "Coptic",
+       "Apr. 28",
+       "Warrimoo",
+       "Apr. 13"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text",
+      "text",
+      "text"
+     ],
+     "alternates": [{"row": 13, "col": 3, "accepted": ["Mar. 31"], "note": "Page 8, foreign mail table, Alameda leave date: printed 'Mdr. 31'; the intended reading is 'Mar. 31' (round 5c, Fable ruling)."}],
+     "note": "FOREIGN MAIL SERVICE table. Printed 'Mdr. 31' for Alameda leave date (Review round 5c: was 'Mar. 31'; the print reads 'Mdr.', now kept as printed, the harness does not normalise letters); last leave row Warrimoo date read as Apr. 13 (medium confidence)."
+    },
+    {
+     "id": "NEWS-05-hg1898-vessels-in-port",
+     "page": 8,
+     "crop": [
+      186,
+      425,
+      392,
+      745
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Rig",
+       "Vessel",
+       "Master",
+       "From",
+       "Date"
+      ],
+      [
+       "Am. ship",
+       "Tillie E. Starbuck",
+       "Curtis",
+       "Newcastle",
+       "October 23"
+      ],
+      [
+       "Am. bk.",
+       "R. P. Rithet",
+       "Thompson",
+       "San Francisco",
+       "December 13"
+      ],
+      [
+       "Am. bk.",
+       "A. W. Spies",
+       "Godett",
+       "New York",
+       "December 13"
+      ],
+      [
+       "Am. bktn.",
+       "S. G. Wilder",
+       "McNeil",
+       "San Francisco",
+       "December 20"
+      ],
+      [
+       "Am. schr.",
+       "Martha Davis",
+       "Soule",
+       "San Francisco",
+       "December 26"
+      ],
+      [
+       "Am. ship",
+       "W. F. Babcock",
+       "Graham",
+       "Baltimore, Md.",
+       "January 4"
+      ],
+      [
+       "Am. bktn.",
+       "Arago",
+       "Greenleaf",
+       "Westport, N. Z.",
+       "January 4"
+      ],
+      [
+       "Am. bk.",
+       "Edward May",
+       "Johnson",
+       "New York",
+       "January 7"
+      ],
+      [
+       "Br. bk.",
+       "Gwinedd",
+       "Davies",
+       "Liverpool, via Cal'ao",
+       "January 9"
+      ],
+      [
+       "Am schr",
+       "Aloha",
+       "Dabel",
+       "San Francisco",
+       "Jan. 12"
+      ],
+      [
+       "Am. bk.",
+       "Alden Besse",
+       "Potter",
+       "San Francisco",
+       "Jan. 12"
+      ],
+      [
+       "Am. bk.",
+       "S. C. Allen",
+       "Johnson",
+       "San Francisco",
+       "Jan. 12"
+      ],
+      [
+       "Haw bk.",
+       "Andrew Welch",
+       "Drew",
+       "San Francisco",
+       "Jan. 15"
+      ],
+      [
+       "Haw. sp.",
+       "Fort George",
+       "Morse",
+       "Nanaimo, B. C.",
+       "Jan. 16"
+      ],
+      [
+       "Am. bk.",
+       "Kate Davenport",
+       "Reynolds",
+       "Seattle",
+       "Jan. 16"
+      ],
+      [
+       "Am. bk.",
+       "Mohican",
+       "Saunders",
+       "San Francisco",
+       "January 23"
+      ],
+      [
+       "Am. bktn.",
+       "S, N .Castle",
+       "Hubbard",
+       "San Francisco",
+       "January 26"
+      ],
+      [
+       "Haw. bk.",
+       "Mauna Ala",
+       "Smith",
+       "San Francisco",
+       "January 28"
+      ],
+      [
+       "Am. ship",
+       "S. P. Hitchcock",
+       "Gates",
+       "San Francisco",
+       "January 29"
+      ],
+      [
+       "Am. ship",
+       "H. B. Hyde",
+       "Colcord",
+       "San Francisco",
+       "January 30"
+      ],
+      [
+       "Am. schr.",
+       "Defender",
+       "Hellingsen",
+       "Port Aberdeen, Wash.",
+       "January 30"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text",
+      "text",
+      "text",
+      "text"
+     ],
+     "unscored_rows": [0],
+     "alternates": [{"row": 9, "col": 3, "accepted": ["Liverpool, via Callao"], "note": "Page 8, vessels in port, Gwinedd: printed 'Cal'ao' (damaged l, stray mark); the intended reading is 'Callao' (round 5c, Fable ruling)."}],
+     "unscored_note": "Row 0 (Rig/Vessel/Master/From/Date) is column names the page does not print; its cells are not scored, body cells and column count are.",
+     "note": "SHIPPING INTELLIGENCE > VESSELS IN PORT > MERCHANTMEN. Print wraps each entry over two lines; Gwinedd printed with the master and a 'via Callao' remark. Naval entries (Bennington, Baltimore) not included. Review round 5c (2026-12-17, independent re-read at 200-400 DPI): Aloha rig was 'Am. schr.', printed 'Am schr' (no periods); Andrew Welch rig was 'Haw. bk.', printed 'Haw bk.'; S. N. Castle vessel was 'S. N. Castle', printed 'S, N .Castle' (comma and spacing kept as printed). 'Callao' kept although the print shows a stray mark in 'Cal'ao' (damaged l)."
+    },
+    {
+     "id": "NEWS-05-hg1898-arrivals",
+     "page": 8,
+     "crop": [
+      186,
+      745,
+      392,
+      1090
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Date",
+       "Vessel",
+       "Master",
+       "From"
+      ],
+      [
+       "Friday, January 28",
+       "Stmr. Mauna Loa",
+       "Simerson",
+       "Maui and Hawaii ports"
+      ],
+      [
+       "Friday, January 28",
+       "Haw. bk. Mauna Ala",
+       "Smith",
+       "San Francisco"
+      ],
+      [
+       "Saturday, January 29",
+       "Stmr. Mokolii",
+       "Bennett",
+       "Lahaina, Molokai and Lanai"
+      ],
+      [
+       "Saturday, January 29",
+       "Stmr. Kauai",
+       "Bruhn",
+       "Kauai ports"
+      ],
+      [
+       "Saturday, January 29",
+       "Stmr. Noeau",
+       "Pederson",
+       "Lahaina"
+      ],
+      [
+       "Saturday, January 29",
+       "Stmr. Kaena",
+       "Mosher",
+       "Oahu ports"
+      ],
+      [
+       "Saturday, January 29",
+       "Am. ship S. P. Hitchcock",
+       "Gates",
+       "San Francisco"
+      ],
+      [
+       "Sunday, January 30",
+       "Br. S. S. Mogul",
+       "Wright",
+       "Yokohama"
+      ],
+      [
+       "Sunday, January 30",
+       "Stmr. Waialeale",
+       "Parker",
+       "Kahuku"
+      ],
+      [
+       "Sunday, January 30",
+       "Stmr. W. G. Hall",
+       "Haglund",
+       "Kauai ports"
+      ],
+      [
+       "Sunday, January 30",
+       "Stmr. Claudine",
+       "Cameron",
+       "Maui ports"
+      ],
+      [
+       "Sunday, January 30",
+       "Stmr. James Makee",
+       "Tullett",
+       "Hanamaulu"
+      ],
+      [
+       "Sunday, January 30",
+       "Am. ship H B Hyde",
+       "Colcord",
+       "San Francisco"
+      ],
+      [
+       "Sunday, January 30",
+       "Am. schr. Defender",
+       "Hellingsen",
+       "Port Aberdeen, Wash."
+      ],
+      [
+       "Monday, January 31",
+       "Am. bk. Ceylon",
+       "Calhoun",
+       "Seattle, Wash."
+      ],
+      [
+       "Monday, January 31",
+       "Stmr. Iwalani",
+       "Gregory",
+       "Hawaii"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text",
+      "text",
+      "text"
+     ],
+     "unscored_rows": [0],
+     "unscored_note": "Row 0 (Date/Vessel/Master/From) is column names the page does not print; not scored.",
+     "note": "ARRIVALS list; the day heading (Friday, Saturday ...) is a centred line over each group and is repeated here per row. Each entry is printed 'Vessel, Master, from Place.'; 'from' dropped. Waialeale is printed 'Waialeale'; print is clear (no normalisation needed). Review round 5c: the Date column is the printed day heading above each group (stated on the page, not inferred); 'from' dropped as before."
+    },
+    {
+     "id": "NEWS-05-hg1898-departures",
+     "page": 8,
+     "crop": [
+      186,
+      1105,
+      392,
+      1330
+     ],
+     "dpi": 300,
+     "header_rows": 1,
+     "rows": [
+      [
+       "Date",
+       "Vessel",
+       "Master",
+       "For"
+      ],
+      [
+       "Friday, January 28",
+       "Stmr. Kaena",
+       "Mosher",
+       "Puuiki"
+      ],
+      [
+       "Saturday, January 29",
+       "Stmr Lehua",
+       "Andrews",
+       "Honomu, Honohina, Hakalau and Pohakumanu"
+      ],
+      [
+       "Saturday, January 29",
+       "Haw. bk. Diamond Head",
+       "Ward",
+       "Port Blakely"
+      ],
+      [
+       "Saturday, January 29",
+       "Am. bktn. Geo. C Perkins",
+       "Maas",
+       "Kahului to load sugar"
+      ],
+      [
+       "Sunday, January 30",
+       "Am schr. Spokane",
+       "Jamison",
+       "the Sound"
+      ],
+      [
+       "Sunday, January 30",
+       "Br S S Mogul",
+       "Wright",
+       "the Sound"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr Kaena",
+       "Mosher",
+       "Oahu ports"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr James Makee",
+       "Tullet",
+       "Kapaa"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr Waialeale",
+       "Parker",
+       "Punaluu and Kahuku"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr Noeau",
+       "Pederson",
+       "Kauai ports"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr. Mikahala",
+       "Thompson",
+       "Hanamaulu"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr Kauai",
+       "Bruhn",
+       "Makaweli, Waimea and Kekaha"
+      ],
+      [
+       "Monday, January 31",
+       "Stmr Mokolii",
+       "Bennet",
+       "Lahaina, Molokai and Lanai"
+      ]
+     ],
+     "column_types": [
+      "text",
+      "text",
+      "text",
+      "text"
+     ],
+     "unscored_rows": [0],
+     "unscored_note": "Row 0 (Date/Vessel/Master/For) is column names the page does not print; not scored.",
+     "note": "DEPARTURES list. Medium confidence on destinations that wrap over a hyphenated line end (Kapaa, Punaluu, Honomu, Hanamaulu) and on 'Puuiki'. Waialeale is printed 'Waialeale'/'Walaleale' inconsistently; Waialeale used here. Review round 5c: Date column is the printed day heading above each group; 'for' dropped."
+    }
+   ]
+  }
+ ]
+}

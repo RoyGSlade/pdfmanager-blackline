@@ -1,0 +1,34 @@
+{
+ "_comment": "Review round 2: search probe words for TC-BOOK-05, read by the harness owner from 300 DPI renders of pages 2-5 (the original text layer holds only Google's page-1 notice, which is gone once the harness makes the input image-only). Words of 6+ letters visibly printed on the page images.",
+ "made_by": "harness owner (vision, 300 DPI renders), 2026-12-17",
+ "files": {
+  "gospelwoeslents01hallgoog_1891-01-01.pdf": {
+   "pages": [
+    2,
+    3
+   ],
+   "words": [
+    "gospel",
+    "richardson",
+    "philadelphia",
+    "harvard",
+    "divinity",
+    "school",
+    "andover",
+    "theological",
+    "library"
+   ],
+   "note": "p2 cover 'The Gospel Woes / A.C.A. HALL, M.A.'; p3 'REV. GEO L. RICHARDSON, 3914 LOCUST ST., PHILADELPHIA, PA.' and the 'HARVARD DIVINITY SCHOOL Andover-Harvard Theological Library' plate; p4-5 only a handwritten signature and a blank page"
+  },
+  "heandsheorapoet02storgoog_1884-01-01.pdf": {
+   "pages": [
+    2
+   ],
+   "words": [
+    "research",
+    "libraries"
+   ],
+   "note": "p2 cover label 'NYPL RESEARCH LIBRARIES' and a barcode; p3-5 blank/endpaper with no printed text"
+  }
+ }
+}

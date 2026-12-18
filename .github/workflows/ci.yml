@@ -11,7 +11,7 @@ permissions:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -28,14 +28,20 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit tests
-        run: npm run test:unit
-
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Browser smoke tests
-        run: npm run test:e2e
+      - name: Unit tests
+        timeout-minutes: 8
+        run: npm run test:unit
 
       - name: Production build
+        timeout-minutes: 4
         run: npm run build
+
+      - name: Browser tests on the built app
+        timeout-minutes: 8
+        run: |
+          npx vite preview --port 4173 --strictPort --host 127.0.0.1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 npm run test:e2e -- --trace off

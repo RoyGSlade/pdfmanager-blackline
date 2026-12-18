@@ -1,0 +1,718 @@
+{
+ "run_id": "baseline-phase0",
+ "generated": "2026-12-17T04:55:58Z",
+ "commit": "22a8314",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 0,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-01",
+   "test_case_id": "TC-NEWS-01",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'ocr' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-02",
+   "test_case_id": "TC-NEWS-02",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'searchable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-03",
+   "test_case_id": "TC-NEWS-03",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-NEWS-03.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-04",
+   "test_case_id": "TC-NEWS-04",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-NEWS-04.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-05",
+   "test_case_id": "TC-NEWS-05",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'parquet' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "NEWS-06",
+   "test_case_id": "TC-NEWS-06",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'batch' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-01",
+   "test_case_id": "TC-BOOK-01",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'reflow' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-02",
+   "test_case_id": "TC-BOOK-02",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'clean-text' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-03",
+   "test_case_id": "TC-BOOK-03",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-BOOK-03.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-04",
+   "test_case_id": "TC-BOOK-04",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'docx' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-05",
+   "test_case_id": "TC-BOOK-05",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'searchable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "BOOK-06",
+   "test_case_id": "TC-BOOK-06",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-BOOK-06.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-01",
+   "test_case_id": "TC-MAN-01",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-MAN-01.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-02",
+   "test_case_id": "TC-MAN-02",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-MAN-02.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-03",
+   "test_case_id": "TC-MAN-03",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'ocr' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-04",
+   "test_case_id": "TC-MAN-04",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-MAN-04.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-05",
+   "test_case_id": "TC-MAN-05",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-MAN-05.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MAN-06",
+   "test_case_id": "TC-MAN-06",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-MAN-06.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-01",
+   "test_case_id": "TC-FORM-01",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'fillable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-02",
+   "test_case_id": "TC-FORM-02",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'fillable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-03",
+   "test_case_id": "TC-FORM-03",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'form-schema' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-04",
+   "test_case_id": "TC-FORM-04",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'redact' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-05",
+   "test_case_id": "TC-FORM-05",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'convert' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "FORM-06",
+   "test_case_id": "TC-FORM-06",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'flatten' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-01",
+   "test_case_id": "TC-RES-01",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-RES-01.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-02",
+   "test_case_id": "TC-RES-02",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-RES-02.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-03",
+   "test_case_id": "TC-RES-03",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-RES-03.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-04",
+   "test_case_id": "TC-RES-04",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'searchable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-05",
+   "test_case_id": "TC-RES-05",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'metadata' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "RES-06",
+   "test_case_id": "TC-RES-06",
+   "score": 0,
+   "status": "NoGroundTruth",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "no ground truth file TC-RES-06.json",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-01",
+   "test_case_id": "TC-MISC-01",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'ocr' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-02",
+   "test_case_id": "TC-MISC-02",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'tables' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-03",
+   "test_case_id": "TC-MISC-03",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'index-group' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-04",
+   "test_case_id": "TC-MISC-04",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'searchable' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-05",
+   "test_case_id": "TC-MISC-05",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'batch' not available",
+   "secondary": {},
+   "label": "measured"
+  },
+  {
+   "run_id": "baseline-phase0",
+   "goal_id": "MISC-06",
+   "test_case_id": "TC-MISC-06",
+   "score": 0,
+   "status": "Blocked",
+   "metric_name": "",
+   "metric_value": null,
+   "latency_sec_per_page": null,
+   "notes": "CLI command 'index-viewer' not available",
+   "secondary": {},
+   "label": "measured"
+  }
+ ],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "percent": 0.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "percent": 0.0
+  }
+ ],
+ "robustness": {
+  "files": 30,
+  "ok": 30,
+  "blocked": 0,
+  "bad": 0,
+  "details": [
+   {
+    "file": "gospelwoeslents01hallgoog_1891-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 2.0,
+    "rc": 1
+   },
+   {
+    "file": "headgearantique00hgoog_1879-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 2.0,
+    "rc": 1
+   },
+   {
+    "file": "heandsheorapoet02storgoog_1884-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 2.2,
+    "rc": 1
+   },
+   {
+    "file": "henryclewsrevolu00bowe_1897-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.9,
+    "rc": 1
+   },
+   {
+    "file": "censusstatistic00maingoog_1883-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.9,
+    "rc": 1
+   },
+   {
+    "file": "sim_christian-heritage_1912_29_index_1912-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "sim_dial_1906_41_index_1906-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "sim_dial_1910_48_index_1910-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "sim_dial_1917_63_index_1917-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "sim_dial_1918_64_index_1918-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "sim_journal-of-religion_1925_5_index_1925-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "FM16-100_1968-06-26.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "FM17-71_1943-09-27.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "airservicemedic00deptgoog_1918-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "provisionalinst00deptgoog_1918-01-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.0,
+    "rc": 1
+   },
+   {
+    "file": "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
+    "result": "clean_error",
+    "seconds": 1.2,
+    "rc": 1
+   },
+   {
+    "file": "hawaiian-gazette-1898-02-01_1898-02-01.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "hawaiian-gazette-1902-03-18_1902-03-18.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "oakland-tribune-1898-11-25_1898-11-25.pdf",
+    "result": "clean_error",
+    "seconds": 1.2,
+    "rc": 1
+   },
+   {
+    "file": "oakland-tribune-1900-11-30_1900-11-30.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "portsmouth-daily-times-1894-06-05_1894-06-05.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "portsmouth-daily-times-1895-05-15_1895-05-15.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "portsmouth-daily-times-1895-06-12_1895-06-12.pdf",
+    "result": "clean_error",
+    "seconds": 1.1,
+    "rc": 1
+   },
+   {
+    "file": "nasa_19730022970_Analysis_of_a_water_table_simulatio.pdf",
+    "result": "clean_error",
+    "seconds": 1.2,
+    "rc": 1
+   },
+   {
+    "file": "nasa_19750006642_Investigation_of_the_Kline-Fogleman.pdf",
+    "result": "clean_error",
+    "seconds": 1.3,
+    "rc": 1
+   },
+   {
+    "file": "nasa_19930092590_Comparison_of_Wind-Tunnel_and_Fligh.pdf",
+    "result": "clean_error",
+    "seconds": 1.3,
+    "rc": 1
+   },
+   {
+    "file": "nasa_20190029042_Experimental_Design_and_Preliminary.pdf",
+    "result": "clean_error",
+    "seconds": 1.6,
+    "rc": 1
+   },
+   {
+    "file": "nasa_20250000680_Airfoil_Table_Generation_Comparison.pdf",
+    "result": "clean_error",
+    "seconds": 1.6,
+    "rc": 1
+   },
+   {
+    "file": "nasa_20250004156_A_Computational_Study_of_the_Effect.pdf",
+    "result": "clean_error",
+    "seconds": 1.6,
+    "rc": 1
+   },
+   {
+    "file": "nasa_20250006213_Hover_Validation_and_Acoustic_Basel.pdf",
+    "result": "clean_error",
+    "seconds": 1.5,
+    "rc": 1
+   }
+  ],
+  "summary": "30/30 clean, 0 hang/crash/trace"
+ }
+}

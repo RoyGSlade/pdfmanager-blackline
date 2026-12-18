@@ -1,0 +1,98 @@
+{
+ "run_id": "r6c-FORM-06",
+ "generated": "2026-12-18T01:10:20Z",
+ "commit": "2fa184f",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 10,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r6c-FORM-06",
+   "goal_id": "FORM-06",
+   "test_case_id": "TC-FORM-06",
+   "score": 5,
+   "status": "Passed",
+   "metric_name": "flatten_match",
+   "metric_value": 1.0,
+   "latency_sec_per_page": 0.208,
+   "notes": "n=95; fields_remaining=0, values=95, text_words_in=6379, text_words_lost=0, text_lost_share=0.0, text_worst_page_share=0.0",
+   "n": 95,
+   "low_n": false,
+   "secondary": {
+    "fields_remaining": 0,
+    "values": 95,
+    "text_words_in": 6379,
+    "text_words_lost": 0,
+    "text_lost_share": 0.0,
+    "text_worst_page_share": 0.0
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "3 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false,
+   "hint_mode": "",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 10,
+   "low_n": "",
+   "percent": 13.3
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

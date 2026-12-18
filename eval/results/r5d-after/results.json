@@ -1,0 +1,185 @@
+{
+ "run_id": "r5d-after",
+ "generated": "2026-12-17T21:39:12Z",
+ "commit": "973ecf0",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 52,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r5d-after",
+   "goal_id": "FORM-01",
+   "test_case_id": "TC-FORM-01",
+   "score": 3,
+   "status": "Failed",
+   "metric_name": "field_f1",
+   "metric_value": 0.686217,
+   "latency_sec_per_page": 0.555,
+   "notes": "n=2375; recall by type text=1301/2028, checkbox=337/347; 20 forms, micro-F1 over all fields; per-form F1: f1040=0.941, f1040s1=0.719, f1040s2=0.758, f1040s3=0.690, f1040sa=0.462, f1040sb=0.698, f1040sc=0.843, f1040sd=0.268, f1040se=0.893, f1099msc=0.823, f1099nec=0.809, f2848=0.529, f4506t=0.619, f4868=0.750, f8949=0.191, f941=0.610, fss4=0.751, fw2=0.642, fw4=0.838, fw9=0.594; precision=0.682784, recall=0.689684, overlap_count=0, acroform_valid=1",
+   "n": 2375,
+   "low_n": false,
+   "secondary": {
+    "precision": 0.682784,
+    "recall": 0.689684,
+    "overlap_count": 0,
+    "acroform_valid": 1
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "20 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false
+  },
+  {
+   "run_id": "r5d-after",
+   "goal_id": "FORM-02",
+   "test_case_id": "TC-FORM-02",
+   "score": 5,
+   "status": "Passed",
+   "metric_name": "roundtrip_match",
+   "metric_value": 1.0,
+   "latency_sec_per_page": 1.134,
+   "notes": "n=179; values=179",
+   "n": 179,
+   "low_n": false,
+   "secondary": {
+    "values": 179
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "3 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false
+  },
+  {
+   "run_id": "r5d-after",
+   "goal_id": "FORM-03",
+   "test_case_id": "TC-FORM-03",
+   "score": 5,
+   "status": "Passed",
+   "metric_name": "line_pairing",
+   "metric_value": 0.973684,
+   "latency_sec_per_page": 0.535,
+   "notes": "n=228; lines=228",
+   "n": 228,
+   "low_n": false,
+   "secondary": {
+    "lines": 228
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "5 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false
+  },
+  {
+   "run_id": "r5d-after",
+   "goal_id": "FORM-05",
+   "test_case_id": "TC-FORM-05",
+   "score": 5,
+   "status": "Passed",
+   "metric_name": "ssim",
+   "metric_value": 0.999883,
+   "latency_sec_per_page": 0.252,
+   "notes": "n=3/3 files, 7 pages; page_count_match=1, margin_ok=1",
+   "n": 7,
+   "low_n": false,
+   "secondary": {
+    "page_count_match": 1,
+    "margin_ok": 1
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "3 run(s) changed the input and wrote output",
+   "files_used": "3/3",
+   "pages_used": 7,
+   "indicative_only": false
+  },
+  {
+   "run_id": "r5d-after",
+   "goal_id": "MISC-03",
+   "test_case_id": "TC-MISC-03",
+   "score": 4,
+   "status": "Passed",
+   "metric_name": "group_quality",
+   "metric_value": 0.920074,
+   "latency_sec_per_page": 10.668,
+   "notes": "n=186; input image-only (text layer stripped by harness, v2); input image-only (text layer stripped by harness, v2); input image-only (text layer stripped by harness, v2); sort_consistency=0.926889, entry_recall=0.833333, duplicate_rate=0.0",
+   "n": 186,
+   "low_n": false,
+   "secondary": {
+    "sort_consistency": 0.926889,
+    "entry_recall": 0.833333,
+    "duplicate_rate": 0.0
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "3 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 44,
+   "low_n": "",
+   "percent": 58.7
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 8,
+   "low_n": "",
+   "percent": 12.3
+  }
+ ],
+ "robustness": null
+}

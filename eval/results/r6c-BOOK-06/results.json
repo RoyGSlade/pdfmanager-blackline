@@ -1,0 +1,99 @@
+{
+ "run_id": "r6c-BOOK-06",
+ "generated": "2026-12-18T01:14:29Z",
+ "commit": "2fa184f",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 6,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r6c-BOOK-06",
+   "goal_id": "BOOK-06",
+   "test_case_id": "TC-BOOK-06",
+   "score": 3,
+   "status": "Passed",
+   "metric_name": "bookmark_f1",
+   "metric_value": 0.666667,
+   "latency_sec_per_page": 1.536,
+   "notes": "n=29; indicative only (the corpus cannot supply more items); precision=0.594595, recall=0.758621, target_text_match=0.594595, text_words_in=6113, text_words_lost=0, text_lost_share=0.0, text_worst_page_share=0.0",
+   "n": 29,
+   "low_n": false,
+   "secondary": {
+    "precision": 0.594595,
+    "recall": 0.758621,
+    "target_text_match": 0.594595,
+    "text_words_in": 6113,
+    "text_words_lost": 0,
+    "text_lost_share": 0.0,
+    "text_worst_page_share": 0.0
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "4 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": true,
+   "hint_mode": "",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 6,
+   "low_n": "",
+   "percent": 8.6
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

@@ -17,10 +17,14 @@
     "test:unit:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm run test:unit && npm run build"
+    "check": "npm run typecheck && npm run test:unit && npm run build",
+    "cli": "node cli/bin.mjs",
+    "corpus": "node scripts/corpus.mjs"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@tesseract.js-data/eng": "^1.0.0",
+    "fflate": "^0.8.3",
     "lucide-react": "^0.546.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.2.108",
@@ -42,11 +46,14 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^5.0.4",
     "@vitest/coverage-v8": "^4.1.11",
-    "fflate": "^0.8.3",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.14",
+    "tsx": "^4.23.16",
     "typescript": "~5.8.2",
     "vite": "^8.2.1",
     "vitest": "^4.1.11"
+  },
+  "bin": {
+    "pdfmanager": "cli/bin.mjs"
   }
 }

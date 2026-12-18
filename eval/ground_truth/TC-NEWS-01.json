@@ -1,0 +1,603 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-NEWS-01",
+ "goal_id": "NEWS-01",
+ "kind": "snippets",
+ "made_by": "groundtruth-agent (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 300 DPI crops of rendered pages with the Read tool and transcribed by eye; no text layer or OCR used. Damaged print noted per item; unreadable glyphs marked [illegible]. Thickened 2026-12-16 by groundtruth-agent-2c: 21 additional body-text snippets of 300+ characters (11 Hawaiian Gazette, 10 Portsmouth Daily Times) read from 300 DPI crops; page skew means crops are column-wise and shift a few points between top and bottom of a column.",
+ "files": [
+  {
+   "filename": "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
+   "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+   "pages": 8,
+   "items": [
+    {
+     "page": 1,
+     "crop": [
+      350,
+      140,
+      690,
+      205
+     ],
+     "role": "headline",
+     "text": "'TIS NOT DEAD YET. ACTION DISAPPROVED.",
+     "note": "Two adjacent column headlines read left to right; first has a leading apostrophe.",
+     "id": "NEWS-01-hawaiian-gaz-001",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      350,
+      290,
+      520,
+      400
+     ],
+     "role": "lead",
+     "text": "Students of the Sun Will Call at Honolulu—Want to Determine Exact Longitude—Proceed to Japan After Ten Days in This City. WASHINGTON, April 3.—The Pacific cable project was once more the subject of discussion by the House",
+     "note": "Print has a speck before 'Call'. Last line of crop cut after 'House Commit-', text stops before it.",
+     "id": "NEWS-01-hawaiian-gaz-002",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      520,
+      290,
+      695,
+      380
+     ],
+     "role": "lead",
+     "text": "Answers Received From Washington. Position of Affairs Satisfactory to the Republic—No Social Relations Between Willis and Government. The attitude of the Government in",
+     "note": "Deck of the 'Action Disapproved' article.",
+     "id": "NEWS-01-hawaiian-gaz-003",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      345,
+      560,
+      520,
+      670
+     ],
+     "role": "body",
+     "text": "of these figures. The company has abandoned its intention to try and secure a mid-ocean station on the Marshall Islands, which are under the control of the German Government, and has fixed upon the Midway Islands,, which are uninhabited and belong to the United States.",
+     "note": "Double comma after Islands is as printed. Final line is slightly clipped by the crop top-line but legible; medium-high confidence.",
+     "id": "NEWS-01-hawaiian-gaz-004",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      695,
+      355,
+      860,
+      470
+     ],
+     "role": "body",
+     "text": "Forty-first Day. The Senate opened at 10 a. m. Prayer by Chaplain H. W. Peck. Minutes of the previous meeting were read and approved. After third reading and passage of the kerosene oil bill, the tax bill was taken up for consideration. When the clause referring to tax on barber shops was reached Senator",
+     "note": "First word of the body prints as 'Tho' (broken e); transcribed as the intended word 'The'.",
+     "id": "NEWS-01-hawaiian-gaz-005",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      860,
+      190,
+      1034,
+      300
+     ],
+     "role": "body",
+     "text": "Yesterday was a red letter day in the House of Representatives, for the appropriation bill was torn so as to be, in parts, unrecognizable. From the moment when the last echo of the amount appropriated to military pay rolls sped around the room and out of the windows, and Rep. Winston moved to lop off $3,000, there was a suspicion of unrest along the row of seats occupied by the Ministers.",
+     "note": "'Representatives' has a damaged e (prints as 'Representativ,s').",
+     "id": "NEWS-01-hawaiian-gaz-006",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      520,
+      385,
+      695,
+      470
+     ],
+     "role": "body",
+     "text": "relation to the actions of Minister Willis in declining to celebrate January 17th as an Hawaiian national holiday has been severely criticised by one section of the community, who favored Minister Willis for what they are pleased to consider his anti-Government sympathies.",
+     "note": "Sentence fragment: starts mid-sentence at top of column.",
+     "id": "NEWS-01-hawaiian-gaz-007",
+     "dpi": 300
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-008",
+     "page": 1,
+     "crop": [
+      352.0,
+      370.0,
+      522.0,
+      503.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "WASHINGTON, April 3.—The Pacific cable project was once more the subject of discussion by the House Committee on Commence today. Bennet of New York presented a substitute bill embodying several amendments suggested by members in former discussions. It was the sense of the committee that instead of a subsidy of $160,000 asked by the Pacific Cable Company, a New York corporation, the Government of the United States should not help it in",
+     "note": "Body text, column 3; 'Commence' as printed.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-009",
+     "page": 1,
+     "crop": [
+      352.0,
+      503.0,
+      522.0,
+      596.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "a greater sum than $100,000 a year for twenty years, if any agreement was made, and the Government business should be done free for all time. Bennet's bill fixed the rates for private business at $1.25 per word for China and Japan nd 35 cents for the Hawaiian Islands, with press rates at one-fourth of these figures.",
+     "note": "Print damage: 'nd' (and) and a damaged letter in 'cents' as printed.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-010",
+     "page": 1,
+     "crop": [
+      352.0,
+      713.0,
+      522.0,
+      836.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "NEW YORK, April 3.—The plans of the party of tourists and scientific men who are to sail on the yacht Coronet from San Francisco this month, for the purpose of taking astronomical and other observations in and about Japan, especially during the eclipse of the sun, which takes place in August, are all completed, and the entire party will start from this city for the West next Monday.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-011",
+     "page": 1,
+     "crop": [
+      352.0,
+      838.0,
+      522.0,
+      927.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "The Coronet is the property of Arthur C. James, who said today that the party would consist of himself and wife, Prof. Todd and wife of Amherst College, Prof. Garrish of Harvard Observatory, Mr. Thompson, who would have charge of the mechanical department of the Amherst corps; Lieutenant Pemberton, passed assistant engineer of the United States Navy, detailed by the Government to go with the expedition;",
+     "note": "Print damage: first letters of 'Pemberton' damaged (reads Pcmberton); transcribed as the intended word.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-012",
+     "page": 1,
+     "crop": [
+      352.0,
+      926.0,
+      522.0,
+      1062.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "Arthur W. Francis and Dr. Vanderpool Adriance, who will be the physician in charge of the expedition. It is expected that the party will reach San Francisco by April 15th. The members will go on board at once and sail for Honolulu, at which place they remain at least ten days. Mr. James said that while in Washington making plans for the voyage he had been much interested to learn from the authorities that the exact longitude of Honolulu has never been ascertained.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-013",
+     "page": 1,
+     "crop": [
+      352.0,
+      1052.0,
+      522.0,
+      1180.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "It would be one of the aims of his party to accomplish, if possible, this feat. From Honolulu the party will go direct to Yokohama, and from there in due course to the island of Yesso, at which the eclipse will be visible. Returning, Mr. James continued, the party will come directly back across the Pacific, making no stops. It I sestimated that the entire trip will occupy at least six months.",
+     "note": "Print damage: 'It I sestimated' printed as shown (probably 'It is estimated').",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-014",
+     "page": 1,
+     "crop": [
+      340.0,
+      1226.0,
+      525.0,
+      1366.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "SAN DIEGO, March 29.—Capt. Drake, U. S. N., commanding the U. S. fish commission steamer Albatross, now in part, is delivering an address on \"A Pacific Cable\" to an audience of interested business men at the Chamber of Commerce this afternoon. This is a proposition that Capt. Drake has been studying on for years. It includes a plan for a cable to run from San Diego to Honolulu and thence to Japan. The first thing done after the meeting opened was to pass resolutions forbidding the presence of all newspaper reporters.",
+     "note": "Column 3 lower down sits ~12 pt further left (page skew).",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-015",
+     "page": 1,
+     "crop": [
+      521.0,
+      373.0,
+      690.0,
+      508.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "The attitude of the Government in relation to the actions of Minister Willis in declining to celebrate January 17th as an Hawaiian national holiday has been severely criticised by one section of the community, who favored Minister Willis for what they are pleased to consider his anti-Government sympathies. The fact that as a representative of a friendly nation he was expected to observe any day as a holiday which the",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-016",
+     "page": 1,
+     "crop": [
+      518.0,
+      805.0,
+      692.0,
+      962.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "The Executive was firm, however, and at a cabinet meeting it was decided to lay the matter before the Secretary of State of the United States, through Minister Hatch. In due time the complaint and correspondence was laid before Secretary Olney, and with him the matter rested until about three weeks ago. Nothing was heard from it by the Government here, except that the relations between the officials at Washington and the members of the Hawaiian legation were most cordial.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-017",
+     "page": 1,
+     "crop": [
+      516.0,
+      1005.0,
+      692.0,
+      1129.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "Information has been received from Washington to the effect that while Minister Willis has not been censured by his Government, his conduct on January 17 is disapproved. Minister Willis will leave for his home and Washington by the Australia on Thursday, and when he reaches the capital he will be in a better position to make any explanation to his Government that may be deemed necessary.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-hawaiian-gaz-018",
+     "page": 1,
+     "crop": [
+      516.0,
+      1133.0,
+      692.0,
+      1242.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "It has been an open secret since January that the social relations between Minister Willis and the Government have not been cordial; in fact all social relations were discontinued after the 17th of January episode. None of the officials of the Government were invited to be present at the Washington's birthday celebration at the legation, nor were they invited to be present at the Hawes dinner tendered Minister Willis last week.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+     "date": "2026-12-16",
+     "confidence": "high"
+    }
+   ]
+  },
+  {
+   "filename": "portsmouth-daily-times-1894-06-05_1894-06-05.pdf",
+   "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+   "pages": 4,
+   "items": [
+    {
+     "page": 1,
+     "crop": [
+      10,
+      195,
+      185,
+      300
+     ],
+     "role": "headline",
+     "text": "Gov. McKinley Wired of Possible Need of Troops. Desperate Intentions Are Ascribed to Some of the Ohio Miners.",
+     "note": "Headline and deck, centred; small bold sub-deck below not included.",
+     "id": "NEWS-01-portsmouth-d-001",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      10,
+      290,
+      185,
+      380
+     ],
+     "role": "lead",
+     "text": "COLUMBUS, O., June 5.—The mining district in Lawrence county is the latest to develop mob law. Sheriff Ward telegraphed the governor Monday afternoon as follows:",
+     "note": "Dateline in small caps. Scratchy print, some letters broken.",
+     "id": "NEWS-01-portsmouth-d-002",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      485,
+      200,
+      645,
+      285
+     ],
+     "role": "body",
+     "text": "WASHINGTON, June 5.—Senator Gray, as chairman of the special committee to investigate the alleged operations of the sugar trust in connection with tariff legislation Monday submitted to the senate the second batch of testimony taken before that committee concerning the examination of all the democratic members of the finance committee, including Senators Voorhees,",
+     "note": "Line-end hyphens joined (testi-mony, com-mittee).",
+     "id": "NEWS-01-portsmouth-d-003",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      320,
+      195,
+      485,
+      300
+     ],
+     "role": "headline",
+     "text": "The Wildest Reports Come From That District. Coal Train Stopped and a Bridge Fired in Sight of the Militia.",
+     "note": "Headline and deck; bold sub-deck below not included.",
+     "id": "NEWS-01-portsmouth-d-004",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      636,
+      205,
+      800,
+      260
+     ],
+     "role": "headline",
+     "text": "Congressman Keifer's Plan for Settling Labor Troubles. A Board of Arbitration Consisting of Five Members To Be Created.",
+     "note": "Headline and deck.",
+     "id": "NEWS-01-portsmouth-d-005",
+     "dpi": 300
+    },
+    {
+     "page": 1,
+     "crop": [
+      636,
+      255,
+      800,
+      345
+     ],
+     "role": "lead",
+     "text": "The Board to Assemble in the Capitol of the State Where Difference Exist, Hear Evidence and Arbitrate the Matter—Its Decisions to Be Binding. WASHINGTON, June 5.—A plan for adjusting labor differences through a national board of arbitration has been",
+     "note": "'Difference Exist' as printed. Sub-deck is bold small type, a few letters damaged; medium confidence on it.",
+     "id": "NEWS-01-portsmouth-d-006",
+     "dpi": 300
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-007",
+     "page": 1,
+     "crop": [
+      12.0,
+      322.0,
+      168.0,
+      440.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "COLUMBUS, O., June 5.—The mining district in Lawrence county is the latest to develop mob law. Sheriff Ward telegraphed the governor Monday afternoon as follows: \"IRONTON, O., June 4.—I have information that a strong force of miners are on their way to points in this county to stop traffic on the Norfolk and Western railroad. It will be impossible for me to raise a force of men strong enough to oppose them should they come, and I will be compelled to call upon you for aid in case they do come. I will keep you advised.\"",
+     "note": "Print damage in 'that' (letter blotted); text intact otherwise.",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-008",
+     "page": 1,
+     "crop": [
+      12.0,
+      443.0,
+      168.0,
+      561.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "Gov. McKinley wired the sheriff for full and accurate information, and then went into consultation with Adj.-Gen. Howe. Two additional telegrams were received by the governor Monday night from Sheriff Ward. One advised him that the miners who had signified their intention of going across the country to stop trains have not yet left Wellston, and the other, that the miners' committee of 100 had agreed to do nothing more until after Tuesday's meeting in this city.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-009",
+     "page": 1,
+     "crop": [
+      12.0,
+      563.0,
+      168.0,
+      645.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "The Norfolk and Western has placed heavy guards at dangerous points, and the sheriffs of the counties through which the road runs are deputizing citizens to assist in maintaining the laws. The officials of the road advised the officials of the mineworkers that the miners of Coalton were holding a meeting which was being addressed by a",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-010",
+     "page": 1,
+     "crop": [
+      12.0,
+      646.0,
+      168.0,
+      756
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "minister named Dickinson. Mr. McBride said, laconically: \"Let him preach.\" The national president suggested by this declaration what has been assumed, that he is humiliated by the refusal of the miners to recognize his authority, and confesses himself unable to control them. Several times Mr. McBride has telegraphed the miners that a resort to mob violence would lose them the sympathy of the people. But little attention has been paid to these appeals,",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-011",
+     "page": 1,
+     "crop": [
+      12.0,
+      750,
+      168.0,
+      870
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "and the indications are that at Tuesday's meeting of the executive committee McBride will ask that the strike be declared off, though he insists that he has no intention of doing so. It is reported here Monday that politics has entered into the fight in the Massillon district. The operators, it is said, have made overtures to McBride, offering to support him in his fight for congress if he will permit the miners to work. It is hardly necessary to say that Mr. McBride has refused to avail himself of this offer.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-012",
+     "page": 1,
+     "crop": [
+      20.0,
+      871.0,
+      180.0,
+      942.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "A special bulletin to the miners was issued Monday from the national headquarters. It denies the rumor that the strike will be declared off and warns the miners against sensational newspaper reports. \"There is no break in our ranks,\" it says, \"and there need be none if you keep the peace and recognize the law.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-013",
+     "page": 1,
+     "crop": [
+      20.0,
+      945.0,
+      180.0,
+      1041.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "The holding up of trains and obstructing of railroad traffic by large bodies of miners has resulted in not only bringing the militia into action, but in turning the tide of public opinion against us to an extent almost disheartening to us, and we say to you candidly that, regardless of the provocation you may have, such work means defeat to our cause, hence you must stop such work.\"",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-014",
+     "page": 1,
+     "crop": [
+      168.0,
+      275.0,
+      332.0,
+      359.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "On the passage of the silver repeal bill the mine became practically worthless, and he came to New Orleans and started a real estate brokerage business, with a very limited success. Finally things became so desperate that he could not pay his board bill. This preyed upon his mind, and he became very despondent and concluded to end his troubles.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-015",
+     "page": 1,
+     "crop": [
+      168.0,
+      372.0,
+      332.0,
+      486.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "WHEELING, W. Va., June 5.—The question of massing an army of 800 miners from this city and calling upon the Ohio district across the river to send reinforcements to march to Fairmont and compel the miners to close, was discussed in a meeting of the United Mine Workers Monday. Nearly all present favored the plan, but action was deferred till Tuesday, when a delegate meeting will be held with power to act for all.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-016",
+     "page": 1,
+     "crop": [
+      168.0,
+      484.0,
+      332.0,
+      567.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "WASHINGTON, June 5.—Strong pressure has been successfully brought to bear upon the president to secure the removal of Civil Service Commissioner Lyman. The president is disposed to tender to Mr. Lyman a place in the consular service if a vacancy can be made at some point where the duties and remuneration would be satisfactory to him.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    },
+    {
+     "id": "NEWS-01-portsmouth-d-017",
+     "page": 1,
+     "crop": [
+      168.0,
+      580.0,
+      332.0,
+      662.0
+     ],
+     "dpi": 300,
+     "role": "body",
+     "text": "NEW YORK, June 5.—Four thousand tons of coal from Cardiff, Wales, was brought into port Monday by the steamer Cynthiana, consigned to the Berwind-White Coal Co. The coal is for supplying ocean steamers, and is furnished at a loss to the contractors of about $2.50 a ton. This is in consequence of the strike in the bituminous coal fields.",
+     "note": "",
+     "made_by": "groundtruth-agent-2c (vision transcription)",
+     "sha256": "9c31b4108fe5c89a88f0b4fb55572252f8bb5643f8c441b9c6e4c935d170470e",
+     "date": "2026-12-16",
+     "confidence": "high"
+    }
+   ]
+  }
+ ]
+}

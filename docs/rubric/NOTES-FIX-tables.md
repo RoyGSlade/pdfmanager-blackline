@@ -1,0 +1,36 @@
+# Fix round 2: tables and data (branch `wp/fix-tables`)
+
+Goals: NEWS-05, MAN-02, MISC-02, RES-01. All numbers below are the harness's own (`eval/run.py --goal <ID>`), one run each on this machine.
+
+| goal | before | after |
+| --- | --- | --- |
+| MISC-02 numeric_cell_rate | 1 (0.326) | 4 (0.890) |
+| MAN-02 cell_exact_match | 1 (0.000) | 3 (0.757) |
+| RES-01 cell_exact_match | 3 (0.802) | 4 (0.916) |
+| NEWS-05 row_recovery | 1 (0.0) | 1 (0.0), see "Capped by OCR" |
+
+## Attempt log
+
+1. **MISC-02, listing.** Cause found by dumping OCR words: the OCR was fine (labels and numbers read), but `parseLeaderRows` ran `splitColumns` and the blank gap left by the erased dotted leaders is wider than a gutter, so the numbers became a "second column" of a few words and every label lost its value (39 of 99 rows had values). Fixes in `tables/leaders.ts`: a column that is mostly numbers is merged back into the column before it; tiny leader-junk "words" (height < 55% of text) are dropped instead of becoming junk rows; line grouping is tolerant of the vertical offset leader junk puts into OCR boxes; a label wrapped onto the next line is joined; ditto marks (`"`, `“`, `‘`, `¢`) attach to the label line they stand beside; `$28` + `20` (superscript cents) is one value. 0.326 -> 0.890.
+2. **MAN-02, three separate causes.**
+   - *Skew.* `getPageWords` now levels a skewed scan before OCR and rule detection (calls `imaging/estimateSkew`, `rotateGray`; `deskew` option, default on when a platform is given). The typewritten supplement page was skewed about 1 degree: lines of the three-panel month grid drifted into different text lines. Sideways pages are levelled after the 90/270 turn.
+   - *Label -> value lists the gap-based finder does not see* (new `tables/pairs.ts`): contents lists with leaders, typewritten "label  value" blocks with `Month day` dates, side-by-side panels (month grid, stacked in reading order). A run is believed when values line up on the right (>= 60%) or when panels repeat; labels must look like list entries (mean <= 60 chars). Wrapped labels are joined (a lowercase tail, or a head ending in a connector such as "to"). A blank line (a step of more than 1.6 times the page's line pitch) ends a list.
+   - *Scans with no table found, or small pages,* get a second OCR read at psm 6 with leaders stripped (`listPass`): Tesseract's page-layout mode drops the page numbers at the end of leader lines, psm 6 keeps them. The better (more rows) list replaces the psm 3 one.
+   - *Number-row tables* (new `tables/stubRows.ts`): runs of lines that each end in the same count of numbers, with the label wrapped to the left and above; an item number becomes its own column; a units row ("Pounds.", "Per cent.") printed above the first row becomes the header. No ruling lines needed. This reads the sideways, skewed grade table (4 data rows exact except two OCR decimal slips and a junk word).
+   - `tables` now defaults to `--leaders strip` (leader chains of 4+ dots erased before OCR); harmless on pages without leaders.
+3. **RES-01, Table 4 of the airfoil paper.** Two causes. (a) Unit glyphs are math-italic letters (`𝑃𝑎`), asterisks are U+2217, slashes U+2044, and exponents are raised small words; the cell text therefore never matched `Pa`, `*`, `/` or `10⁵`. New `tables/normalizeWords.ts` (text-layer words only) maps math letters to ASCII, `∗` to `*`, `⁄` to `/`, `℉` to `°F`, and glues raised digits to a number or short unit word (`10⁵`, `kg/m³`, `ft²`, `10⁻⁷`). `cells.ts` no longer flattens superscripts to plain digits in cell text (only when parsing a value), so the exponent is kept as printed; HVAB tables 3 and 4 went from 2/6 to 6/6 rows. (b) The table finder's look-ahead for stray scan fragments reached over a 2.2-line gap and swallowed the equation under the table ("Re = ( ) (15)"), which made the table fail the sparse-grid test; the look-ahead now needs a gap of at most 1.7 text heights. 0.802 -> 0.916.
+4. **Dead ends.**
+   - `--rules strip` on the sideways table, even after deskew (skew -0.64 degrees was measured and levels the long rules to 3-4 px): `stripRulingLines` erases a band `2 * maxThick` wide around every rule fragment, which wipes the text beside the column rules, and Tesseract then returns no words. Rule-based reading needs an eraser that removes only the rule's own pixels, plus handling of spanning header cells; the number-row reader reaches the same data rows without it. Left as is.
+   - NEWS-05: see below.
+
+## Capped by OCR: NEWS-05
+
+The tables on the 1898 Hawaiian Gazette page (shipping lines in 8-column-wide newspaper columns, dotted leaders, 5-7 pt type) are not readable well enough for 90% exact rows. Measured: at the harness settings (300 dpi, psm 3, leaders stripped) the steamer schedule block comes out as `Feb@830 1@857 ..Feb,@991` with the ship names missing; a crop of just that block at 500 dpi, psm 6 or 4, still reads about half the rows with a wrong or missing name or date (`BRLGIC`, `ADE 19`, `MAR, 15`), and the arrivals/departures blocks (`Stmr. Mauna Loa, Simerson, from Maui and Hawaii ports`) lose characters in the master and port names. Row recovery needs at least 90% of the cells of a row exactly right, and 30% of rows for score 2, so nothing in segmentation or table finding can move this; it is the OCR engine's accuracy on this print. That is a product decision for Donaven (a bigger bundled model, or an optional local engine), not something to decide here. The parquet half of the goal already passes (parquet_load_rate 1.0).
+
+Harness note (not changed): `match_table` assigns GT rows to extracted rows greedily in GT order, so one garbled label can take a neighbour's row (MAN-02 contents list: 19 of 32 cells although 26 are right). A one-to-one assignment would score such tables more fairly; evidence only, `eval/` untouched.
+
+## Rounds: what they taught
+
+- **Why were the rounds needed?** WP3 measured only by eye on single pages and never ran the real harness input (text layer stripped, one fresh OCR pass, pages the ground truth names). Three of the four causes were invisible on the pages I had tried: the leader gutter only appears when a page has 40 or more words, the skew only costs rows on the typewritten page, and the math glyphs only matter for the one table whose units are math italic.
+- **Why could it not have been right the first time?** Each cause was in a layer under the one being tuned (column split under the leader parser, skew under the table finder, glyph encoding under the cell parser). The way to see them was to dump the words the next stage actually received, not to look at the final rows.
+- **What makes the next attempt a large step better?** (1) `scripts`-style word dumps first: print `getPageWords` lines (text, x, y, height, confidence) for the exact harness subset before touching a reader. (2) Three new readers now exist with unit tests on generated fixtures (`__tests__/fixround.test.ts`): pairs, number rows, word normalisation. A new list or table shape is one fixture plus one reader, not a change to the gap-based finder. (3) The OCR ceiling is now measured for newspaper print, so NEWS-05 is not worth more table work until the OCR decision is made.

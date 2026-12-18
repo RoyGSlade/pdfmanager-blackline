@@ -1,0 +1,90 @@
+{
+ "schema_version": 1,
+ "test_case_id": "TC-MAN-05",
+ "goal_id": "MAN-05",
+ "kind": "figures",
+ "made_by": "groundtruth-agent-2b (vision transcription)",
+ "date": "2026-12-16",
+ "method": "Read 90-300 DPI pypdfium2 renders of candidate pages (found by coarse montages of all pages); box in PDF points estimated from pixel positions (+-4 pt). Hidden text not used. Both books are text-only scans: the manual of interior guard duty has a bookplate, a title seal and one pair of diagrams; the national forest manual has only two seals. A page-curl warp on pdf p60 of the guard manual was looked at and rejected (scan artifact, not a figure). Dpi values record the render the box was read from (130/90 for whole-page views, 300 for the diagram).",
+ "files": [
+  {
+   "filename": "manualinteriorg01stafgoog_1914-01-01.pdf",
+   "sha256": "949698980ddd53fdbd2b1581c8c0d1a5e8ad658a470b14b074f7a7d74f8f775e",
+   "pages": 94,
+   "items": [
+    {
+     "id": "manualinterior-f1",
+     "page": 3,
+     "crop": [
+      47,
+      39,
+      222,
+      280
+     ],
+     "dpi": 130,
+     "caption": "",
+     "note": "University of Michigan library bookplate (engraved seal in frame); no caption"
+    },
+    {
+     "id": "manualinterior-f2",
+     "page": 6,
+     "crop": [
+      83,
+      208,
+      156,
+      280
+     ],
+     "dpi": 130,
+     "caption": "",
+     "note": "Title-page seal of the U.S. Army (eagle and flags, ring text UNITED STATES OF AMERICA / WAR OFFICE); no caption"
+    },
+    {
+     "id": "manualinterior-f3",
+     "page": 31,
+     "crop": [
+      52,
+      200,
+      199,
+      254
+     ],
+     "dpi": 300,
+     "caption": "R is the relief; A, the new corporal; B, the old; C, the new sentinel; D, the old.",
+     "note": "Two line diagrams of small squares with letters R, A, B, C, D; the caption sentence sits directly under the diagram (the book's text 'The following diagram will illustrate the positions taken:' is above it)"
+    }
+   ]
+  },
+  {
+   "filename": "nationalforestm01servgoog_1911-01-01.pdf",
+   "sha256": "25aa2550e166d7f162bd46d7802e2d97d5aacbbd61d351dc5d14f710e83bfaff",
+   "pages": 25,
+   "items": [
+    {
+     "id": "nationalforest-f1",
+     "page": 2,
+     "crop": [
+      164,
+      404,
+      288,
+      534
+     ],
+     "dpi": 90,
+     "caption": "",
+     "note": "Cover: seal of the U.S. Department of Agriculture (wheat sheaf, plow); no caption"
+    },
+    {
+     "id": "nationalforest-f2",
+     "page": 4,
+     "crop": [
+      145,
+      380,
+      273,
+      504
+     ],
+     "dpi": 90,
+     "caption": "",
+     "note": "Title page: seal of the U.S. Department of Agriculture; no caption"
+    }
+   ]
+  }
+ ]
+}
