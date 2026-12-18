@@ -2,9 +2,8 @@
  * The document-kind choice shared by every tool whose engine takes a kind (Read as text, Page layout, Read aloud, Batch).
  * "Auto" is the engine's own guess (guessKind, called once with its existing signature); the person can pick another kind and the run uses it.
  */
-import { guessKind, layoutPages, relayout, type LaidOutPage } from '../../../engine/layout/document';
+import { guessKind, guessKindDetailed, layoutPages, relayout, type LaidOutPage } from '../../../engine/layout/document';
 import type { PageKind } from '../../../engine/layout/page';
-import * as documentModule from '../../../engine/layout/document';
 import { openPdf, platform } from './shared';
 import type { OptionDef, InputFile } from './tools';
 import type { ToolOptions } from './types';
@@ -32,11 +31,10 @@ export function chosenKind(options: ToolOptions): ChosenKind {
   return (['newspaper', 'book', 'paper', 'manual'] as const).includes(v as 'book') ? (v as ChosenKind) : 'auto';
 }
 
-/** An optional reason from the engine, when its guesser offers one (tolerates it being absent). */
+/** The engine's reason for its guess, in plain words with how sure it is. */
 function guessReason(pages: readonly LaidOutPage[]): string | undefined {
-  const fn = (documentModule as unknown as Record<string, unknown>).guessKindReason;
-  if (typeof fn !== 'function') return undefined;
-  try { const r = (fn as (p: readonly LaidOutPage[]) => unknown)(pages); return typeof r === 'string' && r ? r : undefined; } catch { return undefined; }
+  const g = guessKindDetailed(pages);
+  return g.reason ? `${Math.round(g.confidence * 100)}% sure: ${g.reason}` : undefined;
 }
 
 export interface KindDecision {
