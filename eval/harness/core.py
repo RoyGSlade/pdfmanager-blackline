@@ -422,6 +422,9 @@ class Ctx:
             tp = T.pooled(self.survival)
             sv = {"text_words_in": tp["words"], "text_words_lost": tp["lost"], "text_lost_share": round(tp["lost_share"], 6),
                   "text_worst_page_share": round(tp["worst_page_share"], 4)}
+            if tp.get("pages_no_usable"):   # review round 6d: input pages with no usable text are owed nothing; shown, never capped
+                sv["text_pages_no_usable_input"] = tp["pages_no_usable"]
+                sv["text_words_no_usable_input"] = tp["words_no_usable"]
             secondary.update(sv)
             cap_in.update(sv)
             rec.secondary = secondary
