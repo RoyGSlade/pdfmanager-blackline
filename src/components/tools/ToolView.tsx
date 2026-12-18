@@ -106,9 +106,12 @@ export function ToolView({ tool }: { tool: ToolDef }) {
                 {o.help && <span className="text-xs text-[#a4a5ad]">{o.help}</span>}
               </label>
             ) : o.kind === 'checkbox' ? (
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <input type="checkbox" className="size-5 accent-emerald-300" checked={options[o.id] === true} disabled={running} onChange={e => setOptions(prev => ({ ...prev, [o.id]: e.target.checked }))} />
-                <span>{o.label}</span>
+              <label className="grid gap-1">
+                <span className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <input type="checkbox" className="size-5 accent-emerald-300" checked={options[o.id] === true} disabled={running} onChange={e => setOptions(prev => ({ ...prev, [o.id]: e.target.checked }))} />
+                  <span>{o.label}</span>
+                </span>
+                {o.help && <span className="pl-8 text-xs text-[#a4a5ad]">{o.help}</span>}
               </label>
             ) : (
               <label className="grid gap-1.5">
