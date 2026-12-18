@@ -249,3 +249,30 @@ What makes this impossible next time:
 - Proposed CI change (sent to Fable as a patch, since workflow edits are pushed from there):
   build first, then run Playwright against the built app; step time limits so a hang shows as a
   failure; job limit 25 minutes.
+
+### Round 6: text survival, and a red eval test I pushed past
+
+Text survival (review 6c, merged 434a3e6; clean fix merged b0f8761):
+- Did earlier rounds' `clean` lose text? Yes, every round. 01a4d69 (round 4), 9391a89 (round 5) and
+  c709ae5 behave the same: plain `clean` drops the hidden text of every page it rewrites (Portsmouth
+  1895-05-15 lost 46.6% of its words, 1895-06-12 lost 50.1%, a skewed generated scan 100%), and
+  `clean --force` drops all of it. Earlier RES-06 and MAN-05 scores did not see this, because no goal
+  measured the text layer.
+- With the cap on and the old clean, MAN-05 4→2, RES-06 3→2, NEWS-06 4→2 (-10 points).
+- With wp/r6-clean merged (27fd7b5): RES-06 5 (0.974), MAN-05 4 (0.923), text lost 0.0% on both
+  (eval/results/r6d-*). NEWS-06 is waiting on a ruling: the pipeline replaces an archive text layer
+  with its own reading, so its "loss" is disagreement between two readings, not an emptied layer.
+- Why needed: no goal looked at the text layer, so a tool could wipe it and still score 5.
+  Why not right first time: the rubric scores each tool's own output; text kept from the input is
+  nobody's metric. Next time: every page-rewriting command runs the survival check automatically
+  in Ctx.cli, so a new rewriting tool is covered without anyone remembering to add it.
+
+The red eval test (my gate slip):
+- `test_ui_claims_match_the_react_source` went red at the r6-ui merge (20c73c6) and stayed red
+  through c709ae5, which I pushed. The app had gained the kind picker and the tidy "force" checkbox,
+  and the test rightly said the HINTS record was out of date. Fixed in 80fd572: the record now quotes
+  the real controls, and auto stays the official mode (Fable's round 6 ruling), so no score moved.
+- Why it slipped: during the r6 merges I ran pytest on the files I had touched instead of the whole
+  eval suite after each merge. Next time: the push gate is one script with `set -e` that runs
+  typecheck, unit, the whole `pytest -q eval`, build and browser tests, and nothing is pushed unless
+  it exits 0.
