@@ -334,7 +334,6 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
 
   // ---- pieces: runs of head or body lines inside a text blob, or a whole non-text blob
   let pieces: Piece[] = [];
-  const dbg: unknown[] = [];
   for (const { b, lines } of withLines) {
     if (!lines.length) continue;
     const mh = median(lines.map(l => l.y1 - l.y0));
@@ -379,7 +378,6 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const margin = Math.round(W * 0.03);
   pieces = pieces.filter(p => !(p.x0 >= W - margin || p.x1 <= margin * 0.4));
   pieces = pieces.filter(p => !(p.kind === 'display' && (hOf(p) <= 2 || wOf(p) >= 30 * hOf(p))));
-  options.trace?.('headLines', dbg);
   const wallBetween = (a: R, b: R): boolean => {
     // is the white between two pieces on one row a gutter? sample the middle of the gap along the shared rows
     if (a.y1 < contentTop || b.y1 < contentTop) return false;
