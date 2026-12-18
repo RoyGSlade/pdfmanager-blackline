@@ -17,7 +17,7 @@
 import type { Box, Word } from '../doc/model';
 import type { PageVectors, Rect, Rule } from './vector';
 import { notFormVerdict } from './notform';
-import { findTypedCheckboxes, splitUnderscoreRuns } from './typed';
+import { findTypedCheckboxes, mergeDateRuns, splitUnderscoreRuns } from './typed';
 
 export type FieldKind = 'text' | 'comb' | 'checkbox';
 
@@ -337,7 +337,7 @@ export function placeOnEntryLine(slot: Box, vec: PageVectors, words: Word[], tex
   return placed;
 }
 
-const BLANK_RUN = /^[_\u2014\u2013-]{3,}$|^\.{6,}$/;
+const BLANK_RUN = /^[_\u2014\u2013/-]{3,}$|^\.{6,}$/;
 const LINE_NO = /^\d{1,2}[a-z]?(\([a-z0-9]\))?\.?$|^\([a-z0-9]\)$/i;
 
 export function detectFields(vec: PageVectors, words0: Word[], page: number, opts: DetectOptions = {}): DetectedField[] {
@@ -345,7 +345,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
   let words = words0;
   let typedBoxes: Box[] = [];
   if (opts.plainForms !== false) {
-    const t = findTypedCheckboxes(splitUnderscoreRuns(words0));
+    const t = findTypedCheckboxes(mergeDateRuns(splitUnderscoreRuns(words0)));
     words = t.words;
     typedBoxes = t.boxes;
   }
@@ -549,6 +549,8 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
 
   // 3c. Check boxes typed as "[ ]", "( )", "[_]" or a box glyph.
   for (const b of typedBoxes) {
+    // A ruled cell or line that holds the typed box is not itself an answer area: the token is the field.
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].kind === 'text' && out[i].source !== 'blank' && intersection(out[i].cell ?? out[i].box, b) > 0.5 * area(b)) out.splice(i, 1);
     if (out.some(o => intersection(o.box, b) > 0.3 * area(b))) continue;
     out.push({ kind: 'checkbox', page, box: b, name: '', label: '', source: 'tick', confidence: 0.8 });
   }
@@ -561,20 +563,25 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     usedRun.add(w);
     const chain = [w];
     const labelled = (o: Word) => textWords.some(t => !LINE_NO.test(t.text) && right(t.box) <= o.box.x + 1 && o.box.x - right(t.box) < 200 && Math.abs(t.box.y + t.box.h / 2 - (o.box.y + o.box.h / 2)) < 5);
-    if (plain && !labelled(w)) {
+    // The run may follow a prompt sentence on its own row (five or more words); following lines then start at the left margin.
+    const rowWords = textWords.filter(t => right(t.box) <= w.box.x + 1 && Math.abs(t.box.y + t.box.h / 2 - (w.box.y + w.box.h / 2)) < 5);
+    const promptRow = rowWords.filter(t => /\p{L}{2,}/u.test(t.text)).length >= 5;
+    const rowLeft = rowWords.length ? Math.min(...rowWords.map(t => t.box.x)) : w.box.x;
+    if (plain && (!labelled(w) || promptRow)) {
       for (;;) {
         const last = chain[chain.length - 1];
-        const next = blankRuns.find(o => !usedRun.has(o) && !labelled(o) && Math.abs(o.box.x - w.box.x) < 3 && right(o.box) <= right(w.box) + 3 && right(o.box) > w.box.x + 0.3 * w.box.w && o.box.y - last.box.y > 8 && o.box.y - last.box.y < 40 &&
+        const next = blankRuns.find(o => !usedRun.has(o) && !labelled(o) && (labelled(w) ? o.box.x <= w.box.x + 3 && o.box.x >= rowLeft - 3 : Math.abs(o.box.x - w.box.x) < 3) && right(o.box) <= right(w.box) + 3 && o.box.w > 0.3 * w.box.w && o.box.y - last.box.y > 8 && o.box.y - last.box.y < 40 &&
           (chain.length < 2 || Math.abs(o.box.y - last.box.y - (last.box.y - chain[chain.length - 2].box.y)) < 3) &&
-          !textWords.some(t => t.box.y + t.box.h / 2 > last.box.y + last.box.h && t.box.y + t.box.h / 2 < o.box.y && right(t.box) > w.box.x && t.box.x < right(w.box)));
+          !textWords.some(t => t.box.y + t.box.h / 2 > last.box.y + last.box.h && t.box.y + t.box.h / 2 < o.box.y && right(t.box) > Math.min(w.box.x, o.box.x) && t.box.x < right(w.box)));
         if (!next) break;
         usedRun.add(next);
         chain.push(next);
       }
     }
     const first = chain[0], lastW = chain[chain.length - 1];
-    const pad = plain ? 0.9 * Math.max(first.box.h, 9) : 0;
-    const box: Box = plain ? { x: w.box.x, y: first.box.y - pad, w: w.box.w, h: lastW.box.y + pad - (first.box.y - pad) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
+    const lineH = Math.max(first.box.h, 9);
+    const x0 = Math.min(...chain.map(c => c.box.x)), x1 = Math.max(...chain.map(c => right(c.box)));
+    const box: Box = plain ? { x: x0, y: first.box.y - 0.6 * lineH, w: x1 - x0, h: lastW.box.y + lineH - (first.box.y - 0.6 * lineH) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
     if (plain && chain.length === 1) {
       const lineBottom = box.y + box.h;
       const caption = textWords.filter(t => t.box.y >= first.box.y + first.box.h - 2 && t.box.y <= first.box.y + first.box.h + 14 && t.box.x < right(first.box) && right(t.box) > first.box.x);

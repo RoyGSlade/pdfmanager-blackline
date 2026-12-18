@@ -1,6 +1,11 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { Word } from '../doc/model';
 
+// Helvetica advance widths (1/1000 em) for ASCII 32..126; other characters count as 556. Only the proportions matter:
+// they place a word inside its item, whose total width is exact.
+const HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+export const glyphW = (ch: string): number => { const c = ch.charCodeAt(0); return c >= 32 && c <= 126 ? HELV[c - 32] : 556; };
+
 /**
  * Words from the PDF's own text layer, in page points, origin top-left, after
  * page rotation. Confidence is 100 and source is 'textLayer'. Items are split
@@ -28,12 +33,15 @@ export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]>
     const ux = m[0] / dirLen, uy = m[1] / dirLen; // along the text
     const nx = m[2] / size, ny = m[3] / size; // up from the baseline (y-down, so usually ny < 0)
     const width = item.width * (dirLen / (Math.hypot(item.transform[0], item.transform[1]) || 1));
-    const total = str.length;
+    // Cumulative advance at each character boundary, scaled so the whole string equals the item's width.
+    const cum: number[] = [0];
+    for (let i = 0; i < str.length; i++) cum.push(cum[i] + glyphW(str[i]));
+    const total = cum[str.length] || 1;
     const re = /\S+/g;
     let match: RegExpExecArray | null;
     while ((match = re.exec(str))) {
-      const startFrac = match.index / total;
-      const endFrac = (match.index + match[0].length) / total;
+      const startFrac = cum[match.index] / total;
+      const endFrac = cum[match.index + match[0].length] / total;
       const sx = m[4] + ux * width * startFrac;
       const sy = m[5] + uy * width * startFrac;
       const ex = m[4] + ux * width * endFrac;

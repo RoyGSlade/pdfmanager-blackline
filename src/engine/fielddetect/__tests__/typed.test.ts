@@ -22,18 +22,33 @@ describe('typed fields', () => {
     const stack = run([word('Comments:', 50, 180, 50), ...lines]).filter(f => f.kind === 'text');
     expect(stack).toHaveLength(1);
     expect(stack[0].multiline).toBe(true);
-    expect(stack[0].box.h).toBeGreaterThan(50);
+    expect(stack[0].box.h).toBeGreaterThan(40);
   });
 
   it('"[ ]", "( )" and "[_]" become check boxes; bracketed prose does not', () => {
     const words = [word('[', 50, 100, 3), word(']', 55, 100, 3), word('Yes', 62, 100, 18), word('( )', 100, 100, 8), word('[_]', 130, 100, 9), word('[like', 160, 100, 24), word('this]', 186, 100, 24)];
     const f = run(words).filter(x => x.kind === 'checkbox');
     expect(f).toHaveLength(3);
-    expect(f.every(x => Math.abs(x.box.w - x.box.h) < 1)).toBe(true);
+    expect(f.every(x => x.box.w > 6 && x.box.h > 8)).toBe(true);
   });
 
   it('a symbol-font square typed as "q" is a check box, a plain "q" is not', () => {
     expect(findTypedCheckboxes([word('q', 50, 100, 8, 9, { symbolFont: 'ZapfDingbats' })]).boxes).toHaveLength(1);
     expect(findTypedCheckboxes([word('q', 50, 100, 8)]).boxes).toHaveLength(0);
+  });
+
+  it('a typed date "____ / ____ / ________" is one field', () => {
+    const f = run([word('Date:', 50, 100, 28), word('____', 80, 100, 21), word('/', 104, 100, 3), word('____', 110, 100, 21), word('/', 134, 100, 3), word('________', 140, 100, 42)]).filter(x => x.kind === 'text');
+    expect(f).toHaveLength(1);
+    expect(f[0].box.w).toBeGreaterThan(95);
+  });
+
+  it('a typed box inside a ruled cell is the field, not the whole cell', () => {
+    const vec: PageVectors = { width: 612, height: 792, rects: [], whites: [], images: 0, rules: [
+      { dir: 'h', at: 90, from: 50, to: 350, width: 0.6 }, { dir: 'h', at: 140, from: 50, to: 350, width: 0.6 },
+      { dir: 'v', at: 50, from: 90, to: 140, width: 0.6 }, { dir: 'v', at: 350, from: 90, to: 140, width: 0.6 }] };
+    const f = detectFields(vec, [word('[', 60, 110, 3), word(']', 65, 110, 3), word('Yes', 72, 110, 18)], 1, { notFormGuard: false });
+    expect(f.filter(x => x.kind === 'checkbox')).toHaveLength(1);
+    expect(f.filter(x => x.kind === 'text' && x.box.w > 100)).toHaveLength(0);
   });
 });

@@ -4,14 +4,15 @@
  * word are shared by character count (the text layer gives nothing finer).
  */
 import type { Box, Word } from '../doc/model';
+import { glyphW } from '../ocr/textLayer';
 
 const GLYPH_BOX = /^[□☐❏❑◻▢⬜⬚]$/u;
 const SINGLE_TOKEN = /^(\[\s?_?\s?\]|\(\s?_?\s?\)|\[\]|\{\s?\})$/;
 
 function piece(w: Word, from: number, to: number): Word {
-  const n = w.text.length;
-  const x = w.box.x + (w.box.w * from) / n;
-  return { ...w, text: w.text.slice(from, to), box: { x, y: w.box.y, w: (w.box.w * (to - from)) / n, h: w.box.h } };
+  const adv = (a: number, b: number) => [...w.text.slice(a, b)].reduce((t, c) => t + glyphW(c), 0);
+  const all = adv(0, w.text.length) || 1;
+  return { ...w, text: w.text.slice(from, to), box: { x: w.box.x + (w.box.w * adv(0, from)) / all, y: w.box.y, w: (w.box.w * adv(from, to)) / all, h: w.box.h } };
 }
 
 /** Splits glued underscore runs out of words so each run is a word of its own. */
@@ -20,9 +21,11 @@ export function splitUnderscoreRuns(words: Word[]): Word[] {
   for (const w of words) {
     if (!/_{3,}/.test(w.text) || /^_+$/.test(w.text)) { out.push(w); continue; }
     let last = 0;
-    const re = /_{3,}/g;
+    // A date written as parts ("___-___-____", "__/__/____") is one run.
+    const re = /_+(?:[-/]_+)*/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(w.text))) {
+      if (m[0].replace(/[^_]/g, '').length < 3) continue;
       if (m.index > last) out.push(piece(w, last, m.index));
       out.push(piece(w, m.index, m.index + m[0].length));
       last = m.index + m[0].length;
@@ -39,11 +42,9 @@ export function findTypedCheckboxes(words: Word[]): TypedBoxes {
   const boxes: Box[] = [];
   const drop = new Set<Word>();
   const add = (x0: number, x1: number, rowY: number, rowH: number) => {
-    const w = x1 - x0;
-    // The token's own box, slightly padded; never narrower than a tick box is tall.
-    const side = Math.max(Math.min(rowH, 12), Math.min(w + 1, 14), 8);
-    const cx = (x0 + x1) / 2;
-    boxes.push({ x: cx - side / 2, y: rowY + rowH / 2 - side / 2 + 0.5, w: side, h: side });
+    // The token's own advance width and the glyph's ascent and descent (0.73 / 0.21 em, one em = the word box height), padded 1.5 pt.
+    const base = rowY + 0.8 * rowH;
+    boxes.push({ x: x0 - 1.5, y: base - 0.73 * rowH - 1.5, w: x1 - x0 + 3, h: 0.94 * rowH + 3 });
   };
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
@@ -74,4 +75,28 @@ export function findTypedCheckboxes(words: Word[]): TypedBoxes {
     add(w.box.x, c.box.x + c.box.w, Math.min(w.box.y, c.box.y), Math.max(w.box.h, c.box.h));
   }
   return { words: words.filter(w => !drop.has(w)), boxes };
+}
+
+/** Underscore runs joined by a lone "/" or "-" ("____ / ____ / ________", a written date) become one run. */
+export function mergeDateRuns(words: Word[]): Word[] {
+  const isRun = (w: Word) => /^_{2,}$/.test(w.text) || /^_+(?:[-/]_+)+$/.test(w.text);
+  const sep = (w: Word) => w.text === '/' || w.text === '-' || w.text === '–';
+  const drop = new Set<Word>();
+  const out: Word[] = [];
+  for (const a of words) {
+    if (drop.has(a)) continue;
+    if (!isRun(a)) { out.push(a); continue; }
+    let cur = a;
+    for (;;) {
+      const cy = cur.box.y + cur.box.h / 2;
+      const s = words.find(o => !drop.has(o) && sep(o) && o.box.x >= cur.box.x + cur.box.w - 1 && o.box.x - (cur.box.x + cur.box.w) < 8 && Math.abs(o.box.y + o.box.h / 2 - cy) < 3);
+      const n = s && words.find(o => !drop.has(o) && isRun(o) && o !== cur && o.box.x >= s.box.x + s.box.w - 1 && o.box.x - (s.box.x + s.box.w) < 8 && Math.abs(o.box.y + o.box.h / 2 - cy) < 3);
+      if (!s || !n) break;
+      drop.add(s); drop.add(n);
+      const x1 = n.box.x + n.box.w;
+      cur = { ...cur, text: cur.text + s.text + n.text, box: { x: cur.box.x, y: Math.min(cur.box.y, n.box.y), w: x1 - cur.box.x, h: cur.box.h } };
+    }
+    out.push(cur);
+  }
+  return out;
 }
