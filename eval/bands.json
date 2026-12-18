@@ -102,7 +102,9 @@
    },
    "anchors_from_sheet": "1: Everything dumped as one region; 3: Masthead & body split, ads noisy; 5: Clean typed blocks (F1>=0.85)",
    "basis": "sheet: 5 = F1>=0.85. 1 = 0.10 and 3 = 0.50 ASSUMED",
-   "measure": "macro F1 of block labels, boxes matched at IoU>=0.5",
+   "measure": "macro F1 of block labels with >= min_label_support boxes in the key, boxes matched at IoU>=0.5 (full macro and support-weighted F1 reported beside it)",
+   "min_label_support": 5,
+   "ruling_min_label_support": "Fable 2026-12-18, before any score on the 6 added key pages was seen: labels with fewer than 5 boxes in the key swing the macro as much as body (147 boxes), so they are reported, not scored.",
    "caps": [],
    "pass": 3
   },

@@ -916,3 +916,14 @@ Code and tests only; no eval goal was run (disk). The official NEWS-06 score, me
 - Tests: eval/tests/test_round6e.py (generated scans, fake npm that writes a summary.csv): zero-OCR sentence, mixed and replaced counts, nothing inferred when the report is absent or old, the stripped run is reported and absent from official timing/runs/survival, stripped copies carry no text. The 6d "no usable input" counter is not polluted by the stripped inputs.
 - Cost note for whoever runs it: the stripped run adds roughly the old OCR time of NEWS-06 (24 pages, about 1.2 to 7.5 s a page by the pipekeep notes) and writes five stripped PDFs to eval/.cache; check disk first.
 - Round questions. Why: with the pipeline keeping archive layers, 5 / 0 OCR pages would look like a speed result without saying OCR never ran. Not right first time: 6c recorded loss, not provenance of text. Next: any case whose speed depends on a keep/read decision records the tool's own count of both, and a stripped run shows the read path's cost.
+
+## Round 7a: NEWS-04 scored over labels with 5 or more key boxes
+
+Ruling (Fable, 2026-12-18), made before any score on the six added key pages was seen: the NEWS-04 key is
+growing from one page to seven (wp/gt-news04), and several labels have 1 to 4 boxes (figure, caption, other,
+callout, pageNumber, table, masthead) while body has 147. In a plain macro each of those swings the score as
+much as body does. The official metric is now macro F1 over labels with at least `min_label_support` (5)
+boxes in the key (bands.json); the all-label macro (`block_f1_all_labels`) and the support-weighted F1
+(`block_f1_weighted`) are reported as secondary results, and the per-label note shows each label's box count.
+If no label reaches 5 boxes, every label is scored. Tests: eval/tests/test_round7a.py. Changed by the
+orchestrator, not a feature builder; nothing about box matching (IoU 0.5) changed.
