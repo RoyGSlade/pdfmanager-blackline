@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { extractStructuredRows, normaliseNewspaperRows } from '../../src/engine/data/news';
-import { fileStem, SCHEMAS, toCsv, toJson } from '../../src/engine/data/outputs';
+import { buildParquetRecord } from '../../src/engine/data/builders';
+import { fileStem, SCHEMAS, toJson } from '../../src/engine/data/outputs';
 import { ParquetError, readParquet } from '../../src/engine/data/parquet';
 import { validateJson } from '../../src/engine/data/validate';
 import { stringFlag } from '../lib/args';
@@ -34,19 +34,8 @@ async function convert(ctx: CommandContext, input: string, flags: FileRunOptions
     if (e instanceof ParquetError) throw new CliError(`"${input}": ${e.message}`);
     throw e;
   }
-  const norm = normaliseNewspaperRows(file);
-  const structured = norm.pages.flatMap(p => extractStructuredRows(p.text).map(r => ({ id: p.id, date: p.date, page: p.page, block: r.block, line: r.line, kind: r.kind, label: r.label, dates: r.dates, numbers: r.numbers, value: r.value, raw: r.raw })));
-  const keepText = flags.text !== false;
-  const json = {
-    recordType: 'pdfmanager.newspaper',
-    schemaVersion: 1,
-    file: path.basename(input),
-    columns: norm.columns,
-    rowCount: file.numRows,
-    pages: norm.pages.map(p => ({ ...p, text: keepText ? p.text : '' })),
-    rejected: norm.rejected,
-    structuredRows: structured,
-  };
+  const built = buildParquetRecord(path.basename(input), file, { keepText: flags.text !== false });
+  const json = built.json;
   if (flags.validate !== false) {
     const errors = validateJson(SCHEMAS['pdfmanager.newspaper'], json);
     if (errors.length) throw new CliError(`Output does not match its JSON Schema: ${errors.slice(0, 3).join('; ')}`);
@@ -60,18 +49,14 @@ async function convert(ctx: CommandContext, input: string, flags: FileRunOptions
   } else if (outDir) {
     fs.mkdirSync(outDir, { recursive: true });
     const stem = fileStem(input);
-    const files: Array<[string, string]> = [
-      [`${stem}.parquet.json`, text],
-      [`${stem}.pages.csv`, toCsv(['id', 'date', 'edition', 'page', 'file_name', 'word_count', 'text_word_count', 'line_count'], norm.pages.map(p => [p.id, p.date, p.edition, p.page, p.fileName, p.wordCount, p.textWordCount, p.lineCount]))],
-      [`${stem}.rows.csv`, toCsv(['id', 'date', 'page', 'block', 'line', 'kind', 'label', 'dates', 'numbers', 'value'], structured.map(r => [r.id, r.date, r.page, r.block, r.line, r.kind, r.label, r.dates.join('; '), r.numbers.join('; '), r.value]))],
-    ];
+    const files: Array<[string, string]> = [[`${stem}.parquet.json`, text], ...built.csv(stem)];
     for (const [name, content] of files) {
       const p = path.join(outDir, name);
       fs.writeFileSync(p, content);
       outputs.push(p);
     }
   } else ctx.out(text);
-  return { input, sha256, status: 'ok', outputs, ms: Date.now() - started, stats: { rows: file.numRows, pages: norm.pages.length, rejected: norm.rejected.length, structuredRows: structured.length } };
+  return { input, sha256, status: 'ok', outputs, ms: Date.now() - started, stats: { ...built.stats } };
 }
 
 const command: CliCommand = {

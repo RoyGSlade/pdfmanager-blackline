@@ -12,7 +12,7 @@ import pkg from '../../../../package.json';
 import { fileStem, SCHEMAS, toCsv, toJson } from '../../../engine/data/outputs';
 import { validateJson } from '../../../engine/data/validate';
 import { ParquetError, readParquet } from '../../../engine/data/parquet';
-import { extractStructuredRows, normaliseNewspaperRows } from '../../../engine/data/news';
+import { buildCatalogRecord, buildFormSchemaRecord, buildIndexRecord, buildListingRecord, buildMetadataRecord, buildParquetRecord, type DataPage, type DataRecord } from '../../../engine/data/builders';
 import { flattenFilledForm, type FormValues } from '../../../engine/forms/flattenBatch';
 import { cleanPdf } from '../../../engine/imaging/clean';
 import type { EnhancedOcrOptions } from '../../../engine/imaging/ocr';
@@ -383,63 +383,14 @@ interface DataSpec {
   maxPages?: number;
   dedupe?: boolean;
   outputs: string;
-  build(input: PageInput[], opts: { dedupe: boolean }): { json: Record<string, unknown>; files: { suffix: string; text: string; mime: string }[]; stats: Record<string, number | string>; rows: number };
 }
 
-interface PageInput { pageNumber: number; width: number; height: number; words: never }
+const BUILDERS: Record<string, (input: DataPage[], opts: { dedupe: boolean }) => DataRecord> = {
+  'form-schema': buildFormSchemaRecord, metadata: buildMetadataRecord, catalog: buildCatalogRecord, listing: buildListingRecord,
+  index: (input, o) => buildIndexRecord(input, { dedupe: o.dedupe }),
+};
 
-async function loadBuilders() {
-  const [formSchema, reportMeta, indexEntries, leaders, grouping] = await Promise.all([
-    import('../../../engine/data/formSchema'), import('../../../engine/data/reportMeta'), import('../../../engine/tables/indexEntries'),
-    import('../../../engine/tables/leaders'), import('../../../engine/tables/grouping'),
-  ]);
-  return { formSchema, reportMeta, indexEntries, leaders, grouping };
-}
-type Builders = Awaited<ReturnType<typeof loadBuilders>>;
-
-function dataBuilders(b: Builders): Record<string, DataSpec['build']> {
-  return {
-    'form-schema': input => {
-      const s = b.formSchema.buildFormSchema(input as never);
-      const fields = s.fields.map(f => ({ line: f.line, label: f.label, ...(f.part ? { part: f.part } : {}), page: f.page, ...(f.boxRef ? { boxRef: f.boxRef } : {}), hasEntryBox: f.hasEntryBox }));
-      return { json: { title: s.title, parts: s.parts, fields }, rows: fields.length, stats: { fields: fields.length, parts: s.parts.length },
-        files: [{ suffix: 'form-schema.csv', mime: CSV, text: toCsv(['page', 'part', 'line', 'label', 'box_ref'], fields.map(f => [f.page, f.part ?? '', f.line, f.label, f.boxRef ?? ''])) }] };
-    },
-    'metadata': input => {
-      const m = b.reportMeta.extractReportMetadata(input as never);
-      const entry = (e: { id: string; title: string; page?: number; from: 'list' | 'caption' }) => ({ id: e.id, title: e.title, ...(e.page !== undefined ? { page: e.page } : {}), from: e.from });
-      return { json: { title: m.title, authors: m.authors, reportNumber: m.reportNumber, reportId: m.reportId, date: m.date, dateText: m.dateText, abstract: m.abstract, figures: m.figures.map(entry), tables: m.tables.map(entry), notes: m.notes },
-        rows: m.figures.length + m.tables.length + m.authors.length + (m.title ? 1 : 0), stats: { title: m.title.length, authors: m.authors.length, abstractChars: m.abstract.length }, files: [] };
-    },
-    'catalog': input => {
-      const entries = b.indexEntries.parseCatalogEntries(input as never).map(e => ({ heading: e.heading, number: e.number, description: e.description, ...(e.price ? { price: e.price } : {}), ...(e.pageLabel ? { pageLabel: e.pageLabel } : {}), sourcePage: e.sourcePage }));
-      return { json: { entries }, rows: entries.length, stats: { entries: entries.length },
-        files: [{ suffix: 'catalog.csv', mime: CSV, text: toCsv(['page', 'page_label', 'number', 'heading', 'price', 'description'], entries.map(e => [e.sourcePage, e.pageLabel ?? '', e.number, e.heading, e.price ?? '', e.description])) }] };
-    },
-    'listing': input => {
-      const parsed = b.leaders.parseLeaderRows(input as never);
-      const width = Math.max(1, ...parsed.rows.map(r => r.values.length));
-      const header = ['page', 'column', 'label', ...Array.from({ length: width }, (_, i) => `value${i + 1}`)];
-      const rows = parsed.rows.map(r => [r.page, r.column, r.label, ...Array.from({ length: width }, (_, i) => r.values[i]?.text ?? '')]);
-      return { json: { stats: parsed.stats, rows: parsed.rows.map(r => ({ page: r.page, column: r.column, label: r.label, values: r.values.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) })), hadLeader: r.hadLeader, y: r.y })) },
-        rows: parsed.rows.length, stats: { rows: parsed.stats.rows, numericShare: parsed.stats.numericShare, alignedShare: parsed.stats.alignedShare }, files: [{ suffix: 'listing.csv', mime: CSV, text: toCsv(header, rows) }] };
-    },
-    'index': (input, { dedupe }) => {
-      const parsed = b.indexEntries.parseIndexPages(input as never);
-      const grouped = b.grouping.groupAlphabetically(parsed.entries, { maxPage: undefined, dedupe });
-      const csvRows: Array<Array<string | number>> = [];
-      for (const g of grouped.groups) for (const e of g.entries) {
-        csvRows.push([g.letter, e.heading, e.pages.map(p => p.text).join('; '), e.sourcePage, 0]);
-        for (const s of e.subEntries) csvRows.push([g.letter, s.heading, s.pages.map(p => p.text).join('; '), s.sourcePage, 1]);
-      }
-      return { json: { stats: parsed.stats, groups: b.grouping.flattenSubEntries(grouped).groups, report: grouped.report }, rows: parsed.entries.length,
-        stats: { entries: parsed.stats.entries, refShare: parsed.stats.refShare, duplicates: grouped.report.duplicates.exact.length, outOfOrder: grouped.report.outOfOrder.length },
-        files: [{ suffix: 'index.md', mime: 'text/markdown;charset=utf-8', text: b.grouping.groupsToMarkdown(grouped) }, { suffix: 'index.csv', mime: CSV, text: toCsv(['letter', 'entry', 'pages', 'source_page', 'level'], csvRows) }] };
-    },
-  };
-}
-
-const DATA_SPECS: Omit<DataSpec, 'build'>[] = [
+const DATA_SPECS: DataSpec[] = [
   { id: 'form-schema', name: 'form-schema', title: 'Read a form\'s lines', blurb: 'Turn the numbered lines of a form (like a tax schedule) into a list of line number and label.', action: 'Read the form', recordType: 'pdfmanager.form-schema', psm: 3, leaders: false, reread: false, outputs: 'A JSON file and a CSV spreadsheet.' },
   { id: 'metadata', name: 'metadata', title: 'Read report details', blurb: 'Find the title, authors, report number, date, abstract and the lists of figures and tables of a report.', action: 'Read the details', recordType: 'pdfmanager.metadata', psm: 3, leaders: false, reread: false, maxPages: 5, outputs: 'A JSON file.' },
   { id: 'catalog', name: 'catalog', title: 'Read a catalog', blurb: 'Turn numbered catalog items (number, description, price, page) into a table.', action: 'Read the catalog', recordType: 'pdfmanager.catalog', psm: 4, leaders: true, reread: true, outputs: 'A JSON file and a CSV spreadsheet.' },
@@ -447,7 +398,7 @@ const DATA_SPECS: Omit<DataSpec, 'build'>[] = [
   { id: 'index', name: 'index', title: 'Read an index', blurb: 'Turn the index of a book or magazine into entries grouped A to Z, with a report of gaps and repeats.', action: 'Read the index', recordType: 'pdfmanager.index', psm: 6, leaders: true, reread: true, dedupe: true, outputs: 'A JSON file, a Markdown list and a CSV spreadsheet.' },
 ];
 
-function dataOptions(s: Omit<DataSpec, 'build'>): OptionDef[] {
+function dataOptions(s: DataSpec): OptionDef[] {
   const o: OptionDef[] = [
     { ...PAGES, help: s.maxPages ? `Blank reads the first ${s.maxPages} pages. More pages give longer figure and table lists.` : PAGES.help },
     { id: 'source', label: 'Where the words come from', kind: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Auto: text for normal pages, reading for scans' }, { value: 'text', label: 'The text already in the file' }, { value: 'ocr', label: 'Read the page pictures' }] },
@@ -461,10 +412,9 @@ function dataOptions(s: Omit<DataSpec, 'build'>): OptionDef[] {
   return o;
 }
 
-async function runDataTool(spec: Omit<DataSpec, 'build'>, files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+async function runDataTool(spec: DataSpec, files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   const file = oneFile(files);
-  const builders = dataBuilders(await loadBuilders());
-  const doc = await openPdf(file.bytes);
+    const doc = await openPdf(file.bytes);
   try {
     let pages = parsePages(optText(options, 'pages'), doc.numPages) ?? Array.from({ length: doc.numPages }, (_, i) => i + 1);
     if (!optText(options, 'pages').trim() && spec.maxPages) pages = pages.slice(0, spec.maxPages);
@@ -475,14 +425,14 @@ async function runDataTool(spec: Omit<DataSpec, 'build'>, files: InputFile[], op
     const service = source === 'text' ? undefined : newOcrService(2);
     const stop = () => { void service?.close().catch(() => {}); };
     ctx.signal.addEventListener('abort', stop, { once: true });
-    const input: PageInput[] = [];
+    const input: DataPage[] = [];
     try {
       const wordOptions = { source, ocrService: service, dpi, psm, platform, stripLeaders: optFlag(options, 'leaders'), stripRules: optFlag(options, 'rules'), rereadNumbers: spec.reread && optFlag(options, 'reread'), ...(spec.id === 'metadata' ? { deskewMinAngle: 1 } : {}) };
       for (const [i, p] of pages.entries()) {
         throwIfCancelled(ctx.signal);
         ctx.progress(`Reading page ${p} (${i + 1} of ${pages.length})`, i / pages.length);
         const pw = await raceAbort(getPageWords(doc, p, wordOptions), ctx.signal);
-        input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words as never });
+        input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words });
       }
     } finally {
       ctx.signal.removeEventListener('abort', stop);
@@ -490,14 +440,14 @@ async function runDataTool(spec: Omit<DataSpec, 'build'>, files: InputFile[], op
     }
     throwIfCancelled(ctx.signal);
     ctx.progress('Building the result', 0.97);
-    const built = builders[spec.id](input, { dedupe: optFlag(options, 'dedupe') });
+    const built = BUILDERS[spec.id](input, { dedupe: optFlag(options, 'dedupe') });
     const json = { recordType: spec.recordType, schemaVersion: 1, file: file.name, ...built.json };
     const errors = validateJson(SCHEMAS[spec.recordType], json);
     const text = toJson(json);
     const stem = fileStem(file.name);
-    const out: ToolFile[] = [{ name: `${stem}.${spec.name}.json`, data: text, mime: JSON_MIME }, ...built.files.map(f => ({ name: `${stem}.${f.suffix}`, data: f.text, mime: f.mime }))];
+    const out: ToolFile[] = [{ name: `${stem}.${spec.name}.json`, data: text, mime: JSON_MIME }, ...built.files.map(f => ({ name: `${stem}.${f.suffix}`, data: f.text, mime: f.suffix.endsWith('.md') ? 'text/markdown;charset=utf-8' : CSV }))];
     return {
-      headline: built.rows ? `Found ${built.rows} ${built.rows === 1 ? 'item' : 'items'} on ${pages.length} page(s).` : `Nothing of this kind was found on these ${pages.length} page(s).`,
+      headline: built.count ? `Found ${built.count} ${built.count === 1 ? 'item' : 'items'} on ${pages.length} page(s).` : `Nothing of this kind was found on these ${pages.length} page(s).`,
       checks: [{ label: 'The result matches its published JSON layout', ok: errors.length === 0, detail: errors.slice(0, 3).join('; ') || undefined }],
       numbers: Object.entries(built.stats).map(([k, v]) => ({ label: k, after: String(v) })),
       preview: jsonPreview(text, 2500),
@@ -517,10 +467,10 @@ export async function runParquet(files: InputFile[], options: ToolOptions, ctx: 
   ctx.progress('Reading the data file');
   let parquet;
   try { parquet = await readParquet(file.bytes); } catch (e) { if (e instanceof ParquetError) throw new Error(`"${file.name}": ${e.message}`); throw e; }
-  const norm = normaliseNewspaperRows(parquet);
-  const structured = norm.pages.flatMap(p => extractStructuredRows(p.text).map(r => ({ id: p.id, date: p.date, page: p.page, block: r.block, line: r.line, kind: r.kind, label: r.label, dates: r.dates, numbers: r.numbers, value: r.value, raw: r.raw })));
-  const keepText = !optFlag(options, 'no-text');
-  const json = { recordType: 'pdfmanager.newspaper', schemaVersion: 1, file: file.name, columns: norm.columns, rowCount: parquet.numRows, pages: norm.pages.map(p => ({ ...p, text: keepText ? p.text : '' })), rejected: norm.rejected, structuredRows: structured };
+  const built = buildParquetRecord(file.name, parquet, { keepText: !optFlag(options, 'no-text') });
+  const json = built.json;
+  const norm = { pages: json.pages as { length: number }, rejected: json.rejected as { length: number } };
+  const structured = json.structuredRows as unknown[];
   const errors = validateJson(SCHEMAS['pdfmanager.newspaper'], json);
   const stem = fileStem(file.name);
   return {
@@ -528,11 +478,7 @@ export async function runParquet(files: InputFile[], options: ToolOptions, ctx: 
     checks: [{ label: 'The result matches its published JSON layout', ok: errors.length === 0, detail: errors.slice(0, 3).join('; ') || undefined }, { label: 'Pages found', ok: norm.pages.length > 0 }],
     numbers: [{ label: 'Rows in the file', after: String(parquet.numRows) }, { label: 'Pages', after: String(norm.pages.length) }, { label: 'Rows set aside', after: String(norm.rejected.length) }, { label: 'Table-like rows', after: String(structured.length) }],
     preview: jsonPreview(toJson(json), 2500),
-    files: [
-      { name: `${stem}.parquet.json`, data: toJson(json), mime: JSON_MIME },
-      { name: `${stem}.pages.csv`, data: toCsv(['id', 'date', 'edition', 'page', 'file_name', 'word_count', 'text_word_count', 'line_count'], norm.pages.map(p => [p.id, p.date, p.edition, p.page, p.fileName, p.wordCount, p.textWordCount, p.lineCount])), mime: CSV },
-      { name: `${stem}.rows.csv`, data: toCsv(['id', 'date', 'page', 'block', 'line', 'kind', 'label', 'dates', 'numbers', 'value'], structured.map(r => [r.id, r.date, r.page, r.block, r.line, r.kind, r.label, r.dates.join('; '), r.numbers.join('; '), r.value])), mime: CSV },
-    ],
+    files: [{ name: `${stem}.parquet.json`, data: toJson(json), mime: JSON_MIME }, ...built.csv(stem).map(([name, data]) => ({ name, data, mime: CSV }))],
   };
 }
 

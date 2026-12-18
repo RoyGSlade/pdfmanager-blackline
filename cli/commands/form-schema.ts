@@ -1,5 +1,4 @@
-import { buildFormSchema } from '../../src/engine/data/formSchema';
-import { toCsv } from '../../src/engine/data/outputs';
+import { buildFormSchemaRecord } from '../../src/engine/data/builders';
 import { getPageWords } from '../../src/engine/tables/pageWords';
 import { COMMON_OPTIONS, makeWp3Command } from './wp3-shared';
 
@@ -24,12 +23,7 @@ export default makeWp3Command({
       const pw = await getPageWords(doc, p, wordOptions);
       input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words });
     }
-    const s = buildFormSchema(input);
-    const fields = s.fields.map(f => ({ line: f.line, label: f.label, ...(f.part ? { part: f.part } : {}), page: f.page, ...(f.boxRef ? { boxRef: f.boxRef } : {}), hasEntryBox: f.hasEntryBox }));
-    return {
-      json: { title: s.title, parts: s.parts, fields },
-      files: [{ suffix: 'form-schema.csv', text: toCsv(['page', 'part', 'line', 'label', 'box_ref'], fields.map(f => [f.page, f.part ?? '', f.line, f.label, f.boxRef ?? ''])) }],
-      stats: { fields: fields.length, parts: s.parts.length },
-    };
+    const r = buildFormSchemaRecord(input);
+    return { json: r.json, files: r.files, stats: r.stats };
   },
 });

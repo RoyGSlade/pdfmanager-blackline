@@ -1,4 +1,4 @@
-import { tableToCsv } from '../../src/engine/data/outputs';
+import { buildTablesRecord } from '../../src/engine/data/builders';
 import { extractTables } from '../../src/engine/tables/extract';
 import { COMMON_OPTIONS, makeWp3Command } from './wp3-shared';
 
@@ -27,32 +27,7 @@ export default makeWp3Command({
   defaults: { leaders: 'strip' },
   async build({ doc, pages, wordOptions, ctx }) {
     const result = await extractTables(doc, { ...wordOptions, pages, imageTables: ctx.args.flags['image-tables'] !== false, newspaperColumns: ctx.args.flags['newspaper-columns'] === true, records: ctx.args.flags.records === true });
-    const tables = result.tables.map((t, i) => ({
-      id: `t${i + 1}`,
-      page: t.page,
-      pages: t.pages,
-      box: { x: round(t.box.x), y: round(t.box.y), w: round(t.box.w), h: round(t.box.h) },
-      ...(t.title ? { title: t.title } : {}),
-      columnCount: t.columnCount,
-      headerRows: t.headerRows,
-      header: t.header,
-      rows: t.rows.map(r => r.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) }))),
-      continued: t.continued,
-      numericShare: t.numericShare,
-      ...(t.ruled ? { ruled: true } : {}),
-      ...(t.records ? { records: true } : {}),
-    }));
-    return {
-      json: {
-        pageInfo: result.pages.map(p => ({ page: p.page, source: p.source, isScan: p.isScan, words: p.wordCount, tables: p.tableCount })),
-        tables,
-      },
-      files: result.tables.map((t, i) => ({ suffix: `table-${i + 1}.csv`, text: tableToCsv(t) })),
-      stats: { pages: result.pages.length, tables: tables.length, rows: tables.reduce((s, t) => s + t.rows.length, 0) },
-    };
+    const r = buildTablesRecord(result);
+    return { json: r.json, files: r.files, stats: r.stats };
   },
 });
-
-function round(n: number): number {
-  return Math.round(n * 10) / 10;
-}
