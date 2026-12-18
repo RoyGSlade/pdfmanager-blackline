@@ -28,13 +28,13 @@ export interface BodyContext {
   signals: readonly string[];
 }
 
-/** Ablation switch for the independent check: PDFMANAGER_BODY_SKIP=table-row,unfinished,... turns single rules off. */
-const skipped = (): Set<string> => new Set((process.env.PDFMANAGER_BODY_SKIP ?? '').split(',').map(x => x.trim()).filter(Boolean));
+/** Ablation switch for the independent check: a list of rule names (table-row, unfinished, ...) that are turned off. Comes in as an option. */
+const skipSet = (skip?: readonly string[]): Set<string> => new Set(skip ?? []);
 
 /** Reason a candidate line is body text, or undefined when it stands as a heading. */
-export function bodyReason(line: StructLine, c: BodyContext): string | undefined {
+export function bodyReason(line: StructLine, c: BodyContext, skip?: readonly string[]): string | undefined {
   const r = bodyReasonAll(line, c);
-  return r && !skipped().has(r) ? r : undefined;
+  return r && !skipSet(skip).has(r) ? r : undefined;
 }
 
 function bodyReasonAll(line: StructLine, c: BodyContext): string | undefined {
@@ -84,9 +84,9 @@ const keyOf = (t: string) => normKey(t);
  * - A page that starts three or more chapters is a contents list: none of them is a chapter start.
  * - A heading near the top or bottom edge whose text is (part of) another heading a few pages away is a running head.
  */
-export function bodyFilter(headings: HeadingCandidate[], pages: readonly StructurePage[]): HeadingCandidate[] {
+export function bodyFilter(headings: HeadingCandidate[], pages: readonly StructurePage[], skip?: readonly string[]): HeadingCandidate[] {
   const drop = new Set<HeadingCandidate>();
-  const off = skipped();
+  const off = skipSet(skip);
   const kwNum = (h: HeadingCandidate) => h.signals.includes('keyword+number');
   const byPage = new Map<number, HeadingCandidate[]>();
   for (const h of headings) { const a = byPage.get(h.page) ?? []; a.push(h); byPage.set(h.page, a); }

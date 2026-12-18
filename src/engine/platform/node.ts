@@ -3,6 +3,7 @@
  * node worker and the English model from node_modules. No network access.
  * Import only from Node code (CLI, tests); never from the browser bundle.
  */
+import { registerPdfOps } from '../tables/pageWords';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
@@ -82,6 +83,7 @@ export const nodePlatform: Platform = {
 
   async loadPdf(bytes) {
     const lib = await pdfjs();
+    registerPdfOps((lib as unknown as { OPS: Record<string, number> }).OPS);
     const root = packageDir('pdfjs-dist');
     // Plain paths (not file: URLs): PDF.js reads them with fs in Node.
     const dirUrl = (sub: string) => path.join(root, sub) + path.sep;

@@ -1,3 +1,4 @@
+import { withHeadingEnv } from '../lib/headingEnv';
 import path from 'node:path';
 import { buildToc } from '../../src/engine/outline/toc';
 import { renderIndexViewer } from '../../src/engine/viewer/html';
@@ -18,7 +19,7 @@ ${COMMON_FLAGS_HELP}`;
 
 async function work(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], out: string) {
   const loaded = await loadStructure(ctx, input, flags);
-  const toc = buildToc(loaded.structure.pages);
+  const toc = buildToc(loaded.structure.pages, withHeadingEnv(undefined) ? { headings: withHeadingEnv(undefined) } : {});
   const pdfName = stringFlag({ flags }, 'pdf-name');
   const model = buildIndexModel(loaded.structure.pages, toc.toc, toc.printed, { title: loaded.baseName, pageCount: loaded.structure.pageCount, pdfName });
   const htmlPath = out.toLowerCase().endsWith('.html') ? out : resolveOut(out, loaded.baseName + '.index', '.html')!;
