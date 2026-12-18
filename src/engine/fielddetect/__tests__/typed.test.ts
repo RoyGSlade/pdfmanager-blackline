@@ -81,4 +81,19 @@ describe('typed fields', () => {
     expect(line).toBeDefined();
     expect(Math.abs(line!.box.x - wantRun)).toBeLessThan(1.5);
   });
+
+  it('parenthesised prose and equation numbers are not check boxes', () => {
+    const cases: Word[][] = [
+      [word('(', 50, 100, 3), word('c', 54, 100, 4), word('_', 58, 100, 4), word('m', 62, 100, 6), word(')', 69, 100, 3)],
+      [word('(c_m)', 50, 100, 20)],
+      [word('(32)', 50, 100, 16)],
+      [word('(', 50, 100, 3), word('32', 54, 100, 9), word(')', 64, 100, 3)],
+      [word('[1]', 50, 100, 10)],
+      [word('(', 50, 100, 3), word('a', 54, 100, 4), word(')', 59, 100, 3)],
+      [word('[', 50, 100, 3), word('see', 54, 100, 14), word(']', 69, 100, 3)],
+    ];
+    for (const words of cases) expect(findTypedCheckboxes(words).boxes, words.map(w => w.text).join(' ')).toHaveLength(0);
+    expect(findTypedCheckboxes([word('(', 50, 100, 3), word(')', 56, 100, 3)]).boxes).toHaveLength(1);
+    expect(findTypedCheckboxes([word('[', 50, 100, 3), word('_', 54, 100, 4), word(']', 59, 100, 3)]).boxes).toHaveLength(1);
+  });
 });

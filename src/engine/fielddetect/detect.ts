@@ -570,7 +570,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     if (plain && (!labelled(w) || promptRow)) {
       for (;;) {
         const last = chain[chain.length - 1];
-        const next = blankRuns.find(o => !usedRun.has(o) && !labelled(o) && (labelled(w) ? o.box.x <= w.box.x + 3 && o.box.x >= rowLeft - 3 : Math.abs(o.box.x - w.box.x) < 3) && right(o.box) <= right(w.box) + 3 && o.box.w > 0.3 * w.box.w && o.box.y - last.box.y > 8 && o.box.y - last.box.y < 40 &&
+        const next = blankRuns.find(o => !usedRun.has(o) && !labelled(o) && (labelled(w) ? o.box.x <= w.box.x + 3 && o.box.x >= rowLeft - 3 : Math.abs(o.box.x - w.box.x) < 3) && o.box.w > 0.3 * w.box.w && o.box.w < 6 * w.box.w && o.box.y - last.box.y > 8 && o.box.y - last.box.y < 40 &&
           (chain.length < 2 || Math.abs(o.box.y - last.box.y - (last.box.y - chain[chain.length - 2].box.y)) < 3) &&
           !textWords.some(t => t.box.y + t.box.h / 2 > last.box.y + last.box.h && t.box.y + t.box.h / 2 < o.box.y && right(t.box) > Math.min(w.box.x, o.box.x) && t.box.x < right(w.box)));
         if (!next) break;
