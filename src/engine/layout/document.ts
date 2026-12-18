@@ -12,6 +12,9 @@ import type { Platform } from '../platform/types';
 import { layoutPage, type LayoutOptions, type PageKind, type PageLayout } from './page';
 import { detectKind, type KindGuess } from './kind';
 import { detectRules, dropTextRules, findFrames, findInkRegions } from './rules';
+import { rgbaToGray } from '../imaging/gray';
+import { segmentNewspaperPage } from './newspaperBlocks';
+import type { ImageBlock } from './page';
 
 /**
  * pdf.js operator codes (stable across builds of the same version; a unit test
@@ -52,6 +55,8 @@ export interface ReadPagesOptions {
   /** Resolution of the evidence render. Default 100. */
   evidenceDpi?: number;
   kind?: PageKind;
+  /** Newspaper pages: cut broadsheet pages into blocks from the page image (default on). */
+  imageBlocks?: boolean;
   /** Newspaper pages: join each printed column's running text by the detected column grid (see LayoutOptions.columnGrid). Default off. */
   columnGrid?: boolean;
   onPage?: (info: { pageNumber: number; scanned: boolean; words: number }) => void;
@@ -65,7 +70,7 @@ export interface LaidOutPage {
   /** The page had a hidden text layer that was ignored. */
   hiddenTextIgnored: boolean;
   /** Image evidence used for the layout, kept so the page can be laid out again with another kind. */
-  evidence: Pick<LayoutOptions, 'rules' | 'frames' | 'inkRegions'>;
+  evidence: Pick<LayoutOptions, 'rules' | 'frames' | 'inkRegions' | 'imageBlocks'>;
 }
 
 /** Lays the pages out again with a different document kind (cheap: words and evidence are reused). */
@@ -75,6 +80,25 @@ export function relayout(pages: LaidOutPage[], kind: PageKind, extra: Pick<Layou
     p.analysis.blocks = layout.blocks;
     return { ...p, layout };
   });
+}
+
+/** Broadsheet-sized pages are cut into blocks from the page image (columns, rules, headlines, boxed ads) before any word is read. */
+export const BROADSHEET = { minWidth: 800, minHeight: 1000 } as const;
+
+/**
+ * Block boxes found on the page image by the newspaper segmenter, or undefined for a page that is not broadsheet-sized (or
+ * when the render fails). The render is sized so the page is about 1200 pixels wide, whatever its point size.
+ */
+export async function newspaperImageBlocks(platform: Platform, page: PDFPageProxy, width: number, height: number): Promise<ImageBlock[] | undefined> {
+  if (width < BROADSHEET.minWidth || height < BROADSHEET.minHeight) return undefined;
+  try {
+    const dpi = Math.max(60, Math.min(150, Math.round((72 * 1200) / width)));
+    const canvas = await renderPageToCanvas(platform, page, dpi);
+    const gray = rgbaToGray(platform.canvasToImage(canvas, dpi));
+    return segmentNewspaperPage(gray).blocks.map(b => ({ type: b.label === 'pageNumber' ? 'pageNumber' : b.label, box: b.box }));
+  } catch {
+    return undefined;
+  }
 }
 
 /** Reads and lays out pages. Pages are processed one at a time to bound memory. */
@@ -99,6 +123,10 @@ export async function layoutPages(doc: PDFDocumentProxy, platform: Platform, opt
       const image = platform.canvasToImage(canvas, dpi);
       const rules = dropTextRules(detectRules(image), analysis.words);
       evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
+      if (options.imageBlocks !== false) {
+        const imageBlocks = await newspaperImageBlocks(platform, page, analysis.width, analysis.height);
+        if (imageBlocks) evidence.imageBlocks = imageBlocks;
+      }
     }
     const layout = layoutPage(analysis, { ...evidence, kind: options.kind ?? 'auto', ...(options.columnGrid ? { columnGrid: true } : {}) });
     analysis.blocks = layout.blocks;

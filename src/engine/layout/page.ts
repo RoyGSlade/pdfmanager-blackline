@@ -14,6 +14,9 @@ import { buildBlocks, buildSegments, findRivers, lineGapOf, measure, usableWords
 
 export type PageKind = 'auto' | 'newspaper' | 'book' | 'paper' | 'manual';
 
+/** A block cut from the page image (newspaper segmenter), before any text is attached. */
+export interface ImageBlock { type: RegionType; box: Box }
+
 export interface LayoutOptions {
   /** What kind of document the page is from. Only changes a few thresholds. Default 'auto'. */
   kind?: PageKind;
@@ -23,6 +26,11 @@ export interface LayoutOptions {
   frames?: readonly Frame[];
   /** Non-text ink areas (pictures) found on the page image. */
   inkRegions?: readonly Box[];
+  /**
+   * Newspaper pages: blocks cut from the page image by the newspaper segmenter. When given (and the kind is newspaper), the page's
+   * blocks are these boxes with the words inside them read as lines, instead of blocks grown from the words.
+   */
+  imageBlocks?: readonly ImageBlock[];
   /** Allow a masthead on this page. Default: page number 1 for newspapers. */
   allowMasthead?: boolean;
   /**
@@ -134,6 +142,7 @@ type PageInput = Pick<PageAnalysis, 'pageNumber' | 'width' | 'height' | 'words'>
  * result are always in page coordinates and lines hold the original words.
  */
 export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLayout {
+  if (options.kind === 'newspaper' && options.imageBlocks?.length) return layoutFromImageBlocks(page, options.imageBlocks);
   const usable = usableWords(page.words);
   const theta = estimateSkew(usable);
   if (Math.abs(theta) < 0.0035) return layoutUpright(page, options);
@@ -159,6 +168,42 @@ export function layoutPage(page: PageInput, options: LayoutOptions = {}): PageLa
     return { ...b, lines, box: roundBox(box) };
   });
   return { ...inner, blocks, skewDegrees: Math.round((theta * 180 * 100) / Math.PI) / 100 };
+}
+
+/**
+ * Blocks from boxes cut on the page image: every word goes to the smallest box that holds its centre (a word on a box edge goes
+ * to the nearest box within a few points), the words of a box are read as lines, and boxes that hold no word are dropped unless
+ * they are ads or tables (their content may be graphic).
+ */
+function layoutFromImageBlocks(page: PageInput, imageBlocks: readonly ImageBlock[]): PageLayout {
+  const words = usableWords(page.words);
+  const droppedWords = page.words.length - words.length;
+  const area = (b: Box) => b.w * b.h;
+  const held: Word[][] = imageBlocks.map(() => []);
+  for (const w of words) {
+    const cx = w.box.x + w.box.w / 2, cy = w.box.y + w.box.h / 2;
+    let best = -1, bestArea = Infinity;
+    imageBlocks.forEach((b, i) => {
+      if (cx >= b.box.x && cx <= right(b.box) && cy >= b.box.y && cy <= bottom(b.box) && area(b.box) < bestArea) { best = i; bestArea = area(b.box); }
+    });
+    if (best < 0) {
+      let near = 6;
+      imageBlocks.forEach((b, i) => {
+        const dx = Math.max(b.box.x - cx, 0, cx - right(b.box)), dy = Math.max(b.box.y - cy, 0, cy - bottom(b.box));
+        const d = Math.hypot(dx, dy);
+        if (d < near) { near = d; best = i; }
+      });
+    }
+    if (best >= 0) held[best].push(w);
+  }
+  const blocks: Block[] = [];
+  imageBlocks.forEach((b, i) => {
+    if (!held[i].length && b.type !== 'ad' && b.type !== 'table') return;
+    const lines = held[i].length ? groupLines(held[i]) : [];
+    blocks.push({ type: b.type, box: roundBox(b.box), lines, readingIndex: 0 });
+  });
+  const bodyHeight = median(words.map(w => w.box.h)) || 10;
+  return { blocks: orderBlocks(blocks, bodyHeight, page.height, 'newspaper'), bodyHeight, droppedWords };
 }
 
 function layoutUpright(page: PageInput, options: LayoutOptions): PageLayout {
