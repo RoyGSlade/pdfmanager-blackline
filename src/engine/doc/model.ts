@@ -65,6 +65,8 @@ export interface Word {
   source: WordSource;
   /** Set only for symbol fonts (ZapfDingbats, Wingdings, Symbol), whose characters are pictures: the font's name. */
   symbolFont?: string;
+  /** Where each character boundary falls inside the word (0 to 1, length = characters + 1), from the font's own widths when known. */
+  charFrac?: number[];
 }
 
 /** A visual line of words, left to right. */
