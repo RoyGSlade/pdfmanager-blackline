@@ -1,3 +1,4 @@
+import { withHeadingEnv } from '../lib/headingEnv';
 import path from 'node:path';
 import { writeBookmarks } from '../../src/engine/outline/bookmarks';
 import { buildToc, flattenToc } from '../../src/engine/outline/toc';
@@ -24,7 +25,7 @@ async function work(ctx: CommandContext, input: string, flags: FileRunOptions['f
   const maxLevel = Number(stringFlag({ flags }, 'max-level') ?? 3);
   if (![1, 2, 3].includes(maxLevel)) throw new CliError('--max-level must be 1, 2 or 3.', 2);
   const loaded = await loadStructure(ctx, input, flags, { fullOcr: true });
-  const result = buildToc(loaded.structure.pages, { maxLevel, headings: { stackAcrossJunk: flags['stack-cover'] === true, reconcileRepeated: flags['reconcile-repeated'] === true } });
+  const result = buildToc(loaded.structure.pages, { maxLevel, headings: withHeadingEnv({ stackAcrossJunk: flags['stack-cover'] === true, reconcileRepeated: flags['reconcile-repeated'] === true }) });
   const tocJson = JSON.stringify({
     file: path.basename(input), sha256: loaded.sha256, pageCount: loaded.structure.pageCount,
     headingSource: 'heuristic', fallbackTitleOnly: result.fallback,

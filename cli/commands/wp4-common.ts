@@ -3,6 +3,7 @@
  * index-viewer). Not a command itself: the registry skips files without a
  * default CliCommand export.
  */
+import { withHeadingEnv } from '../lib/headingEnv';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createOcrService } from '../../src/engine/ocr/service';
@@ -121,7 +122,7 @@ export async function buildFlowFor(ctx: CommandContext, loaded: LoadedPdf, optio
   const { buildFlow } = await import('../../src/engine/docx/flowBuilder');
   const { detectScanFigures, resolveImages } = await import('../../src/engine/docx/images');
   const pages = loaded.structure.pages;
-  const headings = collectHeadings(loaded.structure.pages).headings;
+  const headings = collectHeadings(loaded.structure.pages, withHeadingEnv(undefined) ? { headings: withHeadingEnv(undefined) } : {}).headings;
   const doc = await ctx.platform.loadPdf(loaded.bytes);
   try {
     const scanFigures = await detectScanFigures(ctx.platform, doc, pages);

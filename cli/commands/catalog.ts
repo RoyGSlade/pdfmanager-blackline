@@ -1,5 +1,4 @@
-import { toCsv } from '../../src/engine/data/outputs';
-import { parseCatalogEntries } from '../../src/engine/tables/indexEntries';
+import { buildCatalogRecord } from '../../src/engine/data/builders';
 import { getPageWords } from '../../src/engine/tables/pageWords';
 import { COMMON_OPTIONS, makeWp3Command } from './wp3-shared';
 
@@ -25,18 +24,7 @@ export default makeWp3Command({
       const pw = await getPageWords(doc, p, wordOptions);
       input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words });
     }
-    const entries = parseCatalogEntries(input).map(e => ({
-      heading: e.heading,
-      number: e.number,
-      description: e.description,
-      ...(e.price ? { price: e.price } : {}),
-      ...(e.pageLabel ? { pageLabel: e.pageLabel } : {}),
-      sourcePage: e.sourcePage,
-    }));
-    return {
-      json: { entries },
-      files: [{ suffix: 'catalog.csv', text: toCsv(['page', 'page_label', 'number', 'heading', 'price', 'description'], entries.map(e => [e.sourcePage, e.pageLabel ?? '', e.number, e.heading, e.price ?? '', e.description])) }],
-      stats: { entries: entries.length },
-    };
+    const r = buildCatalogRecord(input);
+    return { json: r.json, files: r.files, stats: r.stats };
   },
 });

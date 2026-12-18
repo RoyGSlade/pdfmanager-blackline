@@ -17,7 +17,7 @@ Key: present = same engine function, same defaults, options mirror the CLI. part
 | tts | BOOK-03 | Read aloud text | missing | present | `--ocr` mode, `--psm` |
 | tables | NEWS-05, MAN-02, RES-01 | Extract tables | partial (no JSON file, no leader strip, no source / rules / records / image-table switches) | present | `--no-validate`, `--workers` |
 | parquet | NEWS-05:parquet | Newspaper data file | missing | present | `--no-validate` |
-| pipeline | NEWS-06 | Batch (recover, searchable, text, layout, bookmarks) | partial (recover, searchable, raw text only) | partial | no `split` step, no shared single OCR pass (searchable, text and layout each read the page), no `--resume` / `--cache`, no summary timing.csv |
+| pipeline | NEWS-06 | Pipeline (and the simpler Batch) | partial (recover, searchable, raw text only) | present | see Part 5 for the three real differences: pages are read one at a time, no cache folder (resume uses the browser's IndexedDB), no `--workers` |
 | archive | MISC-05 | Archive | missing | present | `--workers`, per-OCR tuning flags |
 | docx | BOOK-04, RES-03 | Export Word | partial (older heading finder `detectHeadings`, not `collectHeadings`; no options) | present | `--cache`, `--dpi`, report JSON; images are inside the Markdown, not a separate folder |
 | bookmarks | BOOK-06 | Bookmarks | partial (scans read with the quick reader, not the full pipeline the CLI uses; no max-level / pages / ocr / guesses) | present | `--dpi`, `--cache` |
@@ -55,13 +55,13 @@ Harness note (not edited, `eval/` is read-only for this agent): `HINTS` in `eval
 
 CLI commands in `cli/commands/`: 30 (command files; `wp3-shared` and `wp4-common` are helpers, not commands). Scored by the harness: 23 (the 22 listed in Part 1 with a goal, plus `analyze` in robust.py).
 
-| | before (9 tools) | after (25 tools) |
+| | before (9 tools) | after (26 tools) |
 |---|---|---|
-| present | 0 | 24 (ocr, searchable, reflow, layout, tts, tables, parquet, archive, docx, bookmarks, split, clean, redact, make-fillable, form-schema, flatten, metadata, catalog, listing, index, index-viewer, recover, analyze, annotate) |
-| partial | 9 (searchable, reflow, tables, bookmarks, split, docx, make-fillable, redact, batch) | 2 (pipeline, batch: no `split` step, no shared single OCR pass, no resume or cache) |
+| present | 0 | 25 (ocr, searchable, reflow, layout, tts, tables, parquet, archive, docx, bookmarks, split, clean, redact, make-fillable, form-schema, flatten, metadata, catalog, listing, index, index-viewer, recover, analyze, annotate, pipeline) |
+| partial | 9 (searchable, reflow, tables, bookmarks, split, docx, make-fillable, redact, batch) | 1 (batch: the generic runner; the app's Batch runs named steps only) |
 | missing | 21 | 4, none scored: fill (the app's form editor fills), flatten-batch, roundtrip (needs headless Chromium), schema (developer helper) |
 
-Scored commands: every one except `pipeline` is now present; `pipeline` is partial.
+Scored commands: every one is present.
 
 ## Part 4. Differences found while mapping (the app did not run the same engine path as the CLI)
 
@@ -71,3 +71,14 @@ Scored commands: every one except `pipeline` is now present; `pipeline` is parti
 4. Read as text: the CLI lays pages out with image evidence (rules, frames, picture regions) on; the app turned it off. Now on, as the CLI default.
 5. Extract tables: the CLI strips dotted leaders by default and writes a JSON file next to the CSVs; the app did neither. Now both.
 6. Read as text, in the app, always guessed the kind itself; there was no way to override it. Now a choice.
+
+## Part 5. Pipeline in the app: what is the same and what is not (round 6, second part)
+
+Same as `pdfmanager pipeline`: the steps recover, searchable, text, layout, bookmarks, split (bookmarks and split run on the file as the earlier steps left it); one shared reading pass (`ocrPageEnhanced`, text layer for born-digital pages, a time budget per page, layout with image evidence, kind choice) used by searchable, text and layout so OCR runs once per page; a `provenance.json` per file (source SHA-256, steps, settings and their hash, outputs with SHA-256, notes); `summary.csv` and `timing.csv`; a bad file becomes an error row and the run goes on; resume.
+
+Differences, and why:
+1. Resume is stored in the browser's IndexedDB, not in an output folder. A finished file (status ok) is kept under its SHA-256, the settings hash and the app version, together with its output files; a resumed file's outputs come back from there into the new zip. The CLI checks files on disk. A browser cannot read a folder it was not given, so IndexedDB is the nearest equivalent. It is per browser profile and is not shared with the CLI. Clearing site data clears it.
+2. Pages are read one after another. The CLI reads several pages side by side in worker threads (`OcrPagePool`) and has `--workers`; the app uses the OCR service's own workers. Results do not depend on the number of workers, so outputs are the same; the app is slower on long scans.
+3. There is no `--cache` folder (a reusable read of the PDF on disk) and no `run-log.json`. The summary and timing tables are written.
+4. The split step names its folder `<name>/split/<section files>`; the CLI nests one more folder named after the file it split.
+5. The reading pass is written twice (cli/batch/read.ts and runners/pipeline.ts) because the CLI one is tied to worker threads and `node:os`. If the two diverge, the same file can read differently; a later step is to move the per-page part into the engine.

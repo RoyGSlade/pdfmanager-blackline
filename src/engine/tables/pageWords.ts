@@ -68,14 +68,14 @@ let opsPromise: Promise<OpsTable> | undefined;
 
 /** pdf.js operator numbers (they differ between versions, so read them from the library). */
 export async function loadOps(): Promise<OpsTable> {
-  opsPromise ??= (async () => {
-    const isNode = typeof process !== 'undefined' && !!process.versions?.node;
-    const spec = isNode ? 'pdfjs-dist/legacy/build/pdf.mjs' : 'pdfjs-dist';
-    // The browser branch uses a literal specifier so the bundler can resolve it (a variable one fails there).
-    const lib = (isNode ? await import(/* @vite-ignore */ spec) : await import('pdfjs-dist')) as { OPS: OpsTable };
-    return lib.OPS;
-  })();
+  // The Node platform registers the operators of the pdf.js build it loaded; otherwise this is the browser build. No Node global is read here.
+  opsPromise ??= (async () => (await import('pdfjs-dist') as unknown as { OPS: OpsTable }).OPS)();
   return opsPromise;
+}
+
+/** Called by a platform that loads its own pdf.js build (the Node one), so operator numbers come from the build that made the pages. */
+export function registerPdfOps(ops: OpsTable): void {
+  opsPromise = Promise.resolve(ops);
 }
 
 /** Boxes (page points, origin top-left) of every image painted on the page. */

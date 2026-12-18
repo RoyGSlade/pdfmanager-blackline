@@ -54,13 +54,15 @@ export interface HeadingOptions {
   reconcileRepeated?: boolean;
   /**
    * Body-versus-heading decision from structure (row sharing, paragraph continuation, full-width lines, contents lists, running-head
-   * echoes; see body.ts). Default: BODY_MODEL_DEFAULT.
+   * echoes; see body.ts). Default: off (the engine never reads the environment; the command line passes the switch).
    */
   bodyModel?: boolean;
+  /** Ablation: body-model rules to turn off by name (see body.ts). Passed by the command line from its environment; the app passes nothing. */
+  bodySkip?: readonly string[];
+  /** Print every body-model veto with its reason to the console. */
+  bodyDebug?: boolean;
 }
 
-/** Off until an independent check on files nobody tuned on (FIXROUND rule); the env switch is for harness measurement only. */
-export const BODY_MODEL_DEFAULT = process.env.PDFMANAGER_BODY_MODEL === '1';
 
 /** Lines that are never headings: imprints, publisher and printer lines, library and scanner notices, archive stamps. */
 /** A caption lead-in: a short line that stops on a dash and has no sentence in it ("Posture of rest\u2014" over an italic caption text). */
@@ -318,7 +320,7 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           const numberBeside = pageLines[pi].some(o => o !== line && o.row === line.row && /^\W*\d{1,3}\W*$/.test(o.text));
           if (numberBeside && (line.box.y + line.box.h / 2 < page.height * 0.12 || contentsRows.has(line.row))) return;
           const structKw = KEYWORD_STRUCT.test(text) && wordsN <= 6;
-          const useBody = options.bodyModel ?? BODY_MODEL_DEFAULT;
+          const useBody = options.bodyModel === true;
           const hint = levelHint(text, false);
           if (kw && kw[2] && wordsN <= 10) { score += 3; signals.push('keyword+number'); }
           else if (structKw) { score += 2; signals.push('structural-word'); }
@@ -365,8 +367,8 @@ export function heuristicHeadingSource(options: HeadingOptions = {}): HeadingSou
           const plain = !signals.includes('keyword+number') && !signals.includes('numbered') && !signals.includes('structural-word');
           if (plain && page.kind === 'scan' && line.confidence < 78) return;
           if (useBody && score >= threshold + (plain ? 0.5 : 0)) {
-            const reason = bodyReason(line, { ls, anchored: !plain, col, sameCol, blockW, gapAbove, gapBelow, prev, next, all: trimmed, stacked: isStack, signals });
-            if (reason) { if (process.env.PDFMANAGER_BODY_DEBUG) console.error(`body-veto p${page.pageNumber} ${reason} | ${text}`); scored.push({ line, page: pi, score, signals, hint, rel, body: reason }); return; }
+            const reason = bodyReason(line, { ls, anchored: !plain, col, sameCol, blockW, gapAbove, gapBelow, prev, next, all: trimmed, stacked: isStack, signals }, options.bodySkip);
+            if (reason) { if (options.bodyDebug) console.error(`body-veto p${page.pageNumber} ${reason} | ${text}`); scored.push({ line, page: pi, score, signals, hint, rel, body: reason }); return; }
           }
           if (score >= threshold + (plain ? 0.5 : 0)) scored.push({ line, page: pi, score, signals, hint, rel });
         });

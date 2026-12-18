@@ -104,7 +104,7 @@ test('the hub lists every tool, in groups, and fits a phone screen', async ({ pa
   await page.getByRole('button', { name: 'Tools', exact: true }).click();
   const hub = page.getByRole('dialog', { name: 'Tools' });
   const titles = ['Make searchable', 'Tidy scans', 'Rebuild a damaged PDF', 'Check a PDF', 'Read as text', 'Read a scan', 'Read aloud text', 'Page layout', 'Export Word', 'Extract tables', 'Index page', 'Bookmarks', 'Split',
-    "Read a form's lines", 'Read report details', 'Read a catalog', 'Read a listing', 'Read an index', 'Newspaper data file', 'Make fillable', 'Flatten a form', 'Mark words', 'Redact', 'Batch', 'Archive'];
+    "Read a form's lines", 'Read report details', 'Read a catalog', 'Read a listing', 'Read an index', 'Newspaper data file', 'Make fillable', 'Flatten a form', 'Mark words', 'Redact', 'Batch', 'Pipeline', 'Archive'];
   for (const t of titles) await expect(hub.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   mkdirSync(shots, { recursive: true });
@@ -359,4 +359,47 @@ test('Mark words: matches are highlighted and the file keeps its pages', async (
   const out = await PDFDocument.load(await readFile(await saveDownload(page, 'notes.marked.pdf', tmp(testInfo))));
   expect(out.getPageCount()).toBe(1);
   expect(out.getPage(0).node.Annots()?.size() ?? 0).toBeGreaterThan(0);
+});
+
+test('Pipeline: every step on two files, one cut off; one reading pass; the zip holds every output and a record', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  const whole = await chapters(4);
+  await openTool(page, 'Pipeline');
+  await page.getByLabel('Add bookmarks').check();
+  await page.getByLabel(/Split into chapters/).check();
+  await page.getByLabel('PDF files').setInputFiles([pdf('a-book.pdf', whole), pdf('b-cut.pdf', whole.subarray(0, Math.floor(whole.length * 0.72)))]);
+  await page.getByRole('button', { name: 'Run the pipeline', exact: true }).click();
+  await expect(result(page).getByText(/\d of 2 file\(s\) complete, 0 resumed/)).toBeVisible({ timeout: 200_000 });
+  const zip = unzipSync(new Uint8Array(await readFile(await saveDownload(page, 'pipeline-results.zip', tmp(testInfo)))));
+  const names = Object.keys(zip);
+  expect(names).toEqual(expect.arrayContaining([
+    'summary.csv', 'timing.csv', 'a-book/provenance.json', 'a-book/a-book.txt', 'a-book/a-book.blocks.json', 'a-book/a-book.searchable.pdf',
+    'a-book/a-book.bookmarked.pdf', 'a-book/a-book.toc.json', 'b-cut/b-cut.recovered.pdf', 'b-cut/provenance.json',
+  ]));
+  expect(names.some(n => n.startsWith('a-book/split/') && n.endsWith('.md'))).toBe(true);
+  expect(names.some(n => n.startsWith('a-book/split/') && n.endsWith('.pdf'))).toBe(true);
+  const prov = JSON.parse(Buffer.from(zip['a-book/provenance.json']).toString('utf8'));
+  expect(prov.source.sha256).toMatch(/^[0-9a-f]{64}$/);
+  expect(prov.outputs.length).toBeGreaterThan(4);
+  expect(Buffer.from(zip['summary.csv']).toString('utf8')).toContain('a-book.pdf,ok');
+  expect((await PDFDocument.load(zip['b-cut/b-cut.recovered.pdf'])).getPageCount()).toBeGreaterThanOrEqual(1);
+});
+
+test('Pipeline: resume skips a file already done with the same settings and still returns its outputs', async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await openTool(page, 'Pipeline');
+  await page.getByLabel('Page layout (JSON)').uncheck();
+  await page.getByLabel('Skip files already done with the same settings').check();
+  const file = pdf('r-book.pdf', await chapters(2));
+  await page.getByLabel('PDF files').setInputFiles([file]);
+  await page.getByRole('button', { name: 'Run the pipeline', exact: true }).click();
+  await expect(result(page).getByText(/1 of 1 file\(s\) complete, 0 resumed/)).toBeVisible({ timeout: 120_000 });
+  await page.getByRole('button', { name: 'Run the pipeline', exact: true }).click();
+  await expect(result(page).getByText(/1 of 1 file\(s\) complete, 1 resumed; 0 page\(s\) read/)).toBeVisible({ timeout: 60_000 });
+  const zip = unzipSync(new Uint8Array(await readFile(await saveDownload(page, 'pipeline-results.zip', tmp(testInfo)))));
+  expect(Object.keys(zip)).toEqual(expect.arrayContaining(['r-book/r-book.txt', 'r-book/provenance.json']));
+  // A change of settings is not a resume.
+  await page.getByLabel('Make searchable').uncheck();
+  await page.getByRole('button', { name: 'Run the pipeline', exact: true }).click();
+  await expect(result(page).getByText(/1 of 1 file\(s\) complete, 0 resumed/)).toBeVisible({ timeout: 120_000 });
 });

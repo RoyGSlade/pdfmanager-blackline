@@ -1,5 +1,4 @@
-import { toCsv } from '../../src/engine/data/outputs';
-import { parseLeaderRows } from '../../src/engine/tables/leaders';
+import { buildListingRecord } from '../../src/engine/data/builders';
 import { getPageWords } from '../../src/engine/tables/pageWords';
 import { COMMON_OPTIONS, makeWp3Command } from './wp3-shared';
 
@@ -26,24 +25,7 @@ export default makeWp3Command({
       const pw = await getPageWords(doc, p, wordOptions);
       input.push({ pageNumber: p, width: pw.width, height: pw.height, words: pw.words });
     }
-    const parsed = parseLeaderRows(input);
-    const width = Math.max(1, ...parsed.rows.map(r => r.values.length));
-    const header = ['page', 'column', 'label', ...Array.from({ length: width }, (_, i) => `value${i + 1}`)];
-    const rows = parsed.rows.map(r => [r.page, r.column, r.label, ...Array.from({ length: width }, (_, i) => r.values[i]?.text ?? '')]);
-    return {
-      json: {
-        stats: parsed.stats,
-        rows: parsed.rows.map(r => ({
-          page: r.page,
-          column: r.column,
-          label: r.label,
-          values: r.values.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) })),
-          hadLeader: r.hadLeader,
-          y: r.y,
-        })),
-      },
-      files: [{ suffix: 'listing.csv', text: toCsv(header, rows) }],
-      stats: { rows: parsed.stats.rows, numericShare: parsed.stats.numericShare, alignedShare: parsed.stats.alignedShare },
-    };
+    const r = buildListingRecord(input);
+    return { json: r.json, files: r.files, stats: r.stats };
   },
 });

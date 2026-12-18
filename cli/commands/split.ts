@@ -1,3 +1,4 @@
+import { withHeadingEnv } from '../lib/headingEnv';
 import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import type { FlowBlock, FlowDoc } from '../../src/engine/docx/flow';
@@ -35,7 +36,7 @@ async function work(ctx: CommandContext, input: string, flags: FileRunOptions['f
   if (levelFlag !== undefined && !['1', '2', '3'].includes(levelFlag)) throw new CliError('--level must be 1, 2 or 3.', 2);
   const loaded = await loadStructure(ctx, input, flags);
   if (stringFlag({ flags }, 'pages')) ctx.note('note: --pages limits what is read; sections only cover those pages.');
-  const toc = buildToc(loaded.structure.pages);
+  const toc = buildToc(loaded.structure.pages, withHeadingEnv(undefined) ? { headings: withHeadingEnv(undefined) } : {});
   const pageCount = loaded.structure.pageCount;
   const sections = planSections(toc.toc, pageCount, { level: levelFlag ? Number(levelFlag) : undefined, printed: toc.printed });
   const dir = path.join(outDir, loaded.baseName);

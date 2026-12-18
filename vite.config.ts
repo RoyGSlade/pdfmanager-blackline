@@ -8,12 +8,6 @@ export default defineConfig(() => {
   return {
     base: process.env.BASE_PATH || '/',
     plugins: [sites(), react(), tailwindcss(), pdfjsAssets(import.meta.dirname)],
-    // The engine reads three optional switches from process.env (outline heading model); a browser has no `process`, so they are fixed as unset.
-    define: {
-      'process.env.PDFMANAGER_BODY_MODEL': 'undefined',
-      'process.env.PDFMANAGER_BODY_SKIP': 'undefined',
-      'process.env.PDFMANAGER_BODY_DEBUG': 'undefined',
-    },
     resolve: {
       alias: {
         '@': import.meta.dirname,

@@ -16,6 +16,7 @@ import { writeDocx } from '../../../engine/docx/writer';
 import { checkFillable } from '../../../engine/fielddetect/verify';
 import { makeFillable } from '../../../engine/fielddetect/fillable';
 import { ocrPageFull, ocrPagesFull } from '../../../engine/ocr/pipeline';
+import { buildTablesRecord } from '../../../engine/data/builders';
 import { SCHEMAS, toJson } from '../../../engine/data/outputs';
 import { validateJson } from '../../../engine/data/validate';
 import { buildReflow, renderText } from '../../../engine/reflow';
@@ -34,6 +35,7 @@ import { extractTables } from '../../../engine/tables/extract';
 import { newOcrService, openPdf, platform, sha256, kb, withOcr, optNum } from './shared';
 import { structureOf } from './structure';
 import { KIND_OPTION, previewKind } from './kind';
+import { PIPELINE_TOOL } from './pipeline';
 import { NEW_TOOLS, DATA_TOOLS, ocrOptionsFrom, readLaid } from './more';
 import { parsePages, raceAbort, stemOf, throwIfCancelled, CancelledError, type ToolContext, type ToolFile, type ToolOptions, type ToolResult } from './types';
 
@@ -152,17 +154,8 @@ export async function runTables(files: InputFile[], options: ToolOptions, ctx: T
     throwIfCancelled(ctx.signal);
     const stem = stemOf(file.name);
     const out: ToolFile[] = result.tables.map((t, i) => ({ name: `${stem}.table-${i + 1}.csv`, data: tableToCsv(t), mime: 'text/csv;charset=utf-8' }));
-    const round = (n: number) => Math.round(n * 10) / 10;
-    const json = {
-      recordType: 'pdfmanager.tables', schemaVersion: 1, file: file.name,
-      pageInfo: result.pages.map(p => ({ page: p.page, source: p.source, isScan: p.isScan, words: p.wordCount, tables: p.tableCount })),
-      tables: result.tables.map((t, i) => ({
-        id: `t${i + 1}`, page: t.page, pages: t.pages, box: { x: round(t.box.x), y: round(t.box.y), w: round(t.box.w), h: round(t.box.h) }, ...(t.title ? { title: t.title } : {}),
-        columnCount: t.columnCount, headerRows: t.headerRows, header: t.header,
-        rows: t.rows.map(r => r.map(c => ({ text: c.text, kind: c.kind, ...(c.value !== undefined ? { value: c.value } : {}), ...(c.unit ? { unit: c.unit } : {}), ...(c.raw !== undefined ? { raw: c.raw } : {}) }))),
-        continued: t.continued, numericShare: t.numericShare, ...(t.ruled ? { ruled: true } : {}), ...(t.records ? { records: true } : {}),
-      })),
-    };
+    const built = buildTablesRecord(result);
+    const json = { recordType: 'pdfmanager.tables', schemaVersion: 1, file: file.name, ...built.json };
     const errors = validateJson(SCHEMAS['pdfmanager.tables'], json);
     out.unshift({ name: `${stem}.tables.json`, data: toJson(json), mime: 'application/json' });
     const first = result.tables[0];
@@ -589,6 +582,7 @@ export const TOOLS: ToolDef[] = [
     ],
     action: 'Run the batch', run: runBatch,
   },
+  PIPELINE_TOOL,
   NEW_TOOLS.archive,
 ];
 void previewKind;
