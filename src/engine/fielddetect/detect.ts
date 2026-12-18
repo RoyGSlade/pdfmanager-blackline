@@ -553,6 +553,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     for (const w of words) {
       if (!/^(MM|DD|YYYY)$/.test(w.text) || w.box.w < 8) continue;
       const cy = w.box.y + w.box.h / 2;
+      // Part of a sentence ("Date of birth (MM DD YYYY)"), not a placeholder printed in an entry box.
+      if (P('caption') && textWords.some(o => o !== w && !/^(MM|DD|YYYY)$/.test(o.text) && /\p{L}{3,}/u.test(o.text) && Math.abs(o.box.y + o.box.h / 2 - cy) < 5 && ((right(o.box) <= w.box.x + 1 && w.box.x - right(o.box) < 10) || (o.box.x >= right(w.box) - 1 && o.box.x - right(w.box) < 10)))) continue;
       // A caption printed under (or beside) the boxes is not inside an entry cell.
       if (P('caption') && vec.rules.some(r => r.dir === 'h' && r.to - r.from <= 120 && r.at >= w.box.y - 7 && r.at <= w.box.y + 1 && Math.min(r.to, right(w.box)) - Math.max(r.from, w.box.x) >= 0.5 * w.box.w)) continue;
       const h = Math.max(10, w.box.h);
@@ -692,7 +694,7 @@ function gridEntryLines(out: DetectedField[], empties: Set<DetectedField>): void
 function mergeSlashDates(out: DetectedField[], words: Word[]): void {
   const slashes = words.filter(w => /^[/\u2013-]$/.test(w.text));
   if (!slashes.length) return;
-  const parts = out.filter(f => f.kind === 'text' && f.source !== 'blank' && f.box.w <= 80 && f.box.h <= 20).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const parts = out.filter(f => ((f.kind === 'text' && f.source !== 'blank') || (f.kind === 'checkbox' && f.source === 'tick' && f.box.w >= 13)) && f.box.w <= 80 && f.box.h <= 20).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   const used = new Set<DetectedField>();
   for (const a of parts) {
     if (used.has(a)) continue;
@@ -708,7 +710,7 @@ function mergeSlashDates(out: DetectedField[], words: Word[]): void {
     chain.forEach(c => used.add(c));
     const x0 = Math.min(...chain.map(c => c.box.x)), x1 = Math.max(...chain.map(c => right(c.box)));
     const y0 = Math.min(...chain.map(c => c.box.y)), y1 = Math.max(...chain.map(c => bottom(c.box)));
-    out.splice(out.indexOf(chain[0]), 1, { ...chain[0], box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, confidence: 0.85 });
+    out.splice(out.indexOf(chain[0]), 1, { ...chain[0], kind: 'text', source: chain[0].source === 'tick' ? 'cell' : chain[0].source, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, confidence: 0.85 });
     for (const c of chain.slice(1)) out.splice(out.indexOf(c), 1);
   }
 }

@@ -103,7 +103,8 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   if (frame) words = words.map(w => { const [x, y] = frame!.toLevel(w.box.x + w.box.w / 2, w.box.y + w.box.h / 2); return { ...w, box: { x: x - w.box.w / 2, y: y - w.box.h / 2, w: w.box.w, h: w.box.h } }; });
   if (linesFrom === 'raster') {
     // A big round letter of a heading ("o" in "Members") is not a rating circle: a ring inside a longer printed word is a letter.
-    rings = rings.filter(r => !words.some(w => /^\p{L}{4,}$/u.test(w.text) && r.w <= 0.6 * w.box.w && w.box.x < r.x + r.w / 2 && w.box.x + w.box.w > r.x + r.w / 2 && w.box.y < r.y + r.h / 2 && w.box.y + w.box.h > r.y + r.h / 2));
+    const inWord = (w: Word, r: Rect) => w.box.x < r.x + r.w / 2 && w.box.x + w.box.w > r.x + r.w / 2 && w.box.y < r.y + r.h / 2 && w.box.y + w.box.h > r.y + r.h / 2;
+    rings = rings.filter(r => !words.some(w => /^\p{L}{4,}$/u.test(w.text) && r.w <= 0.6 * w.box.w && inWord(w, r) && rings.filter(o => inWord(w, o)).length < 2));
     vec.rects.push(...rings);
     vec.rules = mergeRules([...vec.rules, ...rings.flatMap(ringRules)]);
     // OCR reads an empty tick box or circle as stray letters ("o", "oOo"); rings are found empty, so a word centred in one is noise.
