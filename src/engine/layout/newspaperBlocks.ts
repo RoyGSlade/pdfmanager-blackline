@@ -492,7 +492,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const heads = rowMerge(take(p => p.kind === 'display' || p.kind === 'head'), 2.2).sort((p, q) => p.y0 - q.y0);
   const stacks: Piece[] = [];
   for (const h of heads) {
-    const prev = stacks.find(s => ovX(s, h) >= 0.6 * Math.min(wOf(s), wOf(h)) && h.y0 - s.y1 <= bodyLine * 1.2 && h.y0 - s.y1 >= -2 && h.y1 - s.y0 <= bodyLine * 22 && !sepRules(s, h));
+    const prev = stacks.find(s => ovX(s, h) >= 0.6 * Math.min(wOf(s), wOf(h)) && h.y0 - s.y1 <= bodyLine * 2 && h.y0 - s.y1 >= -2 && h.y1 - s.y0 <= bodyLine * 22 && !sepRules(s, h));
     if (prev) { Object.assign(prev, { ...union(prev, h), lines: prev.lines + h.lines, h: Math.max(prev.h, h.h) }); } else stacks.push({ ...h });
   }
   function sepRules(a: R, b: R): boolean { return sep(a, b); }
