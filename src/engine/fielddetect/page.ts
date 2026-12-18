@@ -70,6 +70,8 @@ export async function detectPage(platform: Platform, page: PDFPageProxy, pageNum
   }
   // A tilted scan is read in its levelled frame; the words move with it.
   if (frame) words = words.map(w => { const [x, y] = frame!.toLevel(w.box.x + w.box.w / 2, w.box.y + w.box.h / 2); return { ...w, box: { x: x - w.box.w / 2, y: y - w.box.h / 2, w: w.box.w, h: w.box.h } }; });
+  // OCR reads empty tick boxes and circles as stray letters; a mark inside a ring is the ring's own ink.
+  if (linesFrom === 'raster') words = words.filter(w => !vec.rects.some(r => r.stroked && r.w <= 30 && w.box.w <= r.w * 1.4 && w.box.h <= r.h * 1.4 && w.box.x + w.box.w / 2 > r.x && w.box.x + w.box.w / 2 < r.x + r.w && w.box.y + w.box.h / 2 > r.y && w.box.y + w.box.h / 2 < r.y + r.h));
   const fields = detectFields(vec, words, pageNumber, options);
   if (frame) for (const f of fields) { f.box = boxToPage(frame, f.box); if (f.cell) f.cell = boxToPage(frame, f.cell); }
   for (const f of fields) f.pdfRect = toPdfRect(page, f.box);
