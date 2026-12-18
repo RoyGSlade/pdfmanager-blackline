@@ -428,8 +428,9 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
       // Or it belongs to a table: other empty cells line up with it in a row or a column.
       const sameCol = larger.filter(o => o !== f && Math.abs(o.box.x - b.x) < 1.5 && Math.abs(o.box.w - b.w) < 1.5).length;
       const sameRow = larger.filter(o => o !== f && Math.abs(o.box.y - b.y) < 1.5 && Math.abs(o.box.h - b.h) < 1.5).length;
-      if (!left.length && !above && sameCol < 1 && sameRow < 1) continue;
-      // A frame the width of the page that nothing is printed over or beside is a drawn answer box.
+      // A drawn frame with walls on both sides that is big enough to write in is an answer area even with no printed label.
+      const framed = plain && sideReal(b, 'l') && sideReal(b, 'r') && b.h >= 28 && b.w >= 100;
+      if (!left.length && !above && sameCol < 1 && sameRow < 1 && !framed) continue;
     }
     // A tall column beside (or holding) a stack of "$" / numbered-line marks: one slot per line.
     if (b.h > 28 && b.w < 200) {
@@ -475,10 +476,20 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   }
 
   // 3. Write-on lines with empty space above and no cell around them.
+  const slashes = words.filter(w => /^[/\u2013-]$/.test(w.text));
   for (const r of vec.rules) {
     // Heavy or very long rules are headings and section dividers, not write-on lines.
     if (stackRules.has(r)) continue;
-    if (r.dir !== 'h' || r.to - r.from < 30 || (!writeOn.has(r) && (r.to - r.from > vec.width * 0.92 || r.to - r.from > contentW * 0.8)) || r.width >= 1) continue;
+    if (r.dir !== 'h' || r.width >= 1) continue;
+    const len = r.to - r.from;
+    // A short piece with a slash right beside it is one part of a written date.
+    const slashBeside = plain && len >= 14 && slashes.some(sl => Math.abs(sl.box.y + sl.box.h / 2 - r.at + 5) < 8 && ((sl.box.x >= r.to - 1 && sl.box.x <= r.to + 14) || (right(sl.box) <= r.from + 1 && right(sl.box) >= r.from - 14)));
+    if (len < 30 && !slashBeside) continue;
+    // A thin rule that is the top edge of a drawn box (a heading bar) is part of that box, not a line to write on.
+    if (plain && vec.rects.some(o => (o.stroked || o.fill) && o.y > r.at - 1.5 && o.y < r.at + 1.5 && Math.min(o.x + o.w, r.to) - Math.max(o.x, r.from) > 0.5 * len)) continue;
+    // Long rules are headings and dividers, unless a sentence just above asks for an answer on it and nothing is printed below.
+    const promptLine = plain && len >= 30 && sentenceAbove(r, textWords);
+    if (!writeOn.has(r) && !promptLine && (len > vec.width * 0.92 || len > contentW * 0.8)) continue;
     let slotH = 13;
     if (plain) {
       const below = textWords.filter(w => w.box.y >= r.at - 0.5 && w.box.y <= r.at + 14 && w.box.x < r.to && right(w.box) > r.from);
@@ -577,6 +588,17 @@ function stackRows(out: DetectedField[], empties: Set<DetectedField>, larger: Fa
   }
 }
 
+/** True when a sentence (five words or more) ends just above the rule and nothing is printed just under it. */
+function sentenceAbove(r: Rule, textWords: Word[]): boolean {
+  const near = (w: Word) => w.box.x < r.to && w.box.x + w.box.w > r.from;
+  if (textWords.some(w => near(w) && w.box.y >= r.at - 0.5 && w.box.y <= r.at + 12)) return false;
+  const above = textWords.filter(w => near(w) && bottom(w.box) <= r.at - 2 && bottom(w.box) >= r.at - 26);
+  if (!above.length) return false;
+  const lowest = Math.max(...above.map(w => bottom(w.box)));
+  const row = above.filter(w => bottom(w.box) >= lowest - 3);
+  return row.length >= 3 && above.length >= 5;
+}
+
 /** Open-ended ruled lines stacked at an even spacing with nothing printed between them: one writing area each. */
 function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field: DetectedField; rules: Rule[] }[] {
   const thin = vec.rules.filter(r => r.dir === 'h' && r.width < 1 && r.to - r.from >= 40).sort((a, b) => a.at - b.at);
@@ -598,6 +620,8 @@ function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field
     const first = chain[0], lastR = chain[chain.length - 1];
     const x0 = Math.min(...chain.map(r => r.from)), x1 = Math.max(...chain.map(r => r.to));
     if (textWords.some(w => w.box.x + w.box.w / 2 > x0 && w.box.x + w.box.w / 2 < x1 && w.box.y + w.box.h / 2 > first.at + 0.5 && w.box.y + w.box.h / 2 < lastR.at - 0.5)) continue;
+    // A printed label on the same row, before or after a line, makes it a row of a form, not a writing area.
+    if (chain.some(r => textWords.some(w => bottom(w.box) >= r.at - 3 && bottom(w.box) <= r.at + 5 && w.box.y + w.box.h / 2 < r.at && ((right(w.box) <= r.from + 3 && right(w.box) >= r.from - 90) || (w.box.x >= r.to - 3 && w.box.x <= r.to + 90))))) continue;
     chain.forEach(r => used.add(r));
     const top = first.at - 15, bot = lastR.at + 1;
     res.push({ field: { kind: 'text', page, box: { x: x0, y: top, w: x1 - x0, h: bot - top }, name: '', label: '', multiline: true, source: 'underline', confidence: 0.7 }, rules: chain });
