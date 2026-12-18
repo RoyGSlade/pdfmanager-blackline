@@ -55,7 +55,32 @@ Remaining false fields (283) are mostly: archive.org scans where the raster rule
 Generated fixtures (src/engine/fielddetect/__tests__/notform.test.ts, 7 tests): research-paper page (prose and a plot frame) 10+ fields -> 0; grid of numbers -> 0; underline-only page 6 -> 6 (equal to guard off); underlines plus a captioned table equal to guard off; instruction page with two captioned lines 2 -> 2; numbered worksheet lines kept; an off-page slot dropped.
 
 ### Status of the heuristic
-No true field is lost on the 20 forms, so the guard ships ON (the task's condition for OFF is not met). Round 5 and 6 rules say a heuristic fitted on a few files stays OFF until a non-builder checks it on held-out files: the thresholds (14 lines, 40%, 60%, 10%) were chosen from reading one NASA paper and the fixtures, then checked on the forms, not tuned on the forms. The orchestrator can flip the default in `detectFields` (`opts.notFormGuard === false`) if a held-out check is wanted first.
+(Superseded by the 6b section: the guard now ships OFF.) No true field is lost on the 20 forms, so the guard ships ON (the task's condition for OFF is not met). Round 5 and 6 rules say a heuristic fitted on a few files stays OFF until a non-builder checks it on held-out files: the thresholds (14 lines, 40%, 60%, 10%) were chosen from reading one NASA paper and the fixtures, then checked on the forms, not tuned on the forms. The orchestrator can flip the default in `detectFields` (`opts.notFormGuard === false`) if a held-out check is wanted first.
+
+## Review round 6b fixes (independent checker, branch wp/chk-clean6)
+
+### clean
+1. Text layer (data loss): a rewritten page lost its hidden OCR text. Now a page that carries text keeps it: the new image is drawn first, the page's own content follows unchanged (its hidden text stays in place) and the old image name points to an empty mask. This path never rotates. A skewed page with a text layer is left as is and the output says why (rotating would misplace the text). Tests (cleanAuto.test.ts, generated scan with a render-mode-3 text layer): oversized-JPEG path, speckle path, forced rewrite keep the text and the picture; skew path is skipped with the note, text untouched.
+2. A speckle-only rewrite is kept only if the new page is not bigger than the old image. Portsmouth newspaper pages (the checker's growth cases) now report "despeckling would grow the page" and stay untouched; sizes x0.982, x0.981, x0.981 (were 1.037, 1.010, 1.003).
+3. Speckle threshold rule: 0.023% of pixels = the midpoint of the gap between the worst clean page and the mildest speckled page the checker measured (clean 0.000-0.017%, speckled 0.029-0.097%). Stated in a comment on `SPECKLE_FRACTION`; a test checks a clean text page is under 0.017%. The no-growth rule covers pages near the line. The 0.75 size ratio is still only exercised by RES-06 and synthetic scans (0.65, 0.32 by the checker).
+4. The one-line output now lists each rewritten page with its reasons and each skipped page with its note.
+
+### not-a-form guard
+Default OFF (`notFormGuard: true` enables it); only the off-page slot drop stays on. A caption of any length beside a rule, leader or comb now counts as a cue (the release-form layout that wiped all fields). Test added for that and for the default. It stays off until a later independent re-check.
+
+### Re-run (after = this branch; before = round5-full / earlier in this note)
+| Goal | before (round5-full) | after |
+|---|---|---|
+| RES-06 | 3 | 5 (0.974087) |
+| MAN-05 | 4 (0.923049) | 4 (0.923049) |
+| NEWS-01 | 3 (cer 0.0704) | 3 (cer 0.070361) |
+| FORM-01 | 3 (F1 0.687474) | 3 (F1 0.687474; guard off, identical to before) |
+| FORM-02 | 5 | 5 (1.0) |
+| FORM-04 | 5 | 5 |
+typecheck and test:unit pass (701 tests); browser tests (vite on 4391, playwright --workers 2): 45 passed; server stopped by PID.
+
+### Lesson
+Any rewrite of a page must check what else the page carries (text layer, size, links); my checks looked at SSIM and size ratio only.
 
 ## Round questions
 - Why was the fix needed? (1) The scored default of `clean` never looked at what a bloated scan needs, so the case read it as a tool that does nothing; (2) field detection wrote 121 fake fields onto plots and tables of a research paper, because only line geometry was used and nothing asked whether the page had any caption for an entry area.
