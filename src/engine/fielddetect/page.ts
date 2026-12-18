@@ -1,12 +1,13 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { Word } from '../doc/model';
+import type { PageVectors, Rect } from './vector';
 import { createOcrService, type OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
 import type { Platform } from '../platform/types';
 import { detectFields, type DetectedField, type DetectOptions } from './detect';
-import { looksScanned, rasterRules } from './raster';
-import { extractVectors } from './vector';
-import { mergeRules } from './vector';
+import { looksScanned, rasterStructure, ringRules } from './raster';
+import type { LevelFrame } from './rasterstruct';
+import { extractVectors, mergeRules } from './vector';
 
 export interface PageDetection {
   /** 1-based page number. */
@@ -37,12 +38,54 @@ export function toPdfRect(page: PDFPageProxy, box: { x: number; y: number; w: nu
   return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
 }
 
-/** Finds the slots on one page. Works from the page's drawing and text only. */
-export async function detectPage(platform: Platform, page: PDFPageProxy, pageNumber: number, options: DetectPageOptions = {}): Promise<PageDetection> {
+/**
+ * OCR reads ruled lines and comb walls as letters ("|", "l", "HENNE"). A word a ruled line runs through, or a bare
+ * line-like mark lying on a rule, is the rule's own ink, not printed text.
+ */
+export function dropRuleNoise(words: Word[], vec: PageVectors): Word[] {
+  return words.filter(w => {
+    const b = w.box;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const crossed = vec.rules.some(r => r.dir === 'v'
+      ? r.at > b.x + 1.5 && r.at < b.x + b.w - 1.5 && r.from < cy && r.to > cy && r.to - r.from >= 6
+      : Math.abs(r.at - cy) < b.h * 0.2 && r.from < cx && r.to > cx && r.to - r.from >= 12 && b.w >= 8);
+    if (crossed) return false;
+    const mark = /^[|\[\]()_.\-!lI1/\\]{1,4}$/.test(w.text);
+    return !(mark && vec.rules.some(r => (r.dir === 'v' ? Math.abs(r.at - cx) <= 3 && r.from - 2 <= cy && r.to + 2 >= cy : Math.abs(r.at - cy) <= 3 && r.from - 2 <= cx && r.to + 2 >= cx)));
+  });
+}
+
+/** A box found in the levelled frame, as the axis-aligned bounds of its corners in the stored scan. */
+function boxToPage(frame: LevelFrame, b: { x: number; y: number; w: number; h: number }) {
+  const pts = [frame.toPage(b.x, b.y), frame.toPage(b.x + b.w, b.y), frame.toPage(b.x, b.y + b.h), frame.toPage(b.x + b.w, b.y + b.h)];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+export interface PageRead {
+  vec: PageVectors;
+  words: Word[];
+  linesFrom: PageDetection['lines'];
+  wordsFrom: PageDetection['words'];
+  /** Set when the scan was tilted: `vec` and `words` are in the levelled frame. */
+  frame?: LevelFrame;
+}
+
+/** Reads what a page shows: its lines and boxes (from the drawing, or from the pixels of a scan) and its words. */
+export async function readPage(platform: Platform, page: PDFPageProxy, options: DetectPageOptions = {}): Promise<PageRead> {
   const vec = await extractVectors(page);
   let linesFrom: PageDetection['lines'] = 'vector';
+  let frame: LevelFrame | undefined;
+  let rings: Rect[] = [];
+  let slashes: { x: number; y: number; w: number; h: number }[] = [];
   if (looksScanned(vec)) {
-    vec.rules = mergeRules([...vec.rules, ...(await rasterRules(platform, page))]);
+    const st = await rasterStructure(platform, page);
+    vec.rules = mergeRules([...vec.rules, ...st.rules]);
+    rings = st.rings;
+    slashes = st.slashes;
+    vec.shade = st.shade;
+    frame = st.frame.angle === 0 ? undefined : st.frame;
     linesFrom = 'raster';
   }
   let words: Word[] = await extractTextLayerWords(page);
@@ -56,7 +99,59 @@ export async function detectPage(platform: Platform, page: PDFPageProxy, pageNum
       if (!options.ocrService) await service.close();
     }
   }
+  // A tilted scan is read in its levelled frame; the words move with it.
+  if (frame) words = words.map(w => { const [x, y] = frame!.toLevel(w.box.x + w.box.w / 2, w.box.y + w.box.h / 2); return { ...w, box: { x: x - w.box.w / 2, y: y - w.box.h / 2, w: w.box.w, h: w.box.h } }; });
+  if (linesFrom === 'raster') {
+    // A big round letter of a heading ("o" in "Members") is not a rating circle: a ring inside a longer printed word is a letter.
+    const inWord = (w: Word, r: Rect) => w.box.x < r.x + r.w / 2 && w.box.x + w.box.w > r.x + r.w / 2 && w.box.y < r.y + r.h / 2 && w.box.y + w.box.h > r.y + r.h / 2;
+    rings = rings.filter(r => !words.some(w => /^\p{L}{4,}$/u.test(w.text) && r.w <= 0.6 * w.box.w && inWord(w, r) && rings.filter(o => inWord(w, o)).length < 2));
+    vec.rects.push(...rings);
+    vec.rules = mergeRules([...vec.rules, ...rings.flatMap(ringRules)]);
+    // OCR reads an empty tick box or circle as stray letters ("o", "oOo"); rings are found empty, so a word centred in one is noise.
+    words = words.filter(w => !rings.some(r => w.box.x + w.box.w / 2 > r.x - 2 && w.box.x + w.box.w / 2 < r.x + r.w + 2 && w.box.y + w.box.h / 2 > r.y - 2 && w.box.y + w.box.h / 2 < r.y + r.h + 2));
+    // Slashes read from the ink (OCR often drops them) stand in as words, so written dates can be found.
+    words = [...words.filter(w => !slashes.some(sl => Math.abs(w.box.x + w.box.w / 2 - sl.x - sl.w / 2) < 4 && Math.abs(w.box.y + w.box.h / 2 - sl.y - sl.h / 2) < 5)), ...slashes.map(sl => ({ text: '/', box: { x: sl.x, y: sl.y, w: sl.w, h: sl.h }, confidence: 60, baseline: sl.y + sl.h, source: 'ocr' as const }))];
+  }
+  if (linesFrom === 'raster') words = dropRuleNoise(words, vec);
+  return { vec, words, linesFrom, wordsFrom, frame };
+}
+
+/**
+ * Bounds of tilted slots can overlap their neighbours (a stacked pair of long lines). Trim each overlapping pair back
+ * to the middle of the shared strip, along the axis where they overlap least, so no two widgets touch.
+ */
+export function separateBoxes(fields: DetectedField[]): void {
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (let i = 0; i < fields.length; i++) for (let j = i + 1; j < fields.length; j++) {
+      const a = fields[i].box, b = fields[j].box;
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox <= 0.1 || oy <= 0.1) continue;
+      changed = true;
+      const gap = 0.15;
+      if (oy <= ox) {
+        const [up, down] = a.y <= b.y ? [a, b] : [b, a];
+        const mid = (Math.max(up.y, down.y) + Math.min(up.y + up.h, down.y + down.h)) / 2;
+        up.h = Math.max(1, mid - gap - up.y); const bottom = down.y + down.h; down.y = mid + gap; down.h = Math.max(1, bottom - down.y);
+      } else {
+        const [l, r] = a.x <= b.x ? [a, b] : [b, a];
+        const mid = (Math.max(l.x, r.x) + Math.min(l.x + l.w, r.x + r.w)) / 2;
+        l.w = Math.max(1, mid - gap - l.x); const right = r.x + r.w; r.x = mid + gap; r.w = Math.max(1, right - r.x);
+      }
+    }
+    if (!changed) break;
+  }
+}
+
+/** Finds the slots on one page. Works from the page's drawing and text only. */
+export async function detectPage(platform: Platform, page: PDFPageProxy, pageNumber: number, options: DetectPageOptions = {}): Promise<PageDetection> {
+  const { vec, words, linesFrom, wordsFrom, frame } = await readPage(platform, page, options);
   const fields = detectFields(vec, words, pageNumber, options);
+  if (frame) {
+    for (const f of fields) { f.box = boxToPage(frame, f.box); if (f.cell) f.cell = boxToPage(frame, f.cell); }
+    separateBoxes(fields);
+  }
   for (const f of fields) f.pdfRect = toPdfRect(page, f.box);
   return { page: pageNumber, width: vec.width, height: vec.height, lines: linesFrom, words: wordsFrom, fields };
 }

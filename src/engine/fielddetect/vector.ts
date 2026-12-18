@@ -46,6 +46,8 @@ export interface PageVectors {
   whites: Rect[];
   /** Number of image paint operations (a scanned page has images and almost no rules). */
   images: number;
+  /** Scans only: brightness of the inkless part of a box relative to the paper (255 = paper white). */
+  shade?: (b: { x: number; y: number; w: number; h: number }) => number;
 }
 
 type M = [number, number, number, number, number, number];
@@ -133,7 +135,19 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
     }
     if (!axisAligned(ctm)) return;
     for (const sub of subs) {
-      if ((sub as { curved?: boolean }).curved) continue;
+      if ((sub as { curved?: boolean }).curved) {
+        // A small closed curve (a rating circle or a rounded tick box) stands in for its bounding square.
+        if (strokeVisible && sub.pts.length >= 4) {
+          const cx = sub.pts.map(c => c[0]), cy = sub.pts.map(c => c[1]);
+          const x = Math.min(...cx), y = Math.min(...cy), w = Math.max(...cx) - x, h = Math.max(...cy) - y;
+          if (w >= 5 && w <= 30 && h >= 5 && h <= 30 && w / h > 0.7 && w / h < 1.45) {
+            rects.push({ x, y, w, h, stroked: true, fill: undefined, lineWidth, inXObject: xobjectDepth > 0 });
+            addRule('h', y, x, x + w, lineWidth); addRule('h', y + h, x, x + w, lineWidth);
+            addRule('v', x, y, y + h, lineWidth); addRule('v', x + w, y, y + h, lineWidth);
+          }
+        }
+        continue;
+      }
       const p = sub.pts;
       if (p.length < 2) continue;
       const first = p[0];

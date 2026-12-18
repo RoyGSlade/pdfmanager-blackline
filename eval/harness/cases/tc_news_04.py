@@ -4,6 +4,7 @@ from ..core import Failed
 from pathlib import Path
 
 GOAL, TC = "NEWS-04", "TC-NEWS-04"
+MIN_SUPPORT = 5
 ALIAS = {"advertisement": "ad", "ads": "ad", "page_number": "pagenumber", "title": "headline", "heading": "headline",
          "paragraph": "body", "text": "body", "article": "body", "image": "figure", "photo": "figure", "illustration": "figure"}
 
@@ -60,5 +61,17 @@ def run(ctx):
                 n_gt += len(t)
     gtlabels = [k for k, v in per.items() if v[0] + v[2] > 0]
     f1s = {k: M.prf(*per[k])[2] for k in gtlabels}
-    ctx.note("F1 by label " + ", ".join(f"{k}={v:.2f}" for k, v in sorted(f1s.items())))
-    return ctx.finish("block_f1", R.mean(list(f1s.values())), {"labels": len(gtlabels)}, n=n_gt)
+    support = {k: per[k][0] + per[k][2] for k in gtlabels}          # boxes of that label in the key
+    # Ruling (Fable, 2026-12-18, made before any score on the added pages was seen): the official metric is
+    # macro F1 over labels with at least MIN_SUPPORT boxes in the key; full macro and support-weighted F1 are reported beside it.
+    min_sup = int(ctx.bands.get(GOAL, {}).get("min_label_support", MIN_SUPPORT))
+    scored = [k for k in gtlabels if support[k] >= min_sup] or gtlabels
+    macro_all = R.mean(list(f1s.values()))
+    total = sum(support.values())
+    weighted = sum(f1s[k] * support[k] for k in gtlabels) / total if total else 0.0
+    ctx.note("F1 by label " + ", ".join(f"{k}={v:.2f}(n={support[k]})" for k, v in sorted(f1s.items())))
+    ctx.note(f"official: macro over {len(scored)} label(s) with >= {min_sup} boxes; "
+             f"all-label macro {macro_all:.3f}, support-weighted {weighted:.3f}")
+    return ctx.finish("block_f1", R.mean([f1s[k] for k in scored]),
+                      {"labels": len(gtlabels), "labels_scored": len(scored), "min_label_support": min_sup,
+                       "block_f1_all_labels": round(macro_all, 6), "block_f1_weighted": round(weighted, 6)}, n=n_gt)
