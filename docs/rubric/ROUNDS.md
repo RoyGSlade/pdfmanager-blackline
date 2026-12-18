@@ -301,3 +301,17 @@ Next attempt a large step better: the gate (gate.sh) and the text-survival cap n
 round 7 should go where the points are: newspapers (NEWS-04, NEWS-05, NEWS-02: 13 points
 available), MAN-03, RES-03, MISC-04, and FORM-01 field detection on surveys and prompts.
 To reach 95% (409) needs 60 more points, so round 7 has to lift the newspaper goals, not polish.
+
+## Round 7: NEWS-04 newspaper blocks, stopped (2026-12-18)
+
+- The NEWS-04 key grew from one page to seven (six added pages, 311 blocks, second-read: 214 agreed, 96 fixed, 1 added).
+  Official metric since 2026-12-18: macro F1 over labels with at least 5 key boxes (ruling made before any new-page score was seen).
+- The builder's first image segmenter scored 0.623 on page 1, the only page then in the key, which it had tuned on. That number does not count.
+- After a rework (all pixel constants relative to letter height or page width), on the 7-page aggregate, seen only as an aggregate:
+  word path 0.069, image path 0.170 (all-label 0.126, weighted 0.203). Page 1 alone: 0.646. All are band 1; band 2 starts at 0.30.
+- Ruling (Fable): the stop rule applies. The image path ships as the default (`--blocks image`) for the layout manifest only, because it
+  beats the word path on unseen pages and changes no score; reflow (NEWS-03) keeps the word path. No more NEWS-04 work this round.
+- What was learned: a one-page key cannot tell fitting from progress; the 0.64 on page 1 against 0.17 on unseen pages is the size
+  of the fit. Known failures on unseen pages: false column walls, large ad boxes swallowing text columns, hollow or letter-spaced
+  mastheads not joined. Next time: grow the key to several pages BEFORE building, and tune on generated layouts.
+- Harness fix in the same round: two key entries from one file (page 1 and page 3) collided on one output name; the tag now includes the pages.
