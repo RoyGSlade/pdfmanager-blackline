@@ -7,7 +7,8 @@ const word = (text: string, x: number, y: number, w: number, hh = 9): Word => ({
 const h = (at: number, from: number, to: number): Rule => ({ dir: 'h', at, from, to, width: 0.6 });
 const v = (at: number, from: number, to: number): Rule => ({ dir: 'v', at, from, to, width: 0.6 });
 const page = (rules: Rule[]): PageVectors => ({ width: 612, height: 792, rules, rects: [], whites: [], images: 0 });
-const slots = (vec: PageVectors, words: Word[], on = true) => detectFields(vec, words, 1, { writeOnLines: on });
+// notFormGuard off: these tests are about table edges; the uncaptioned fixture grids would otherwise be (rightly) read as not a form.
+const slots = (vec: PageVectors, words: Word[], on = true) => detectFields(vec, words, 1, { writeOnLines: on, notFormGuard: false });
 
 /** n labelled write-on lines, 36 pt apart, from x0 to x1. */
 function underlines(n: number, x0: number, x1: number, top = 100): { rules: Rule[]; words: Word[] } {
