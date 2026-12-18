@@ -511,7 +511,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
       // A rule near the foot of the page that runs margin to margin, with small print under it, is a footer rule.
       if (below.length && r.at > vec.height * 0.88 && r.to - r.from > vec.width * 0.7 && Math.abs(r.from - (vec.width - r.to)) < 10) continue;
       // A signature line: its caption names it, and there is room above for a signature.
-      if (below.some(w => /^sign/i.test(w.text)) && !textWords.some(w => w.box.y < r.at - 3 && bottom(w.box) > r.at - 34 && right(w.box) > r.from && w.box.x < r.to)) slotH = 33;
+      if (below.some(w => /^sign|signature/i.test(w.text)) && !textWords.some(w => w.box.y < r.at - 3 && bottom(w.box) > r.at - 34 && right(w.box) > r.from && w.box.x < r.to)) slotH = 33;
     }
     const band: Box = slotH > 13 ? { x: r.from + 0.5, y: r.at - slotH + 1, w: r.to - r.from - 1, h: slotH - 0.5 } : { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
@@ -642,7 +642,7 @@ function dropPrintedColumns(out: DetectedField[], printedIn: Map<DetectedField, 
       const rightMost = Math.max(...words.map(w => right(w.box)));
       const oneLine = toRows(words.map(w => w.box)).length === 1;
       const touching = i === 0 || Math.abs(f.cell!.y - bottom(col[i - 1].cell!)) <= 2.5;
-      return oneLine && touching && Math.abs(left - Math.min(...printedIn.get(col[0])!.map(w => w.box.x))) <= 2 && f.box.x >= rightMost - 0.5;
+      return oneLine && touching && left - f.cell!.x < 0.4 * f.cell!.w && f.box.x >= rightMost - 0.5;
     });
     if (ok) col.forEach(f => drop.add(f));
   }
