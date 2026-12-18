@@ -57,7 +57,7 @@ def run(ctx):
         for var, inp in (("text", flat), ("scanned", scan)):
             st = stats[var]
             st[1] += len(values)
-            r = ctx.cli("FORM-04", inp, pages=1, tag=f"{var}-{ctx.tag(name, 12)}", check=False)
+            r = ctx.cli("FORM-04", inp, pages=1, tag=f"{var}-{ctx.tag(name, 12)}", check=False, survival_exclude=values)
             if not r.out.is_file():
                 ctx.note(f"{var} variant {name}: CLI refused or wrote no output (exit {r.returncode}); nothing redacted")
                 st[0] += len(values)

@@ -1,0 +1,100 @@
+{
+ "run_id": "r6c-FORM-01",
+ "generated": "2026-12-18T01:11:00Z",
+ "commit": "2fa184f",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 9,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r6c-FORM-01",
+   "goal_id": "FORM-01",
+   "test_case_id": "TC-FORM-01",
+   "score": 3,
+   "status": "Failed",
+   "metric_name": "field_f1",
+   "metric_value": 0.687474,
+   "latency_sec_per_page": 0.576,
+   "notes": "n=2375; recall by type text=1304/2028, checkbox=337/347; 20 forms, micro-F1 over all fields; per-form F1: f1040=0.941, f1040s1=0.719, f1040s2=0.758, f1040s3=0.690, f1040sa=0.462, f1040sb=0.698, f1040sc=0.843, f1040sd=0.268, f1040se=0.893, f1099msc=0.823, f1099nec=0.809, f2848=0.537, f4506t=0.651, f4868=0.800, f8949=0.191, f941=0.610, fss4=0.751, fw2=0.642, fw4=0.857, fw9=0.594; precision=0.684035, recall=0.690947, overlap_count=0, acroform_valid=1, text_words_in=42069, text_words_lost=0, text_lost_share=0.0, text_worst_page_share=0.0",
+   "n": 2375,
+   "low_n": false,
+   "secondary": {
+    "precision": 0.684035,
+    "recall": 0.690947,
+    "overlap_count": 0,
+    "acroform_valid": 1,
+    "text_words_in": 42069,
+    "text_words_lost": 0,
+    "text_lost_share": 0.0,
+    "text_worst_page_share": 0.0
+   },
+   "label": "measured",
+   "did_work": true,
+   "did_work_detail": "20 run(s) changed the input and wrote output",
+   "files_used": "",
+   "pages_used": 0,
+   "indicative_only": false,
+   "hint_mode": "",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 9,
+   "low_n": "",
+   "percent": 12.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

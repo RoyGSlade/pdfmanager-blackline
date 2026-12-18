@@ -1,0 +1,104 @@
+{
+ "run_id": "r6c-RES-06",
+ "generated": "2026-12-18T01:31:47Z",
+ "commit": "2fa184f",
+ "corpus": "/home/donaven/Desktop/pdfmanager-data/corpus-full",
+ "total": 4,
+ "max": 430,
+ "label": "measured",
+ "records": [
+  {
+   "run_id": "r6c-RES-06",
+   "goal_id": "RES-06",
+   "test_case_id": "TC-RES-06",
+   "score": 2,
+   "status": "Failed",
+   "metric_name": "figure_ssim",
+   "metric_value": 0.976372,
+   "latency_sec_per_page": 2.212,
+   "notes": "n=1/1 files, 9 pages; thin ground truth (7 items); cap size_ratio>0.8 -> max 3 (review round 2: output must be at most 0.8x the bytes of the bloated raster input); cap text_lost_share>0.02 -> max 2 (review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes); clipped_borders=0, charts=7, size_ratio=0.999779, unprocessed_input_ssim=0.962081, registration_skew_deg=0.000977, residual_skew_deg=0.82, passthrough_ssim=1.0, vector_untouched=1, text_words_in=1266, text_words_lost=308, text_lost_share=0.243286, text_worst_page_share=1.0",
+   "n": 7,
+   "low_n": false,
+   "secondary": {
+    "clipped_borders": 0,
+    "charts": 7,
+    "size_ratio": 0.999779,
+    "unprocessed_input_ssim": 0.962081,
+    "registration_skew_deg": 0.000977,
+    "residual_skew_deg": 0.82,
+    "passthrough_ssim": 1.0,
+    "vector_untouched": 1,
+    "text_words_in": 1266,
+    "text_words_lost": 308,
+    "text_lost_share": 0.243286,
+    "text_worst_page_share": 1.0
+   },
+   "label": "unverified",
+   "did_work": true,
+   "did_work_detail": "bloated input: output is 1.00x the input bytes, figure ssim 0.962 -> 0.976 vs the clean original",
+   "files_used": "1/1",
+   "pages_used": 9,
+   "indicative_only": false,
+   "hint_mode": "auto",
+   "hint_official": true
+  }
+ ],
+ "did_work_false_scored_4_or_5": [],
+ "rollup": [
+  {
+   "category": "newspapers",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "books",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "manuals_and_instructions",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "forms_and_printouts",
+   "goals": 6,
+   "total_weight": 15,
+   "max_points": 75,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  },
+  {
+   "category": "research_papers_and_tables",
+   "goals": 6,
+   "total_weight": 14,
+   "max_points": 70,
+   "weighted_score": 4,
+   "low_n": "",
+   "percent": 5.7
+  },
+  {
+   "category": "index_cards_and_misc",
+   "goals": 6,
+   "total_weight": 13,
+   "max_points": 65,
+   "weighted_score": 0,
+   "low_n": "",
+   "percent": 0.0
+  }
+ ],
+ "robustness": null
+}

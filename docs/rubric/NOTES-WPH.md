@@ -749,3 +749,74 @@ Named exceptions (none blocks shipping on):
 3. Manuals remain 1 of 8: old scanned manuals in prose are indistinguishable from books by page structure. Papers from sparse pages (cover, figure) and slide decks under 40 words per page fall to book. Both are what the old detector did, so nothing is lost; a title-words signal (product decision) is the next step.
 4. Kind-level "paper" is now returned for forms and indexes; anything later that keys on `kind === 'paper'` must remember that.
 Round questions. Why needed: the held-out table is the check the builder said was missing. Why not right first time: the tuning half had only 6 index and 10 form files, and the form/index line was fitted inside a 0.03 margin. Next step: treat these 41 as spent for tuning (new held-out files are needed for the next round); make numEnd that tolerates a separate page-number column, and use rule/frame counts for forms in the app's laid-out path too.
+
+## Review round 6c: text survival
+
+Why: an independent checker found that `clean` drops the hidden OCR text layer of every page it rewrites. No goal measured that, so the score could not see it. Fable ruled: every case that runs a page-rewriting command gets a text-survival check, and destroyed text caps the goal at 2.
+
+**What this changes, in one sentence: nothing about how any goal is measured; it only adds a cap for destroyed text** (no metric, threshold, ground truth, input or command changed; the new secondary numbers and one extra cap appear in the record).
+
+### The check (eval/harness/textsurvival.py)
+- Words (NFKC, lower case, letters and digits only) of the INPUT pdf are read with pypdfium2 (invisible OCR text included) and compared with the words of the OUTPUT. Loss is a multiset difference per page: a word that occurs 3 times in the input and twice in the output lost one. Extra output words and a different order cost nothing.
+- Page by page when input and output have the same page count; otherwise (split, pipeline, merge) one bag for the document. For a folder of outputs the best count of each word over the folder's PDFs and text/md/json/csv files is used.
+- Outside the changed regions: redaction targets are removed from the input's word sequence before comparing (`survival_exclude=` on `Ctx.cli`, used by MAN-06 with its terms and FORM-04 with its PII values); `regions=` (points, top-left origin) is available for any other tool.
+- If the input has no text (searchable inputs are stripped by the harness, scanned variants, NEWS-01's image crops) nothing is owed and the check is vacuous for that run; `text_words_in` shows how many words it was measured on.
+- Secondary results on every record that ran a page-rewriting command: `text_words_in`, `text_words_lost`, `text_lost_share`, `text_worst_page_share`. The cap line (`cap text_lost_share>0.02 -> max 2 (...)`) is written into the notes when it binds.
+- Cap: `text_lost_share > 0.02 -> max_score 2`, added to bands.json for NEWS-01, NEWS-02, NEWS-06, BOOK-05, BOOK-06, MAN-04, MAN-05, MAN-06, FORM-01, FORM-02, FORM-04, FORM-05, FORM-06, RES-04, RES-06, MISC-04, MISC-05 (every goal whose command is in `core.REWRITE_COMMANDS`; a test asserts the list). The share is pooled over all runs of the case (lost words / input words); the worst single page is recorded but does not cap on its own.
+- Hook: `Ctx.cli` measures every run of clean, compress, optimise, deskew, searchable, redact, flatten, repair, bookmarks, split, make-fillable, pipeline, archive whose input is a PDF and whose output is a PDF or a folder. No case had to be edited for that.
+- Fixtures: the corpus cases feed MAN-05 and RES-06 image-only degraded copies (the text layer is gone before the tool runs), and the searchable cases feed text-stripped pages, so the check would have been blind exactly where `clean` fails. `textfix.run_fixtures` therefore adds two small extra CLI runs per such case on generated scans that carry a hidden text layer (level and 3 degrees skewed, 2 pages, 154 plain words a page, no corpus file). These runs are marked passthrough (they do not touch did_work or timing) and exist only to feed the text check.
+
+### Tests (eval/tests/test_round6c.py, generated data only)
+A stand-in tool that rewrites the scan and drops the hidden layer is capped at 2 (level and skewed, on MAN-05, RES-06, NEWS-02, with the cap written into the notes); a stand-in that keeps it scores 5 with no cap; 2 % boundary; word normalisation and multiset counting; redaction targets not counted as lost but other lost words are; regions; folder outputs including split's picked index.json; every rewriting goal carries the cap; `Ctx.cli` hook with a faked npm.
+
+### Did the loss exist in earlier rounds? Yes, in every round. (`clean`, generated scans and the Portsmouth files)
+Method: `eval/tools/text_history.py`, detached worktrees of 01a4d69 (round 4 official), 9391a89 (round 5 official), 2fa184f (current integration head) and wp/r6-clean (7345693), each run with `clean` and `clean --force`, outputs deleted after each run. Characters are non-blank characters of the text layer (pypdfium2). Portsmouth files: 1894-06-27, 1895-05-15, 1895-06-12 (three of the five Portsmouth files, the ones NEWS-06 also uses). Generated scans: 2 pages, 308 words, hidden layer, level or skewed 3 degrees.
+
+Characters before, then after, per tree. "plain" = `clean`, "force" = `clean --force`.
+
+| input | chars before | r4 plain | r4 force | r5 plain | r5 force | head plain | head force | r6-clean plain | r6-clean force |
+|---|---|---|---|---|---|---|---|---|---|
+| Portsmouth 1894-06-27 | 87,324 | 87,324 | 0 | 87,324 | 0 | 87,324 | 0 | 87,324 | 87,324 |
+| Portsmouth 1895-05-15 | 86,022 | 45,637 | 0 | 45,637 | 0 | 45,637 | 0 | 86,022 | 86,022 |
+| Portsmouth 1895-06-12 | 81,522 | 40,774 | 0 | 40,774 | 0 | 40,774 | 0 | 81,522 | 81,522 |
+| generated, level | 2,048 | 2,048 | 0 | 2,048 | 0 | 2,048 | 0 | 2,048 | 2,048 |
+| generated, skewed 3 deg | 2,048 | 0 | 0 | 0 | 0 | 0 | 0 | 2,048 | 2,048 |
+
+Words lost (share of the input's words) are 0 % where chars are unchanged, 46.6 % and 50.1 % for the two Portsmouth files in plain mode (only the pages `clean` rewrote), 100 % where chars are 0. Reading it:
+- 01a4d69, 9391a89 and the current head behave identically: a rewritten page loses its whole text layer. `--force` rewrites every page, so the whole document loses its text; plain mode loses the pages that were skewed enough to be rewritten (the 1894-06-27 file has no such page).
+- The help text of head already says "An existing hidden text layer on a re-written page is dropped; run `searchable` afterwards", so this was known as a behaviour, but no check ever priced it, and no round's score showed it.
+- wp/r6-clean at its tip (7345693, "clean keeps text layers") lost nothing in any mode on any input: 0 % words lost, characters equal before and after. I could not reproduce "r6-clean drops the text layer". The merge commit under it (0cb6c5d) is the current head's behaviour, so the finding was true of that commit and is fixed by 7345693. The output pages of the tip are still re-written and deskewed; I did not check that the kept layer is aligned to the deskewed image, only that the words are there.
+
+### Same quick check on other commands (current head, generated scans level and skewed unless noted)
+| command | result |
+|---|---|
+| compress / optimise / deskew | there is no such command in the CLI at the head: `clean` is the deskew path and `clean --force` the re-compress path (RES-06 uses it); both rows above. `searchable` has no optimise flag; BOOK-05 uses plain `searchable` (0.3 % lost, see below). |
+| redact (`--keywords harbor`, targets excluded) | 0.0 % of the other words lost on both scans (the 9 targets disappeared as intended; each run takes about 55 s on a 2-page scan). On one Portsmouth page: no result, it had not finished after 15 minutes (killed; an earlier whole-file attempt ran 20 minutes). MAN-06 (real manual pages) lost 0 of 11 words and FORM-04 0 of 11,693. |
+| searchable | default: 0.6 % lost on the level scan, 0.0 % on the skewed one (it replaces the old layer with its own OCR; with the first fixture, which had digits glued to words, it lost 3.6-4.9 %, all of it OCR misreads of those digits). `--keep-existing-text` keeps both layers (0 % lost, text doubled). |
+| flatten, make-fillable, bookmarks, split | 0.0 % lost |
+| clean (r4, r5, head) | loses text, see above. |
+
+### Goals whose score changes on the current head with the new cap
+Each goal was run alone in its official mode (`--no-other-mode --no-robust`, run ids r6c-<goal>, results.json kept in eval/results/). Scores before are from eval/results/round5-full (the last full run); the head's own uncapped score is the metric's score.
+
+| goal | metric | score by metric | with cap | round 5 full | text lost | weight x change |
+|---|---|---|---|---|---|---|
+| MAN-05 | figure_ssim 0.923 | 4 | **2** | 4 | 49.5 % (308 of 622 words: the skewed fixture, 100 %) | -4 |
+| RES-06 | figure_ssim 0.976 | 5, 3 after the size cap | **2** | 3 | 24.3 % (308 of 1,266 words: the skewed fixture lost 100 %; the official mode is auto, which drops `--force`, so the level fixture passed through; with `--force` both would lose everything) | -2 |
+| NEWS-06 | completion 1.0 | 5, 4 after the speed cap | **2** | 4 | 24.2 % of 204,050 words, worst page 33.9 % | -4 |
+
+Total effect on the 430-point scale: -10 points. Every other rewriting goal is unchanged: NEWS-02 2, BOOK-05 5, RES-04 4, MISC-04 2 (searchable fixtures 0.3 % lost), FORM-05 5, FORM-06 5, FORM-01 3, FORM-02 5, BOOK-06 3, MAN-04 4 (984 words, 0 lost), MISC-05 5, FORM-04 5, MAN-06 5, NEWS-01 3 (its skew variants are PNG crops with no text: vacuous).
+
+NEWS-06 needs a ruling. The pipeline writes a new searchable PDF and text from its own OCR; the 24 % are words the old archive layer had and Tesseract did not read the same way (pooled 24.2 %, worst page 33.9 %; I did not break it down per file), not an emptied layer like `clean`'s. Under the rule as written (more than 2 % of input words not found in any output) the cap binds. Options for the reviewer: keep the cap (the pipeline should keep or merge the existing layer, as `searchable --keep-existing-text` can), or exclude pages the pipeline re-reads from the check. I applied the rule as written and did not special-case it.
+
+### Other commands that lose text
+Only `clean` (all rounds) and the pipeline's re-OCR (NEWS-06, above). Everything else measured lost nothing beyond OCR disagreement. Not measured: redact on a newspaper page (does not finish in 15 minutes), searchable/pipeline on pages that carry an archive text layer in the corpus cases (the harness strips that layer there).
+
+### Things that bit during this round
+- The `pipeline` over five newspapers peaks near 10 GB resident; under a 6 GB scope it is killed (SIGTERM, empty log) and the goal produces no result. NEWS-06 here was run unscoped with 21 GB free. Piping a run through `head -4` kills `eval/run.py` with SIGPIPE before it writes results.json (RES-06 and NEWS-06 lost their first run that way); redirect to a file instead.
+- `eval/tests/test_round5e.py::test_ui_claims_match_the_react_source` is red on the unmodified head (checked in a clean worktree of 2fa184f), unrelated to this round: since wp/r6-ui the app has a clean tool with a "tidy scans that are already level" checkbox (`--force`) and a document-kind picker. HINTS (commands.py) still say the UI offers neither, so the tripwire fires. Following the rule it would flip the official mode of RES-06 and the seven `--kind` goals to hinted, which changes scores; I left HINTS alone and need a ruling.
+
+### What this round taught
+- Why needed: the harness scored what a page-rewriting tool produces visually and never asked what it threw away; the degraded and text-stripped inputs made the corpus cases blind to a text layer.
+- Why not right first time: every goal's metric was chosen from the sheet's anchors for the feature (SSIM, size, CER), and "do no harm to what the input already had" was assumed. A tool that changes pages has to be checked against what the input contained, on inputs that contain it.
+- Next: any new rewriting command goes into `core.REWRITE_COMMANDS` and its goal gets the cap (a test fails otherwise); any case that feeds a rewriting tool image-only inputs adds `textfix.run_fixtures`. A new input-preserving property (annotations, bookmarks, links) gets a check of the same shape, measured on a fixture that has it.

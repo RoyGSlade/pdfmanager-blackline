@@ -30,6 +30,9 @@ FILES_PAGES_GOALS = ("NEWS-06", "FORM-04", "FORM-05", "MISC-05", "MAN-05", "RES-
 INDICATIVE_GOALS = ("BOOK-04", "BOOK-06", "RES-05")
 # Goals whose feature artefact is a text layer in the output PDF (checked in did_work).
 TEXT_LAYER_GOALS = ("NEWS-02", "BOOK-05", "RES-04", "MISC-04")
+# Review round 6c: commands that rewrite pages. Every CLI run of one of them is checked for text survival (textsurvival.py).
+REWRITE_COMMANDS = ("clean", "compress", "optimise", "optimize", "deskew", "searchable", "redact", "flatten", "repair", "bookmarks",
+                    "split", "make-fillable", "pipeline", "archive")
 CSV_FIELDS = ["run_id", "goal_id", "test_case_id", "score", "status", "metric_name", "metric_value", "latency_sec_per_page", "notes"]
 
 
@@ -125,6 +128,7 @@ class Ctx:
         self.runs: list[dict] = []          # one entry per CLI run: did the output differ from the input and exist
         self.work_checks: list[tuple[bool, str]] = []   # explicit did_work verdicts a test gives (replace the generic ones)
         self.files_used: set[str] = set()
+        self.survival: list[dict] = []      # review round 6c: one text-survival result per CLI run of a page-rewriting command
         self._stems: set[str] = set()       # output stems used by this test (see unique_stem)
         self._stem_inputs: dict[str, str] = {}   # requested stem -> input file name (collision guard in cli)
 
@@ -239,7 +243,8 @@ class Ctx:
         return f"{Path(name).name[:n]}-{hashlib.sha1(Path(name).name.encode()).hexdigest()[:6]}"
 
     def cli(self, key: str, input: Path | None = None, out_name: str | None = None, pages: int | None = None,
-            timeout: int | None = None, check: bool = True, passthrough: bool = False, **fmt: Any) -> CliResult:
+            timeout: int | None = None, check: bool = True, passthrough: bool = False, survival_exclude: list[str] | None = None,
+            **fmt: Any) -> CliResult:
         """Run the CLI command mapped to `key`. Raises Blocked if it is not there, Failed if it fails.
         passthrough=True marks a run whose output is EXPECTED to equal the input (a secondary check): it is left out of did_work."""
         cmd = cmdtab.COMMANDS.get(key) or cmdtab.EXTRA.get(key)
@@ -305,7 +310,28 @@ class Ctx:
         res = CliResult(cp.returncode, cp.stdout, cp.stderr, el, out or folder, full, folder)
         if not passthrough:
             self.runs.append(self._work_of(input, res))
+        if cmd.args and cmd.args[0] in REWRITE_COMMANDS:
+            self._check_survival(input, fmt.get("indir"), res, survival_exclude)
         return res
+
+    def _check_survival(self, input: Path | None, indir, res: CliResult, exclude: list[str] | None):
+        """Review round 6c: words of the input that the output no longer has (see textsurvival.py). Never raises."""
+        from . import textsurvival as T
+        try:
+            if input is not None and Path(input).is_file() and Path(input).suffix.lower() == ".pdf" and res.out is not None:
+                o = Path(res.out)
+                if o.suffix.lower() != ".pdf" and res.dir is not None and Path(res.dir).is_dir():
+                    o = Path(res.dir)        # the CLI wrote a folder and the case picks one file of it (split: index.json): the PDFs in the folder are the output
+                if o.is_dir() or o.suffix.lower() == ".pdf":
+                    self.survival.append(T.survival(Path(input), o, exclude))
+            elif indir and res.dir is not None:
+                for f in sorted(Path(indir).glob("*.pdf")):
+                    stem = f.stem[:30]
+                    outs = [p for p in Path(res.dir).rglob("*") if p.is_file() and stem in str(p.relative_to(res.dir))]
+                    if outs:
+                        self.survival.append(T.survival(f.resolve(), outs, exclude))
+        except Exception as e:
+            self.notes.append(f"text survival not measured: {type(e).__name__}: {str(e)[:80]}")
 
     @staticmethod
     def _work_of(input: Path | None, res: CliResult) -> dict:
@@ -391,6 +417,14 @@ class Ctx:
         score = map_score(float(value), band)
         # Fable review round 4: did_work is a cap input too (1 = the tool changed its input and wrote the artefact, 0 = it did not)
         cap_in = dict(secondary)
+        if self.survival:
+            from . import textsurvival as T
+            tp = T.pooled(self.survival)
+            sv = {"text_words_in": tp["words"], "text_words_lost": tp["lost"], "text_lost_share": round(tp["lost_share"], 6),
+                  "text_worst_page_share": round(tp["worst_page_share"], 4)}
+            secondary.update(sv)
+            cap_in.update(sv)
+            rec.secondary = secondary
         if rec.did_work is not None:
             cap_in["did_work"] = 1 if rec.did_work else 0
         score, hits = apply_caps(score, band, cap_in)

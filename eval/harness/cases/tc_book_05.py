@@ -2,7 +2,7 @@
 The CLI input is image-only. Review round 2: the probe words are read from the page images (ground_truth/TC-BOOK-05.probes.json),\nbecause the original text layer holds only the page-1 notice that no page image carries."""
 import json
 from pathlib import Path
-from .. import recipes as R, metrics as M, pdfutil as U
+from .. import recipes as R, metrics as M, pdfutil as U, textfix as TF
 
 GOAL, TC = "BOOK-05", "TC-BOOK-05"
 PROBES = json.loads((Path(__file__).resolve().parents[2] / "ground_truth" / "TC-BOOK-05.probes.json").read_text())
@@ -19,6 +19,7 @@ def run(ctx):
         probe = PROBES["files"][name]["words"]       # vision-read from the page images, not from the original text layer
         out_t = M.norm_text(" ".join(U.text_layer_pages(r.out)), True)
         rec.append(sum(w in out_t for w in probe) / len(probe))
+    TF.run_fixtures(ctx, "BOOK-05")   # review round 6c: text-survival check on generated scans that carry a hidden text layer (adds a cap only)
     sec = {"size_ratio": max(ratios), "pages_compared": len(ss)}
     if rec:
         sec["search_recall"] = R.mean(rec)
