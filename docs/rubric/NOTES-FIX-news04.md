@@ -84,3 +84,38 @@ Gate: GATE-GREEN (typecheck, unit, pytest eval, build, 48 browser tests) on the 
    independent reader, so tuning stops being fitted to one page; (b) per-scan scale instead of fixed pixel constants (estimate line
    pitch from the page and derive every gap from it); (c) keep the walls, but learn the line classes (headline vs body) from a
    few labelled lines instead of fixed centring and weight rules; (d) a separate reading-order pass over the blocks for NEWS-03.
+
+
+## Rework (after the 7-page key; tuned only on page 1 plus generated layouts, the 6 new pages never opened)
+The reviewer ruled the page-1 0.623 does not count, merged a 7-page key and made the official metric macro F1 over labels with
+5+ key boxes (all-label and support-weighted reported beside it). I merged claude/project-thread-9qje7m into this branch.
+
+Harness bug (evidence, not worked around inside eval/): the key now has two entries with the same file name (Portsmouth
+1894-06-16 page 1 and page 3). tc_news_04.py builds the output tag from the file name only, so `eval/run.py --goal NEWS-04` stops with
+"inputs ... map to one output name ... build the tag with Ctx.tag()". The case needs a per-entry tag. I measured with a wrapper
+outside eval/ (a script that gives every key entry a counter in its tag and then calls the unchanged harness main); the
+scoring is the case's own. Only the aggregate lines were read.
+
+Official 7-page aggregate (macro over the 4 labels with 5+ boxes; all-label macro; support-weighted):
+| path | official | all-label | weighted |
+|------|----------|-----------|----------|
+| word path (`--blocks words`) | 0.069 | 0.025 | 0.082 |
+| image path before the rework | 0.168 | 0.124 | 0.204 |
+| image path after the rework | 0.170 | 0.126 | 0.203 |
+Page 1 alone (own check, importing the case's scoring): 0.638 before, 0.646 after the rework.
+Both are bands 1 on the aggregate (band 2 starts at 0.30). The image path beats the word path on the 7-page aggregate by
+about 2.5x, so the default stays `--blocks image` for the layout manifest. `--blocks words` is still the off switch.
+NEWS-03 (reflow, word path): score 4, tau 0.7206, unchanged.
+
+Rework: the scale of the text (typical letter height, measured per page) is now the only unit. The ink window, rule
+lengths, wall window / ink allowance / width, smear gaps, minimum blob size, line and piece minimums and the frame rules are all
+multiples of it or of the page width; the render size stays page-width based. A test renders the same generated page 1.4x larger and
+asks for the same masthead, headline and ad counts.
+Honest reading: relativising changed the aggregate by +0.002, so scale was not what limited the other pages. They fail on layout:
+text columns broken at false walls, large ads swallowing text, masthead letters not joined when the masthead is hollow or spaced,
+bottom-left newspaper-style columns mistaken for ad content.
+
+Pictures on newspaper pages NOT in the key (detected boxes only; same colours):
+/dev/shm/news04-shots/nonkey-hawaiian-gazette-1897-12-07-page1.png (reasonable: masthead, ad column, headlines, bodies),
+nonkey-hawaiian-gazette-1902-03-18-page1.png, nonkey-portsmouth-daily-times-1894-06-27-page1.png (same paper as the tuned page:
+masthead missed, a text block of columns taken as an ad), nonkey-portsmouth-daily-times-1895-05-15-page1.png.
