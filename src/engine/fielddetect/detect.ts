@@ -353,7 +353,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
   let words = words0;
   let typedBoxes: Box[] = [];
   if (opts.plainForms !== false) {
-    const t = findTypedCheckboxes(mergeDateRuns(splitUnderscoreRuns(words0)), vec.width);
+    const t = findTypedCheckboxes(mergeDateRuns(splitUnderscoreRuns(words0)));
     words = t.words;
     typedBoxes = t.boxes;
   }
@@ -605,7 +605,8 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
       const caption = textWords.filter(t => t.box.y >= first.box.y + first.box.h - 2 && t.box.y <= first.box.y + first.box.h + 14 && t.box.x < right(first.box) && right(t.box) > first.box.x);
       if (caption.some(t => /^sign|signature/i.test(t.text)) && !textWords.some(t => t.box.y < first.box.y && bottom(t.box) > lineBottom - 34 && right(t.box) > first.box.x && t.box.x < right(first.box))) { box.y = lineBottom - 33; box.h = 33; }
     }
-    if (out.some(o => intersection(o.box, box) > 0.2 * area(box))) continue;
+    // A typed tail may overlap the ruled piece it continues (a rule in a picture on a text page); the two are joined below.
+    if (out.some(o => intersection(o.box, box) > 0.2 * area(box) && !(plain && !vec.shade && o.source === 'underline' && o.kind === 'text' && !o.group && Math.abs(bottom(o.box) - bottom(box)) <= 4))) continue;
     out.push({ kind: 'text', page, box, name: '', label: '', multiline: chain.length > 1 ? true : undefined, source: 'blank', confidence: 0.55 });
   }
 
@@ -811,7 +812,7 @@ function joinCollinear(out: DetectedField[], textWords: Word[]): void {
     for (;;) {
       const last = chain[chain.length - 1];
       const gapTo = (o: DetectedField) => o.box.x - right(last.box);
-      const next = pieces.find(o => o !== last && !used.has(o) && !chain.includes(o) && (o.source !== last.source || gapTo(o) < 0) && Math.abs(base(o) - base(last)) <= 4 && o.box.x >= last.box.x - 1 && gapTo(o) <= 30 &&
+      const next = pieces.find(o => o !== last && !used.has(o) && !chain.includes(o) && (o.source !== last.source) && Math.abs(base(o) - base(last)) <= 4 && o.box.x >= last.box.x - 1 && gapTo(o) <= 30 &&
         !textWords.some(w => right(w.box) > right(last.box) - 1 && w.box.x < o.box.x + 1 && w.box.y + w.box.h / 2 > Math.min(last.box.y, o.box.y) - 2 && w.box.y + w.box.h / 2 < Math.max(base(last), base(o)) + 2));
       if (!next) break;
       chain.push(next);

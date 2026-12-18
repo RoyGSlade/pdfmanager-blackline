@@ -96,18 +96,36 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   else if (!(options.plainForms === false)) {
     // A text page with pasted pictures (a scanned strip of ruled lines, tick boxes): read the picture's pixels like a scan
     // region. Rules and small boxes inside a picture join the page's own lines; nothing outside a picture is taken from pixels.
-    const pics = (vec.imageRects ?? []).filter(r => r.w >= 30 && r.h >= 8 && Math.min(r.w, r.h) >= 6);
+    // Any picture 12 pt wide or more, however thin (a rule stored as its own picture); specks and slivers under 3 pt both ways are ignored.
+    const pics = (vec.imageRects ?? []).filter(r => (r.w >= 12 || r.h >= 12) && (r.w >= 3 || r.h >= 3));
     if (pics.length) {
       const st = await rasterStructure(platform, page, 200, pics);
-      if (st.frame.angle === 0) {
-        const inRect = (p: { x: number; y: number; w: number; h: number }, x0: number, x1: number, y0: number, y1: number) => x0 >= p.x - 1.5 && x1 <= p.x + p.w + 1.5 && y0 >= p.y - 1.5 && y1 <= p.y + p.h + 1.5;
-        const ruleIn = (p: { x: number; y: number; w: number; h: number }, r: Rule) => r.dir === 'h' ? inRect(p, r.from, r.to, r.at, r.at) : inRect(p, r.at, r.at, r.from, r.to);
-        const allRules = st.rules.filter(r => r.to - r.from >= 12).map(r => (r.width <= 2.5 ? { ...r, width: 0.6 } : r));
+      {
+        // A page placed slightly rotated (a 0.17 degree scan) is read in its levelled frame: bring the finds back to page coordinates.
+        const fr = st.frame.angle === 0 ? undefined : st.frame;
+        const rules = fr ? st.rules.map(r => {
+          const a = r.dir === 'h' ? fr.toPage(r.from, r.at) : fr.toPage(r.at, r.from), b = r.dir === 'h' ? fr.toPage(r.to, r.at) : fr.toPage(r.at, r.to);
+          return r.dir === 'h' ? { ...r, at: (a[1] + b[1]) / 2, from: Math.min(a[0], b[0]), to: Math.max(a[0], b[0]) } : { ...r, at: (a[0] + b[0]) / 2, from: Math.min(a[1], b[1]), to: Math.max(a[1], b[1]) };
+        }) : st.rules;
+        const rings = fr ? st.rings.map(r => ({ ...r, ...boxToPage(fr, r) })) : st.rings;
+        const inRect = (p: { x: number; y: number; w: number; h: number }, x0: number, x1: number, y0: number, y1: number) => x0 >= p.x - 3 && x1 <= p.x + p.w + 3 && y0 >= p.y - 3 && y1 <= p.y + p.h + 3;
+        // A rule inside a picture, cut at the picture's edge (typed print drawn over the picture can extend a rendered rule beyond it).
+        const clip = (p: { x: number; y: number; w: number; h: number }, r: Rule): Rule | undefined => {
+          if (r.dir === 'h') {
+            if (r.at < p.y - 3 || r.at > p.y + p.h + 3) return undefined;
+            const from = Math.max(r.from, p.x), to = Math.min(r.to, p.x + p.w);
+            return to - from >= 12 && to - from >= 0.4 * (r.to - r.from) ? { ...r, from, to } : undefined;
+          }
+          if (r.at < p.x - 3 || r.at > p.x + p.w + 3) return undefined;
+          const from = Math.max(r.from, p.y), to = Math.min(r.to, p.y + p.h);
+          return to - from >= 12 && to - from >= 0.4 * (r.to - r.from) ? { ...r, from, to } : undefined;
+        };
+        const allRules = rules.filter(r => r.to - r.from >= 12).map(r => (r.width <= 2.5 ? { ...r, width: 0.6 } : r));
         const found: Rule[] = [];
         const boxes: Rect[] = [];
         for (const pic of pics) {
-          const rs = allRules.filter(r => ruleIn(pic, r));
-          const bs = st.rings.filter(r => inRect(pic, r.x, r.x + r.w, r.y, r.y + r.h));
+          const rs = allRules.map(r => clip(pic, r)).filter((r): r is Rule => !!r);
+          const bs = rings.filter(r => inRect(pic, r.x, r.x + r.w, r.y, r.y + r.h));
           // A figure (a CFD mesh, hatching, a plot grid) is a dense texture of crossing lines and regular cells, not a strip of answer lines.
           const nh = rs.filter(r => r.dir === 'h').length, nv = rs.length - nh;
           if (bs.length >= 8 || (nh >= 4 && nv >= 4) || rs.length > 40) continue;
@@ -118,7 +136,11 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
               (w.box.y + w.box.h <= r.at - 1 && w.box.y + w.box.h >= r.at - 32 && w.box.x < r.to && w.box.x + w.box.w > r.from);
           });
           const tickLabelled = (b: Rect) => textLayer.some(w => Math.abs(w.box.y + w.box.h / 2 - (b.y + b.h / 2)) <= 9 && ((w.box.x >= b.x + b.w - 1 && w.box.x - (b.x + b.w) <= 45) || (w.box.x + w.box.w <= b.x + 1 && b.x - (w.box.x + w.box.w) <= 45)));
-          const hs = rs.filter(r => r.dir === 'h' && labelled(r));
+          // Lines under a labelled line (a stack: the prompt sits over the first line only) belong to it.
+          const hs = rs.filter(r => r.dir === 'h').sort((a, b) => a.at - b.at).reduce((acc: Rule[], r) => {
+            if (labelled(r) || acc.some(o => r.at - o.at >= 8 && r.at - o.at <= 40 && Math.min(r.to, o.to) - Math.max(r.from, o.from) >= 0.5 * (r.to - r.from))) acc.push(r);
+            return acc;
+          }, []);
           found.push(...hs, ...(hs.length ? rs.filter(r => r.dir === 'v') : []));
           boxes.push(...bs.filter(tickLabelled));
         }

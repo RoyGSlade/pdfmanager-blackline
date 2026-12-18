@@ -76,9 +76,7 @@ export function findTypedCheckboxes(words: Word[], pageWidth?: number): TypedBox
     }
     if (end < 0) continue;
     const c = words[end];
-    // An equation number whose digits are not in the text layer: a pair of brackets alone at the far right end of a row.
-    if (pageWidth && c.box.x + c.box.w > 0.82 * pageWidth && !words.some(o => o !== w && o !== c && !drop.has(o) && o.box.x > c.box.x + c.box.w - 1 && Math.abs(o.box.y + o.box.h / 2 - cy) <= 3)) continue;
-    // Bracketed text that is not a box ("[like this]") has letters between; here nothing is between.
+    // (The equation-number case, a bracket pair whose digits are missing from the text layer, is on hold: right-aligned "( )" check boxes look the same.)
     drop.add(w); drop.add(c);
     for (const o of words) if (o.text === '_' && o.box.x > w.box.x && o.box.x < c.box.x && Math.abs(o.box.y + o.box.h / 2 - cy) < 3) drop.add(o);
     add(w.box.x, c.box.x + c.box.w, Math.min(w.box.y, c.box.y), Math.max(w.box.h, c.box.h));
