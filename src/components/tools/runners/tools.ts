@@ -298,7 +298,7 @@ export async function runMakeFillable(files: InputFile[], options: ToolOptions, 
   const file = oneFile(files);
   ctx.progress('Finding the boxes and lines to fill in');
   const pages = parsePages(text(options, 'pages'), (await pageCountOf(file.bytes)));
-  const result = await raceAbort(makeFillable(platform, file.bytes, { pages, ocr: flag(options, 'no-ocr') ? 'off' : 'auto', keepExisting: !flag(options, 'replace'), maxWorkers: 2 }), ctx.signal);
+  const result = await raceAbort(makeFillable(platform, file.bytes, { pages, ocr: flag(options, 'no-ocr') ? 'off' : 'auto', keepExisting: !flag(options, 'replace'), gridEntryLine: flag(options, 'grid-entry-line'), maxWorkers: 2 }), ctx.signal);
   const check = await checkFillable(result.bytes);
   const r = result.report;
   return {
@@ -545,7 +545,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'split', title: 'Split', group: G_READ, blurb: 'Cut a long PDF into one file per chapter, with no page lost.', needs: 'one', options: [PAGES_OPTION, { id: 'format', label: 'Save each part as', kind: 'select', default: 'both', choices: [{ value: 'both', label: 'PDF and Markdown' }, { value: 'pdf', label: 'PDF' }, { value: 'md', label: 'Markdown' }] }, { id: 'level', label: 'Deepest heading that starts a part', kind: 'text', placeholder: 'Automatic', help: '1, 2 or 3. Blank goes deeper only while parts are too big.' }, OCR_AFTER_PAGES], action: 'Split it', run: runSplit },
   ...DATA_TOOLS,
   NEW_TOOLS.parquet,
-  { id: 'fillable', title: 'Make fillable', group: G_FORMS, blurb: 'Turn a flat paper-style form into one you can type into.', needs: 'one', options: [PAGES_OPTION, { id: 'replace', label: 'Replace fields the file already has', kind: 'checkbox', default: false }, { id: 'no-ocr', label: 'Do not read pages that have no text', kind: 'checkbox', default: false }], action: 'Make fillable', run: runMakeFillable },
+  { id: 'fillable', title: 'Make fillable', group: G_FORMS, blurb: 'Turn a flat paper-style form into one you can type into.', needs: 'one', options: [PAGES_OPTION, { id: 'replace', label: 'Replace fields the file already has', kind: 'checkbox', default: false }, { id: 'no-ocr', label: 'Do not read pages that have no text', kind: 'checkbox', default: false }, { id: 'grid-entry-line', label: 'Fields sit on the bottom line of each box', kind: 'checkbox', default: false, help: 'For tables of tall empty boxes where you write on the bottom line, as in many tax forms. Leave it off for ordinary forms: each box is then one field.' }], action: 'Make fillable', run: runMakeFillable },
   NEW_TOOLS.flatten,
   NEW_TOOLS.annotate,
   {

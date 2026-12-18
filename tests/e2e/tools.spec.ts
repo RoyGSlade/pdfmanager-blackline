@@ -4,7 +4,7 @@ import { mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { unzipSync } from 'fflate';
-import { PDFArray, PDFDocument, PDFRawStream, StandardFonts, decodePDFRawStream } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFRawStream, StandardFonts, decodePDFRawStream, rgb } from 'pdf-lib';
 import { FIXTURE_LINES, makeScanPdf, makeTextPdf } from '../../src/engine/doc/testFixtures';
 import { makeFlatForm } from '../../src/engine/fielddetect/__tests__/fixtures';
 
@@ -192,6 +192,45 @@ test('Make fillable: a flat form gets real fields', async ({ page }, testInfo) =
   const file = await saveDownload(page, 'form.fillable.pdf', tmp(testInfo));
   const doc = await PDFDocument.load(await readFile(file));
   expect(doc.getForm().getFields().length).toBeGreaterThanOrEqual(5);
+});
+
+async function makeGridForm(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const page = doc.addPage([612, 792]);
+  page.drawText('Schedule of items', { x: 50, y: 740, size: 14, font });
+  const heads = ['Description', 'Date', 'Cost', 'Notes'];
+  const cw = 120, ch = 24, x0 = 50, top = 700;
+  heads.forEach((h, c) => page.drawText(h, { x: x0 + c * cw + 4, y: top + 6, size: 9, font }));
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) page.drawRectangle({ x: x0 + c * cw, y: top - (r + 1) * ch, width: cw, height: ch, borderWidth: 0.6, borderColor: rgb(0, 0, 0) });
+  return doc.save({ useObjectStreams: false });
+}
+
+async function fieldHeights(file: string): Promise<number[]> {
+  const doc = await PDFDocument.load(await readFile(file));
+  return doc.getForm().getFields().flatMap(f => f.acroField.getWidgets().map(w => w.getRectangle().height));
+}
+
+test('Make fillable: "Fields sit on the bottom line of each box" is off by default and changes a grid form', async ({ page }, testInfo) => {
+  test.setTimeout(150_000);
+  const grid = pdf('grid.pdf', await makeGridForm());
+  await openTool(page, 'Make fillable');
+  const box = page.getByLabel('Fields sit on the bottom line of each box');
+  await expect(box).toBeVisible();
+  await expect(box).not.toBeChecked();
+  const result = page.getByRole('region', { name: 'Result' });
+  await page.getByLabel('PDF file').setInputFiles(grid);
+  await page.getByRole('button', { name: 'Make fillable', exact: true }).click();
+  await expect(result.getByText(/Made \d+ fillable field\(s\)/)).toBeVisible({ timeout: 60_000 });
+  const off = await fieldHeights(await saveDownload(page, 'grid.fillable.pdf', tmp(testInfo)));
+  await box.check();
+  await page.getByRole('button', { name: 'Make fillable', exact: true }).click();
+  await expect(result.getByText(/Made \d+ fillable field\(s\)/)).toBeVisible({ timeout: 60_000 });
+  const on = await fieldHeights(await saveDownload(page, 'grid.fillable.pdf', tmp(testInfo)));
+  expect(off.length).toBeGreaterThanOrEqual(15);
+  expect(Math.max(...off)).toBeGreaterThan(20);
+  expect(on.length).toBeGreaterThanOrEqual(15);
+  expect(Math.max(...on)).toBeLessThanOrEqual(13);
 });
 
 test('Redact: the number is gone from the file and the proof says so', async ({ page }, testInfo) => {

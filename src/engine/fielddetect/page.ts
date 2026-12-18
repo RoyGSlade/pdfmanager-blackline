@@ -88,6 +88,18 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
     frame = st.frame.angle === 0 ? undefined : st.frame;
     linesFrom = 'raster';
   }
+  else if (!(options.plainForms === false)) {
+    // A text page with a pasted picture of ruled lines: read the picture's pixels like a scan region and keep the rules inside it.
+    const pics = (vec.imageRects ?? []).filter(r => r.w >= 60 && r.h >= 20 && Math.min(r.w, r.h) >= 6);
+    if (pics.length) {
+      const st = await rasterStructure(platform, page);
+      if (st.frame.angle === 0) {
+        const within = (a: number, b: number, c: number, d: number) => pics.some(p => a >= p.x - 1 && b <= p.x + p.w + 1 && c >= p.y - 1 && d <= p.y + p.h + 1);
+        const found = st.rules.filter(r => r.dir === 'h' ? within(r.from, r.to, r.at, r.at) : within(r.at, r.at, r.from, r.to));
+        if (found.length >= 3) vec.rules = mergeRules([...vec.rules, ...found]);
+      }
+    }
+  }
   let words: Word[] = await extractTextLayerWords(page);
   let wordsFrom: PageDetection['words'] = 'textLayer';
   if (words.length < 3 && (options.ocr ?? 'auto') === 'auto') {
