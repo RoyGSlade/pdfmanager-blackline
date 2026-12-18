@@ -9,7 +9,7 @@ import { stableJson, writeFileMkdir } from '../lib/wp5io';
 import { PdfOpenError } from '../../src/engine/platform/types';
 import type { Platform } from '../../src/engine/platform/types';
 
-const USAGE = `pdfmanager make-fillable <pdf> --out <fillable.pdf> [--fields <fields.json>] [--pages 1-3] [--ocr auto|off] [--replace]
+const USAGE = `pdfmanager make-fillable <pdf> --out <fillable.pdf> [--fields <fields.json>] [--pages 1-3] [--ocr auto|off] [--replace] [--plain-forms on|off] [--heading-rows on|off]
 
 Turns a flat form into a fillable one: finds text slots, comb boxes and check
 boxes from the page's ruled lines, box outlines and printed text, names them
@@ -20,18 +20,28 @@ widgets). Reads only what the page draws, never an existing form.
   --pages    only these pages, e.g. 1-3,5 (default all)
   --ocr      auto: OCR pages without a text layer (default) | off
   --replace  remove fields the file already has (default: keep them, add only slots that do not touch them)
-  --workers  most OCR workers (default 2)`;
+  --workers  most OCR workers (default 2)
+  --plain-forms   on (default) | off: plain-form structure rules (open cells, stacks of ruled lines, signatures, slash dates)
+  --heading-rows  on | off (default): drop an empty cell that is only the other half of a heading row (fitted guess, not yet checked on held-out forms)`;
 
 export async function runMakeFillable(platform: Platform, input: string, out: string, flags: FileRunOptions['flags']) {
   const bytes = readInput(input);
   const pagesFlag = stringFlag({ flags }, 'pages');
   const ocr = stringFlag({ flags }, 'ocr') ?? 'auto';
   if (ocr !== 'auto' && ocr !== 'off') throw new CliError('--ocr must be auto or off.', 2);
+  const onOff = (name: string, fallback: boolean) => {
+    const v = stringFlag({ flags }, name);
+    if (v === undefined) return fallback;
+    if (v !== 'on' && v !== 'off') throw new CliError(`--${name} must be on or off.`, 2);
+    return v === 'on';
+  };
   let result;
   try {
     result = await makeFillable(platform, bytes, {
       pages: pagesFlag ? parsePageRange(pagesFlag) : undefined,
       ocr,
+      plainForms: onOff('plain-forms', true),
+      headingRows: onOff('heading-rows', false),
       keepExisting: flags.replace !== true,
       maxWorkers: flags.workers === undefined ? 2 : intFlag(flags, 'workers', 2, 1, 8),
     });
