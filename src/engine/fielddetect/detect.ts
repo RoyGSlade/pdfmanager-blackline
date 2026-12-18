@@ -65,8 +65,9 @@ export interface DetectOptions {
   /** Keep write-on lines (a label beside or a caption under, no vertical or box touching) out of the table-edge measure (default true). */
   writeOnLines?: boolean;
   /**
-   * Suppress the slots of a page that is clearly not a form (see notform.ts): running prose with next to no captioned
-   * entry areas, or a grid of numbers with none; plus any slot outside the page. Default true.
+   * Suppress the slots of a page that is clearly not a form (see notform.ts): running prose with no captioned
+   * entry areas, or a grid of numbers with none. Default FALSE (not yet checked on held-out files). Slots whose centre is
+   * outside the page are always dropped.
    */
   notFormGuard?: boolean;
 }
@@ -494,9 +495,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     // Pull each slot in a hair so neighbours that share a printed border never touch.
     if (f.box.w > 4 && f.box.h > 4) f.box = { x: f.box.x + 0.5, y: f.box.y + 0.5, w: f.box.w - 1, h: f.box.h - 1 };
   }
-  if (opts.notFormGuard === false) return kept;
   const onPage = kept.filter(f => f.box.x + f.box.w / 2 >= 0 && f.box.x + f.box.w / 2 <= vec.width && f.box.y + f.box.h / 2 >= 0 && f.box.y + f.box.h / 2 <= vec.height);
-  return notFormVerdict(words, onPage) ? [] : onPage;
+  return opts.notFormGuard === true && notFormVerdict(words, onPage) ? [] : onPage;
 }
 
 /** Drops slots that overlap a stronger one, so no two widgets touch. */

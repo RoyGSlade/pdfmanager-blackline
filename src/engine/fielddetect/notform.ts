@@ -70,6 +70,8 @@ export function hasStrongCue(f: DetectedField): boolean {
   // A numbered line (1a, 2b, 3) with a leader or rule to write on is a worksheet entry, whatever the numbers around it look like.
   if ((f.source === 'blank' || f.source === 'underline') && /^\d{1,2}[a-z]?$/.test(f.label.trim().split(/\s+/)[0] ?? '')) return true;
   const tokens = f.label.split(/\s+/).filter(Boolean);
+  // A caption of any length beside a ruled line, leader or comb is an entry cue (long printed sentences before a fill-in line).
+  if ((f.source === 'blank' || f.source === 'underline' || f.source === 'tick-rule') && tokens.some(t => LETTERS.test(t))) return true;
   if (!tokens.length || tokens.length > 8) return false;
   return tokens.some(t => /^[A-Za-z][A-Za-z']{3,}[:.]?$/.test(t));
 }

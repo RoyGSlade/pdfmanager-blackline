@@ -81,4 +81,20 @@ describe('not-a-form guard', () => {
     expect(detect(page(rules), [word('Name:', 50, -13, 30)], true).length).toBe(0);
     expect(notFormVerdict([], [])).toBeNull();
   });
+
+  it('a long caption before a fill-in line counts as an entry cue (release form)', () => {
+    const rules = [h(560, 330, 540), h(600, 330, 540)];
+    const long = 'I hereby release the organisation from all claims arising out of my participation, signed'.split(' ');
+    const words = [...prose(20, 50, 60), ...long.map((t, i) => word(t, 50 + i * 3, 551, 3)), ...long.map((t, i) => word(t, 50 + i * 3, 591, 3))];
+    const off = detect(page(rules), words, false);
+    expect(off.length).toBeGreaterThanOrEqual(1);
+    expect(detect(page(rules), words, true).length).toBe(off.length);
+  });
+
+  it('is off by default: only slots outside the page are dropped', () => {
+    const f = plotFrame(100, 200, 8, 5);
+    const byDefault = detectFields(page(f.rules), f.words, 1, {});
+    expect(byDefault.length).toBe(detect(page(f.rules), f.words, false).length);
+    expect(byDefault.length).toBeGreaterThanOrEqual(8);
+  });
 });

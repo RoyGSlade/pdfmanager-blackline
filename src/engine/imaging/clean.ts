@@ -14,7 +14,7 @@
  *    boxes carried as gray JPEG images on top (never thresholded); every other source
  *    becomes one 8-bit JPEG image. Nothing is binarised unless the scan already was.
  */
-import { PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRawStream, PDFRef, PDFStream } from 'pdf-lib';
 import type { Platform, PlatformCanvas } from '../platform/types';
 import { renderPageToCanvas } from '../platform/render';
 import { pagesWithVisibleText } from '../searchable';
@@ -126,8 +126,13 @@ export function speckleFraction(g: GrayImage, dpi: number): number {
   for (let i = 0; i < g.data.length; i++) if (copy.data[i] !== g.data[i]) changed++;
   return changed / Math.max(1, g.data.length);
 }
-/** A page counts as speckled above this share of pixels (about 0.05%). */
-const SPECKLE_FRACTION = 0.0005;
+/**
+ * A bilevel page counts as speckled above this share of its pixels (0.023%). Rule: the midpoint of the gap between the worst clean typeset
+ * page and the mildest speckled page measured by the independent checker on newspapers, books and manuals (clean 0.000-0.017%, speckled
+ * 0.029-0.097%): (0.017 + 0.029) / 2. A speckle-only rewrite is also kept only when it does not grow the file, so a page near the
+ * line costs nothing when the rewrite does not pay.
+ */
+const SPECKLE_FRACTION = 0.00023;
 
 /** True when (almost) no pixel carries colour: a gray scan stored as RGB still counts, a colour page does not (re-writing it as gray would drop its colour). */
 function isColourFree(img: { width: number; height: number; getData(): Uint8ClampedArray | Uint8Array }): boolean {
@@ -185,7 +190,7 @@ function padRect(r: Rect, g: GrayImage, pad: number): Rect {
 
 const N = (s: string) => PDFName.of(s);
 
-interface ImageInfo { width: number; height: number; bilevel: boolean; /** JPEG (DCT) source */ jpeg: boolean; bytes: number }
+interface ImageInfo { width: number; height: number; bilevel: boolean; /** JPEG (DCT) source */ jpeg: boolean; bytes: number; /** resource name of the image */ key: PDFName }
 
 /** Images on a page: count (a form XObject counts as 2 so the page is treated as layered) and, for a single image, how it is stored. */
 function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?: ImageInfo } {
@@ -195,7 +200,7 @@ function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?
   if (!(xo instanceof PDFDict)) return { count: 0 };
   let n = 0;
   let info: ImageInfo | undefined;
-  for (const [, v] of xo.entries()) {
+  for (const [k, v] of xo.entries()) {
     const o = v instanceof PDFRef ? doc.context.lookup(v) : v;
     if (o instanceof PDFStream && o.dict.get(N('Subtype'))?.toString() === '/Image') {
       n++;
@@ -207,6 +212,7 @@ function pageImages(doc: PDFDocument, pageIndex: number): { count: number; info?
         bilevel: get('BitsPerComponent') === '1' || get('ImageMask') === 'true' || /CCITT|JBIG2/.test(filter),
         jpeg: /DCTDecode/.test(filter),
         bytes: o instanceof PDFRawStream ? o.contents.length : 0,
+        key: k,
       };
     } else if (o instanceof PDFStream) n += 2; // a form XObject: treat the page as layered
   }
@@ -237,6 +243,7 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         const native = info && info.width > 0 ? info.width / (cropBox.width / 72) : 0;
         const pageDpi = native >= 72 && native < dpi * 0.97 ? native : dpi;
         const page = await pdfjsDoc.getPage(n);
+        const hasText = (await page.getTextContent()).items.some(it => 'str' in it && it.str.trim().length > 0);
         const canvas = await renderPageToCanvas(platform, page, pageDpi);
         page.cleanup();
         const colourFree = isColourFree(platform.canvasToImage(canvas, pageDpi));
@@ -253,6 +260,7 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
         if (sourceBilevel ? speckleFraction(gray, pageDpi) > SPECKLE_FRACTION : impulseNoiseFraction(gray) > 0.001) reasons.push('speckle');
         const sizeTrial = reasons.length === 0 && !!info?.jpeg && info.bytes > 0 && colourFree;
         if (reasons.length === 0 && !options.force && !sizeTrial) { rep.action = 'untouched-level'; continue; }
+        if (hasText && reasons.includes('skew')) { rep.action = 'untouched-skipped'; rep.skewDeg = 0; rep.note = 'has a text layer that rotating would misplace; run clean before searchable, or use clean on a copy without text'; continue; }
         if (doc.getPage(i).getRotation().angle !== 0) { rep.action = 'untouched-skipped'; rep.note = 'rotated page (/Rotate) is not re-rastered'; continue; }
         // Speckle first, at the resolution it was made at (before any resampling smears it).
         if (sourceBilevel) despeckle(gray, speckleLimit(pageDpi) / 2); else if (impulseNoiseFraction(gray) > 0.001) removeImpulseNoise(gray); // only pages that are measurably speckled: on a clean scan the filter eats real detail
@@ -278,6 +286,7 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
           // Text and line art stay bilevel; photo / halftone boxes are kept as gray JPEG on top.
           const stream = doc.context.flateStream(packBits(gray, 128, figures), { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, ColorSpace: 'DeviceGray', BitsPerComponent: 1 });
           xobjects.ImClean = doc.context.register(stream);
+          newBytes += stream.getContentsSize();
           draws.push(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${cropBox.x.toFixed(3)} ${cropBox.y.toFixed(3)} cm /ImClean Do Q`);
           for (let k = 0; k < figures.length; k++) {
             const r = figures[k];
@@ -286,6 +295,9 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
             draws.push(`q ${(r.w * sx).toFixed(3)} 0 0 ${(r.h * sy).toFixed(3)} ${(cropBox.x + r.x * sx).toFixed(3)} ${(cropBox.y + (height - r.y - r.h) * sy).toFixed(3)} cm /ImFig${k} Do Q`);
           }
           rep.action = 'rerastered-bilevel';
+          if (reasons.length === 1 && reasons[0] === 'speckle' && !options.force && info && info.bytes > 0 && newBytes > info.bytes) {
+            rep.action = 'untouched-level'; rep.note = `despeckling would grow the page (${newBytes} > ${info.bytes} bytes)`; continue;
+          }
         } else {
           xobjects.ImClean = await gimage(gray);
           if (sizeTrial && !options.force) {
@@ -294,11 +306,33 @@ export async function cleanPdf(platform: Platform, pdfBytes: Uint8Array, options
           }
           draws.push(`q ${pw.toFixed(3)} 0 0 ${ph.toFixed(3)} ${cropBox.x.toFixed(3)} ${cropBox.y.toFixed(3)} cm /ImClean Do Q`);
           rep.action = 'rerastered-gray';
+          if (reasons.length === 1 && reasons[0] === 'speckle' && !options.force && info && info.bytes > 0 && newBytes > info.bytes) {
+            rep.action = 'untouched-level'; rep.note = `despeckling would grow the page (${newBytes} > ${info.bytes} bytes)`; continue;
+          }
         }
         rep.reasons = reasons;
         const target = doc.getPage(i);
-        target.node.set(N('Contents'), doc.context.register(doc.context.flateStream(draws.join('\n'))));
-        target.node.set(N('Resources'), doc.context.obj({ XObject: xobjects, ProcSet: ['PDF', 'ImageB', 'ImageC'] }));
+        if (hasText && info) {
+          // Keep the page's own content (its hidden text layer, in its place). Our new images are drawn first, underneath;
+          // the old image name now points to an empty mask so the old picture no longer shows. No rotation happens on this path.
+          const res = target.node.Resources()!;
+          const oldXo = res.lookup(N('XObject'), PDFDict) as PDFDict;
+          const newXo = oldXo.clone(doc.context);
+          newXo.set(info.key, doc.context.register(doc.context.flateStream(new Uint8Array([0x80]), { Type: 'XObject', Subtype: 'Image', Width: 1, Height: 1, ImageMask: true, BitsPerComponent: 1 })));
+          for (const [name, ref] of Object.entries(xobjects)) newXo.set(N(name), ref);
+          const newRes = res.clone(doc.context);
+          newRes.set(N('XObject'), newXo);
+          const orig = target.node.get(N('Contents'));
+          const origObj = orig instanceof PDFRef ? doc.context.lookup(orig) : orig;
+          const parts: unknown[] = [doc.context.register(doc.context.flateStream(draws.join('\n')))];
+          if (origObj instanceof PDFArray) for (let k = 0; k < origObj.size(); k++) parts.push(origObj.get(k)); else if (orig) parts.push(orig);
+          target.node.set(N('Contents'), doc.context.obj(parts as never));
+          target.node.set(N('Resources'), newRes);
+          rep.note = 'text layer kept in place';
+        } else {
+          target.node.set(N('Contents'), doc.context.register(doc.context.flateStream(draws.join('\n'))));
+          target.node.set(N('Resources'), doc.context.obj({ XObject: xobjects, ProcSet: ['PDF', 'ImageB', 'ImageC'] }));
+        }
       } catch (e) {
         rep.action = 'failed';
         rep.note = (e as Error).message;
