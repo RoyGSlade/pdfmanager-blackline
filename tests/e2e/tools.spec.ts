@@ -233,6 +233,16 @@ test('Make fillable: "Fields sit on the bottom line of each box" is off by defau
   expect(Math.max(...on)).toBeLessThanOrEqual(13);
 });
 
+test('Make fillable: rules stored as 1-bit JBIG2 pictures are decoded in the app and found', async ({ page }) => {
+  test.setTimeout(90_000);
+  await openTool(page, 'Make fillable');
+  await page.getByLabel('PDF file').setInputFiles('tests/e2e/data/jbig2-rules-probe.pdf');
+  await page.getByRole('button', { name: 'Make fillable', exact: true }).click();
+  const result = page.getByRole('region', { name: 'Result' });
+  // The probe page has 24 fields, every rule and tick edge drawn as a JBIG2 picture (blank pictures would give none).
+  await expect(result.getByText(/Made (2\d|3\d) fillable field\(s\)/)).toBeVisible({ timeout: 60_000 });
+});
+
 test('Redact: the number is gone from the file and the proof says so', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await openTool(page, 'Redact');

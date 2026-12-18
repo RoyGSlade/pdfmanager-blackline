@@ -39,6 +39,8 @@ describe('typed fields', () => {
 
   it('a symbol-font square typed as "q" is a check box, a plain "q" is not', () => {
     expect(findTypedCheckboxes([word('q', 50, 100, 8, 9, { symbolFont: 'ZapfDingbats' })]).boxes).toHaveLength(1);
+    // The Symbol font's q, o, p, r are Greek letters (theta, omicron, pi, rho), not boxes.
+    expect(findTypedCheckboxes([word('q', 50, 100, 8, 9, { symbolFont: 'Symbol' })]).boxes).toHaveLength(0);
     expect(findTypedCheckboxes([word('q', 50, 100, 8)]).boxes).toHaveLength(0);
   });
 
