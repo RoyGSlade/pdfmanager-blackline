@@ -38,8 +38,8 @@ Both IoU thresholds give identical numbers. Head FP are 2 near-misses (base 9 ne
 
 ## (2) blind1 (aggregates only): no regression
 Whole set at IoU 0.5: base 0.993 (88 FP, 59 FN) to head 0.993 (88 FP, **53 FN**); at IoU 0.4 0.994 (78/49) to 0.994 (**80/45**). Every variant is identical at 0.5 except text-rasterlines (0.989 to 0.994, 9 to 3 FN).
-Per draw class at 0.5: raster-lines 45/51 to 51/51, everything else identical. At IoU 0.4 one variant (text-underscores) is slightly worse (0.998 to 0.995: 2 more FP and 2 more FN, underscore recall 122/122 to 120/122); the same fields pass at 0.5 in neither config,
-so this is two typed-underscore boxes moving a few points. Full table:
+Per draw class at 0.5: raster-lines 45/51 to 51/51, everything else identical. At IoU 0.4 one variant (text-underscores) is slightly worse (0.998 to 0.995: 2 more FP and 2 more FN, underscore recall 122/122 to 120/122);
+this looks like two typed-underscore boxes moving a few points (not isolated). Full table:
 
 ### blind1 IoU>=0.5: F1 (P/R) tp/fp/fn
 | variant | (a) base 1d53fbd | (b) head 2e62ad3 |
