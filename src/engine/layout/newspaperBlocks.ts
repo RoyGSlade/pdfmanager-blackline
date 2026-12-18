@@ -291,7 +291,9 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const letterH = median(comps.filter(c => c.y1 - c.y0 >= 3 && c.x1 - c.x0 >= 2 && c.area >= 6).map(c => c.y1 - c.y0)) || 6;
   // vertical hairlines are not ink: take them out so gutters read clear
   for (const r of rules) if (!r.horizontal && r.y1 - r.y0 >= dpi * 0.4) for (let y = r.y0; y < r.y1; y++) for (let x = Math.max(0, r.x0 - 1); x < Math.min(W, r.x1 + 1); x++) mask[y * W + x] = 0;
-  const walls = gutterWalls(mask, W, H, Math.round(dpi * 1.4), 3, Math.max(2, Math.round(dpi * 0.035)));
+  // broken pieces of vertical hairlines (thin and tall) are not ink either
+  for (const c of comps) if (c.x1 - c.x0 <= 3 && c.y1 - c.y0 >= 10) for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) mask[y * W + x] = 0;
+  const walls = gutterWalls(mask, W, H, Math.round(dpi * 1.4), 6, Math.max(2, Math.round(dpi * 0.035)));
   const hRules: R[] = rules.filter(r => r.horizontal && r.x1 - r.x0 >= dpi * 1.2);
   for (const r of hRules) for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) { walls[y * W + x] = 1; mask[y * W + x] = 0; }
   const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 1.5)), Math.max(4, Math.round(letterH * 1.0)));
@@ -353,6 +355,9 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   }
 
   const contentTop = Math.min(...[H, ...tall.filter(t => t.lines.length >= 12).map(t => t.b.y0)]);
+  const margin = Math.round(W * 0.03);
+  pieces = pieces.filter(p => !(p.x0 >= W - margin || p.x1 <= margin * 0.4));
+  pieces = pieces.filter(p => !(p.kind === 'display' && (hOf(p) <= 2 || wOf(p) >= 30 * hOf(p))));
   const wallBetween = (a: R, b: R): boolean => {
     // is the white between two pieces on one row a gutter? sample the middle of the gap along the shared rows
     if (a.y1 < contentTop || b.y1 < contentTop) return false;
@@ -390,7 +395,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
 
   // ---- columns: x-extent of confident text columns
   const lattice: R[] = [];
-  for (const t of tall.filter(t => t.lines.length >= 8).map(t => ({ x0: t.b.x0, x1: t.b.x1, y0: t.b.y0, y1: t.b.y1 })).sort((p, q) => p.x0 - q.x0)) {
+  for (const t of tall.filter(t => t.lines.length >= 15 && t.b.y1 - t.b.y0 >= bodyLine * 25).map(t => ({ x0: t.b.x0, x1: t.b.x1, y0: t.b.y0, y1: t.b.y1 })).sort((p, q) => p.x0 - q.x0)) {
     const c = lattice.find(l => ovX(l, t) >= 0.6 * Math.min(wOf(l), wOf(t)));
     if (c) { c.x0 = Math.min(c.x0, t.x0); c.x1 = Math.max(c.x1, t.x1); c.y0 = Math.min(c.y0, t.y0); c.y1 = Math.max(c.y1, t.y1); } else lattice.push({ ...t });
   }
@@ -422,8 +427,17 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     if (inner.length) blocks.push({ label: 'ad', r: f, lines: 0 });
   }
 
+  // ---- header band: small lines under the masthead, above the first long rule that closes the title block
+  if (mast) {
+    const closing = hRules.map(r => r.y0).filter(y => y > mast.r.y1 + bodyLine * 5).sort((p, q) => p - q)[0] ?? contentTop;
+    const band = take(p => p.kind === 'display' && p.y0 >= mast.r.y1 - 2 && p.y1 <= closing + 2 && p.h >= 4 && p.h <= bodyLine * 2.5 && wOf(p) <= W * 0.5);
+    for (const h of rowMerge(band, 2.5)) blocks.push({ label: 'header', r: h, lines: h.lines });
+  }
+
   // ---- ad seeds: pieces that do not sit in a text column
-  const seeds = take(p => (p.kind !== 'head' || p.h > bodyLine * 1.35) && !inLattice(p) && p.y0 > (mast ? mast.r.y1 : 0) + 2);
+  const seeds = take(p => !inLattice(p) && p.y0 > (mast ? mast.r.y1 : 0) + 2);
+  options.trace?.('seeds', seeds.map(q => ({ ...q })));
+  options.trace?.('lattice', lattice);
   // join seeds that touch, unless a long rule runs between them
   const sep = (a: R, b: R): boolean => {
     const [u, v] = a.y0 <= b.y0 ? [a, b] : [b, a];
@@ -449,12 +463,6 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     blocks.push({ label: 'ad', r: g.r, lines: 0 });
   }
 
-  // ---- header band: small lines between masthead and the first column
-  if (mast) {
-    const band = take(p => p.kind === 'display' && p.y0 >= mast.r.y1 - 2 && p.y1 <= contentTop + 2 && p.h <= bodyLine * 2.5);
-    for (const h of rowMerge(band, 2.5)) blocks.push({ label: 'header', r: h, lines: h.lines });
-  }
-
   // ---- headlines: display and head pieces in a column, stacked
   const heads = rowMerge(take(p => p.kind === 'display' || p.kind === 'head'), 2.2).sort((p, q) => p.y0 - q.y0);
   const stacks: Piece[] = [];
@@ -463,7 +471,11 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     if (prev) { Object.assign(prev, { ...union(prev, h), lines: prev.lines + h.lines, h: Math.max(prev.h, h.h) }); } else stacks.push({ ...h });
   }
   function sepRules(a: R, b: R): boolean { return sep(a, b); }
-  for (const s of stacks) blocks.push({ label: 'headline', r: s, lines: s.lines });
+  const pad = Math.max(1, Math.round(bodyLine * 0.4));
+  for (const s of stacks) {
+    const col = lattice.find(c => ovX(s, c) >= 0.85 * wOf(s) && wOf(s) <= wOf(c) * 1.25);
+    blocks.push({ label: 'headline', r: { x0: col ? col.x0 : s.x0, x1: col ? col.x1 : s.x1, y0: s.y0 - pad, y1: s.y1 + pad }, lines: s.lines });
+  }
 
   // ---- bodies: runs of text in a column; neighbours with only a small gap and no headline between join
   const bodies = pieces.filter(p => p.kind === 'body').sort((p, q) => p.x0 - q.x0 || p.y0 - q.y0);
