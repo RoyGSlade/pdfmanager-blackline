@@ -38,6 +38,23 @@ export function toPdfRect(page: PDFPageProxy, box: { x: number; y: number; w: nu
   return [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
 }
 
+/**
+ * OCR reads ruled lines and comb walls as letters ("|", "l", "HENNE"). A word a ruled line runs through, or a bare
+ * line-like mark lying on a rule, is the rule's own ink, not printed text.
+ */
+export function dropRuleNoise(words: Word[], vec: PageVectors): Word[] {
+  return words.filter(w => {
+    const b = w.box;
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    const crossed = vec.rules.some(r => r.dir === 'v'
+      ? r.at > b.x + 1.5 && r.at < b.x + b.w - 1.5 && r.from < cy && r.to > cy && r.to - r.from >= 6
+      : Math.abs(r.at - cy) < b.h * 0.2 && r.from < cx && r.to > cx && r.to - r.from >= 12 && b.w >= 8);
+    if (crossed) return false;
+    const mark = /^[|\[\]()_.\-!lI1/\\]{1,4}$/.test(w.text);
+    return !(mark && vec.rules.some(r => (r.dir === 'v' ? Math.abs(r.at - cx) <= 3 && r.from - 2 <= cy && r.to + 2 >= cy : Math.abs(r.at - cy) <= 3 && r.from - 2 <= cx && r.to + 2 >= cx)));
+  });
+}
+
 /** A box found in the levelled frame, as the axis-aligned bounds of its corners in the stored scan. */
 function boxToPage(frame: LevelFrame, b: { x: number; y: number; w: number; h: number }) {
   const pts = [frame.toPage(b.x, b.y), frame.toPage(b.x + b.w, b.y), frame.toPage(b.x, b.y + b.h), frame.toPage(b.x + b.w, b.y + b.h)];
@@ -80,8 +97,9 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   }
   // A tilted scan is read in its levelled frame; the words move with it.
   if (frame) words = words.map(w => { const [x, y] = frame!.toLevel(w.box.x + w.box.w / 2, w.box.y + w.box.h / 2); return { ...w, box: { x: x - w.box.w / 2, y: y - w.box.h / 2, w: w.box.w, h: w.box.h } }; });
-  // OCR reads empty tick boxes and circles as stray letters; a mark inside a ring is the ring's own ink.
-  if (linesFrom === 'raster') words = words.filter(w => !vec.rects.some(r => r.stroked && r.w <= 30 && w.box.w <= r.w * 1.4 && w.box.h <= r.h * 1.4 && w.box.x + w.box.w / 2 > r.x && w.box.x + w.box.w / 2 < r.x + r.w && w.box.y + w.box.h / 2 > r.y && w.box.y + w.box.h / 2 < r.y + r.h));
+  // OCR reads an empty tick box or circle as stray letters ("o", "oOo"); rings are found empty, so a word centred in one is noise.
+  if (linesFrom === 'raster') words = words.filter(w => !vec.rects.some(r => r.stroked && r.w <= 30 && w.box.x + w.box.w / 2 > r.x - 2 && w.box.x + w.box.w / 2 < r.x + r.w + 2 && w.box.y + w.box.h / 2 > r.y - 2 && w.box.y + w.box.h / 2 < r.y + r.h + 2));
+  if (linesFrom === 'raster') words = dropRuleNoise(words, vec);
   return { vec, words, linesFrom, wordsFrom, frame };
 }
 
