@@ -118,4 +118,18 @@ describe('typed fields', () => {
     expect(f.filter(x => x.kind === 'text')).toHaveLength(0);
     expect(f.filter(x => x.kind === 'checkbox')).toHaveLength(1);
   });
+
+  it('a ruled piece and a typed underscore tail on one baseline are one field; two drawn pieces stay two', () => {
+    const rule = (at: number, from: number, to: number) => ({ dir: 'h' as const, at, from, to, width: 0.6 });
+    const label = [word('Employer', 54, 100, 40)];
+    const joined = detectFields({ ...page(), rules: [rule(109, 100, 380)] }, [...label, word('__________________', 385, 100, 110)], 1, { notFormGuard: false }).filter(f => f.kind === 'text');
+    expect(joined).toHaveLength(1);
+    expect(joined[0].box.x).toBeLessThan(105);
+    expect(joined[0].box.x + joined[0].box.w).toBeGreaterThan(490);
+    const two = detectFields({ ...page(), rules: [rule(109, 100, 250), rule(109, 258, 400)] }, label, 1, { notFormGuard: false }).filter(f => f.kind === 'text');
+    expect(two).toHaveLength(2);
+    // printed text on the baseline between the pieces keeps them apart
+    const split = detectFields({ ...page(), rules: [rule(109, 100, 250)] }, [...label, word('Phone:', 256, 100, 30), word('__________________', 290, 100, 110)], 1, { notFormGuard: false }).filter(f => f.kind === 'text');
+    expect(split).toHaveLength(2);
+  });
 });

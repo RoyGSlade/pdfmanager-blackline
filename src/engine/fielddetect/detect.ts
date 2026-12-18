@@ -594,12 +594,12 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
       const gid = `stack-${page}-${Math.round(first.box.y)}`;
       let ln = 0;
       for (const c of chain) {
-        const lb: Box = { x: c.box.x, y: c.box.y - 0.6 * lineH, w: c.box.w, h: 1.6 * lineH };
+        const lb: Box = { x: c.box.x, y: c.box.y - 0.4 * lineH, w: c.box.w, h: 1.4 * lineH };
         if (!out.some(o => intersection(o.box, lb) > 0.2 * area(lb))) out.push({ kind: 'text', page, box: lb, name: '', label: '', source: 'blank', confidence: 0.55, group: gid, line: ++ln });
       }
       continue;
     }
-    const box: Box = plain ? { x: x0, y: first.box.y - 0.6 * lineH, w: x1 - x0, h: lastW.box.y + lineH - (first.box.y - 0.6 * lineH) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
+    const box: Box = plain ? { x: x0, y: first.box.y - 0.4 * lineH, w: x1 - x0, h: lastW.box.y + lineH - (first.box.y - 0.4 * lineH) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
     if (plain && chain.length === 1) {
       const lineBottom = box.y + box.h;
       const caption = textWords.filter(t => t.box.y >= first.box.y + first.box.h - 2 && t.box.y <= first.box.y + first.box.h + 14 && t.box.x < right(first.box) && right(t.box) > first.box.x);
@@ -625,6 +625,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     }
   }
 
+  if (plain) joinCollinear(out, textWords);
   if (plain) mergeSlashDates(out, words);
   if (opts.headingRows === true) dropHeadingRows(out, emptyCells, textWords);
   if (opts.gridEntryLine === true) gridEntryLines(out, emptyCells);
@@ -793,6 +794,34 @@ function gridEntryLines(out: DetectedField[], empties: Set<DetectedField>): void
     const sameRow = cells.filter(o => o !== f && Math.abs(o.cell!.y - c.y) < 1.5 && Math.abs(o.cell!.h - c.h) < 1.5).length;
     const sameCol = cells.filter(o => o !== f && Math.abs(o.cell!.x - c.x) < 1.5 && Math.abs(o.cell!.w - c.w) < 1.5).length;
     if (sameRow >= 2 && sameCol >= 2) f.box = { x: f.box.x, y: bottom(f.box) - 12, w: f.box.w, h: 12 };
+  }
+}
+
+/**
+ * Pieces of one write-on line that sit on one baseline (a ruled piece in a picture, a vector segment, a typed underscore tail)
+ * with only a small gap between them are one field when they come from different sources (a line split into two drawn pieces stays two fields), from the first piece to the last. Printed text on the line splits them.
+ */
+function joinCollinear(out: DetectedField[], textWords: Word[]): void {
+  const base = (f: DetectedField) => bottom(f.box);
+  const pieces = out.filter(f => f.kind === 'text' && !f.group && !f.multiline && (f.source === 'underline' || f.source === 'blank') && f.box.h <= 20).sort((a, b) => a.box.x - b.box.x);
+  const used = new Set<DetectedField>();
+  for (const a of pieces) {
+    if (used.has(a)) continue;
+    const chain = [a];
+    for (;;) {
+      const last = chain[chain.length - 1];
+      const gapTo = (o: DetectedField) => o.box.x - right(last.box);
+      const next = pieces.find(o => o !== last && !used.has(o) && !chain.includes(o) && o.source !== last.source && Math.abs(base(o) - base(last)) <= 4 && o.box.x >= last.box.x - 1 && gapTo(o) <= 30 &&
+        !textWords.some(w => right(w.box) > right(last.box) - 1 && w.box.x < o.box.x + 1 && w.box.y + w.box.h / 2 > Math.min(last.box.y, o.box.y) - 2 && w.box.y + w.box.h / 2 < Math.max(base(last), base(o)) + 2));
+      if (!next) break;
+      chain.push(next);
+    }
+    if (chain.length < 2) continue;
+    chain.forEach(c => used.add(c));
+    const x0 = chain[0].box.x, x1 = Math.max(...chain.map(c => right(c.box)));
+    const typed = chain.find(c => c.source === 'blank') ?? chain[chain.length - 1];
+    out.splice(out.indexOf(chain[0]), 1, { ...chain[0], box: { x: x0, y: typed.box.y, w: x1 - x0, h: typed.box.h }, confidence: Math.max(...chain.map(c => c.confidence)) });
+    for (const c of chain.slice(1)) out.splice(out.indexOf(c), 1);
   }
 }
 
