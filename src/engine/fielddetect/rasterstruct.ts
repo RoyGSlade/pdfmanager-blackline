@@ -196,6 +196,21 @@ export function darkMask(g: Gray, paper: number): Uint8Array {
   return dark;
 }
 
+/** Scan noise breaks one printed line into pieces a few points apart; join pieces on the same line that nearly touch. */
+export function joinBrokenRules(rules: Rule[], gap = 4.5, offset = 1.2): Rule[] {
+  const out: Rule[] = [];
+  const sorted = [...rules].sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0) || a.at - b.at || a.from - b.from);
+  for (const r of sorted) {
+    const prev = [...out].reverse().find(o => o.dir === r.dir && Math.abs(o.at - r.at) <= offset && r.from <= o.to + gap && r.to >= o.from - gap);
+    if (prev) {
+      const wa = prev.to - prev.from, wb = r.to - r.from;
+      prev.at = (prev.at * wa + r.at * wb) / (wa + wb);
+      prev.from = Math.min(prev.from, r.from); prev.to = Math.max(prev.to, r.to); prev.width = Math.max(prev.width, r.width);
+    } else out.push({ ...r });
+  }
+  return out;
+}
+
 /**
  * Short vertical walls (cell edges of combs, tick-box rows and table rows are shorter than the longest-line
  * finder looks for): between two level rules that sit one above the other, columns that are dark all the way.
@@ -319,6 +334,9 @@ export function analyseScan(gray: Gray, scale: number): { structure: Omit<Raster
     if (Math.abs(r.y1 - r.y2) < 1e-6) return { dir: 'h' as const, at: height - r.y1, from: Math.min(r.x1, r.x2), to: Math.max(r.x1, r.x2), width: drawn(r.thickness) };
     return { dir: 'v' as const, at: r.x1, from: height - Math.max(r.y1, r.y2), to: height - Math.min(r.y1, r.y2), width: drawn(r.thickness) };
   });
+  const joined = joinBrokenRules(rules);
+  rules.length = 0;
+  rules.push(...joined);
   rules.push(...shortWalls(dark, W, H, scale, rules));
   const { rings, slashes } = findMarks(dark, W, H, scale);
   const shade = (b: { x: number; y: number; w: number; h: number }) => {
