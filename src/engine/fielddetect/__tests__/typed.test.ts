@@ -39,6 +39,8 @@ describe('typed fields', () => {
 
   it('a symbol-font square typed as "q" is a check box, a plain "q" is not', () => {
     expect(findTypedCheckboxes([word('q', 50, 100, 8, 9, { symbolFont: 'ZapfDingbats' })]).boxes).toHaveLength(1);
+    // The Symbol font's q, o, p, r are Greek letters (theta, omicron, pi, rho), not boxes.
+    expect(findTypedCheckboxes([word('q', 50, 100, 8, 9, { symbolFont: 'Symbol' })]).boxes).toHaveLength(0);
     expect(findTypedCheckboxes([word('q', 50, 100, 8)]).boxes).toHaveLength(0);
   });
 
@@ -131,5 +133,14 @@ describe('typed fields', () => {
     // printed text on the baseline between the pieces keeps them apart
     const split = detectFields({ ...page(), rules: [rule(109, 100, 250)] }, [...label, word('Phone:', 256, 100, 30), word('__________________', 290, 100, 110)], 1, { notFormGuard: false }).filter(f => f.kind === 'text');
     expect(split).toHaveLength(2);
+  });
+
+  it('an equation number whose digits are missing (a bracket pair alone at the right end of a row) is not a check box', () => {
+    const eq = [word('lift', 60, 100, 20), word('(', 530, 100, 3), word(')', 543, 100, 3)];
+    expect(findTypedCheckboxes(eq, 612).boxes).toHaveLength(0);
+    const choice = [word('(', 530, 100, 3), word(')', 534, 100, 3), word('Yes', 540, 100, 16)];
+    expect(findTypedCheckboxes(choice, 612).boxes).toHaveLength(1);
+    const left = [word('(', 60, 100, 3), word(')', 64, 100, 3)];
+    expect(findTypedCheckboxes(left, 612).boxes).toHaveLength(1);
   });
 });

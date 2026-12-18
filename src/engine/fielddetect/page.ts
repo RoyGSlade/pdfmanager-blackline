@@ -7,7 +7,7 @@ import type { Platform } from '../platform/types';
 import { detectFields, type DetectedField, type DetectOptions } from './detect';
 import { looksScanned, rasterStructure, ringRules } from './raster';
 import type { LevelFrame } from './rasterstruct';
-import { extractVectors, mergeRules } from './vector';
+import { extractVectors, mergeRules, type Rule } from './vector';
 
 export interface PageDetection {
   /** 1-based page number. */
@@ -100,11 +100,39 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
     if (pics.length) {
       const st = await rasterStructure(platform, page, 200, pics);
       if (st.frame.angle === 0) {
-        const inPic = (x0: number, x1: number, y0: number, y1: number) => pics.some(p => x0 >= p.x - 1.5 && x1 <= p.x + p.w + 1.5 && y0 >= p.y - 1.5 && y1 <= p.y + p.h + 1.5);
-        const found = st.rules.filter(r => r.to - r.from >= 12 && (r.dir === 'h' ? inPic(r.from, r.to, r.at, r.at) : inPic(r.at, r.at, r.from, r.to))).map(r => (r.width <= 2.5 ? { ...r, width: 0.6 } : r));
-        const boxes = st.rings.filter(r => inPic(r.x, r.x + r.w, r.y, r.y + r.h));
-        if (found.length || boxes.length) {
-          vec.rules = mergeRules([...vec.rules, ...found, ...boxes.flatMap(ringRules)]);
+        const inRect = (p: { x: number; y: number; w: number; h: number }, x0: number, x1: number, y0: number, y1: number) => x0 >= p.x - 1.5 && x1 <= p.x + p.w + 1.5 && y0 >= p.y - 1.5 && y1 <= p.y + p.h + 1.5;
+        const ruleIn = (p: { x: number; y: number; w: number; h: number }, r: Rule) => r.dir === 'h' ? inRect(p, r.from, r.to, r.at, r.at) : inRect(p, r.at, r.at, r.from, r.to);
+        const allRules = st.rules.filter(r => r.to - r.from >= 12).map(r => (r.width <= 2.5 ? { ...r, width: 0.6 } : r));
+        const found: Rule[] = [];
+        const boxes: Rect[] = [];
+        for (const pic of pics) {
+          const rs = allRules.filter(r => ruleIn(pic, r));
+          const bs = st.rings.filter(r => inRect(pic, r.x, r.x + r.w, r.y, r.y + r.h));
+          // A figure (a CFD mesh, hatching, a plot grid) is a dense texture of crossing lines and regular cells, not a strip of answer lines.
+          const nh = rs.filter(r => r.dir === 'h').length, nv = rs.length - nh;
+          if (bs.length >= 8 || (nh >= 4 && nv >= 4) || rs.length > 40) continue;
+          // An answer line or tick box in a picture has printed text to its left or above (or, for a tick, beside it).
+          const labelled = (r: Rule) => textLayer.some(w => {
+            const cy = w.box.y + w.box.h / 2;
+            return (cy >= r.at - 40 && cy <= r.at + 3 && w.box.x + w.box.w <= r.from + 3 && r.from - (w.box.x + w.box.w) <= 250) ||
+              (w.box.y + w.box.h <= r.at - 1 && w.box.y + w.box.h >= r.at - 32 && w.box.x < r.to && w.box.x + w.box.w > r.from);
+          });
+          const tickLabelled = (b: Rect) => textLayer.some(w => Math.abs(w.box.y + w.box.h / 2 - (b.y + b.h / 2)) <= 9 && ((w.box.x >= b.x + b.w - 1 && w.box.x - (b.x + b.w) <= 45) || (w.box.x + w.box.w <= b.x + 1 && b.x - (w.box.x + w.box.w) <= 45)));
+          const hs = rs.filter(r => r.dir === 'h' && labelled(r));
+          found.push(...hs, ...(hs.length ? rs.filter(r => r.dir === 'v') : []));
+          boxes.push(...bs.filter(tickLabelled));
+        }
+        // A picture's rule that lies on the same line as one the page draws itself (a few tenths of a point apart, overlapping or nearly touching) extends that rule.
+        const lone = found.filter(r => {
+          if (r.dir !== 'h') return true;
+          const mate = vec.rules.find(o => o.dir === 'h' && Math.abs(o.at - r.at) <= 2.5 && r.from <= o.to + 8 && r.to >= o.from - 8);
+          if (!mate) return true;
+          mate.from = Math.min(mate.from, r.from);
+          mate.to = Math.max(mate.to, r.to);
+          return false;
+        });
+        if (lone.length || boxes.length) {
+          vec.rules = mergeRules([...vec.rules, ...lone, ...boxes.flatMap(ringRules)]);
           vec.rects.push(...boxes);
         }
       }
