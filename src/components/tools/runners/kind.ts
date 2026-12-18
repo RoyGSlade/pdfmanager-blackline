@@ -64,7 +64,7 @@ export async function previewKind(files: InputFile[], signal: AbortSignal): Prom
   try {
     const n = doc.numPages;
     const pick = [...new Set([1, Math.ceil(n / 2), n])].filter(x => x >= 1 && x <= n);
-    const laid = await layoutPages(doc, platform, { pages: pick, ocr: 'off', imageEvidence: false });
+    const laid = await layoutPages(doc, platform, { pages: pick, ocr: 'off', imageEvidence: true });
     if (signal.aborted) return {};
     if (laid.some(p => p.analysis.words.length < 10)) return { kind: 'decided when it is read (some pages are scans)' };
     return { kind: `looks like ${KIND_WORDS[guessKind(laid)]}` };

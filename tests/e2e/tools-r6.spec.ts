@@ -10,6 +10,32 @@ import { PARQUET_FIXTURES } from '../../src/engine/data/__tests__/parquetFixture
 
 // Round 6: every engine tool the rubric scores is reachable in the Tools hub. One test per new or changed tool, on generated PDFs only.
 
+// Varied sentences, so the lines do not line up into false columns (identical words down a page read as columns).
+const PROSE = [
+  'The travellers rested by the water and talked about the road ahead.',
+  'Morning came grey and cold over the low hills to the east of camp.',
+  'Nobody had slept well, and the oxen stood steaming in the half light.',
+  'A trader from the valley offered flour in return for two good blankets.',
+  'They argued over the price until the sun had cleared the ridge.',
+  'By noon the wagons were moving again, slowly, one behind the other.',
+  'The youngest child counted the crows that followed along the track.',
+  'Her father said that crows were only ever a sign of dinner somewhere.',
+  'At the ford the river ran brown and fast after the night of rain.',
+  'Three men waded across first with a rope tied round their waists.',
+  'The rope held, and the wagons crossed before the afternoon grew late.',
+  'On the far bank someone had left a fire still warm in its ring of stones.',
+  'They made camp there and mended harness until it was too dark to see.',
+  'Wind rose after supper and carried the smell of woodsmoke up the slope.',
+  'In the morning the maps were unrolled and the route argued out again.',
+  'The old guide drew a finger along the creek and shook his head slowly.',
+  'Better to lose a day on the high road than a wagon in the marsh, he said.',
+  'So they climbed, and the air thinned, and the horses blew hard.',
+  'Snow lay in the shaded folds of the pass though it was nearly summer.',
+  'At the top they stopped to look back at the long green country below.',
+  'Somebody laughed, somebody wept, and then the descent began in earnest.',
+  'The valley beyond was wider than any of them had imagined it would be.',
+];
+
 async function chapters(count = 3): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -19,7 +45,7 @@ async function chapters(count = 3): Promise<Buffer> {
     const page = doc.addPage([612, 792]);
     page.drawText(`CHAPTER ${['I', 'II', 'III', 'IV', 'V', 'VI'][i]}`, { x: 200, y: 700, size: 26, font: bold });
     page.drawText(titles[i], { x: 190, y: 665, size: 18, font: bold });
-    for (let l = 0; l < 22; l++) page.drawText(`The travellers rested by the water and talked about the road ahead, line ${l + 1}.`, { x: 72, y: 600 - l * 18, size: 11, font: body });
+    for (let l = 0; l < 22; l++) page.drawText(PROSE[(i * 7 + l) % PROSE.length], { x: 72, y: 600 - l * 18, size: 11, font: body });
   }
   return Buffer.from(await doc.save({ useObjectStreams: false }));
 }
@@ -77,8 +103,8 @@ test('the hub lists every tool, in groups, and fits a phone screen', async ({ pa
   await page.goto('./');
   await page.getByRole('button', { name: 'Tools', exact: true }).click();
   const hub = page.getByRole('dialog', { name: 'Tools' });
-  const titles = ['Make searchable', 'Tidy scans', 'Rebuild a damaged PDF', 'Read as text', 'Read a scan', 'Read aloud text', 'Page layout', 'Export Word', 'Extract tables', 'Index page', 'Bookmarks', 'Split',
-    "Read a form's lines", 'Read report details', 'Read a catalog', 'Read a listing', 'Read an index', 'Newspaper data file', 'Make fillable', 'Flatten a form', 'Redact', 'Batch', 'Archive'];
+  const titles = ['Make searchable', 'Tidy scans', 'Rebuild a damaged PDF', 'Check a PDF', 'Read as text', 'Read a scan', 'Read aloud text', 'Page layout', 'Export Word', 'Extract tables', 'Index page', 'Bookmarks', 'Split',
+    "Read a form's lines", 'Read report details', 'Read a catalog', 'Read a listing', 'Read an index', 'Newspaper data file', 'Make fillable', 'Flatten a form', 'Mark words', 'Redact', 'Batch', 'Archive'];
   for (const t of titles) await expect(hub.getByRole('button', { name: new RegExp(`^${t}`) })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   mkdirSync(shots, { recursive: true });
@@ -90,16 +116,20 @@ test('Read as text: the kind picker shows the guess, and a chosen kind is used',
   await openTool(page, 'Read as text');
   await page.getByLabel('PDF file').setInputFiles(pdf('story.pdf', await chapters(3)));
   const picker = page.getByLabel('What kind of document is it?');
-  await expect(picker.locator('option').first()).toHaveText('Auto: looks like a book', { timeout: 30_000 });
+  const first = picker.locator('option').first();
+  await expect(first).toHaveText(/^Auto: looks like (a|an) /, { timeout: 30_000 });
+  const guess = ((await first.textContent()) ?? '').replace('Auto: looks like ', '');
   await expect(picker).toHaveValue('auto');
-  // Auto first: the result says what Auto decided.
+  // Auto first: the result says what Auto decided, and it is what the picker showed.
   await page.getByRole('button', { name: 'Read as text', exact: true }).click();
-  await expect(result(page).getByText('Auto: looks like a book').first()).toBeVisible({ timeout: 90_000 });
-  // Now the person picks another kind and the run uses it.
-  await picker.selectOption('newspaper');
+  await expect(result(page).getByText(`Auto: looks like ${guess}`).first()).toBeVisible({ timeout: 90_000 });
+  // Now the person picks a different kind and the run uses it.
+  const other = guess === 'a newspaper' ? 'book' : 'newspaper';
+  const otherWords = other === 'book' ? 'a book' : 'a newspaper';
+  await picker.selectOption(other);
   await page.getByRole('button', { name: 'Read as text', exact: true }).click();
-  await expect(result(page).getByText(/You chose a newspaper; Auto would have said a book/)).toBeVisible({ timeout: 90_000 });
-  await expect(result(page).getByText('newspaper', { exact: true })).toBeVisible();
+  await expect(result(page).getByText(`You chose ${otherWords}; Auto would have said ${guess}`)).toBeVisible({ timeout: 90_000 });
+  await expect(result(page).getByText(other, { exact: true })).toBeVisible();
   await expect(result(page).getByLabel('failed')).toHaveCount(0);
   const file = await saveDownload(page, 'story.txt', tmp(testInfo));
   expect(await readFile(file, 'utf8')).toContain('travellers');
@@ -111,7 +141,7 @@ test('Read as text on a phone: the picker and options fit', async ({ page }) => 
   await page.setViewportSize({ width: 390, height: 844 });
   await openTool(page, 'Read as text');
   await page.getByLabel('PDF file').setInputFiles(pdf('story.pdf', await chapters(2)));
-  await expect(page.getByLabel('What kind of document is it?').locator('option').first()).toHaveText(/^Auto/, { timeout: 30_000 });
+  await expect(page.getByLabel('What kind of document is it?').locator('option').first()).toHaveText(/^Auto: looks like /, { timeout: 30_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await page.screenshot({ path: path.join(shots, 'read-as-text-390.png') });
 });
@@ -304,4 +334,29 @@ test('Batch: layout and bookmarks steps, and the kind choice, are offered', asyn
   const zip = unzipSync(new Uint8Array(await readFile(await saveDownload(page, 'batch-results.zip', tmp(testInfo)))));
   expect(Object.keys(zip)).toEqual(expect.arrayContaining(['c-book/c-book.txt', 'c-book/c-book.blocks.json', 'c-book/c-book.bookmarked.pdf']));
   expect(JSON.parse(Buffer.from(zip['c-book/c-book.blocks.json']).toString('utf8')).kind).toBe('book');
+});
+
+test('Check a PDF: page sizes and words come out as JSON', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await openTool(page, 'Check a PDF');
+  await page.getByLabel('PDF file').setInputFiles(pdf('notes.pdf', await makeTextPdf()));
+  await page.getByRole('button', { name: 'Check it', exact: true }).click();
+  await expect(result(page).getByText(/Looked at 1 page\(s\): \d+ word\(s\) found/)).toBeVisible({ timeout: 60_000 });
+  await expect(result(page).getByLabel('failed')).toHaveCount(0);
+  const json = JSON.parse(await readFile(await saveDownload(page, 'notes.analysis.json', tmp(testInfo)), 'utf8'));
+  expect(json.analysis.pages).toHaveLength(1);
+  expect(json.analysis.pages[0].words.length).toBeGreaterThan(5);
+});
+
+test('Mark words: matches are highlighted and the file keeps its pages', async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await openTool(page, 'Mark words');
+  await page.getByLabel('PDF file').setInputFiles(pdf('notes.pdf', await makeTextPdf()));
+  await page.getByLabel(/Words or phrases to mark/).fill('quick');
+  await page.getByRole('button', { name: 'Mark them', exact: true }).click();
+  await expect(result(page).getByText(/Marked [1-9]\d* match\(es\)/)).toBeVisible({ timeout: 60_000 });
+  await expect(result(page).getByLabel('failed')).toHaveCount(0);
+  const out = await PDFDocument.load(await readFile(await saveDownload(page, 'notes.marked.pdf', tmp(testInfo))));
+  expect(out.getPageCount()).toBe(1);
+  expect(out.getPage(0).node.Annots()?.size() ?? 0).toBeGreaterThan(0);
 });

@@ -529,6 +529,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'searchable', title: 'Make searchable', group: G_SEARCH, blurb: 'Add a hidden text layer to a scan so you can search and copy it.', needs: 'one', options: [PAGES_OPTION, { id: 'force', label: 'Read pages that already show real text too', kind: 'checkbox', default: false }, { id: 'keep-existing-text', label: 'Keep any hidden text already there', kind: 'checkbox', default: false }, ...OCR_STYLE_OPTIONS], action: 'Make searchable', run: runSearchable },
   NEW_TOOLS.clean,
   NEW_TOOLS.recover,
+  NEW_TOOLS.analyze,
   NEW_TOOLS.text,
   NEW_TOOLS.ocr,
   NEW_TOOLS.tts,
@@ -553,6 +554,7 @@ export const TOOLS: ToolDef[] = [
   NEW_TOOLS.parquet,
   { id: 'fillable', title: 'Make fillable', group: G_FORMS, blurb: 'Turn a flat paper-style form into one you can type into.', needs: 'one', options: [PAGES_OPTION, { id: 'replace', label: 'Replace fields the file already has', kind: 'checkbox', default: false }, { id: 'no-ocr', label: 'Do not read pages that have no text', kind: 'checkbox', default: false }], action: 'Make fillable', run: runMakeFillable },
   NEW_TOOLS.flatten,
+  NEW_TOOLS.annotate,
   {
     id: 'redact', title: 'Redact', group: G_FORMS, blurb: 'Remove private numbers, words or signatures for good, then prove they are gone.', needs: 'one',
     options: [

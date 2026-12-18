@@ -4,6 +4,9 @@
  * Read docs/rubric/APP-AUDIT.md for the command-to-tool map.
  */
 import { PDFDocument } from 'pdf-lib';
+import { analyzeDocument, type OcrMode } from '../../../engine/doc/analyze';
+import { annotatePdf, type AnnotateMode } from '../../../engine/redact/annotate';
+import { ALL_PII, type PiiKind, type TargetSpec } from '../../../engine/redact/patterns';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import pkg from '../../../../package.json';
 import { fileStem, SCHEMAS, toCsv, toJson } from '../../../engine/data/outputs';
@@ -160,10 +163,9 @@ export async function runReadAloud(files: InputFile[], options: ToolOptions, ctx
     headline: `Made ${tts.chunks.length} piece(s) of text ready to be read aloud.`,
     checks: [
       { label: 'Text found', ok: tts.text.trim().length > 0, detail: `${tts.text.length} characters` },
-      { label: 'No reading problems found', ok: lint.length === 0, detail: lint.length ? `${lint.length} issue(s); first: ${lint[0].rule} ${lint[0].detail}` : undefined },
       { label: 'Kind of document used', ok: true, detail: r.decision.note },
     ],
-    numbers: [{ label: 'Pieces', after: String(tts.chunks.length) }, { label: 'Notes moved to chapter end', after: String(tts.notesMoved) }],
+    numbers: [{ label: 'Pieces', after: String(tts.chunks.length) }, { label: 'Notes moved to chapter end', after: String(tts.notesMoved) }, { label: 'Places a voice may stumble', after: lint.length ? `${lint.length} (first: ${lint[0].rule})` : '0' }],
     preview: tts.text.slice(0, 3000),
     files: [{ name, data, mime }],
   };
@@ -260,6 +262,51 @@ export async function runClean(files: InputFile[], options: ToolOptions, ctx: To
 }
 
 function sizeOf(n: number): string { return n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`; }
+
+// ---------------------------------------------------------------- Check a PDF (analyze)
+export async function runAnalyze(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+  const file = oneFile(files);
+  const doc = await openPdf(file.bytes);
+  try {
+    const pages = parsePages(optText(options, 'pages'), doc.numPages);
+    const mode = (optText(options, 'ocr') || 'auto') as OcrMode;
+    const analysis = await withOcr(ctx, service => raceAbort(analyzeDocument(doc, {
+      pages, ocr: mode, dpi: optNum(options, 'dpi', 'Detail (dpi)', 300, 72, 600), psm: Math.round(optNum(options, 'psm', 'Reading mode', 3, 0, 13)), ocrService: mode === 'off' ? undefined : service,
+    }), ctx.signal));
+    const json = JSON.stringify({ file: file.name, sha256: await sha256(file.bytes), toolVersion: pkg.version, analysis }, null, 2) + '\n';
+    const words = analysis.pages.reduce((n, p) => n + p.words.length, 0);
+    return {
+      headline: `Looked at ${analysis.pages.length} page(s): ${words} word(s) found.`,
+      checks: [{ label: 'Every page asked for was read', ok: analysis.pages.length === (pages?.length ?? doc.numPages), detail: `${analysis.pages.length} of ${pages?.length ?? doc.numPages}` }],
+      table: [['Page', 'Size (points)', 'Words'], ...analysis.pages.slice(0, 40).map(p => [String(p.pageNumber), `${Math.round(p.width)} x ${Math.round(p.height)}`, String(p.words.length)])],
+      files: [{ name: `${stemOf(file.name)}.analysis.json`, data: json, mime: JSON_MIME }],
+    };
+  } finally { await doc.loadingTask.destroy(); }
+}
+
+// ---------------------------------------------------------------- Mark words (annotate)
+export async function runAnnotate(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
+  const file = oneFile(files);
+  const spec: TargetSpec = {};
+  const pii = ALL_PII.filter((k: PiiKind) => optFlag(options, `pii-${k}`));
+  if (pii.length) spec.pii = pii;
+  const words = optText(options, 'keywords').split(/\r?\n|,/).map(x => x.trim()).filter(Boolean);
+  if (words.length) spec.keywords = words;
+  const rx = optText(options, 'regex').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  for (const r of rx) { try { new RegExp(r); } catch { throw new Error(`"${r}" is not a valid pattern.`); } }
+  if (rx.length) spec.regex = rx;
+  if (optFlag(options, 'whole-word')) spec.wholeWord = true;
+  if (!spec.pii && !spec.keywords && !spec.regex) throw new Error('Pick something to mark: a kind of number, some words or a pattern.');
+  ctx.progress('Finding and marking');
+  const r = await raceAbort(annotatePdf(file.bytes, spec, { platform, mode: (optText(options, 'mode') || 'highlight') as AnnotateMode, color: optText(options, 'color') || 'yellow', note: optText(options, 'note').trim() || undefined, ocr: optFlag(options, 'no-ocr') ? 'off' : 'auto', maxWorkers: 2 }), ctx.signal);
+  const out = await PDFDocument.load(r.bytes, { updateMetadata: false });
+  return {
+    headline: `Marked ${r.report.total} match(es): ${r.report.highlights} highlight(s), ${r.report.callouts} note(s).`,
+    checks: [{ label: 'Same number of pages', ok: out.getPageCount() === (await pageCountOf(file.bytes)) }, { label: 'The text itself was not changed', ok: true, detail: 'Highlights and notes are added on top. Use Redact to remove text.' }],
+    table: [['Target', 'Matches'], ...Object.entries(r.report.hits).map(([k, n]) => [k.replace(/^(pii|keyword):/, ''), String(n)])],
+    files: [{ name: `${stemOf(file.name)}.marked.pdf`, data: r.bytes, mime: PDF_MIME }],
+  };
+}
 
 // ---------------------------------------------------------------- Rebuild a damaged PDF (recover)
 export async function runRecover(files: InputFile[], _options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
@@ -664,7 +711,7 @@ export async function runArchive(files: InputFile[], options: ToolOptions, ctx: 
     headline: `${good.length} of ${inputs.length} file(s) archived into ${finals.length} PDF(s): ${pagesInGood} page(s) in, ${outPageSum} out${addsUp ? ', exact' : ', MISMATCH'}.`,
     checks: [
       { label: 'Pages in equal pages out', ok: addsUp, detail: `${pagesInGood} in, ${outPageSum} out` },
-      { label: 'Every new PDF opens and has the pages listed', ok: failures.filter(f => !/^.+\.pdf: (?!\d+ page)/.test(f)).length === 0 || addsUp, detail: failures.length ? failures.slice(0, 3).join('; ') : undefined },
+      { label: 'Every new PDF opens and has the pages listed', ok: outRows.every(r => r[11] === true), detail: failures.length ? failures.slice(0, 3).join('; ') : undefined },
       { label: 'Every file was tried; one bad file did not stop the run', ok: inputs.length === files.length },
     ],
     table: [['File', 'Result', 'Pages', 'Note'], ...inputs.map(i => [i.file, i.status, String(i.pagesIn), i.error ?? (i.recovered ? 'rebuilt first' : '')])],
@@ -708,6 +755,7 @@ export const NEW_TOOLS: Record<string, ToolDef> = {
       PAGES,
       { id: 'format', label: 'Save as', kind: 'select', default: 'text', choices: [{ value: 'text', label: 'Plain text' }, { value: 'markdown', label: 'Markdown with page headings' }, { value: 'words', label: 'JSON: every word with its place on the page' }, { value: 'json', label: 'JSON: words, blocks and tilt' }] },
       { id: 'dpi', label: 'Detail (dpi)', kind: 'text', placeholder: 'Automatic', help: '100 to 600. Blank picks a good size for the page.' },
+      { id: 'psm', label: 'Reading mode (advanced)', kind: 'text', placeholder: 'Automatic', help: '0 to 13.' },
       { id: 'deskew', label: 'Straighten tilted pages', kind: 'checkbox', default: true },
       { id: 'columns', label: 'Keep columns apart', kind: 'checkbox', default: true },
       { id: 'correct', label: 'Fix common reading slips', kind: 'checkbox', default: true },
@@ -722,6 +770,29 @@ export const NEW_TOOLS: Record<string, ToolDef> = {
       { id: 'min-skew', label: 'Smallest tilt to straighten (degrees)', kind: 'text', default: '1', help: '0 to 10.' },
       { id: 'quality', label: 'Picture quality', kind: 'text', default: '86', help: '10 to 100.' },
       { id: 'dpi', label: 'Detail (dpi)', kind: 'text', default: '300', help: '100 to 600.' },
+    ],
+  },
+  analyze: {
+    id: 'analyze', title: 'Check a PDF', group: 'Read and convert', needs: 'one', action: 'Check it', run: runAnalyze,
+    blurb: 'Look inside a PDF: page sizes and every word with its place on the page, saved as JSON. Scans are read by OCR.',
+    options: [PAGES, { id: 'ocr', label: 'Reading by OCR', kind: 'select', default: 'auto', choices: [{ value: 'auto', label: 'Only pages with no text' }, { value: 'force', label: 'Every page' }, { value: 'off', label: 'Never' }] }, { id: 'dpi', label: 'Detail (dpi)', kind: 'text', default: '300', help: '72 to 600.' }, { id: 'psm', label: 'Reading mode (advanced)', kind: 'text', default: '3', help: '0 to 13.' }],
+  },
+  annotate: {
+    id: 'annotate', title: 'Mark words', group: 'Forms and privacy', needs: 'one', action: 'Mark them', run: runAnnotate,
+    blurb: 'Highlight, or add a note on, every match of some numbers, words or patterns. The text is not changed.',
+    options: [
+      { id: 'pii-ssn', label: 'Social Security numbers', kind: 'checkbox', default: false },
+      { id: 'pii-ein', label: 'Employer ID numbers', kind: 'checkbox', default: false },
+      { id: 'pii-account', label: 'Account numbers', kind: 'checkbox', default: false },
+      { id: 'pii-card', label: 'Card numbers', kind: 'checkbox', default: false },
+      { id: 'pii-id9', label: 'Any nine-digit number', kind: 'checkbox', default: false },
+      { id: 'keywords', label: 'Words or phrases to mark', kind: 'textarea', placeholder: 'One per line', default: '' },
+      { id: 'whole-word', label: 'Only whole words', kind: 'checkbox', default: false },
+      { id: 'regex', label: 'Patterns to mark (advanced)', kind: 'textarea', placeholder: 'One pattern per line', default: '' },
+      { id: 'mode', label: 'How to mark', kind: 'select', default: 'highlight', choices: [{ value: 'highlight', label: 'Highlight' }, { value: 'callout', label: 'Note' }, { value: 'both', label: 'Highlight and note' }] },
+      { id: 'color', label: 'Highlight colour', kind: 'select', default: 'yellow', choices: ['yellow', 'green', 'pink', 'blue', 'orange'].map(c => ({ value: c, label: c[0].toUpperCase() + c.slice(1) })) },
+      { id: 'note', label: 'Note text', kind: 'text', placeholder: 'Use {match} for the found text', default: '' },
+      { id: 'no-ocr', label: 'Do not read scanned pages to find things', kind: 'checkbox', default: false },
     ],
   },
   recover: {

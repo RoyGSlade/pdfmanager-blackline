@@ -33,8 +33,8 @@ Key: present = same engine function, same defaults, options mirror the CLI. part
 | index | MISC-03 | Read an index | missing | present | none |
 | index-viewer | MISC-06 | Index page | missing | present | `--cache`, `--dpi` |
 | recover | (inside pipeline / archive; MAN-04 style cut-offs) | Rebuild a damaged PDF | missing as its own tool (only inside Batch) | present | none |
-| analyze | ROBUST:analyze (robust.py) | none | missing | missing | not a rubric goal; a developer view of the document model. Offered only through the CLI |
-| annotate | none | none | missing | missing | not scored; highlight tool is a candidate for a later round |
+| analyze | ROBUST:analyze (robust.py) | Check a PDF | missing | present | none (`--json` is the download) |
+| annotate | none | Mark words | missing | present | `--keywords-file`, `--spec`, `--report` file |
 | fill | none (FORM-02 uses the harness's own browser fill) | the app's form filling (forms.spec.ts) | n/a | n/a | the in-app form editor already fills; the CLI command is a scripting helper |
 | flatten-batch | none | none (Flatten a form is one file) | missing | missing | not scored |
 | batch | (generic runner) | Batch | partial | partial | runs only the app's named steps, not "any command" |
@@ -53,16 +53,15 @@ Harness note (not edited, `eval/` is read-only for this agent): `HINTS` in `eval
 
 ## Part 3. Counts
 
-CLI commands in `cli/commands/`: 30 (command files, not counting the `wp3-shared` / `wp4-common` helpers).
+CLI commands in `cli/commands/`: 30 (command files; `wp3-shared` and `wp4-common` are helpers, not commands). Scored by the harness: 23 (the 22 listed in Part 1 with a goal, plus `analyze` in robust.py).
 
-| | before | after |
+| | before (9 tools) | after (25 tools) |
 |---|---|---|
-| present | 0 of the 22 scored commands fully | 21 present |
-| partial | 9 | 1 (pipeline) |
-| missing | 13 | 0 |
-| not scored, not offered | 8 (analyze, annotate, fill, flatten-batch, batch as generic, roundtrip, schema, recover as separate) | 7 (analyze, annotate, fill*, flatten-batch, roundtrip, schema; batch generic is "partial") |
+| present | 0 | 24 (ocr, searchable, reflow, layout, tts, tables, parquet, archive, docx, bookmarks, split, clean, redact, make-fillable, form-schema, flatten, metadata, catalog, listing, index, index-viewer, recover, analyze, annotate) |
+| partial | 9 (searchable, reflow, tables, bookmarks, split, docx, make-fillable, redact, batch) | 2 (pipeline, batch: no `split` step, no shared single OCR pass, no resume or cache) |
+| missing | 21 | 4, none scored: fill (the app's form editor fills), flatten-batch, roundtrip (needs headless Chromium), schema (developer helper) |
 
-(*fill is covered by the app's form editor.) Scored harness keys: 36 goals plus 7 EXTRA keys; the 22 scored commands are ocr, searchable, reflow, layout, tts, tables, parquet, pipeline, archive, docx, bookmarks, split, clean, redact, make-fillable, form-schema, flatten, metadata, catalog, listing, index, index-viewer.
+Scored commands: every one except `pipeline` is now present; `pipeline` is partial.
 
 ## Part 4. Differences found while mapping (the app did not run the same engine path as the CLI)
 
