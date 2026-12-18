@@ -230,7 +230,7 @@ export function shortWalls(dark: Uint8Array, W: number, H: number, scale: number
       if (thick > 3.5) continue;
       if (vs.some(v => Math.abs(v.at - centre) < 1.6 && v.from <= top.at + 2 && v.to >= bot.at - 2)) continue;
       if (out.some(v => Math.abs(v.at - centre) < 1.6 && Math.abs(v.from - top.at) < 2)) continue;
-      out.push({ dir: 'v', at: centre, from: top.at, to: bot.at, width: Math.max(0.5, thick) });
+      out.push({ dir: 'v', at: centre, from: top.at, to: bot.at, width: Math.max(0.4, thick * 0.6) });
     }
   }
   return out;
@@ -301,9 +301,11 @@ export function analyseScan(gray: Gray, scale: number): { structure: Omit<Raster
   for (let i = 0; i < W * H; i++) { const v = dark[i] ? 0 : 255; rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255; }
   const height = H / scale;
   const found = findRules({ width: W, height: H, data: rgba }, scale, height);
+  // Blur and thresholding fatten a stroke by about a pixel each way; scale back to the width the page would have drawn.
+  const drawn = (t: number) => Math.max(0.4, t * 0.6);
   const rules: Rule[] = found.map(r => {
-    if (Math.abs(r.y1 - r.y2) < 1e-6) return { dir: 'h' as const, at: height - r.y1, from: Math.min(r.x1, r.x2), to: Math.max(r.x1, r.x2), width: Math.max(r.thickness, 0.5) };
-    return { dir: 'v' as const, at: r.x1, from: height - Math.max(r.y1, r.y2), to: height - Math.min(r.y1, r.y2), width: Math.max(r.thickness, 0.5) };
+    if (Math.abs(r.y1 - r.y2) < 1e-6) return { dir: 'h' as const, at: height - r.y1, from: Math.min(r.x1, r.x2), to: Math.max(r.x1, r.x2), width: drawn(r.thickness) };
+    return { dir: 'v' as const, at: r.x1, from: height - Math.max(r.y1, r.y2), to: height - Math.min(r.y1, r.y2), width: drawn(r.thickness) };
   });
   rules.push(...shortWalls(dark, W, H, scale, rules));
   const rings = findRings(dark, W, H, scale);
