@@ -1124,9 +1124,9 @@
    "filename": "portsmouth-daily-times-1894-06-16_1894-06-16.pdf",
    "sha256": "0b2bed4d76ea8c5ef767b8f6b44a441f79f64a58695a66852f2b00b6d7954c17",
    "pages": 4,
-   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading); second read and corrections: gt2-news04 (Claude Sonnet 5.5, independent reader)",
    "date": "2026-12-17",
-   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md. Second read 2026-12-17 by gt2-news04: each page re-rendered with every block drawn, read against the page image (no text layer, OCR or PDFManager output); mislocated boxes fixed with ink projections. See docs/rubric/NOTES-GT-news04.md, section Second read.",
    "items": [
     {
      "id": "NEWS-04-pt1894b-001",
@@ -1190,7 +1190,7 @@
      "box": [
       186,
       1217,
-      330,
+      312,
       1227
      ],
      "label": "headline"
@@ -1210,7 +1210,7 @@
      "id": "NEWS-04-pt1894b-008",
      "page": 3,
      "box": [
-      342,
+      328,
       34,
       466,
       140
@@ -1221,10 +1221,10 @@
      "id": "NEWS-04-pt1894b-009",
      "page": 3,
      "box": [
-      342,
+      328,
       157,
       466,
-      386
+      378
      ],
      "label": "body"
     },
@@ -1232,8 +1232,8 @@
      "id": "NEWS-04-pt1894b-010",
      "page": 3,
      "box": [
-      342,
-      390,
+      328,
+      380,
       466,
       494
      ],
@@ -1244,7 +1244,7 @@
      "id": "NEWS-04-pt1894b-011",
      "page": 3,
      "box": [
-      342,
+      328,
       497,
       466,
       1399
@@ -1290,9 +1290,9 @@
      "id": "NEWS-04-pt1894b-015",
      "page": 3,
      "box": [
-      476,
+      504,
       589,
-      607,
+      577,
       598
      ],
      "label": "headline"
@@ -1304,7 +1304,7 @@
       476,
       600,
       607,
-      790
+      811
      ],
      "label": "body"
     },
@@ -1312,10 +1312,10 @@
      "id": "NEWS-04-pt1894b-017",
      "page": 3,
      "box": [
-      476,
-      792,
-      607,
-      805
+      517,
+      819,
+      572,
+      831
      ],
      "label": "headline"
     },
@@ -1324,7 +1324,7 @@
      "page": 3,
      "box": [
       476,
-      808,
+      834,
       607,
       987
      ],
@@ -1458,7 +1458,7 @@
       757,
       1205,
       1043,
-      1410
+      1395
      ],
      "label": "ad"
     },
@@ -1469,7 +1469,7 @@
       1043,
       38,
       1200,
-      215
+      257
      ],
      "label": "ad"
     },
@@ -1534,9 +1534,9 @@
    "filename": "portsmouth-daily-times-1895-06-12_1895-06-12.pdf",
    "sha256": "8fd0eeb2b63f3b788bf0b76be50739ab974adbc3dd56b7b70db9b216bf400a95",
    "pages": 4,
-   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading); second read and corrections: gt2-news04 (Claude Sonnet 5.5, independent reader)",
    "date": "2026-12-17",
-   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md. Second read 2026-12-17 by gt2-news04: each page re-rendered with every block drawn, read against the page image (no text layer, OCR or PDFManager output); mislocated boxes fixed with ink projections. See docs/rubric/NOTES-GT-news04.md, section Second read.",
    "items": [
     {
      "id": "NEWS-04-pt1895-001",
@@ -1556,7 +1556,7 @@
      "box": [
       350,
       88,
-      1150,
+      1122,
       175
      ],
      "label": "masthead"
@@ -1770,9 +1770,9 @@
      "id": "NEWS-04-pt1895-021",
      "page": 1,
      "box": [
-      915,
+      937,
       1115,
-      1089,
+      1062,
       1125
      ],
      "label": "headline"
@@ -1792,9 +1792,9 @@
      "id": "NEWS-04-pt1895-023",
      "page": 1,
      "box": [
-      915,
+      940,
       1200,
-      1089,
+      1060,
       1210
      ],
      "label": "headline"
@@ -1858,9 +1858,9 @@
      "id": "NEWS-04-pt1895-029",
      "page": 1,
      "box": [
-      915,
+      950,
       1892,
-      1089,
+      1057,
       1902
      ],
      "label": "headline"
@@ -1902,9 +1902,9 @@
      "id": "NEWS-04-pt1895-033",
      "page": 1,
      "box": [
-      1100,
+      1136,
       395,
-      1268,
+      1225,
       406
      ],
      "label": "headline"
@@ -1968,9 +1968,9 @@
      "id": "NEWS-04-pt1895-039",
      "page": 1,
      "box": [
-      1100,
+      1115,
       908,
-      1268,
+      1246,
       917
      ],
      "label": "headline"
@@ -1990,9 +1990,9 @@
      "id": "NEWS-04-pt1895-041",
      "page": 1,
      "box": [
-      1100,
+      1146,
       1002,
-      1268,
+      1220,
       1014
      ],
      "label": "headline"
@@ -2012,9 +2012,9 @@
      "id": "NEWS-04-pt1895-043",
      "page": 1,
      "box": [
-      1100,
+      1142,
       1637,
-      1268,
+      1219,
       1646
      ],
      "label": "headline"
@@ -2034,9 +2034,9 @@
      "id": "NEWS-04-pt1895-045",
      "page": 1,
      "box": [
-      1100,
+      1141,
       1710,
-      1268,
+      1228,
       1720
      ],
      "label": "headline"
@@ -2056,9 +2056,9 @@
      "id": "NEWS-04-pt1895-047",
      "page": 1,
      "box": [
-      1100,
+      1133,
       1795,
-      1268,
+      1234,
       1805
      ],
      "label": "headline"
@@ -2144,9 +2144,9 @@
      "id": "NEWS-04-pt1895-055",
      "page": 1,
      "box": [
-      1278,
+      1303,
       855,
-      1452,
+      1413,
       865
      ],
      "label": "headline"
@@ -2210,9 +2210,9 @@
      "id": "NEWS-04-pt1895-061",
      "page": 1,
      "box": [
-      1278,
+      1306,
       1497,
-      1452,
+      1418,
       1507
      ],
      "label": "headline"
@@ -2232,9 +2232,9 @@
      "id": "NEWS-04-pt1895-063",
      "page": 1,
      "box": [
-      1278,
+      1299,
       1603,
-      1452,
+      1422,
       1614
      ],
      "label": "headline"
@@ -2254,9 +2254,9 @@
      "id": "NEWS-04-pt1895-065",
      "page": 1,
      "box": [
-      1278,
+      1325,
       1698,
-      1452,
+      1401,
       1708
      ],
      "label": "headline"
@@ -2268,7 +2268,7 @@
       1278,
       1709,
       1452,
-      1777
+      1787
      ],
      "label": "body"
     },
@@ -2276,10 +2276,10 @@
      "id": "NEWS-04-pt1895-067",
      "page": 1,
      "box": [
-      1278,
-      1778,
-      1452,
-      1788
+      1339,
+      1793,
+      1391,
+      1801
      ],
      "label": "headline"
     },
@@ -2288,7 +2288,7 @@
      "page": 1,
      "box": [
       1278,
-      1792,
+      1804,
       1452,
       1860
      ],
@@ -2320,9 +2320,9 @@
      "id": "NEWS-04-pt1895-071",
      "page": 1,
      "box": [
-      570,
+      593,
       1977,
-      726,
+      691,
       1988
      ],
      "label": "headline"
@@ -2364,9 +2364,9 @@
      "id": "NEWS-04-pt1895-075",
      "page": 1,
      "box": [
-      738,
+      765,
       1564,
-      903,
+      876,
       1574
      ],
      "label": "headline"
@@ -2378,7 +2378,7 @@
       738,
       1578,
       903,
-      1648
+      1659
      ],
      "label": "body"
     },
@@ -2386,10 +2386,10 @@
      "id": "NEWS-04-pt1895-077",
      "page": 1,
      "box": [
-      738,
-      1649,
-      903,
-      1660
+      769,
+      1663,
+      874,
+      1673
      ],
      "label": "headline"
     },
@@ -2398,7 +2398,7 @@
      "page": 1,
      "box": [
       738,
-      1662,
+      1676,
       903,
       1790
      ],
@@ -2430,9 +2430,9 @@
      "id": "NEWS-04-pt1895-081",
      "page": 1,
      "box": [
-      738,
+      763,
       1928,
-      903,
+      884,
       1939
      ],
      "label": "headline"
@@ -2454,9 +2454,9 @@
    "filename": "oakland-tribune-1898-11-25_1898-11-25.pdf",
    "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
    "pages": 6,
-   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading); second read and corrections: gt2-news04 (Claude Sonnet 5.5, independent reader)",
    "date": "2026-12-17",
-   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md. Second read 2026-12-17 by gt2-news04: each page re-rendered with every block drawn, read against the page image (no text layer, OCR or PDFManager output); mislocated boxes fixed with ink projections. See docs/rubric/NOTES-GT-news04.md, section Second read.",
    "items": [
     {
      "id": "NEWS-04-ot1898-001",
@@ -2733,7 +2733,7 @@
       477,
       500,
       616,
-      1306
+      1284
      ],
      "label": "body"
     },
@@ -2741,10 +2741,10 @@
      "id": "NEWS-04-ot1898-026",
      "page": 1,
      "box": [
-      477,
-      1312,
-      616,
-      1327
+      480,
+      1288,
+      609,
+      1299
      ],
      "label": "headline"
     },
@@ -2753,7 +2753,7 @@
      "page": 1,
      "box": [
       477,
-      1330,
+      1301,
       616,
       1424
      ],
@@ -2777,7 +2777,7 @@
       627,
       410,
       765,
-      826
+      802
      ],
      "label": "body"
     },
@@ -2785,10 +2785,10 @@
      "id": "NEWS-04-ot1898-030",
      "page": 1,
      "box": [
-      627,
-      834,
+      623,
+      806,
       765,
-      880
+      881
      ],
      "label": "headline"
     },
@@ -2896,9 +2896,9 @@
      "id": "NEWS-04-ot1898-040",
      "page": 1,
      "box": [
-      930,
+      959,
       920,
-      1066,
+      1029,
       931
      ],
      "label": "headline"
@@ -3202,7 +3202,7 @@
      "box": [
       946,
       1243,
-      1057,
+      1031,
       1252
      ],
      "label": "headline"
@@ -3225,7 +3225,7 @@
       946,
       1303,
       1057,
-      1342
+      1354
      ],
      "label": "ad",
      "note": "Girard tamales ad"
@@ -3235,7 +3235,7 @@
      "page": 4,
      "box": [
       946,
-      1345,
+      1358,
       1057,
       1428
      ],
@@ -3248,9 +3248,9 @@
    "filename": "oakland-tribune-1900-11-30_1900-11-30.pdf",
    "sha256": "fa0d9d3257e96547f2faa4f63ae720c7ed1af6f71f81f39127553cefe64dde54",
    "pages": 7,
-   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading); second read and corrections: gt2-news04 (Claude Sonnet 5.5, independent reader)",
    "date": "2026-12-17",
-   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md. Second read 2026-12-17 by gt2-news04: each page re-rendered with every block drawn, read against the page image (no text layer, OCR or PDFManager output); mislocated boxes fixed with ink projections. See docs/rubric/NOTES-GT-news04.md, section Second read.",
    "items": [
     {
      "id": "NEWS-04-ot1900p2-001",
@@ -3258,7 +3258,7 @@
      "box": [
       73,
       48,
-      206,
+      194,
       62
      ],
      "label": "header"
@@ -3363,7 +3363,7 @@
       312,
       933,
       448,
-      950
+      958
      ],
      "label": "headline",
      "note": "Hotel Arrivals"
@@ -3373,7 +3373,7 @@
      "page": 2,
      "box": [
       312,
-      955,
+      960,
       448,
       1475
      ],
@@ -3434,7 +3434,7 @@
       453,
       474,
       592,
-      586
+      561
      ],
      "label": "body"
     },
@@ -3443,9 +3443,9 @@
      "page": 2,
      "box": [
       453,
-      590,
+      568,
       592,
-      604
+      584
      ],
      "label": "headline",
      "note": "Haywards"
@@ -3455,7 +3455,7 @@
      "page": 2,
      "box": [
       453,
-      608,
+      592,
       592,
       790
      ],
@@ -3480,7 +3480,7 @@
       453,
       816,
       592,
-      958
+      961
      ],
      "label": "body"
     },
@@ -3489,9 +3489,9 @@
      "page": 2,
      "box": [
       453,
-      962,
+      980,
       592,
-      975
+      996
      ],
      "label": "headline",
      "note": "Elmhurst"
@@ -3501,7 +3501,7 @@
      "page": 2,
      "box": [
       453,
-      980,
+      1004,
       592,
       1096
      ],
@@ -3513,7 +3513,7 @@
      "box": [
       453,
       1114,
-      592,
+      580,
       1128
      ],
      "label": "headline",
@@ -3571,7 +3571,7 @@
      "box": [
       595,
       77,
-      1055,
+      1029,
       306
      ],
      "label": "ad",
@@ -3583,7 +3583,7 @@
      "box": [
       741,
       314,
-      1055,
+      1029,
       514
      ],
      "label": "ad",
@@ -3595,7 +3595,7 @@
      "box": [
       741,
       520,
-      1055,
+      1029,
       600
      ],
      "label": "ad",
@@ -3607,7 +3607,7 @@
      "box": [
       741,
       604,
-      1055,
+      1029,
       676
      ],
      "label": "ad",
@@ -3619,7 +3619,7 @@
      "box": [
       741,
       680,
-      1055,
+      1029,
       748
      ],
      "label": "ad",
@@ -3643,7 +3643,7 @@
       597,
       380,
       735,
-      426
+      415
      ],
      "label": "headline"
     },
@@ -3652,9 +3652,9 @@
      "page": 2,
      "box": [
       597,
-      427,
+      417,
       735,
-      480
+      460
      ],
      "label": "body"
     },
@@ -3663,9 +3663,9 @@
      "page": 2,
      "box": [
       597,
-      480,
+      464,
       735,
-      490
+      478
      ],
      "label": "headline"
     },
@@ -3674,9 +3674,9 @@
      "page": 2,
      "box": [
       597,
-      491,
+      479,
       735,
-      520
+      521
      ],
      "label": "body"
     },
@@ -3684,9 +3684,9 @@
      "id": "NEWS-04-ot1900p2-038",
      "page": 2,
      "box": [
-      597,
+      623,
       532,
-      735,
+      704,
       542
      ],
      "label": "headline"
@@ -3733,7 +3733,7 @@
       597,
       658,
       735,
-      684
+      676
      ],
      "label": "ad",
      "note": "Extension tables ad"
@@ -3743,9 +3743,9 @@
      "page": 2,
      "box": [
       597,
-      685,
+      678,
       735,
-      712
+      709
      ],
      "label": "ad",
      "note": "Cutters Place ad"
@@ -3755,9 +3755,9 @@
      "page": 2,
      "box": [
       597,
-      713,
+      711,
       735,
-      740
+      741
      ],
      "label": "ad",
      "note": "Carter liver pills ad"
@@ -3767,9 +3767,9 @@
      "page": 2,
      "box": [
       597,
-      741,
+      742,
       735,
-      800
+      766
      ],
      "label": "ad",
      "note": "Carpets / Holiday liquors ads"
@@ -3793,7 +3793,7 @@
       597,
       1330,
       735,
-      1428
+      1463
      ],
      "label": "ad",
      "note": "H. S. Bridge tailors ad"
@@ -3804,7 +3804,7 @@
      "box": [
       738,
       750,
-      1058,
+      1027,
       842
      ],
      "label": "ad",
@@ -3816,7 +3816,7 @@
      "box": [
       738,
       843,
-      1058,
+      1031,
       906
      ],
      "label": "ad",
@@ -3864,7 +3864,7 @@
      "box": [
       893,
       1072,
-      1060,
+      1032,
       1186
      ],
      "label": "ad",
@@ -3888,7 +3888,7 @@
      "box": [
       893,
       1190,
-      1060,
+      1034,
       1396
      ],
      "label": "ad",
@@ -3924,11 +3924,23 @@
      "box": [
       893,
       1398,
-      1060,
+      1034,
       1480
      ],
      "label": "ad",
      "note": "Pioneer French Bakery ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-059",
+     "page": 2,
+     "box": [
+      597,
+      768,
+      735,
+      806
+     ],
+     "label": "ad",
+     "note": "Holiday Liquors ad (split from 045, second read)"
     }
    ]
   },
@@ -3936,17 +3948,17 @@
    "filename": "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
    "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
    "pages": 8,
-   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading); second read and corrections: gt2-news04 (Claude Sonnet 5.5, independent reader)",
    "date": "2026-12-17",
-   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md. Second read 2026-12-17 by gt2-news04: each page re-rendered with every block drawn, read against the page image (no text layer, OCR or PDFManager output); mislocated boxes fixed with ink projections. See docs/rubric/NOTES-GT-news04.md, section Second read.",
    "items": [
     {
      "id": "NEWS-04-hg1896-001",
      "page": 1,
      "box": [
-      112,
-      1,
-      930,
+      86,
+      0,
+      948,
       100
      ],
      "label": "masthead"
@@ -3977,7 +3989,7 @@
      "id": "NEWS-04-hg1896-004",
      "page": 1,
      "box": [
-      957,
+      968,
       120,
       1017,
       133
@@ -4037,9 +4049,9 @@
      "page": 1,
      "box": [
       19,
-      439,
+      437,
       178,
-      486
+      472
      ],
      "label": "ad",
      "note": "W. A. Kinney card"
@@ -4049,9 +4061,9 @@
      "page": 1,
      "box": [
       19,
-      490,
+      475,
       178,
-      524
+      507
      ],
      "label": "ad",
      "note": "Lyle A. Dickey card"
@@ -4061,9 +4073,9 @@
      "page": 1,
      "box": [
       19,
-      530,
+      509,
       178,
-      566
+      567
      ],
      "label": "ad",
      "note": "Gilbert F. Little card"
@@ -4171,7 +4183,7 @@
       19,
       891,
       178,
-      917
+      925
      ],
      "label": "ad",
      "note": "John T. Waterhouse card"
@@ -4181,9 +4193,9 @@
      "page": 1,
      "box": [
       19,
-      918,
+      928,
       178,
-      960
+      977
      ],
      "label": "ad",
      "note": "Lewers & Cooke card"
@@ -4193,9 +4205,9 @@
      "page": 1,
      "box": [
       19,
-      961,
+      980,
       178,
-      992
+      1014
      ],
      "label": "ad",
      "note": "Honolulu Iron Works card"
@@ -4205,9 +4217,9 @@
      "page": 1,
      "box": [
       19,
-      995,
+      1016,
       178,
-      1051
+      1055
      ],
      "label": "ad",
      "note": "Ed. Hoffschlaeger & Co card"
@@ -4339,7 +4351,7 @@
       187,
       393,
       348,
-      479
+      463
      ],
      "label": "ad",
      "note": "Allen & Robinson ad"
@@ -4349,9 +4361,9 @@
      "page": 1,
      "box": [
       187,
-      484,
+      466,
       348,
-      562
+      541
      ],
      "label": "ad",
      "note": "Consolidated Soda Water Works / Hollister ad"
@@ -4361,9 +4373,9 @@
      "page": 1,
      "box": [
       187,
-      567,
+      544,
       348,
-      608
+      620
      ],
      "label": "ad",
      "note": "A. J. Derby dentist card"
@@ -4373,7 +4385,7 @@
      "page": 1,
      "box": [
       187,
-      610,
+      623,
       348,
       909
      ],
@@ -4433,7 +4445,7 @@
       357,
       684,
       518,
-      723
+      712
      ],
      "label": "headline",
      "note": "To Locate Honolulu + deck"
@@ -4443,7 +4455,7 @@
      "page": 1,
      "box": [
       357,
-      726,
+      713,
       518,
       1152
      ],
@@ -4453,7 +4465,7 @@
      "id": "NEWS-04-hg1896-044",
      "page": 1,
      "box": [
-      357,
+      385,
       1158,
       518,
       1175
@@ -4533,7 +4545,7 @@
      "box": [
       527,
       750,
-      688,
+      662,
       769
      ],
      "label": "caption"
@@ -4567,7 +4579,7 @@
       527,
       1266,
       688,
-      1339
+      1360
      ],
      "label": "body"
     },
@@ -4576,9 +4588,9 @@
      "page": 1,
      "box": [
       527,
-      1343,
+      1371,
       688,
-      1382
+      1403
      ],
      "label": "headline"
     },
@@ -4587,7 +4599,7 @@
      "page": 1,
      "box": [
       527,
-      1385,
+      1405,
       688,
       1513
      ],
@@ -4608,9 +4620,9 @@
      "id": "NEWS-04-hg1896-058",
      "page": 1,
      "box": [
-      697,
+      732,
       361,
-      858,
+      818,
       372
      ],
      "label": "headline",
@@ -4631,7 +4643,7 @@
      "id": "NEWS-04-hg1896-060",
      "page": 1,
      "box": [
-      697,
+      718,
       1098,
       858,
       1108
@@ -4665,9 +4677,9 @@
      "id": "NEWS-04-hg1896-063",
      "page": 1,
      "box": [
-      867,
+      876,
       185,
-      1030,
+      1009,
       193
      ],
      "label": "headline",
