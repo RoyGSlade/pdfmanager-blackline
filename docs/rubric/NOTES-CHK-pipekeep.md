@@ -5,7 +5,7 @@ Checker: not the builder. No product code, eval/ or thresholds touched. Nothing 
 ## Verdict
 SHIP WITH NAMED EXCEPTIONS (keep default on, flag the known limits in the run report / docs).
 - The rule does what the builder claimed on real archive scans: 403 pages kept on files it never saw, roughly 4 in 5 of them readable text, and it never keeps an empty layer, a tiny layer, symbol soup or a U+FFFD layer.
-- It cannot see "text-shaped nonsense": random letters, nonsense syllables, random digit strings, a layer from another page or a shifted one are all KEPT (6 of 6 such fixtures). In the real corpus this is the Vietnam handbook (about 65 pages of gibberish layer kept).
+- It cannot see "text-shaped nonsense": random letters, nonsense syllables, random digit strings, a layer from another page or a shifted one are all KEPT (5 of 5 such fixtures). In the real corpus this is the Vietnam handbook (about 65 pages of gibberish layer kept).
 - It wrongly REJECTS some real layers: dot-leader indexes and tables of contents (alnum floor), equations and single-digit tables (word floor), and a one-token-per-line CJK layer (10-word floor).
 - Against our OCR on the NEWS-01 ground truth the archive layer is about as good on body text, worse on headlines and leads, worse on one of the two papers (see part C). Default "keep" is supported for body text; headlines/leads would favour OCR.
 
@@ -52,8 +52,7 @@ The mata handbook check: our OCR of three of its kept pages scores no better by 
 | tiny layer, 6 words | reject | REJECTED | 6 | 1.0 | 1 | 0 |
 | real prose from a different page | reject | KEPT | 120 | 0.98 | 1 | 0 |
 | real prose, layer offset | reject | KEPT | 120 | 0.99 | 1 | 0 |
-Fixture confusion (24 fixtures; "reject" includes the letter-split one): keep-class 13 fixtures: 9 kept, 4 rejected (Japanese-long, dot leaders, equations, single-digit table). Reject-class 11: 6 rejected, 5 kept? Exactly: rejected 6 (letter-split, symbols, single letters, FFFD, empty, tiny), kept 5 plus the 2 wrong-page/offset fixtures that the rule cannot see = 6 kept (salad, nonsense, digits, wrong page, offset) ... count: salad, nonsense, digits, wrong-page, offset = 5 kept.
-Combined: should keep 13: KEPT 9, REJECTED 4. Should reject 11: REJECTED 6, KEPT 5 (letter salad, nonsense syllables, random digits, wrong page, shifted).
+Fixture confusion (25 fixtures): should keep 14: KEPT 10, REJECTED 4 (long-token Japanese, dot leaders, equations, single-digit table). Should reject 11: REJECTED 6 (letter-split, symbol garbage, random single letters, U+FFFD, empty, tiny), KEPT 5 (letter salad, nonsense syllables, random digits, wrong-page prose, shifted prose).
 Known limit (stated as asked): wrong-page and offset layers cannot be detected from the words alone; any real prose passes.
 
 ## C. Margins (real 403 kept pages and 41 rejected at 10+ words)
