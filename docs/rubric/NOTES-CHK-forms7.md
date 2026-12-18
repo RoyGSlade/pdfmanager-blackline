@@ -169,3 +169,10 @@ FORM-01 default reproduces the builder's 0.6897.
   own surroundings or a lower cut, then re-run). (2) the printed-data-column test (class 1: it works on text and degraded, fails on clean scan tables; I did not isolate which threshold).
   (3) gridEntryLine's 21-28 pt window (class above). Builder's other distrusted constants (stack spacing 12-40 pt, five-word prompt, 33 pt signature, footer position, notice 0.8/6 words/8 pt, 0.6 rule scale, ring window
   8.5-30 pt) were not shown wrong here; stack spacing is the suspect for class 3 and the signature/date size for class 4, but I did not isolate either.
+
+## Real forms (follow-up request: non-IRS forms from pdfmanager-data)
+Not run: there are none to run. `corpus-full/forms_and_printouts/` holds exactly 20 files, all `irs_*` (README: "Official US IRS federal tax & reporting forms"; the
+USCIS forms were blocked and replaced by IRS ones). `corpus-drive` has the same set. `CORPUS_STATUS.csv` has no other form-like category: the rest is books, newspapers,
+NASA papers, military and agricultural manuals, and index/catalogue volumes (`index_cards_and_misc`, which are printed indexes, not blank forms). Nothing was copied or scored.
+So the held-out result above remains the only evidence outside the 20 IRS forms (FORM-01), and it is same-generator. A real-world reading needs real non-IRS blank forms
+(surveys, applications, order forms) added to the corpus; page-hunting inside the manuals for a stray printed form page would be a hand-picked, tiny sample and was not done without a go-ahead.
