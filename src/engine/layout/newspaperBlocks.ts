@@ -250,7 +250,7 @@ const toBox = (r: { x0: number; y0: number; x1: number; y1: number }, k: number)
 
 // ---------------------------------------------------------------- lines and labels
 
-interface Line { y0: number; y1: number; x0: number; x1: number; ink: number }
+interface Line { y0: number; y1: number; x0: number; x1: number; ink: number; type?: number }
 
 /** Text lines (bands of ink rows) inside a rectangle, top to bottom. A band needs a few ink pixels per row to count. */
 export function linesIn(mask: Uint8Array, W: number, r: { x0: number; y0: number; x1: number; y1: number }): Line[] {
@@ -297,22 +297,41 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 1.5)), Math.max(4, Math.round(letterH * 1.0)));
   const bl = blobs(sm, mask, W, H).filter(b => b.ink >= 8);
   const withLines = bl.map(b => ({ b, lines: linesIn(mask, W, b) }));
+  // letter size per line: the tall end of the heights of the letters on it
+  const lcomps = comps.filter(c => c.area >= 6);
+  const typeSize = (l: Line, bx0: number, bx1: number): number => {
+    const hs = lcomps.filter(c => (c.y0 + c.y1) / 2 >= l.y0 && (c.y0 + c.y1) / 2 < l.y1 && (c.x0 + c.x1) / 2 >= bx0 && (c.x0 + c.x1) / 2 < bx1).map(c => c.y1 - c.y0).sort((p, q) => p - q);
+    return hs.length ? hs[Math.min(hs.length - 1, Math.floor(hs.length * 0.75))] : 0;
+  };
+  for (const t of withLines) for (const l of t.lines) l.type = typeSize(l, t.b.x0, t.b.x1);
   // body line height and weight from the tall narrow blobs (running text)
   const tall = withLines.filter(t => t.lines.length >= 8 && t.b.x1 - t.b.x0 <= W * 0.2);
   const bodyLine = median(tall.flatMap(t => t.lines.map(l => l.y1 - l.y0))) || letterH * 1.6;
   const dens = (l: Line) => l.ink / Math.max(1, (l.x1 - l.x0) * (l.y1 - l.y0));
+  const bodyType = median(tall.flatMap(t => t.lines.map(l => l.type ?? 0)).filter(v => v > 0)) || letterH;
   const bodyDens = median(tall.flatMap(t => t.lines.map(dens))) || 0.3;
   const colWidth = median(tall.map(t => t.b.x1 - t.b.x0)) || W * 0.12;
-  options.trace?.('params', { letterH, bodyLine, bodyDens, colWidth });
+  options.trace?.('params', { letterH, bodyLine, bodyType, bodyDens, colWidth });
   options.trace?.('lines', withLines.flatMap((t, bi) => t.lines.map(l => ({ ...l, bw: t.b.x1 - t.b.x0, bx0: t.b.x0, bx1: t.b.x1, n: t.lines.length, bi }))));
-  const isHead = (l: Line) => l.y1 - l.y0 >= bodyLine * 1.35 || dens(l) >= bodyDens * 1.3;
+  const isCentred = (l: Line, bx0: number, bx1: number) => {
+    const bw = Math.max(1, bx1 - bx0), lm = (l.x0 - bx0) / bw, rm = (bx1 - l.x1) / bw;
+    return Math.min(lm, rm) >= 0.08 && Math.abs(lm - rm) <= 0.2 && l.y1 - l.y0 >= 3;
+  };
+  /** A headline line: big type, short and centred in its column, or noticeably heavier than running text. */
+  const isHead = (l: Line, bx0: number, bx1: number) => {
+    const h = l.y1 - l.y0, bw = Math.max(1, bx1 - bx0);
+    const lm = (l.x0 - bx0) / bw, rm = (bx1 - l.x1) / bw;
+    if ((l.type ?? 0) >= bodyType * 1.45) return true;
+    if (isCentred(l, bx0, bx1)) return true;
+    return h >= 4 && dens(l) >= bodyDens * 1.5 && lm + rm >= 0.03;
+  };
 
   // ---- pieces: runs of head or body lines inside a text blob, or a whole non-text blob
   let pieces: Piece[] = [];
   for (const { b, lines } of withLines) {
     if (!lines.length) continue;
     const mh = median(lines.map(l => l.y1 - l.y0));
-    const textLike = lines.length >= 3 && mh <= bodyLine * 1.5 && mh >= bodyLine * 0.6;
+    const textLike = lines.length >= 3 && b.x1 - b.x0 <= colWidth * 1.5 && mh <= bodyLine * 1.5 && mh >= bodyLine * 0.6;
     if (!textLike) { pieces.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, kind: 'display', lines: lines.length, h: Math.max(...lines.map(l => l.y1 - l.y0)) }); continue; }
     let run: Line[] = [];
     let runHead = false;
@@ -321,16 +340,22 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
       pieces.push({ x0: Math.min(...run.map(l => l.x0)), x1: Math.max(...run.map(l => l.x1)), y0: run[0].y0, y1: run[run.length - 1].y1, kind: runHead ? 'head' : 'body', lines: run.length, h: Math.max(...run.map(l => l.y1 - l.y0)) });
       run = [];
     };
+    let leading = true;
     for (const l of lines) {
-      const hd = isHead(l);
+      if (l.y1 - l.y0 < 3 && run.length) { run.push(l); continue; }
+      // a headline opens an article: lines after the first body line only count as headline when the type is big
+      const hd = leading ? isHead(l, b.x0, b.x1) : isCentred(l, b.x0, b.x1) || (l.type ?? 0) >= bodyType * 1.6;
+      if (!hd) leading = false;
       if (run.length && hd !== runHead) flush();
       runHead = hd; run.push(l);
     }
     flush();
   }
 
+  const contentTop = Math.min(...[H, ...tall.filter(t => t.lines.length >= 12).map(t => t.b.y0)]);
   const wallBetween = (a: R, b: R): boolean => {
     // is the white between two pieces on one row a gutter? sample the middle of the gap along the shared rows
+    if (a.y1 < contentTop || b.y1 < contentTop) return false;
     const gx = ((a.x1 <= b.x0 ? a.x1 : b.x1) + (a.x1 <= b.x0 ? b.x0 : a.x0)) >> 1;
     const ya = Math.max(a.y0, b.y0), yb = Math.min(a.y1, b.y1);
     let n = 0;
@@ -347,6 +372,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
         const a = items[i], b = items[j];
         const oy = ovY(a, b);
         if (oy < 0.6 * Math.min(hOf(a), hOf(b))) continue;
+        if (Math.max(hOf(a), hOf(b)) > 3 * Math.min(hOf(a), hOf(b)) || Math.abs((a.y0 + a.y1) - (b.y0 + b.y1)) > 0.7 * Math.max(hOf(a), hOf(b))) continue;
         const gap = Math.max(a.x0, b.x0) - Math.min(a.x1, b.x1);
         if (gap > gapFactor * Math.max(a.h, b.h) || gap < -2) continue;
         if (gap > 2 && wallBetween(a, b)) continue;
@@ -363,12 +389,16 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const take = (pred: (p: Piece) => boolean): Piece[] => { const out = pieces.filter(pred); pieces = pieces.filter(p => !pred(p)); return out; };
 
   // ---- columns: x-extent of confident text columns
-  const lattice: R[] = tall.filter(t => t.lines.length >= 12).map(t => ({ x0: t.b.x0, x1: t.b.x1, y0: t.b.y0, y1: t.b.y1 }));
-  const inLattice = (p: R) => lattice.some(c => Math.min(p.x1, c.x1) - Math.max(p.x0, c.x0) >= 0.8 * wOf(p) && wOf(p) <= wOf(c) * 1.2);
-  const contentTop = lattice.length ? Math.min(...lattice.map(c => c.y0)) : 0;
+  const lattice: R[] = [];
+  for (const t of tall.filter(t => t.lines.length >= 8).map(t => ({ x0: t.b.x0, x1: t.b.x1, y0: t.b.y0, y1: t.b.y1 })).sort((p, q) => p.x0 - q.x0)) {
+    const c = lattice.find(l => ovX(l, t) >= 0.6 * Math.min(wOf(l), wOf(t)));
+    if (c) { c.x0 = Math.min(c.x0, t.x0); c.x1 = Math.max(c.x1, t.x1); c.y0 = Math.min(c.y0, t.y0); c.y1 = Math.max(c.y1, t.y1); } else lattice.push({ ...t });
+  }
+  const inLattice = (p: R) => lattice.some(c => ovX(p, c) >= 0.85 * wOf(p) && wOf(p) <= wOf(c) * 1.25);
 
   // ---- masthead: the biggest type in the top fifth
-  const top = pieces.filter(p => p.y1 < H * 0.2 && p.kind === 'display');
+  const edge = Math.round(dpi * 0.17);
+  const top = pieces.filter(p => p.y1 < H * 0.2 && p.kind === 'display' && p.x0 > edge && p.x1 < W - edge);
   const hmax = top.length ? Math.max(...top.map(p => p.h)) : 0;
   if (hmax >= bodyLine * 4) {
     const big = rowMerge(top.filter(p => p.h >= hmax * 0.6), 4);
@@ -388,7 +418,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const maxFrames = frames.filter((f, i) => !frames.some((g, j) => j !== i && inside(f, g, 6) && (hOf(g) * wOf(g) > hOf(f) * wOf(f) || j < i)));
   options.trace?.('frames', maxFrames.length);
   for (const f of maxFrames) {
-    const inner = take(p => inside(p, f, 4));
+    const inner = take(p => (p.x0 + p.x1) / 2 >= f.x0 && (p.x0 + p.x1) / 2 <= f.x1 && (p.y0 + p.y1) / 2 >= f.y0 && (p.y0 + p.y1) / 2 <= f.y1);
     if (inner.length) blocks.push({ label: 'ad', r: f, lines: 0 });
   }
 
@@ -399,7 +429,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     const [u, v] = a.y0 <= b.y0 ? [a, b] : [b, a];
     return hRules.some(r => r.y0 >= u.y1 - 3 && r.y0 <= v.y0 + 3 && Math.min(r.x1, u.x1, v.x1) - Math.max(r.x0, u.x0, v.x0) >= 0.5 * Math.min(wOf(u), wOf(v)));
   };
-  const ge = Math.max(8, Math.round(bodyLine * 1.8));
+  const ge = Math.max(8, Math.round(bodyLine * 2.5));
   const groups: Array<{ r: R; n: number }> = seeds.map(s => ({ r: { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }, n: s.lines }));
   for (let ch = true; ch;) {
     ch = false;
@@ -412,7 +442,12 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
       }
     }
   }
-  for (const g of groups) blocks.push({ label: 'ad', r: g.r, lines: 0 });
+  for (const g of groups) {
+    // whatever else sits inside an ad belongs to it
+    const inner = take(p => (p.x0 + p.x1) / 2 >= g.r.x0 && (p.x0 + p.x1) / 2 <= g.r.x1 && (p.y0 + p.y1) / 2 >= g.r.y0 && (p.y0 + p.y1) / 2 <= g.r.y1);
+    for (const q of inner) g.r = union(g.r, q);
+    blocks.push({ label: 'ad', r: g.r, lines: 0 });
+  }
 
   // ---- header band: small lines between masthead and the first column
   if (mast) {
@@ -424,7 +459,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const heads = rowMerge(take(p => p.kind === 'display' || p.kind === 'head'), 2.2).sort((p, q) => p.y0 - q.y0);
   const stacks: Piece[] = [];
   for (const h of heads) {
-    const prev = stacks.find(s => ovX(s, h) >= 0.6 * Math.min(wOf(s), wOf(h)) && h.y0 - s.y1 <= bodyLine * 1.2 && h.y0 - s.y1 >= -2 && !sepRules(s, h));
+    const prev = stacks.find(s => ovX(s, h) >= 0.6 * Math.min(wOf(s), wOf(h)) && h.y0 - s.y1 <= bodyLine * 1.2 && h.y0 - s.y1 >= -2 && h.y1 - s.y0 <= bodyLine * 22 && !sepRules(s, h));
     if (prev) { Object.assign(prev, { ...union(prev, h), lines: prev.lines + h.lines, h: Math.max(prev.h, h.h) }); } else stacks.push({ ...h });
   }
   function sepRules(a: R, b: R): boolean { return sep(a, b); }
