@@ -221,10 +221,10 @@ export function smear(mask: Uint8Array, walls: Uint8Array, W: number, H: number,
   return out;
 }
 
-interface Blob { x0: number; y0: number; x1: number; y1: number; ink: number }
+interface Blob { x0: number; y0: number; x1: number; y1: number; ink: number; id: number }
 
 /** 4-connected blobs of a smeared mask; boxes are tightened to the real ink (`ink` mask). */
-export function blobs(smeared: Uint8Array, ink: Uint8Array, W: number, H: number): Blob[] {
+export function blobs(smeared: Uint8Array, ink: Uint8Array, W: number, H: number, label?: Int32Array): Blob[] {
   const seen = new Uint8Array(W * H);
   const out: Blob[] = [];
   const stack: number[] = [];
@@ -232,16 +232,18 @@ export function blobs(smeared: Uint8Array, ink: Uint8Array, W: number, H: number
     if (!smeared[s] || seen[s]) continue;
     seen[s] = 1; stack.length = 0; stack.push(s);
     let x0 = W, y0 = H, x1 = 0, y1 = 0, n = 0;
+    const id = out.length + 1;
     while (stack.length) {
       const c = stack.pop() as number;
       const x = c % W, y = (c / W) | 0;
+      if (label) label[c] = id;
       if (ink[c]) { n++; if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; if (y >= y1) y1 = y + 1; }
       if (x > 0 && smeared[c - 1] && !seen[c - 1]) { seen[c - 1] = 1; stack.push(c - 1); }
       if (x < W - 1 && smeared[c + 1] && !seen[c + 1]) { seen[c + 1] = 1; stack.push(c + 1); }
       if (y > 0 && smeared[c - W] && !seen[c - W]) { seen[c - W] = 1; stack.push(c - W); }
       if (y < H - 1 && smeared[c + W] && !seen[c + W]) { seen[c + W] = 1; stack.push(c + W); }
     }
-    if (n > 0) out.push({ x0, y0, x1, y1, ink: n });
+    if (n > 0) out.push({ x0, y0, x1, y1, ink: n, id }); else if (label) { /* ink-free smear: forget */ }
   }
   return out;
 }
@@ -253,10 +255,11 @@ const toBox = (r: { x0: number; y0: number; x1: number; y1: number }, k: number)
 interface Line { y0: number; y1: number; x0: number; x1: number; ink: number; type?: number }
 
 /** Text lines (bands of ink rows) inside a rectangle, top to bottom. A band needs a few ink pixels per row to count. */
-export function linesIn(mask: Uint8Array, W: number, r: { x0: number; y0: number; x1: number; y1: number }): Line[] {
+export function linesIn(mask: Uint8Array, W: number, r: { x0: number; y0: number; x1: number; y1: number }, label?: Int32Array, id = 0): Line[] {
+  const own = (i: number) => mask[i] === 1 && (!label || label[i] === id);
   const h = r.y1 - r.y0;
   const rowInk = new Int32Array(h);
-  for (let y = r.y0; y < r.y1; y++) { let n = 0; for (let x = r.x0; x < r.x1; x++) n += mask[y * W + x]; rowInk[y - r.y0] = n; }
+  for (let y = r.y0; y < r.y1; y++) { let n = 0; for (let x = r.x0; x < r.x1; x++) n += own(y * W + x) ? 1 : 0; rowInk[y - r.y0] = n; }
   const lines: Line[] = [];
   let s = -1;
   for (let i = 0; i <= h; i++) {
@@ -264,7 +267,7 @@ export function linesIn(mask: Uint8Array, W: number, r: { x0: number; y0: number
     if (on && s < 0) s = i;
     if (!on && s >= 0) {
       let x0 = r.x1, x1 = r.x0, ink = 0;
-      for (let y = r.y0 + s; y < r.y0 + i; y++) for (let x = r.x0; x < r.x1; x++) if (mask[y * W + x]) { ink++; if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; }
+      for (let y = r.y0 + s; y < r.y0 + i; y++) for (let x = r.x0; x < r.x1; x++) if (own(y * W + x)) { ink++; if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; }
       if (ink >= 4) lines.push({ y0: r.y0 + s, y1: r.y0 + i, x0, x1, ink });
       s = -1;
     }
@@ -272,7 +275,7 @@ export function linesIn(mask: Uint8Array, W: number, r: { x0: number; y0: number
   return lines;
 }
 
-interface Piece { x0: number; y0: number; x1: number; y1: number; kind: 'head' | 'body' | 'display'; lines: number; h: number }
+interface Piece { x0: number; y0: number; x1: number; y1: number; kind: 'head' | 'body' | 'display' | 'table'; lines: number; h: number }
 type R = { x0: number; y0: number; x1: number; y1: number };
 
 const ovX = (a: R, b: R) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
@@ -297,8 +300,9 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const hRules: R[] = rules.filter(r => r.horizontal && r.x1 - r.x0 >= dpi * 1.2);
   for (const r of hRules) for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) { walls[y * W + x] = 1; mask[y * W + x] = 0; }
   const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 1.5)), Math.max(4, Math.round(letterH * 1.0)));
-  const bl = blobs(sm, mask, W, H).filter(b => b.ink >= 8);
-  const withLines = bl.map(b => ({ b, lines: linesIn(mask, W, b) }));
+  const label = new Int32Array(W * H);
+  const bl = blobs(sm, mask, W, H, label).filter(b => b.ink >= 8);
+  const withLines = bl.map(b => ({ b, lines: linesIn(mask, W, b, label, b.id) }));
   // letter size per line: the tall end of the heights of the letters on it
   const lcomps = comps.filter(c => c.area >= 6);
   const typeSize = (l: Line, bx0: number, bx1: number): number => {
@@ -324,33 +328,49 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     const h = l.y1 - l.y0, bw = Math.max(1, bx1 - bx0);
     const lm = (l.x0 - bx0) / bw, rm = (bx1 - l.x1) / bw;
     if ((l.type ?? 0) >= bodyType * 1.45) return true;
-    if (isCentred(l, bx0, bx1)) return true;
-    return h >= 4 && dens(l) >= bodyDens * 1.5 && lm + rm >= 0.03;
+    return isCentred(l, bx0, bx1);
   };
 
   // ---- pieces: runs of head or body lines inside a text blob, or a whole non-text blob
   let pieces: Piece[] = [];
+  const dbg: unknown[] = [];
   for (const { b, lines } of withLines) {
     if (!lines.length) continue;
     const mh = median(lines.map(l => l.y1 - l.y0));
     const textLike = lines.length >= 3 && b.x1 - b.x0 <= colWidth * 1.5 && mh <= bodyLine * 1.5 && mh >= bodyLine * 0.6;
     if (!textLike) { pieces.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, kind: 'display', lines: lines.length, h: Math.max(...lines.map(l => l.y1 - l.y0)) }); continue; }
+    // a table: a run of lines that stop short of the column edge (running text is justified, so a few ragged lines in a row are not prose)
+    const bw = b.x1 - b.x0;
+    const ragged = lines.map(l => l.y1 - l.y0 >= 3 && l.x1 - l.x0 < 0.88 * bw);
+    const inTable = new Array<boolean>(lines.length).fill(false);
+    for (let i = 0; i < lines.length;) {
+      if (!ragged[i]) { i++; continue; }
+      let j = i, n = 0;
+      while (j < lines.length && (ragged[j] || lines[j].y1 - lines[j].y0 < 3)) { if (ragged[j]) n++; j++; }
+      if (n >= 7) for (let q = i; q < j; q++) inTable[q] = true;
+      i = j;
+    }
     let run: Line[] = [];
-    let runHead = false;
+    let runKind: Piece['kind'] = 'body';
     const flush = () => {
       if (!run.length) return;
-      pieces.push({ x0: Math.min(...run.map(l => l.x0)), x1: Math.max(...run.map(l => l.x1)), y0: run[0].y0, y1: run[run.length - 1].y1, kind: runHead ? 'head' : 'body', lines: run.length, h: Math.max(...run.map(l => l.y1 - l.y0)) });
+      pieces.push({ x0: Math.min(...run.map(l => l.x0)), x1: Math.max(...run.map(l => l.x1)), y0: run[0].y0, y1: run[run.length - 1].y1, kind: runKind, lines: run.length, h: Math.max(...run.map(l => l.y1 - l.y0)) });
       run = [];
     };
     let leading = true;
-    for (const l of lines) {
-      if (l.y1 - l.y0 < 3 && run.length) { run.push(l); continue; }
-      // a headline opens an article: lines after the first body line only count as headline when the type is big
-      const hd = leading ? isHead(l, b.x0, b.x1) : isCentred(l, b.x0, b.x1) || (l.type ?? 0) >= bodyType * 1.6;
-      if (!hd) leading = false;
-      if (run.length && hd !== runHead) flush();
-      runHead = hd; run.push(l);
-    }
+    lines.forEach((l, li) => {
+      if (l.y1 - l.y0 < 3 && run.length) { run.push(l); return; }
+      let kind: Piece['kind'];
+      if (inTable[li]) kind = 'table';
+      else {
+        // a headline opens an article: lines after the first body line only count as headline when the type is big or the line is centred
+        const hd = leading ? isHead(l, b.x0, b.x1) : isCentred(l, b.x0, b.x1) || (l.type ?? 0) >= bodyType * 1.6;
+        kind = hd ? 'head' : 'body';
+        if (!hd) leading = false;
+      }
+      if (run.length && (kind !== runKind || (kind === 'table' && isCentred(l, b.x0, b.x1) && run.length > 3))) flush();
+      runKind = kind; run.push(l);
+    });
     flush();
   }
 
@@ -358,6 +378,7 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const margin = Math.round(W * 0.03);
   pieces = pieces.filter(p => !(p.x0 >= W - margin || p.x1 <= margin * 0.4));
   pieces = pieces.filter(p => !(p.kind === 'display' && (hOf(p) <= 2 || wOf(p) >= 30 * hOf(p))));
+  options.trace?.('headLines', dbg);
   const wallBetween = (a: R, b: R): boolean => {
     // is the white between two pieces on one row a gutter? sample the middle of the gap along the shared rows
     if (a.y1 < contentTop || b.y1 < contentTop) return false;
@@ -477,6 +498,25 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     blocks.push({ label: 'headline', r: { x0: col ? col.x0 : s.x0, x1: col ? col.x1 : s.x1, y0: s.y0 - pad, y1: s.y1 + pad }, lines: s.lines });
   }
 
+  // pieces of one headline line that were snapped to the same column collapse into one box
+  for (let ch = true; ch;) {
+    ch = false;
+    const hs = blocks.filter(b => b.label === 'headline');
+    for (let i = 0; i < hs.length && !ch; i++) for (let j = i + 1; j < hs.length && !ch; j++) {
+      const a = hs[i].r, b = hs[j].r;
+      if (ovX(a, b) >= 0.5 * Math.min(wOf(a), wOf(b)) && ovY(a, b) >= 0.4 * Math.min(hOf(a), hOf(b))) {
+        hs[i].r = union(a, b); hs[i].lines += hs[j].lines;
+        blocks.splice(blocks.indexOf(hs[j]), 1);
+        ch = true;
+      }
+    }
+  }
+
+  for (const t of pieces.filter(p => p.kind === 'table')) {
+    const col = lattice.find(c => ovX(t, c) >= 0.5 * wOf(t) && wOf(t) <= wOf(c) * 1.25);
+    blocks.push({ label: 'table', r: col ? { ...t, x0: col.x0, x1: col.x1 } : t, lines: t.lines });
+  }
+  pieces = pieces.filter(p => p.kind !== 'table');
   // ---- bodies: runs of text in a column; neighbours with only a small gap and no headline between join
   const bodies = pieces.filter(p => p.kind === 'body').sort((p, q) => p.x0 - q.x0 || p.y0 - q.y0);
   for (const b of bodies) blocks.push({ label: 'body', r: b, lines: b.lines });
