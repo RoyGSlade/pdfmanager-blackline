@@ -11,6 +11,7 @@ import { ocrPageEnhanced, type EnhancedOcrOptions, type EnhancedOcrResult } from
 import { guessKind, relayout, type LaidOutPage } from '../../src/engine/layout/document';
 import { layoutPage, type PageKind } from '../../src/engine/layout/page';
 import { detectRules, findFrames, findInkRegions } from '../../src/engine/layout/rules';
+import { assessExistingText } from '../../src/engine/ocr/keepText';
 import { extractTextLayerWords } from '../../src/engine/ocr/textLayer';
 import { createOcrService, type OcrService } from '../../src/engine/ocr/service';
 import { renderPageToCanvas } from '../../src/engine/platform/render';
@@ -28,6 +29,8 @@ export interface ReadOptions {
   kind: PageKind;
   imageEvidence: boolean;
   ocr: EnhancedOcrOptions;
+  /** Read (OCR) pages again even when they carry a usable text layer of their own. Default false: such pages keep their layer. */
+  readAgain?: boolean;
   note?: (message: string) => void;
 }
 
@@ -41,6 +44,12 @@ export interface PageRead {
   /** OCR result, when the page was read by OCR. */
   ocr?: EnhancedOcrResult;
   laid: LaidOutPage;
+  /** The page's own text was used (not read again). */
+  kept: boolean;
+  /** The page had text of its own (visible or hidden) before this run. */
+  hadLayer: boolean;
+  /** Why the page was read or kept, in plain words. */
+  why: string;
   error?: string;
 }
 
@@ -124,12 +133,30 @@ export async function readDocument(platform: Platform, bytes: Uint8Array, doc: P
       let source: PageSource = 'ocr';
       let ocr: EnhancedOcrResult | undefined;
       let error: string | undefined;
+      let hadLayer = false;
+      let why = '';
       try {
         if (visible[n - 1]) {
           analysis.words = await extractTextLayerWords(page);
           analysis.hasTextLayer = analysis.words.length > 0;
           source = 'textLayer';
+          hadLayer = analysis.words.length > 0;
+          why = 'the page shows real text';
         } else {
+          // A scan may carry a hidden text layer of its own: keep it unless it is unusable or the user asked to read again.
+          const existing = await extractTextLayerWords(page).catch(() => []);
+          hadLayer = existing.length > 0;
+          const verdict = assessExistingText(existing);
+          if (!options.readAgain && verdict.usable) {
+            analysis.words = existing;
+            analysis.hasTextLayer = true;
+            source = 'textLayer';
+            why = 'kept its own hidden text';
+          } else {
+            why = options.readAgain && hadLayer ? 'read again on request' : `read: ${verdict.reason}`;
+          }
+        }
+        if (source === 'ocr') {
           ocr = pool ? await pool.page(n, options.ocr) : await ocrService.page(page, options.ocr);
           analysis.words = ocr.words;
           analysis.ocrDpi = ocr.dpi;
@@ -162,7 +189,7 @@ export async function readDocument(platform: Platform, bytes: Uint8Array, doc: P
       page.cleanup();
       const laid: LaidOutPage = { analysis, layout, fromOcr: source === 'ocr', hiddenTextIgnored: false, evidence };
       const ms = Date.now() - started;
-      pages[slot] = { pageNumber: n, source, ms, words: analysis.words.length, ocr, laid, error };
+      pages[slot] = { pageNumber: n, source, ms, words: analysis.words.length, ocr, laid, kept: source === 'textLayer', hadLayer, why, error };
       options.note?.(`page ${n}: ${source}, ${analysis.words.length} words, ${(ms / 1000).toFixed(1)} s${error ? ` (${error})` : ''}`);
     }
   };

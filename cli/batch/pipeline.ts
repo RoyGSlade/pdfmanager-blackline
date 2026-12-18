@@ -20,6 +20,7 @@ import type { PageKind } from '../../src/engine/layout/page';
 import { PdfOpenError } from '../../src/engine/platform/types';
 import { buildReflow, buildManifest, renderText } from '../../src/engine/reflow';
 import { recoverPdf } from '../../src/engine/recover';
+import { keepReport } from '../../src/engine/ocr/keepText';
 import { makeSearchable } from '../../src/engine/searchable';
 import type { EnhancedOcrOptions } from '../../src/engine/imaging/ocr';
 import { toolVersion } from '../lib/runlog';
@@ -43,6 +44,8 @@ export interface PipelineSettings {
   kind: PageKind;
   imageEvidence: boolean;
   ocr: EnhancedOcrOptions;
+  /** Read pages again even when they carry a usable text layer of their own (default: keep that layer). */
+  readAgain?: boolean;
   cache?: string;
 }
 
@@ -50,7 +53,7 @@ export interface PipelineSettings {
 export function settingsForProvenance(s: PipelineSettings): Record<string, unknown> {
   return {
     steps: s.steps, pages: s.pages ?? 'all', dpi: s.dpi ?? 'auto', budgetSeconds: s.budgetSeconds, kind: s.kind, imageEvidence: s.imageEvidence,
-    deskew: s.ocr.deskew !== false, columns: s.ocr.columns !== false, correct: s.ocr.postCorrect !== false,
+    readAgain: s.readAgain === true, deskew: s.ocr.deskew !== false, columns: s.ocr.columns !== false, correct: s.ocr.postCorrect !== false,
   };
 }
 
@@ -69,6 +72,8 @@ export interface PipelineFileResult {
   pagesRead: number;
   pagesOcr: number;
   pagesTextLayer: number;
+  /** Pages read (OCR) that had a text layer of their own, which the new reading replaced. */
+  pagesReplaced: number;
   pagesTimedOut: number;
   words: number;
   blocks: number;
@@ -85,7 +90,7 @@ export interface PipelineFileResult {
 
 function emptyResult(input: string): PipelineFileResult {
   return {
-    input, file: path.basename(input), stem: stemOf(input), status: 'ok', sha256: '', bytes: 0, pageCount: 0, pagesRead: 0, pagesOcr: 0, pagesTextLayer: 0,
+    input, file: path.basename(input), stem: stemOf(input), status: 'ok', sha256: '', bytes: 0, pageCount: 0, pagesRead: 0, pagesOcr: 0, pagesTextLayer: 0, pagesReplaced: 0,
     pagesTimedOut: 0, words: 0, blocks: 0, recovered: false, outputs: [], timings: [], ms: 0, readMs: 0, notes: [],
   };
 }
@@ -114,7 +119,7 @@ interface ProvenanceFile {
   status: string;
   recovered: boolean;
   recoverNote?: string;
-  pages: { total: number; read: number; ocr: number; textLayer: number; timedOut: number[] };
+  pages: { total: number; read: number; ocr: number; textLayer: number; replaced?: number; timedOut: number[] };
   words: number;
   blocks: number;
   outputs: OutputRecord[];
@@ -135,7 +140,7 @@ function tryResume(fileOutDir: string, rootOut: string, input: string, sha256: s
   const r = emptyResult(input);
   Object.assign(r, {
     status: 'skipped' as const, sha256, bytes: prov.source.bytes, pageCount: prov.pages.total, pagesRead: prov.pages.read, pagesOcr: prov.pages.ocr,
-    pagesTextLayer: prov.pages.textLayer, pagesTimedOut: prov.pages.timedOut.length, words: prov.words, blocks: prov.blocks, recovered: prov.recovered,
+    pagesTextLayer: prov.pages.textLayer, pagesReplaced: prov.pages.replaced ?? 0, pagesTimedOut: prov.pages.timedOut.length, words: prov.words, blocks: prov.blocks, recovered: prov.recovered,
     recoverNote: prov.recoverNote, outputs: prov.outputs, notes: ['already done with the same input and settings'],
   });
   return r;
@@ -182,13 +187,16 @@ async function runInner(ctx: CommandContext, input: string, rootOut: string, set
       if (settings.pageList && !pages?.length) throw new CliError(`The file has ${doc.numPages} page(s); --pages ${settings.pages} selects none of them.`);
       read = await readDocument(ctx.platform, bytes, doc, {
         pages, workers: settings.workers, budgetSeconds: settings.budgetSeconds, kind: settings.kind, imageEvidence: settings.imageEvidence,
-        ocr: { ...settings.ocr, dpi: settings.dpi ?? settings.ocr.dpi }, note: m => ctx.note(`  ${r.file} ${m}`),
+        ocr: { ...settings.ocr, dpi: settings.dpi ?? settings.ocr.dpi }, readAgain: settings.readAgain, note: m => ctx.note(`  ${r.file} ${m}`),
       });
       r.readMs = Date.now() - t0;
       r.pagesRead = read.pages.length;
       r.pagesOcr = read.pages.filter(p => p.source === 'ocr').length;
       r.pagesTextLayer = read.pages.filter(p => p.source === 'textLayer').length;
       r.pagesTimedOut = read.timedOut.length;
+      const keep = keepReport(read.pages, settings.steps.includes('searchable'));
+      r.pagesReplaced = keep.replaced.length;
+      if (keep.sentence) r.notes.push(`text layers: ${keep.sentence}`);
       r.words = read.pages.reduce((s, p) => s + p.words, 0);
       r.blocks = read.pages.reduce((s, p) => s + p.laid.layout.blocks.length, 0);
       r.timings = read.pages.map((p: PageRead) => ({ page: p.pageNumber, source: p.source, ms: p.ms, words: p.words }));
@@ -246,7 +254,7 @@ async function runInner(ctx: CommandContext, input: string, rootOut: string, set
     status: r.status,
     recovered: r.recovered,
     recoverNote: r.recoverNote,
-    pages: { total: r.pageCount, read: r.pagesRead, ocr: r.pagesOcr, textLayer: r.pagesTextLayer, timedOut: read?.timedOut ?? [] },
+    pages: { total: r.pageCount, read: r.pagesRead, ocr: r.pagesOcr, textLayer: r.pagesTextLayer, replaced: r.pagesReplaced, timedOut: read?.timedOut ?? [] },
     words: r.words,
     blocks: r.blocks,
     outputs: r.outputs,
@@ -271,10 +279,10 @@ export async function processFile(ctx: CommandContext, input: string, rootOut: s
   return r;
 }
 
-export const SUMMARY_HEADER = ['file', 'status', 'sha256', 'bytes', 'pages', 'pages_read', 'pages_ocr', 'pages_text_layer', 'pages_timed_out', 'words', 'blocks', 'recovered', 'outputs', 'note'] as const;
+export const SUMMARY_HEADER = ['file', 'status', 'sha256', 'bytes', 'pages', 'pages_read', 'pages_ocr', 'pages_text_layer', 'pages_timed_out', 'words', 'blocks', 'recovered', 'outputs', 'note', 'pages_replaced'] as const;
 
 export function summaryRow(r: PipelineFileResult): (string | number | boolean)[] {
-  return [r.file, r.status === 'skipped' ? 'ok' : r.status, r.sha256, r.bytes, r.pageCount, r.pagesRead, r.pagesOcr, r.pagesTextLayer, r.pagesTimedOut, r.words, r.blocks, r.recovered, r.outputs.length, r.error ?? r.notes.join('; ')];
+  return [r.file, r.status === 'skipped' ? 'ok' : r.status, r.sha256, r.bytes, r.pageCount, r.pagesRead, r.pagesOcr, r.pagesTextLayer, r.pagesTimedOut, r.words, r.blocks, r.recovered, r.outputs.length, r.error ?? r.notes.join('; '), r.pagesReplaced];
 }
 
 export function secondsPerPage(results: readonly PipelineFileResult[]): { pages: number; seconds: number; secondsPerPage: number } {

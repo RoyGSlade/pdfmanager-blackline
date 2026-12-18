@@ -10,7 +10,7 @@ import { ocrOptionsFromFlags } from './ocr';
 
 const USAGE = `pdfmanager pipeline <dir> --out <dir> [--steps recover,searchable,text,layout] [--pages 1-2] [--dpi N]
                     [--workers N] [--page-budget 120] [--kind auto|newspaper|book|paper|manual]
-                    [--resume] [--cache dir] [--no-image] [--no-deskew] [--no-columns] [--no-correct]
+                    [--resume] [--read-again] [--cache dir] [--no-image] [--no-deskew] [--no-columns] [--no-correct]
 
 Runs a chain of steps on every PDF in <dir> (sorted by name, not recursive) and
 writes, per file, a folder <out>/<name>/ with the results and a provenance.json
@@ -28,6 +28,9 @@ Steps (run in the order given):
 searchable, text and layout share one reading pass: OCR runs once per page.
   --page-budget  seconds one page may take before it is given up (default 120, 0 = no limit);
                  that page is recorded as timed out and the file is marked partial
+  --read-again   read (OCR) every scanned page again, replacing the hidden text layer it already has. Default: a page whose
+                 own text is usable (10 or more words, mostly real words, little junk) keeps it, and only pages
+                 without usable text are read. The run says which pages were kept, read and replaced.
   --resume       skip files already done with the same input hash, settings and tool version
   --pages        read only these pages (the rest of each PDF is copied unchanged)
   --workers      OCR workers, 1-16 (default: all cores but one, at most 12, and what free memory allows);
@@ -58,13 +61,14 @@ export function settingsFromFlags(flags: Record<string, string | boolean>): Pipe
     kind: kind as PipelineSettings['kind'],
     imageEvidence: flags.image !== false,
     ocr: ocrOptionsFromFlags(flags),
+    readAgain: flags['read-again'] === true || flags['read-again'] === 'true',
     cache: stringFlag({ flags }, 'cache'),
   };
 }
 
 const command: CliCommand = {
   name: 'pipeline',
-  booleanFlags: ['resume', 'image'],
+  booleanFlags: ['resume', 'image', 'read-again'],
   summary: 'Batch pipeline: recover, searchable, text, layout, bookmarks, split on a folder, with provenance and a summary CSV',
   usage: USAGE,
 
@@ -117,7 +121,7 @@ const command: CliCommand = {
     const files: FileResult[] = results.map(r => ({
       input: r.input, sha256: r.sha256, status: r.status === 'error' || r.status === 'partial' ? 'error' : 'ok', outputs: r.outputs.map(o => path.join(out, o.file)), ms: r.ms,
       error: r.error ?? (r.status === 'partial' ? `partial: ${r.notes.join('; ')}` : undefined),
-      stats: { status: r.status, pages: r.pageCount, pagesRead: r.pagesRead, pagesOcr: r.pagesOcr, pagesTimedOut: r.pagesTimedOut, words: r.words, blocks: r.blocks, recovered: String(r.recovered), readSeconds: round(r.readMs / 1000, 1) },
+      stats: { status: r.status, pages: r.pageCount, pagesRead: r.pagesRead, pagesOcr: r.pagesOcr, pagesKept: r.pagesTextLayer, pagesReplaced: r.pagesReplaced, pagesTimedOut: r.pagesTimedOut, words: r.words, blocks: r.blocks, recovered: String(r.recovered), readSeconds: round(r.readMs / 1000, 1) },
     }));
     const log: RunLog & { settingsHash: string; settings: Record<string, unknown>; secondsPerPage: number; pagesRead: number; resumed: number } = {
       tool: 'pdfmanager', toolVersion: toolVersion(), command: 'pipeline', args: process.argv.slice(2), startedAt: new Date(started).toISOString(),
@@ -127,6 +131,10 @@ const command: CliCommand = {
     };
     writeRunLog(path.join(out, 'run-log.json'), log);
     ctx.out(`${results.length - bad.length} of ${results.length} file(s) complete, ${results.filter(r => r.status === 'skipped').length} resumed; ${spp.pages} page(s) read in ${spp.seconds} s = ${spp.secondsPerPage} s/page\n`);
+    for (const r of results) {
+      const layers = r.notes.find(n => n.startsWith('text layers: '));
+      if (layers) ctx.out(`  ${r.file}: ${layers.slice('text layers: '.length)}\n`);
+    }
     for (const r of bad) ctx.out(`  ${r.status}: ${r.file}: ${r.error ?? r.notes.join('; ')}\n`);
     return log.exitCode;
   },
