@@ -297,9 +297,10 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   // broken pieces of vertical hairlines (thin and tall) are not ink either
   for (const c of comps) if (c.x1 - c.x0 <= 3 && c.y1 - c.y0 >= 10) for (let y = c.y0; y < c.y1; y++) for (let x = c.x0; x < c.x1; x++) mask[y * W + x] = 0;
   const walls = gutterWalls(mask, W, H, Math.round(dpi * 1.4), 6, Math.max(2, Math.round(dpi * 0.035)));
+  options.trace?.('walls', { data: walls, W, H });
   const hRules: R[] = rules.filter(r => r.horizontal && r.x1 - r.x0 >= dpi * 1.2);
   for (const r of hRules) for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) { walls[y * W + x] = 1; mask[y * W + x] = 0; }
-  const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 1.5)), Math.max(4, Math.round(letterH * 1.0)));
+  const sm = smear(mask, walls, W, H, Math.max(4, Math.round(letterH * 2.0)), Math.max(4, Math.round(letterH * 1.0)));
   const label = new Int32Array(W * H);
   const bl = blobs(sm, mask, W, H, label).filter(b => b.ink >= 8);
   const withLines = bl.map(b => ({ b, lines: linesIn(mask, W, b, label, b.id) }));
@@ -440,7 +441,8 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
   const frameRules = rules.filter(r => r.x1 - r.x0 >= dpi * 0.4 || r.y1 - r.y0 >= dpi * 0.4);
   const frames = findFrames(frameRules.map(r => ({ orientation: r.horizontal ? 'h' as const : 'v' as const, box: toBox(r, k) })), W * k, H * k)
     .map(f => ({ x0: Math.round(f.box.x / k), y0: Math.round(f.box.y / k), x1: Math.round((f.box.x + f.box.w) / k), y1: Math.round((f.box.y + f.box.h) / k) }))
-    .filter(f => wOf(f) >= colWidth * 0.8 && hOf(f) >= bodyLine * 4);
+    // a frame around the page, or around several running-text columns, is the paper's border, not an ad
+    .filter(f => wOf(f) >= colWidth * 0.8 && hOf(f) >= bodyLine * 4 && wOf(f) * hOf(f) <= 0.35 * W * H && lattice.filter(c => (c.x0 + c.x1) / 2 > f.x0 && (c.x0 + c.x1) / 2 < f.x1 && c.y0 < f.y1 && c.y1 > f.y0).length < 2);
   const maxFrames = frames.filter((f, i) => !frames.some((g, j) => j !== i && inside(f, g, 6) && (hOf(g) * wOf(g) > hOf(f) * wOf(f) || j < i)));
   options.trace?.('frames', maxFrames.length);
   for (const f of maxFrames) {
@@ -464,13 +466,15 @@ export function segmentNewspaperPage(gray: GrayImage, options: NewsSegmentOption
     const [u, v] = a.y0 <= b.y0 ? [a, b] : [b, a];
     return hRules.some(r => r.y0 >= u.y1 - 3 && r.y0 <= v.y0 + 3 && Math.min(r.x1, u.x1, v.x1) - Math.max(r.x0, u.x0, v.x0) >= 0.5 * Math.min(wOf(u), wOf(v)));
   };
+  // an ad is a part of the page: a join that would swallow a quarter of it, or most of its width, is not one ad
+  const fits = (r: R) => wOf(r) * hOf(r) <= 0.25 * W * H && wOf(r) <= 0.6 * W;
   const ge = Math.max(8, Math.round(bodyLine * 2.5));
   const groups: Array<{ r: R; n: number }> = seeds.map(s => ({ r: { x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1 }, n: s.lines }));
   for (let ch = true; ch;) {
     ch = false;
     for (let i = 0; i < groups.length && !ch; i++) for (let j = i + 1; j < groups.length && !ch; j++) {
       const a = groups[i].r, b = groups[j].r;
-      if (ovX({ ...a, x0: a.x0 - ge, x1: a.x1 + ge }, b) > 0 && ovY({ ...a, y0: a.y0 - ge, y1: a.y1 + ge }, b) > 0 && !sep(a, b)) {
+      if (ovX({ ...a, x0: a.x0 - ge, x1: a.x1 + ge }, b) > 0 && ovY({ ...a, y0: a.y0 - ge, y1: a.y1 + ge }, b) > 0 && !sep(a, b) && fits(union(a, b))) {
         groups[i] = { r: union(a, b), n: groups[i].n + groups[j].n };
         groups.splice(j, 1);
         ch = true;
