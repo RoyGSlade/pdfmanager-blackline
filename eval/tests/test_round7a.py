@@ -39,3 +39,19 @@ def test_falls_back_to_all_labels_when_none_reach_support(monkeypatch, tmp_path)
     items = [{"page": 1, "box": [0, 0, 10, 10], "label": "body"}, {"page": 1, "box": [50, 0, 60, 10], "label": "ad"}]
     r = _run(monkeypatch, tmp_path, items, [items[0]])
     assert r["sec"]["labels_scored"] == 2 and r["metric"] == 0.5
+
+
+def test_two_key_entries_from_one_file_get_distinct_tags(monkeypatch, tmp_path):
+    """Round 7b: the key holds Portsmouth 1894-06-16 page 1 and page 3 as two entries; they must not share an output name."""
+    import json
+    ctx = core.Ctx("t", tmp_path, core.load_bands(), cache=tmp_path / "c", results_dir=tmp_path / "r")
+    items1 = [{"page": 1, "box": [0, 0, 10, 10], "label": "body"}]
+    items3 = [{"page": 3, "box": [0, 0, 10, 10], "label": "body"}]
+    monkeypatch.setattr(T.R, "gt_files", lambda c, k: [{"filename": "same.pdf", "items": items1}, {"filename": "same.pdf", "items": items3}])
+    monkeypatch.setattr(ctx, "image_only", lambda fn, pages: (tmp_path / f"sub{pages[0]}.pdf", {pages[0]: 1}))
+    tags = []
+    out = tmp_path / "o.json"; out.write_text(json.dumps({"blocks": [{"page": 1, "box": [0, 0, 10, 10], "label": "body"}]}))
+    monkeypatch.setattr(ctx, "cli", lambda *a, **k: tags.append(k["tag"]) or types.SimpleNamespace(out=out))
+    monkeypatch.setattr(ctx, "finish", lambda m, v, sec, n: v)
+    T.run(ctx)
+    assert len(set(tags)) == 2

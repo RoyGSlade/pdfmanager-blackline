@@ -45,7 +45,7 @@ def run(ctx):
         items = f["items"]
         pages = R.limit_pages(R.pages_of(items), 2)
         sub, mp = ctx.image_only(f["filename"], pages)
-        r = ctx.cli("NEWS-04", sub, pages=len(pages), tag=ctx.tag(f["filename"], 20))
+        r = ctx.cli("NEWS-04", sub, pages=len(pages), tag=ctx.tag(f["filename"] + "#p" + "-".join(str(p) for p in pages), 20))  # round 7b: one file, several key pages
         try:
             pred = parse_blocks(U.load_json(r.out))
         except Exception as e:
