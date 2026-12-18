@@ -70,6 +70,17 @@ export interface DetectOptions {
    * outside the page are always dropped.
    */
   notFormGuard?: boolean;
+  /**
+   * Plain-form structure (default true): a cell whose left and right sides are not drawn walls is not an answer
+   * area; stacks of ruled lines and of empty rows are one multi-line field; a ruled line with a signature caption is a
+   * signature box; a footer rule is not a line; slash dates are one field.
+   */
+  plainForms?: boolean;
+  /**
+   * Layout guesses fitted on a handful of forms (default FALSE until an independent checker runs them on files they
+   * were not tuned on): an empty cell that is only the other half of a heading row is not a field.
+   */
+  headingRows?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -342,6 +353,14 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     return cx >= b.x - 0.5 && cx <= right(b) + 0.5 && cy >= b.y - 0.5 && cy <= bottom(b) + 0.5;
   };
 
+  const plain = opts.plainForms !== false;
+  // Walls the page really draws (not the closure added at the table edges).
+  const realV = vec.rules.filter(r => r.dir === 'v');
+  const sideReal = (b: Box, side: 'l' | 'r') => {
+    const x = side === 'l' ? b.x : right(b);
+    return realV.some(r => Math.abs(r.at - x) <= 2.2 && Math.min(r.to, bottom(b)) - Math.max(r.from, b.y) >= 0.5 * b.h);
+  };
+
   // 1. Small empty cells: tick boxes and comb runs.
   const small: Face[] = [];
   const larger: Face[] = [];
@@ -389,6 +408,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
 
   // 2. Larger empty cells: text slots.
   const claimed: Box[] = [];
+  const emptyCells = new Set<DetectedField>();
   const leftOf = (b: Box, reach: number) => textWords.filter(w => w.box.x + w.box.w <= b.x + 1 && w.box.x + w.box.w >= b.x - reach && w.box.y < bottom(b) - 2 && bottom(w.box) > b.y + 2);
   for (const f of larger) {
     const b = f.box;
@@ -396,17 +416,20 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (area(b) > pageArea * 0.35) continue;
     const inner = textWords.filter(w => inside(b, w));
     if (inner.length > 40) continue;
+    // A region with no drawn wall at either side is the space between rules (a prompt and its lines, a gap between sections), not a cell.
+    if (plain && !sideReal(b, 'l') && !sideReal(b, 'r')) continue;
     const marks: Box[] = inner.map(w => w.box);
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
     if (!marks.length) {
       // An empty cell needs a printed label to its left or just above, and is not a full-width gap between sections.
-      if (b.w > contentW * 0.85) continue;
+      if (b.w > contentW * 0.85 && !plain) continue;
       const left = leftOf(b, 160);
       const above = textWords.some(w => bottom(w.box) <= b.y + 1 && bottom(w.box) >= b.y - 14 && w.box.x < right(b) && w.box.x + w.box.w > b.x + b.w * 0.2);
       // Or it belongs to a table: other empty cells line up with it in a row or a column.
       const sameCol = larger.filter(o => o !== f && Math.abs(o.box.x - b.x) < 1.5 && Math.abs(o.box.w - b.w) < 1.5).length;
       const sameRow = larger.filter(o => o !== f && Math.abs(o.box.y - b.y) < 1.5 && Math.abs(o.box.h - b.h) < 1.5).length;
       if (!left.length && !above && sameCol < 1 && sameRow < 1) continue;
+      // A frame the width of the page that nothing is printed over or beside is a drawn answer box.
     }
     // A tall column beside (or holding) a stack of "$" / numbered-line marks: one slot per line.
     if (b.h > 28 && b.w < 200) {
@@ -434,20 +457,42 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (!slot) continue;
     const placed = opts.entryLines === false ? slot : placeOnEntryLine(slot, vec, words, textWords, minW);
     if (placed !== slot) claimed.push(slot); // the rest of the cell is still this field's cell: no write-on line is made from its walls
-    out.push({ kind: 'text', page, box: placed, cell: b, name: '', label: '', multiline: placed.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 });
+    const made: DetectedField = { kind: 'text', page, box: placed, cell: b, name: '', label: '', multiline: placed.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 };
+    out.push(made);
+    if (!inner.length && placed === slot) emptyCells.add(made);
+  }
+  if (plain) stackRows(out, emptyCells, larger, textWords);
+
+  // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
+  const stackRules = new Set<Rule>();
+  if (plain) {
+    for (const f of ruledStacks(vec, textWords, page)) {
+      if (out.some(o => intersection(o.box, f.field.box) > 0.3 * area(f.field.box))) continue;
+      out.push(f.field);
+      f.rules.forEach(r => stackRules.add(r));
+      claimed.push(f.field.box);
+    }
   }
 
   // 3. Write-on lines with empty space above and no cell around them.
   for (const r of vec.rules) {
     // Heavy or very long rules are headings and section dividers, not write-on lines.
+    if (stackRules.has(r)) continue;
     if (r.dir !== 'h' || r.to - r.from < 30 || (!writeOn.has(r) && (r.to - r.from > vec.width * 0.92 || r.to - r.from > contentW * 0.8)) || r.width >= 1) continue;
-    const slotH = 13;
-    const band: Box = { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
+    let slotH = 13;
+    if (plain) {
+      const below = textWords.filter(w => w.box.y >= r.at - 0.5 && w.box.y <= r.at + 14 && w.box.x < r.to && right(w.box) > r.from);
+      // A rule near the foot of the page that runs margin to margin, with small print under it, is a footer rule.
+      if (below.length && r.at > vec.height * 0.88 && r.to - r.from > vec.width * 0.7 && Math.abs(r.from - (vec.width - r.to)) < 10) continue;
+      // A signature line: its caption names it, and there is room above for a signature.
+      if (below.some(w => /^sign/i.test(w.text)) && !textWords.some(w => w.box.y < r.at - 3 && bottom(w.box) > r.at - 34 && right(w.box) > r.from && w.box.x < r.to)) slotH = 33;
+    }
+    const band: Box = slotH > 13 ? { x: r.from + 0.5, y: r.at - slotH + 1, w: r.to - r.from - 1, h: slotH - 0.5 } : { x: r.from + 0.5, y: r.at - slotH, w: r.to - r.from - 1, h: slotH - 0.5 };
     if (out.some(o => intersection(o.box, band) > 0.15 * Math.min(area(o.box), area(band)))) continue;
     if (claimed.some(c => intersection(c, band) > 0.15 * area(band))) continue;
     if (textWords.some(w => intersection(w.box, band) > 0.2 * area(w.box))) continue;
     // The top edge of a cell or box (something enclosed directly below the rule) is not a write-on line.
-    if (faces.some(f => Math.abs(f.box.y - r.at) < 2 && Math.min(right(f.box), r.to) - Math.max(f.box.x, r.from) > 0.5 * Math.min(f.box.w, r.to - r.from))) continue;
+    if (faces.some(f => Math.abs(f.box.y - r.at) < 2 && Math.min(right(f.box), r.to) - Math.max(f.box.x, r.from) > 0.5 * Math.min(f.box.w, r.to - r.from) && (!plain || sideReal(f.box, 'l') || sideReal(f.box, 'r')))) continue;
     // A rule just under a row of other rules or boxes is a table divider, not a write-on line.
     if (vec.rules.some(o => o !== r && ((o.dir === 'h' && o.at > band.y + 1 && o.at < r.at - 1 && o.to > band.x + 8 && o.from < right(band) - 8) || (o.dir === 'v' && o.at > band.x + 1 && o.at < right(band) - 1 && o.to > band.y + 3 && o.from < r.at - 3)))) continue;
     if (vec.rects.some(o => isSolidFill(o, opts) && intersection(o, band) > 0.2 * area(band))) continue;
@@ -482,6 +527,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     for (const w of words) {
       if (!/^(MM|DD|YYYY)$/.test(w.text) || w.box.w < 8) continue;
       const cy = w.box.y + w.box.h / 2;
+      // A caption printed under (or beside) the boxes is not inside an entry cell.
+      if (plain && !faces.some(f => f.box.w < 260 && f.box.h < 60 && inside(f.box, w))) continue;
       const h = Math.max(10, w.box.h);
       const box: Box = { x: w.box.x - 0.5, y: cy - h / 2, w: w.box.w + 1, h };
       for (let i = out.length - 1; i >= 0; i--) if (intersection(out[i].box, box) > 0.2 * area(box) && out[i].confidence < 0.9) out.splice(i, 1);
@@ -489,6 +536,8 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     }
   }
 
+  if (plain) mergeSlashDates(out, words);
+  if (opts.headingRows === true) dropHeadingRows(out, emptyCells, textWords);
   const kept = resolveOverlaps(out);
   for (const f of kept) {
     f.label = labelFor(f, textWords);
@@ -497,6 +546,98 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   }
   const onPage = kept.filter(f => f.box.x + f.box.w / 2 >= 0 && f.box.x + f.box.w / 2 <= vec.width && f.box.y + f.box.h / 2 >= 0 && f.box.y + f.box.h / 2 <= vec.height);
   return opts.notFormGuard === true && notFormVerdict(words, onPage) ? [] : onPage;
+}
+
+/**
+ * Rows of empty cells that sit one on top of the next with the same width and nothing printed beside them
+ * (a framed writing area divided by ruled lines) are one multi-line field.
+ */
+function stackRows(out: DetectedField[], empties: Set<DetectedField>, larger: Face[], textWords: Word[]): void {
+  const rows = out.filter(f => empties.has(f) && f.box.h >= 10 && f.box.h <= 60).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const used = new Set<DetectedField>();
+  for (const a of rows) {
+    if (used.has(a)) continue;
+    const chain = [a];
+    for (;;) {
+      const last = chain[chain.length - 1];
+      const next = rows.find(b => !used.has(b) && !chain.includes(b) && Math.abs(b.box.x - a.box.x) < 2.5 && Math.abs(b.box.w - a.box.w) < 2.5 && Math.abs(b.box.y - bottom(last.box)) <= 2.5);
+      if (!next) break;
+      chain.push(next);
+    }
+    if (chain.length < 2) continue;
+    const top = chain[0].box.y, bot = bottom(chain[chain.length - 1].box);
+    // Beside a printed label, or in a row of cells, they are table cells.
+    if (textWords.some(w => right(w.box) <= a.box.x + 1 && a.box.x - right(w.box) < 150 && w.box.y + w.box.h / 2 > top && w.box.y + w.box.h / 2 < bot)) continue;
+    if (chain.some(c => larger.some(o => Math.abs(o.box.y - (c.cell ?? c.box).y) < 1.5 && Math.abs(o.box.h - (c.cell ?? c.box).h) < 1.5 && Math.abs(o.box.x - (c.cell ?? c.box).x) > 2 && o.px >= 0.85 && !textWords.some(w => w.box.x + w.box.w / 2 > o.box.x && w.box.x + w.box.w / 2 < right(o.box) && w.box.y + w.box.h / 2 > o.box.y && w.box.y + w.box.h / 2 < bottom(o.box)) && Math.abs(o.box.x - (c.cell ?? c.box).x) < 400 && (o.box.x + o.box.w <= (c.cell ?? c.box).x + 1 || o.box.x >= right(c.cell ?? c.box) - 1)))) continue;
+    chain.forEach(c => used.add(c));
+    const merged: DetectedField = { ...chain[0], box: { x: a.box.x, y: top, w: a.box.w, h: bot - top }, cell: { x: a.box.x, y: top, w: a.box.w, h: bot - top }, multiline: true, confidence: 0.8 };
+    out.splice(out.indexOf(chain[0]), 1, merged);
+    for (const c of chain.slice(1)) out.splice(out.indexOf(c), 1);
+    empties.delete(chain[0]);
+  }
+}
+
+/** Open-ended ruled lines stacked at an even spacing with nothing printed between them: one writing area each. */
+function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field: DetectedField; rules: Rule[] }[] {
+  const thin = vec.rules.filter(r => r.dir === 'h' && r.width < 1 && r.to - r.from >= 40).sort((a, b) => a.at - b.at);
+  const vs = vec.rules.filter(r => r.dir === 'v');
+  const closedEnd = (r: Rule) => vs.some(v => (Math.abs(v.at - r.from) < 2.5 || Math.abs(v.at - r.to) < 2.5) && v.from < r.at + 2 && v.to > r.at - 2 && v.to - v.from > 6);
+  const used = new Set<Rule>();
+  const res: { field: DetectedField; rules: Rule[] }[] = [];
+  for (const a of thin) {
+    if (used.has(a) || closedEnd(a)) continue;
+    const chain = [a];
+    for (;;) {
+      const last = chain[chain.length - 1];
+      const spacing = chain.length > 1 ? last.at - chain[chain.length - 2].at : undefined;
+      const next = thin.find(o => !used.has(o) && !chain.includes(o) && !closedEnd(o) && Math.abs(o.from - a.from) <= 2.5 && Math.abs(o.to - a.to) <= 2.5 && o.at - last.at >= 12 && o.at - last.at <= 40 && (spacing === undefined || Math.abs(o.at - last.at - spacing) <= 2.5));
+      if (!next) break;
+      chain.push(next);
+    }
+    if (chain.length < 2) continue;
+    const first = chain[0], lastR = chain[chain.length - 1];
+    const x0 = Math.min(...chain.map(r => r.from)), x1 = Math.max(...chain.map(r => r.to));
+    if (textWords.some(w => w.box.x + w.box.w / 2 > x0 && w.box.x + w.box.w / 2 < x1 && w.box.y + w.box.h / 2 > first.at + 0.5 && w.box.y + w.box.h / 2 < lastR.at - 0.5)) continue;
+    chain.forEach(r => used.add(r));
+    const top = first.at - 15, bot = lastR.at + 1;
+    res.push({ field: { kind: 'text', page, box: { x: x0, y: top, w: x1 - x0, h: bot - top }, name: '', label: '', multiline: true, source: 'underline', confidence: 0.7 }, rules: chain });
+  }
+  return res;
+}
+
+/** A date written as parts separated by slashes (three short boxes or lines) is one field. */
+function mergeSlashDates(out: DetectedField[], words: Word[]): void {
+  const slashes = words.filter(w => /^[/\u2013-]$/.test(w.text));
+  if (!slashes.length) return;
+  const parts = out.filter(f => f.kind === 'text' && f.box.w <= 80 && f.box.h <= 20).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
+  const used = new Set<DetectedField>();
+  for (const a of parts) {
+    if (used.has(a)) continue;
+    const chain = [a];
+    for (;;) {
+      const last = chain[chain.length - 1];
+      const next = parts.find(b => !used.has(b) && !chain.includes(b) && Math.abs(b.box.y + b.box.h / 2 - (last.box.y + last.box.h / 2)) < 4 && b.box.x - right(last.box) > 1 && b.box.x - right(last.box) < 36 &&
+        slashes.some(sl => sl.box.x + sl.box.w / 2 > right(last.box) - 1 && sl.box.x + sl.box.w / 2 < b.box.x + 1 && Math.abs(sl.box.y + sl.box.h / 2 - (last.box.y + last.box.h / 2)) < 9));
+      if (!next) break;
+      chain.push(next);
+    }
+    if (chain.length < 2) continue;
+    chain.forEach(c => used.add(c));
+    const x0 = Math.min(...chain.map(c => c.box.x)), x1 = Math.max(...chain.map(c => right(c.box)));
+    const y0 = Math.min(...chain.map(c => c.box.y)), y1 = Math.max(...chain.map(c => bottom(c.box)));
+    out.splice(out.indexOf(chain[0]), 1, { ...chain[0], box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, confidence: 0.85 });
+    for (const c of chain.slice(1)) out.splice(out.indexOf(c), 1);
+  }
+}
+
+/** Fitted guess (off by default): an empty cell next to a heading, directly over a bigger answer area, is part of the heading row. */
+function dropHeadingRows(out: DetectedField[], empties: Set<DetectedField>, textWords: Word[]): void {
+  for (let i = out.length - 1; i >= 0; i--) {
+    const a = out[i];
+    const c = a.cell ?? a.box;
+    if (a.kind !== 'text' || a.source !== 'cell' || !textWords.some(w => right(w.box) <= c.x + 1 && c.x - right(w.box) < 4 && w.box.y + w.box.h / 2 > c.y && w.box.y + w.box.h / 2 < bottom(c))) continue;
+    if (out.some(o => o !== a && o.multiline && Math.abs(o.box.y - bottom(c)) < 3 && Math.abs(right(o.box) - right(c)) < 3 && o.box.h > c.h * 1.5)) out.splice(i, 1);
+  }
 }
 
 /** Drops slots that overlap a stronger one, so no two widgets touch. */
