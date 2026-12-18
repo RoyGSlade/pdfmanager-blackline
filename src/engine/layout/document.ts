@@ -55,7 +55,11 @@ export interface ReadPagesOptions {
   /** Resolution of the evidence render. Default 100. */
   evidenceDpi?: number;
   kind?: PageKind;
-  /** Newspaper pages: cut broadsheet pages into blocks from the page image (default on). */
+  /**
+   * Newspaper pages: cut broadsheet pages into blocks from the page image (default off). The block manifest (`layout`, Page layout)
+   * asks for it; the reading order used to make text (`reflow`, Read as text) keeps growing blocks from the words, which read
+   * measurably better (NEWS-03: Kendall tau 0.72 against 0.46).
+   */
   imageBlocks?: boolean;
   /** Newspaper pages: join each printed column's running text by the detected column grid (see LayoutOptions.columnGrid). Default off. */
   columnGrid?: boolean;
@@ -123,7 +127,7 @@ export async function layoutPages(doc: PDFDocumentProxy, platform: Platform, opt
       const image = platform.canvasToImage(canvas, dpi);
       const rules = dropTextRules(detectRules(image), analysis.words);
       evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
-      if (options.imageBlocks !== false) {
+      if (options.imageBlocks === true) {
         const imageBlocks = await newspaperImageBlocks(platform, page, analysis.width, analysis.height);
         if (imageBlocks) evidence.imageBlocks = imageBlocks;
       }

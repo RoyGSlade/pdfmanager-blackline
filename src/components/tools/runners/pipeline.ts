@@ -12,7 +12,7 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 import pkg from '../../../../package.json';
 import type { PageAnalysis } from '../../../engine/doc/model';
 import { ocrPageEnhanced, type EnhancedOcrResult } from '../../../engine/imaging/ocr';
-import { guessKind, newspaperImageBlocks, relayout, type LaidOutPage } from '../../../engine/layout/document';
+import { guessKind, relayout, type LaidOutPage } from '../../../engine/layout/document';
 import { layoutPage, type PageKind } from '../../../engine/layout/page';
 import { detectRules, findFrames, findInkRegions } from '../../../engine/layout/rules';
 import { toReflowPages } from '../../../engine/layout/run';
@@ -102,8 +102,6 @@ async function readDocument(bytes: Uint8Array, name: string, pages: number[] | u
           const image = platform.canvasToImage(canvas, 100);
           const rules = detectRules(image);
           evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
-          const imageBlocks = await newspaperImageBlocks(platform, page, analysis.width, analysis.height);
-          if (imageBlocks) evidence.imageBlocks = imageBlocks;
         } catch { evidence = {}; }
       }
       const layout = layoutPage(analysis, { ...evidence, kind });

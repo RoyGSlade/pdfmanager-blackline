@@ -41,7 +41,7 @@ export function readOcr(flags: FileRunOptions['flags']): 'auto' | 'force' | 'off
 }
 
 /** Shared flag handling for the WP2 commands. */
-export async function runPipelineFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags']) {
+export async function runPipelineFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], extra: { imageBlocks?: boolean } = {}) {
   const bytes = readInput(input);
   const pagesFlag = stringFlag({ flags }, 'pages');
   const pages = pagesFlag ? parsePageRange(pagesFlag) : undefined;
@@ -55,7 +55,7 @@ export async function runPipelineFromFlags(ctx: CommandContext, input: string, f
     cores: os.availableParallelism(),
     imageEvidence: flags.image !== false,
     columnGrid: flags['column-grid'] === true,
-    imageBlocks: (stringFlag({ flags }, 'blocks') ?? 'image') !== 'words',
+    imageBlocks: extra.imageBlocks === true && (stringFlag({ flags }, 'blocks') ?? 'image') !== 'words',
     note: m => ctx.note(m),
   });
   if (pages && result.pages.length === 0) throw new CliError(`"${input}" has ${result.pageCount} page(s); --pages ${pagesFlag} selects none of them.`, 2);
@@ -71,7 +71,7 @@ function write(text: string, outPath: string | undefined, ctx: CommandContext) {
 }
 
 async function manifestFor(ctx: CommandContext, input: string, flags: FileRunOptions['flags']) {
-  const { result, sha256 } = await runPipelineFromFlags(ctx, input, flags);
+  const { result, sha256 } = await runPipelineFromFlags(ctx, input, flags, { imageBlocks: true });
   const manifest = buildManifest(path.basename(input), result.pageCount, result.pages.map(p => ({
     pageNumber: p.analysis.pageNumber, width: p.analysis.width, height: p.analysis.height, bodyHeight: p.layout.bodyHeight, blocks: p.layout.blocks,
   })));

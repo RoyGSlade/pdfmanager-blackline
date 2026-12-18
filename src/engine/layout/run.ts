@@ -16,7 +16,7 @@ export interface RunOptions {
   cores?: number;
   kind?: PageKind;
   imageEvidence?: boolean;
-  /** Cut broadsheet pages into blocks from the page image (default on). */
+  /** Cut broadsheet pages into blocks from the page image (default off; the layout manifest turns it on). */
   imageBlocks?: boolean;
   /** Newspaper column grid (opt-in). */
   columnGrid?: boolean;

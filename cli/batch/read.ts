@@ -8,7 +8,7 @@ import os from 'node:os';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PageAnalysis } from '../../src/engine/doc/model';
 import { ocrPageEnhanced, type EnhancedOcrOptions, type EnhancedOcrResult } from '../../src/engine/imaging/ocr';
-import { guessKind, newspaperImageBlocks, relayout, type LaidOutPage } from '../../src/engine/layout/document';
+import { guessKind, relayout, type LaidOutPage } from '../../src/engine/layout/document';
 import { layoutPage, type PageKind } from '../../src/engine/layout/page';
 import { detectRules, findFrames, findInkRegions } from '../../src/engine/layout/rules';
 import { assessExistingText } from '../../src/engine/ocr/keepText';
@@ -182,8 +182,6 @@ export async function readDocument(platform: Platform, bytes: Uint8Array, doc: P
           const image = platform.canvasToImage(canvas, dpi);
           const rules = detectRules(image);
           evidence = { rules, frames: findFrames(rules, analysis.width, analysis.height), inkRegions: findInkRegions(image, analysis.words) };
-          const imageBlocks = await newspaperImageBlocks(platform, page, analysis.width, analysis.height);
-          if (imageBlocks) evidence.imageBlocks = imageBlocks;
         } catch { evidence = {}; }
       }
       const layout = layoutPage(analysis, { ...evidence, kind: options.kind });
