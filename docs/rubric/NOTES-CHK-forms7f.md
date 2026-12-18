@@ -62,7 +62,7 @@ recall by class (found/total), a vs b:
 
 ## (3) -pl heldouts v2 to v6
 Identical to base in every half (v2 0.988, v3 0.998, v4 0.997, v5 0.999, v6 0.999 at IoU 0.5). **Truth fields found at base and lost at head: 0 in every class** (the fix is the "label text left of or above" requirement). Caveat: the -pl halves contain no pictures, so they exercise the
-requirement only trivially; v7 and v8 do contain picture rules and also lose 0 (every v8 field has a label).
+requirement only trivially; v7 and v8 do contain picture rules and also lose 0 (I did not check whether any v8 field lacks a label, so this does not prove the requirement is safe for unlabelled picture rules).
 
 ## (4) Prose and figures
 Same 10 corpus PDFs (68 pages): FM16-100 1 to 1; FM17-71 0 to 0; scanned books 0 to 0; nasa 19730022970 21 to 21 (equation-number checkbox still there); nasa 20250000680 23 to 12; nasa 20250006213 21 to 21 (dot-leader TOC); nasa 19940012018 14 to 14;
