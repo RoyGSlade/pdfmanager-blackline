@@ -221,3 +221,31 @@ BOOK-06 on the two held-out books, reported separately as ruled: gospelwoeslents
 nationalelectric P 0.647 R 0.786 (together P 0.563 R 0.783); tuning books P 0.800 R 0.667.
 NEWS-05 alternative reading (mean of rows and parquet halves) 0.50, band 2; official stays 1.
 MAN-06 leak-free 1.0 on the final output. NEWS-06 capped speed 6.86 s/page (round 4: 6.95).
+
+### Round 6 incident: the app did not load in a browser for a whole round
+
+From merge ec85444 (round 5 bookmarks) to 20c73c6 (round 6 app work), about three hours of
+pushes, the app crashed on load. src/engine/outline/headings.ts and body.ts read
+`process.env.PDFMANAGER_BODY_*` when the module loaded, and a browser has no `process`.
+
+Why nothing caught it:
+- My push gate was typecheck, unit tests (Node) and the harness (CLI, Node). None of them loads
+  the app in a browser, and Node has `process`, so every one of them passed.
+- CI did run the Playwright suite on PR 5, and it did not pass. All 13 runs from ec85444 onward
+  ended "cancelled", not "failed". With the app dead, every browser test waited until its timeout.
+  The job's 10-minute limit then ran out inside the "Browser smoke tests" step. GitHub shows a job
+  timeout as cancelled (grey), not as a failure (red). I never read the PR's CI and treated the
+  local gate as enough. CI was not exercising the real built app either: Playwright ran against
+  `npm run dev`, and the production build only ran after it.
+- Fixed in 20c73c6. CI on that commit: every step green, including the browser tests.
+  45/45 browser tests also pass locally against the production build served by `vite preview`.
+
+What makes this impossible next time:
+- Every change under src/ passes the browser tests before it is reported or merged (FIXROUND).
+  The push gate checks the PR's CI conclusion, and treats cancelled as a failure.
+- The engine stays free of Node and DOM globals. Switches come in as options from the CLI. A test
+  that imports every engine module in a browser context fails if one reaches for `process`
+  (in progress, wp/r6-ui).
+- Proposed CI change (sent to Fable as a patch, since workflow edits are pushed from there):
+  build first, then run Playwright against the built app; step time limits so a hang shows as a
+  failure; job limit 25 minutes.

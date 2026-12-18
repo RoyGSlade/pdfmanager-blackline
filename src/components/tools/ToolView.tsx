@@ -8,7 +8,7 @@ const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/20 px-4 text-sm hover:bg-white/10 cursor-pointer';
 
 function defaults(tool: ToolDef): ToolOptions {
-  return Object.fromEntries(tool.options.map(o => [o.id, o.default ?? (o.kind === 'checkbox' ? false : '')]));
+  return Object.fromEntries(tool.options.map(o => [o.id, o.default ?? (o.kind === 'checkbox' ? false : o.kind === 'select' ? o.choices?.[0]?.value ?? '' : '')]));
 }
 
 function DownloadLink({ file }: { file: ToolFile }) {
@@ -36,23 +36,37 @@ export function ToolView({ tool }: { tool: ToolDef }) {
   const [progress, setProgress] = useState<{ label: string; value?: number } | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
   const [error, setError] = useState('');
+  const [hints, setHints] = useState<Record<string, string>>({});
   const controller = useRef<AbortController | null>(null);
+  const previewCtl = useRef<AbortController | null>(null);
   const mounted = useRef(true);
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; controller.current?.abort(); };
+    return () => { mounted.current = false; controller.current?.abort(); previewCtl.current?.abort(); };
   }, []);
 
   async function choose(list: FileList | null) {
     if (!list || !list.length) return;
-    setError(''); setResult(null);
+    setError(''); setResult(null); setHints({});
     const read: InputFile[] = [];
+    const exts = tool.accept?.extensions ?? ['.pdf'];
     for (const f of Array.from(list)) {
-      if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) { setError(`"${f.name}" is not a PDF.`); return; }
+      const lower = f.name.toLowerCase();
+      const okType = tool.accept ? exts.some(e => lower.endsWith(e)) : f.type === 'application/pdf' || lower.endsWith('.pdf');
+      if (!okType) { setError(`"${f.name}" is not ${tool.accept ? `a ${tool.accept.label} file` : 'a PDF'}.`); return; }
       read.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
     }
     setFiles(read);
+    if (tool.preview) {
+      const ctl = new AbortController();
+      previewCtl.current?.abort();
+      previewCtl.current = ctl;
+      try {
+        const found = await tool.preview(read, ctl.signal);
+        if (mounted.current && !ctl.signal.aborted) setHints(found);
+      } catch { /* a failed quick look just leaves the choice as plain Auto */ }
+    }
   }
 
   async function run() {
@@ -71,18 +85,27 @@ export function ToolView({ tool }: { tool: ToolDef }) {
   }
 
   const many = tool.needs === 'many';
+  const fileLabel = tool.accept ? (many ? `${tool.accept.label} files` : `${tool.accept.label} file`) : many ? 'PDF files' : 'PDF file';
   return (
     <section aria-label={tool.title} className="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <div className="grid content-start gap-4">
         <p className="text-sm text-[#a4a5ad]">{tool.blurb}</p>
         <label className="grid gap-1.5 text-sm">
-          <span className="font-medium">{many ? 'PDF files' : 'PDF file'}</span>
-          <input type="file" accept=".pdf,application/pdf" multiple={many} aria-label={many ? 'PDF files' : 'PDF file'} disabled={running} onChange={e => { void choose(e.currentTarget.files); }} className="block w-full cursor-pointer text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:text-sm file:text-white" />
+          <span className="font-medium">{fileLabel}</span>
+          <input type="file" accept={tool.accept ? tool.accept.extensions.join(',') : '.pdf,application/pdf'} multiple={many} aria-label={fileLabel} disabled={running} onChange={e => { void choose(e.currentTarget.files); }} className="block w-full cursor-pointer text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-white/10 file:px-4 file:text-sm file:text-white" />
         </label>
         {files.length > 0 && <p className="text-xs text-[#a4a5ad]" data-testid="chosen">{files.length === 1 ? files[0].name : `${files.length} files chosen`}</p>}
         {tool.options.map(o => (
           <div key={o.id} className="grid gap-1.5 text-sm">
-            {o.kind === 'checkbox' ? (
+            {o.kind === 'select' ? (
+              <label className="grid gap-1.5">
+                <span className="font-medium">{o.label}</span>
+                <select className={field} value={String(options[o.id] ?? '')} disabled={running} onChange={e => setOptions(prev => ({ ...prev, [o.id]: e.target.value }))}>
+                  {(o.choices ?? []).map(c => <option key={c.value} value={c.value}>{c.value === 'auto' && hints[o.id] ? `Auto: ${hints[o.id]}` : c.label}</option>)}
+                </select>
+                {o.help && <span className="text-xs text-[#a4a5ad]">{o.help}</span>}
+              </label>
+            ) : o.kind === 'checkbox' ? (
               <label className="flex min-h-11 cursor-pointer items-center gap-3">
                 <input type="checkbox" className="size-5 accent-emerald-300" checked={options[o.id] === true} disabled={running} onChange={e => setOptions(prev => ({ ...prev, [o.id]: e.target.checked }))} />
                 <span>{o.label}</span>
