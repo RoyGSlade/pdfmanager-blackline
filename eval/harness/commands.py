@@ -109,15 +109,15 @@ class Hint:
     ui_evidence: str           # the control that was looked for, quoted from src/, or why there is none
 
 
-_NO_KIND_CONTROL = ("Read as text (tools.ts TOOLS id 'text') has options: [PAGES_OPTION] only and calls guessKind(laid) itself (runReadAsText/readText); "
-                    "no tool in TOOLS has a document-kind, newspaper/book/paper/manual or layout choice; the app's only option kinds are text, checkbox, textarea")
-_KIND = Hint("--kind", 1, False, _NO_KIND_CONTROL)
+_KIND_CONTROL = ("Since round 6 the app offers this choice: KIND_OPTION (src/components/tools/runners/kind.ts, id 'kind', "
+                 "'What kind of document is it?', default 'auto') on Read as text, Page layout, Read aloud and Batch")
+_KIND = Hint("--kind", 1, True, _KIND_CONTROL)
 
 HINTS: dict[str, tuple[Hint, ...]] = {
     "NEWS-03": (_KIND,), "NEWS-04": (_KIND,),
     "BOOK-01": (_KIND,), "BOOK-02": (_KIND,), "BOOK-03": (_KIND,),
     "MAN-01": (_KIND,), "RES-02": (_KIND,),
-    "RES-06": (Hint("--force", 0, False, "TOOLS has no clean/optimise tool at all (ids: searchable, text, tables, bookmarks, split, word, fillable, redact, batch) and no 'rewrite level scans' option"),),
+    "RES-06": (Hint("--force", 0, True, "Since round 6: Tidy scans (more.ts id 'clean') has checkbox id 'force', 'Also tidy scans that are already level (whitens the paper)', default off"),),
 }
 
 # Options the harness passes that are NOT hints (kept here so the list of every goal's flags is complete and tested):
@@ -137,11 +137,19 @@ def hints_for(key: str) -> tuple[Hint, ...]:
     return HINTS.get(key, ()) if ":" not in key else ()
 
 
+# Round 6 ruling (Fable): the app now offers the kind picker and the tidy 'force' checkbox, but AUTO stays the official mode for every
+# hinted goal, because a user who leaves the defaults gets auto. The hinted score is still reported beside it (other_mode_*).
+# ui_offered/ui_evidence stay as the record of what the UI offers; they no longer choose the official mode.
+AUTO_ALWAYS_OFFICIAL = True
+
+
 def official_mode(goal: str) -> str | None:
-    """'hinted' when every hint of the goal is offered in the UI, 'auto' when any is not, None when the goal has no hints."""
+    """'auto' for every goal with hints (round 6 ruling). Without that ruling: 'hinted' when every hint is offered in the UI."""
     hs = HINTS.get(goal)
     if not hs:
         return None
+    if AUTO_ALWAYS_OFFICIAL:
+        return "auto"
     return "hinted" if all(h.ui_offered for h in hs) else "auto"
 
 

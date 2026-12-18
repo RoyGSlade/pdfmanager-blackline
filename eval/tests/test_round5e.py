@@ -35,23 +35,28 @@ def test_every_hint_flag_in_the_table_is_listed_as_a_hint():
 def test_official_mode_rule():
     assert cm.official_mode("NEWS-01") is None
     for g in ("NEWS-03", "NEWS-04", "BOOK-01", "BOOK-02", "BOOK-03", "MAN-01", "RES-02", "RES-06"):
-        assert cm.official_mode(g) == "auto"           # no UI control offers these choices
+        assert cm.official_mode(g) == "auto"           # round 6 ruling
     h = cm.Hint("--x", 1, True, "ctl")
     cm.HINTS["ZZ-01"] = (h,)
+    assert cm.official_mode("ZZ-01") == "auto"         # round 6 ruling: auto is official even when the UI offers every hint
+    old, cm.AUTO_ALWAYS_OFFICIAL = cm.AUTO_ALWAYS_OFFICIAL, False
     try:
         assert cm.official_mode("ZZ-01") == "hinted"   # all offered in the UI
         cm.HINTS["ZZ-01"] = (h, cm.Hint("--y", 0, False, "none"))
         assert cm.official_mode("ZZ-01") == "auto"     # one hint the UI does not offer is enough
     finally:
         del cm.HINTS["ZZ-01"]
+        cm.AUTO_ALWAYS_OFFICIAL = old
 
 
 def test_ui_claims_match_the_react_source():
     src = TOOLS_TS.read_text()
-    ids = set(re.findall(r"id: '([a-z0-9-]+)'", src))
-    for bad in ("kind", "force", "newspaper", "layout"):
-        assert bad not in ids, f"UI now has an option/tool '{bad}': update HINTS ui_offered"
-    assert "options: [PAGES_OPTION]" in src      # Read as text: pages only
+    # Round 6: the UI offers both choices; the claims in HINTS must say so, quoting the real controls.
+    kind_src = (EVAL.parent / "src/components/tools/runners/kind.ts").read_text()
+    more_src = (EVAL.parent / "src/components/tools/runners/more.ts").read_text()
+    assert "id: 'kind'" in kind_src and "KIND_OPTION" in src
+    assert re.search(r"id: 'clean'[\s\S]{0,400}?id: 'force'", more_src)
+    assert all(h.ui_offered for hs in cm.HINTS.values() for h in hs)
     assert all(h.ui_evidence for hs in cm.HINTS.values() for h in hs)
 
 
