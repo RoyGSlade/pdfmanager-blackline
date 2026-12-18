@@ -65,11 +65,14 @@ export function findTypedCheckboxes(words: Word[]): TypedBoxes {
     const cy = w.box.y + w.box.h / 2;
     let end = -1;
     let x1 = w.box.x + w.box.w;
-    for (let j = 0; j < words.length && end < 0; j++) {
-      const o = words[j];
-      if (o === w || drop.has(o) || Math.abs(o.box.y + o.box.h / 2 - cy) > 3 || o.box.x < x1 - 1.5 || o.box.x - x1 > 1.3 * w.box.h) continue;
-      if (o.text === open) end = j;
-      else if (o.text === '_' && o.box.w < 10) x1 = o.box.x + o.box.w;
+    // The group may hold only spaces or one underscore: walk the words to its right on this row in order; anything else ends the search.
+    const row = words.filter(o => o !== w && !drop.has(o) && Math.abs(o.box.y + o.box.h / 2 - cy) <= 3 && o.box.x >= x1 - 1.5).sort((a, b) => a.box.x - b.box.x);
+    let underscores = 0;
+    for (const o of row) {
+      if (o.box.x - x1 > 1.3 * w.box.h) break;
+      if (o.text === open) { end = words.indexOf(o); break; }
+      if (o.text === '_' && o.box.w < 10 && underscores++ === 0) x1 = o.box.x + o.box.w;
+      else break;
     }
     if (end < 0) continue;
     const c = words[end];
