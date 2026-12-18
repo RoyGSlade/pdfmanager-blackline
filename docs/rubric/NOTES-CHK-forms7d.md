@@ -214,7 +214,7 @@ Per-line stacks look right: `r4-6-per-line-stack-ok.png` (head) against `r4-6b-p
 
 ## Blind set 1 (fresh seed, never viewed; aggregates only)
 Code at 1d0bf83 (wp/r7-forms4, merged) against base a45b403, CLI defaults, imported `match_boxes`, `/dev/shm/form-fixtures-blind1/heldout`: 16 variants x 20 forms = 320 files, 640 runs, 0 CLI errors, 0 invalid AcroForms, 0 overlapping widgets (both configs).
-No pictures were made, no page was viewed, and no form is named here. The truth is per-line; the 16 variants are the 15 text/scan/degraded variants of v2 to v6 plus bracketboxes. Failure classes are counts by draw class only.
+No pictures were made, no page was viewed, and no form is named here. The truth is per-line; the 16 variants are scan, degraded and 14 text-layer variants (plain, fill/image rules, raster lines, typed and inline underscores and brackets in three font families, bracket boxes, answer stacks, table blanks). Failure classes are counts by draw class only.
 
 ### blind set 1, IoU>=0.5: F1 (P/R) tp/fp/fn
 | variant | (a) base a45b403 | (b) head 1d0bf83 |
@@ -302,5 +302,5 @@ Reading (aggregates):
   (all 5 misses are IoU just under 0.5; every one passes at 0.4), plain 5247/5256, tokens 100 percent.
 * Head false positives 88 (IoU 0.5): 58 spurious, 29 near-miss (box overlaps a truth box at IoU 0.1 to 0.5), 1 on a decoy. Head false negatives 59 by draw class: vector-line 34 (13 missed, 21 found at IoU under 0.5), plain 9 (8 missed),
   raster-lines 6 missed, frame 5 under threshold, inline-underscore 3 missed, underscore 2 under threshold. Base: 534 FP (382 near-miss, 150 spurious, 2 decoy) and 1032 FN, mostly vector-line under threshold (518, the one-tall-field stack convention).
-* Where the remaining error sits, by variant: scan 16 FP + 6 FN, degraded 27 FP + 16 FN (together 45 of the head's 147 errors), plain text 5 FP + 3 FN repeated in every text variant (so about 8 per variant of the same kind, 8 x 12 variants = 96 of the 147),
-  rasterlines 9 FN. No other variant adds more than 5.
+* Where the remaining error sits, by variant (IoU 0.5, head total 147 = 88 FP + 59 FN): scan 22 and degraded 43 (65 together); the seven plain text-layer variants that share the same layout (text, bracketboxes, fillrules, imgrules and the three inline-bracket fonts)
+  each carry the same 5 FP + 3 FN (8 each, 56 together), so that error is one repeated class, not seven; rasterlines 14; underscores 7; answerstack 2; inline-underscore fonts 1 each; tableblanks 0.
