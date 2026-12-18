@@ -211,3 +211,96 @@ Per-line stacks look right: `r4-6-per-line-stack-ok.png` (head) against `r4-6b-p
 * **Prose:** better than check 3 (6 to 2 checkboxes on 68 pages, `(c_m)` gone) but `(32)` and fraction parentheses still tick. Not blocking for a form tool; fix before general documents.
 * **FORM-02 change is by design** (-3 prose ticks, +1 split stack line). FORM-01 is flat (0.6895), with f1040sa and f2848 slightly lower.
 * **Do not quote 0.999 as generalisation**: the held-out half was exposed through my previous failure lists. Generate a new seed.
+
+## Blind set 1 (fresh seed, never viewed; aggregates only)
+Code at 1d0bf83 (wp/r7-forms4, merged) against base a45b403, CLI defaults, imported `match_boxes`, `/dev/shm/form-fixtures-blind1/heldout`: 16 variants x 20 forms = 320 files, 640 runs, 0 CLI errors, 0 invalid AcroForms, 0 overlapping widgets (both configs).
+No pictures were made, no page was viewed, and no form is named here. The truth is per-line; the 16 variants are scan, degraded and 14 text-layer variants (plain, fill/image rules, raster lines, typed and inline underscores and brackets in three font families, bracket boxes, answer stacks, table blanks). Failure classes are counts by draw class only.
+
+### blind set 1, IoU>=0.5: F1 (P/R) tp/fp/fn
+| variant | (a) base a45b403 | (b) head 1d0bf83 |
+|---|---|---|
+| degraded | 0.927 (0.94/0.91) 590/37/56 | 0.967 (0.96/0.98) 630/27/16 |
+| scan | 0.935 (0.95/0.92) 594/30/52 | 0.983 (0.98/0.99) 640/16/6 |
+| text | 0.946 (0.97/0.92) 597/19/49 | 0.994 (0.99/1.00) 643/5/3 |
+| text-answerstack | 0.602 (0.76/0.50) 250/81/249 | 0.998 (1.00/1.00) 497/0/2 |
+| text-bracketboxes | 0.946 (0.97/0.92) 597/19/49 | 0.994 (0.99/1.00) 643/5/3 |
+| text-fillrules | 0.946 (0.97/0.92) 597/19/49 | 0.994 (0.99/1.00) 643/5/3 |
+| text-imgrules | 0.946 (0.97/0.92) 597/19/49 | 0.994 (0.99/1.00) 643/5/3 |
+| text-inline-brackets-mono | 0.945 (0.97/0.92) 596/19/51 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-brackets-sans | 0.945 (0.97/0.92) 596/19/51 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-brackets-serif | 0.945 (0.97/0.92) 596/19/51 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-underscores-mono | 0.948 (0.97/0.92) 596/16/50 | 0.999 (1.00/1.00) 645/0/1 |
+| text-inline-underscores-sans | 0.950 (0.98/0.93) 598/15/48 | 0.999 (1.00/1.00) 645/0/1 |
+| text-inline-underscores-serif | 0.950 (0.98/0.93) 598/15/48 | 0.999 (1.00/1.00) 645/0/1 |
+| text-rasterlines | 0.948 (0.97/0.92) 597/16/49 | 0.989 (0.99/0.99) 637/5/9 |
+| text-tableblanks | 0.788 (0.73/0.85) 465/170/80 | 1.000 (1.00/1.00) 545/0/0 |
+| text-underscores | 0.943 (0.97/0.92) 595/21/51 | 0.995 (0.99/1.00) 644/5/2 |
+| **WHOLE SET** | 0.920 (0.94/0.90) 9059/534/1032 | 0.993 (0.99/0.99) 10032/88/59 |
+
+recall by draw class (found/total):
+| draw class | (a) | (b) |
+|---|---|---|
+| drawn-box | 40/40 (1.000) | 40/40 (1.000) |
+| drawn-check | 0/110 (0.000) | 110/110 (1.000) |
+| frame | 51/56 (0.911) | 51/56 (0.911) |
+| inline-token | 1140/1140 (1.000) | 1140/1140 (1.000) |
+| inline-underscore | 247/366 (0.675) | 363/366 (0.992) |
+| plain | 5248/5256 (0.998) | 5247/5256 (0.998) |
+| raster-lines | 6/51 (0.118) | 45/51 (0.882) |
+| token | 380/380 (1.000) | 380/380 (1.000) |
+| typed-token | 90/90 (1.000) | 90/90 (1.000) |
+| typed-underscore | 315/443 (0.711) | 443/443 (1.000) |
+| underscore | 80/122 (0.656) | 120/122 (0.984) |
+| vector-line | 1462/2037 (0.718) | 2003/2037 (0.983) |
+
+config a: FP classes {'near-miss': 382, 'spurious': 150, 'on-decoy': 2}; FN by draw class {('drawn-check', 'found-but-IoU<thr'): 110, ('frame', 'found-but-IoU<thr'): 5, ('inline-underscore', 'found-but-IoU<thr'): 60, ('inline-underscore', 'missed'): 59, ('plain', 'found-but-IoU<thr'): 1, ('plain', 'missed'): 7, ('raster-lines', 'found-but-IoU<thr'): 35, ('raster-lines', 'missed'): 10, ('typed-underscore', 'found-but-IoU<thr'): 110, ('typed-underscore', 'missed'): 18, ('underscore', 'found-but-IoU<thr'): 33, ('underscore', 'missed'): 9, ('vector-line', 'found-but-IoU<thr'): 518, ('vector-line', 'missed'): 57}; CLI errors 0, invalid AcroForms 0, overlapping widgets 0
+
+config b: FP classes {'spurious': 58, 'on-decoy': 1, 'near-miss': 29}; FN by draw class {('frame', 'found-but-IoU<thr'): 5, ('inline-underscore', 'missed'): 3, ('plain', 'found-but-IoU<thr'): 1, ('plain', 'missed'): 8, ('raster-lines', 'missed'): 6, ('underscore', 'found-but-IoU<thr'): 2, ('vector-line', 'found-but-IoU<thr'): 21, ('vector-line', 'missed'): 13}; CLI errors 0, invalid AcroForms 0, overlapping widgets 0
+
+### blind set 1, IoU>=0.4: F1 (P/R) tp/fp/fn
+| variant | (a) base a45b403 | (b) head 1d0bf83 |
+|---|---|---|
+| degraded | 0.943 (0.96/0.93) 600/27/46 | 0.975 (0.97/0.98) 635/22/11 |
+| scan | 0.948 (0.96/0.93) 602/22/44 | 0.988 (0.98/1.00) 643/13/3 |
+| text | 0.954 (0.98/0.93) 602/14/44 | 0.994 (0.99/1.00) 643/5/3 |
+| text-answerstack | 0.675 (0.85/0.56) 280/51/219 | 0.998 (1.00/1.00) 497/0/2 |
+| text-bracketboxes | 0.954 (0.98/0.93) 602/14/44 | 0.994 (0.99/1.00) 643/5/3 |
+| text-fillrules | 0.954 (0.98/0.93) 602/14/44 | 0.994 (0.99/1.00) 643/5/3 |
+| text-imgrules | 0.954 (0.98/0.93) 602/14/44 | 0.994 (0.99/1.00) 643/5/3 |
+| text-inline-brackets-mono | 0.954 (0.98/0.93) 602/13/45 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-brackets-sans | 0.954 (0.98/0.93) 602/13/45 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-brackets-serif | 0.954 (0.98/0.93) 602/13/45 | 0.994 (0.99/1.00) 644/5/3 |
+| text-inline-underscores-mono | 0.949 (0.98/0.92) 597/15/49 | 0.999 (1.00/1.00) 645/0/1 |
+| text-inline-underscores-sans | 0.952 (0.98/0.93) 599/14/47 | 0.999 (1.00/1.00) 645/0/1 |
+| text-inline-underscores-serif | 0.952 (0.98/0.93) 599/14/47 | 0.999 (1.00/1.00) 645/0/1 |
+| text-rasterlines | 0.952 (0.98/0.93) 599/14/47 | 0.989 (0.99/0.99) 637/5/9 |
+| text-tableblanks | 0.924 (0.86/1.00) 545/90/0 | 1.000 (1.00/1.00) 545/0/0 |
+| text-underscores | 0.949 (0.97/0.93) 599/17/47 | 0.998 (1.00/1.00) 646/3/0 |
+| **WHOLE SET** | 0.938 (0.96/0.92) 9234/359/857 | 0.994 (0.99/1.00) 10042/78/49 |
+
+recall by draw class (found/total):
+| draw class | (a) | (b) |
+|---|---|---|
+| drawn-box | 40/40 (1.000) | 40/40 (1.000) |
+| drawn-check | 110/110 (1.000) | 110/110 (1.000) |
+| frame | 56/56 (1.000) | 56/56 (1.000) |
+| inline-token | 1140/1140 (1.000) | 1140/1140 (1.000) |
+| inline-underscore | 247/366 (0.675) | 363/366 (0.992) |
+| plain | 5248/5256 (0.998) | 5247/5256 (0.998) |
+| raster-lines | 8/51 (0.157) | 45/51 (0.882) |
+| token | 380/380 (1.000) | 380/380 (1.000) |
+| typed-token | 90/90 (1.000) | 90/90 (1.000) |
+| typed-underscore | 315/443 (0.711) | 443/443 (1.000) |
+| underscore | 83/122 (0.680) | 122/122 (1.000) |
+| vector-line | 1517/2037 (0.745) | 2006/2037 (0.985) |
+
+Reading (aggregates):
+* Whole set F1 0.920 to **0.993** at IoU 0.5 (precision 0.99, recall 0.99), 0.938 to **0.994** at IoU 0.4. Head is better than base in every one of the 16 variants.
+* Against the exposed per-line held-out half (check 4: v2 0.988, v3 0.997, v4 0.997, v5 0.999, v6 0.999) the blind set is slightly lower on plain text (0.994 against 0.999: 5 false positives and 3 misses per 20 forms)
+  and slightly higher on scan (0.983 against 0.974); degraded matches (0.967 against 0.967). So the gap from exposure is about 0.005 on text and nothing on scans; the earlier near-perfect figures were mildly inflated, not hollow.
+* Recall by draw class at the head (IoU 0.5): drawn ticks 110/110 (base 0/110), typed underscores 443/443 (base 315), inline underscores 363/366, underscores 120/122, raster lines 45/51 (0.88, the weakest class), vector lines 2003/2037, frames 51/56
+  (all 5 misses are IoU just under 0.5; every one passes at 0.4), plain 5247/5256, tokens 100 percent.
+* Head false positives 88 (IoU 0.5): 58 spurious, 29 near-miss (box overlaps a truth box at IoU 0.1 to 0.5), 1 on a decoy. Head false negatives 59 by draw class: vector-line 34 (13 missed, 21 found at IoU under 0.5), plain 9 (8 missed),
+  raster-lines 6 missed, frame 5 under threshold, inline-underscore 3 missed, underscore 2 under threshold. Base: 534 FP (382 near-miss, 150 spurious, 2 decoy) and 1032 FN, mostly vector-line under threshold (518, the one-tall-field stack convention).
+* Where the remaining error sits, by variant (IoU 0.5, head total 147 = 88 FP + 59 FN): scan 22 and degraded 43 (65 together); the seven plain text-layer variants that share the same layout (text, bracketboxes, fillrules, imgrules and the three inline-bracket fonts)
+  each carry the same 5 FP + 3 FN (8 each, 56 together), so that error is one repeated class, not seven; rasterlines 14; underscores 7; answerstack 2; inline-underscore fonts 1 each; tableblanks 0.
