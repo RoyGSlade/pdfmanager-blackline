@@ -42,6 +42,9 @@ export interface DetectedField {
   source: 'cell' | 'underline' | 'blank' | 'comb' | 'tick' | 'tick-rule';
   /** 0 to 1. */
   confidence: number;
+  /** Lines of one answer stack share a group id; `line` is the 1-based position in it, so a tool can offer to join them. */
+  group?: string;
+  line?: number;
 }
 
 export interface DetectOptions {
@@ -88,8 +91,8 @@ export interface DetectOptions {
    */
   gridEntryLine?: boolean;
   /**
-   * Evenly spaced full-width answer lines (300 pt or wider, ruled or typed underscores) are one field each instead of one
-   * tall field per stack (default FALSE: the union is what the fixtures key; a reviewer's key wants each line).
+   * Evenly spaced answer lines (ruled or typed underscores) are one field each, sharing a group id, instead of one tall
+   * field per stack (default TRUE; false gives the union).
    */
   eachAnswerLine?: boolean;
 }
@@ -495,7 +498,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
   // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
   const stackRules = new Set<Rule>();
   if (plain) {
-    for (const f of ruledStacks(vec, textWords, page, opts.eachAnswerLine === true)) {
+    for (const f of ruledStacks(vec, textWords, page, opts.eachAnswerLine !== false)) {
       if (out.some(o => intersection(o.box, f.field.box) > 0.3 * area(f.field.box))) continue;
       out.push(f.field);
       f.rules.forEach(r => stackRules.add(r));
@@ -587,10 +590,12 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     const first = chain[0], lastW = chain[chain.length - 1];
     const lineH = Math.max(first.box.h, 9);
     const x0 = Math.min(...chain.map(c => c.box.x)), x1 = Math.max(...chain.map(c => right(c.box)));
-    if (plain && opts.eachAnswerLine === true && chain.length > 1 && x1 - x0 >= 300) {
+    if (plain && opts.eachAnswerLine !== false && chain.length > 1) {
+      const gid = `stack-${page}-${Math.round(first.box.y)}`;
+      let ln = 0;
       for (const c of chain) {
         const lb: Box = { x: c.box.x, y: c.box.y - 0.6 * lineH, w: c.box.w, h: 1.6 * lineH };
-        if (!out.some(o => intersection(o.box, lb) > 0.2 * area(lb))) out.push({ kind: 'text', page, box: lb, name: '', label: '', source: 'blank', confidence: 0.55 });
+        if (!out.some(o => intersection(o.box, lb) > 0.2 * area(lb))) out.push({ kind: 'text', page, box: lb, name: '', label: '', source: 'blank', confidence: 0.55, group: gid, line: ++ln });
       }
       continue;
     }
@@ -742,12 +747,14 @@ function ruledStacks(vec: PageVectors, textWords: Word[], page: number, each = f
         if (!next) break;
         chain.push(next);
       }
-      if (chain.length < 2 || a.to - a.from < 300) continue;
+      if (chain.length < 2) continue;
       const first = chain[0], lastR = chain[chain.length - 1];
       if (textWords.some(w => w.box.x + w.box.w / 2 > a.from && w.box.x + w.box.w / 2 < a.to && w.box.y + w.box.h / 2 > first.at + 0.5 && w.box.y + w.box.h / 2 < lastR.at - 0.5)) continue;
       if (chain.some(r => textWords.some(w => bottom(w.box) >= r.at - 3 && bottom(w.box) <= r.at + 5 && w.box.y + w.box.h / 2 < r.at && (right(w.box) <= r.from + 3 || w.box.x >= r.to - 3)))) continue;
       chain.forEach(r => done.add(r));
-      for (const r of chain) for (const sg of r.segs) { used.add(sg); res.push({ field: { kind: 'text', page, box: { x: sg.from + 0.5, y: sg.at - 13, w: sg.to - sg.from - 1, h: 12.5 }, name: '', label: '', source: 'underline', confidence: 0.7 }, rules: [sg] }); }
+      const gid = `stack-${page}-${Math.round(first.at)}`;
+      let ln = 0;
+      for (const r of chain) for (const sg of r.segs.sort((p, q) => p.from - q.from)) { used.add(sg); res.push({ field: { kind: 'text', page, box: { x: sg.from + 0.5, y: sg.at - 13, w: sg.to - sg.from - 1, h: 12.5 }, name: '', label: '', source: 'underline', confidence: 0.7, group: gid, line: ++ln }, rules: [sg] }); }
     }
     return res;
   }

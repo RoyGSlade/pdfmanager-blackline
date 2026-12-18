@@ -44,8 +44,11 @@ const N = (n: string) => PDFName.of(n);
 export function nameFields(fields: DetectedField[], reserved: Iterable<string> = []): void {
   const used = new Set<string>(reserved);
   const counters = { text: 0, checkbox: 0, comb: 0 };
+  // Lines of one answer stack share one stem (the first line's label) and carry a line number: "Explain 1", "Explain 2".
+  const stemLabel = new Map<string, string>();
+  for (const f of fields) if (f.group && !stemLabel.has(f.group)) stemLabel.set(f.group, f.label);
   for (const f of fields) {
-    let base = f.label
+    let base = (f.group ? stemLabel.get(f.group) ?? f.label : f.label)
       .replace(/[\u0000-\u001f.\\]/g, ' ')
       .replace(/[[\]{}()]+/g, m => (m.includes('(') || m.includes('[') ? ' (' : ') ')).replace(/\(\s*\)/g, ' ')
       .replace(/[:;,*?!"'`~^|<>=]+/g, ' ')
@@ -56,8 +59,8 @@ export function nameFields(fields: DetectedField[], reserved: Iterable<string> =
     counters[f.kind]++;
     if (!base) base = `${f.kind === 'checkbox' ? 'Check box' : f.kind === 'comb' ? 'Comb field' : 'Text field'} page ${f.page} no ${counters[f.kind]}`;
     else if (f.kind === 'checkbox') base = `Check ${base}`.slice(0, 66);
-    let name = base;
-    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} ${n}`;
+    let name = f.group && f.line && !/ page \d+ no \d+$/.test(base) ? `${base} ${f.line}` : base;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = f.group && f.line ? `${base} ${f.line} ${n}` : `${base} ${n}`;
     used.add(name.toLowerCase());
     f.name = name;
   }

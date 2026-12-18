@@ -23,7 +23,7 @@ widgets). Reads only what the page draws, never an existing form.
   --workers  most OCR workers (default 2)
   --plain-forms   on (default) | off: plain-form structure rules (open cells, stacks of ruled lines, signatures, slash dates)
   --heading-rows  on | off (default): drop an empty cell that is only the other half of a heading row (fitted guess, not yet checked on held-out forms)
-  --each-answer-line on | off (default): evenly spaced full-width answer lines are one field each, not one tall field
+  --each-answer-line on (default) | off: evenly spaced answer lines are one field each (grouped, "Name 1", "Name 2"); off gives one tall field per stack
   --grid-entry-line on | off (default): in a grid of two-line empty cells, put the field on the bottom line (fitted on three IRS tables, not yet checked on held-out forms)`;
 
 export async function runMakeFillable(platform: Platform, input: string, out: string, flags: FileRunOptions['flags']) {
@@ -45,7 +45,7 @@ export async function runMakeFillable(platform: Platform, input: string, out: st
       plainForms: onOff('plain-forms', true),
       headingRows: onOff('heading-rows', false),
       gridEntryLine: onOff('grid-entry-line', false),
-      eachAnswerLine: onOff('each-answer-line', false),
+      eachAnswerLine: onOff('each-answer-line', true),
       keepExisting: flags.replace !== true,
       maxWorkers: flags.workers === undefined ? 2 : intFlag(flags, 'workers', 2, 1, 8),
     });
@@ -60,7 +60,7 @@ export async function runMakeFillable(platform: Platform, input: string, out: st
   if (fieldsOut) {
     writeFileMkdir(fieldsOut, stableJson({
       file: path.basename(input), sha256: sha256Hex(bytes), report: result.report,
-      fields: result.fields.map(f => ({ page: f.page, name: f.name, kind: f.kind, label: f.label, maxLength: f.maxLength, box: { x: round(f.box.x), y: round(f.box.y), w: round(f.box.w), h: round(f.box.h) }, pdfRect: f.pdfRect?.map(round), source: f.source })),
+      fields: result.fields.map(f => ({ page: f.page, name: f.name, kind: f.kind, label: f.label, maxLength: f.maxLength, box: { x: round(f.box.x), y: round(f.box.y), w: round(f.box.w), h: round(f.box.h) }, pdfRect: f.pdfRect?.map(round), source: f.source, group: f.group, line: f.line })),
     }));
   }
   return { result, check, sha256: sha256Hex(bytes) };

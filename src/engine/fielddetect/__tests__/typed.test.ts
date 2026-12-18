@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { nodePlatform } from '../../platform/node';
-import { makeFillable } from '../fillable';
+import { makeFillable, nameFields } from '../fillable';
 import { glyphW } from '../../ocr/textLayer';
 import { detectFields } from '../detect';
 import { findTypedCheckboxes, splitUnderscoreRuns } from '../typed';
@@ -24,9 +24,10 @@ describe('typed fields', () => {
     expect(one).toHaveLength(1);
     const lines = [0, 1, 2].map(i => word('________________________', 50, 200 + i * 18, 300));
     const stack = run([word('Comments:', 50, 180, 50), ...lines]).filter(f => f.kind === 'text');
-    expect(stack).toHaveLength(1);
-    expect(stack[0].multiline).toBe(true);
-    expect(stack[0].box.h).toBeGreaterThan(40);
+    expect(stack).toHaveLength(3);
+    expect(new Set(stack.map(f => f.group)).size).toBe(1);
+    nameFields(stack);
+    expect(stack.map(f => f.name)).toEqual(['Comments 1', 'Comments 2', 'Comments 3']);
   });
 
   it('"[ ]", "( )" and "[_]" become check boxes; bracketed prose does not', () => {
@@ -97,14 +98,16 @@ describe('typed fields', () => {
     expect(findTypedCheckboxes([word('[', 50, 100, 3), word('_', 54, 100, 4), word(']', 59, 100, 3)]).boxes).toHaveLength(1);
   });
 
-  it('evenly spaced full-width answer lines: one tall field by default, one field each with eachAnswerLine', () => {
+  it('evenly spaced full-width answer lines: one field each (grouped) by default, one tall field with eachAnswerLine off', () => {
     const lines = [0, 1, 2].map(i => word('_'.repeat(90), 60, 200 + i * 18, 450));
     const words = [word('Please', 60, 180, 30), word('describe', 95, 180, 40), word('the', 140, 180, 20), word('damage', 165, 180, 40), word('in', 210, 180, 10), word('full:', 225, 180, 25), ...lines];
-    const union = run(words).filter(f => f.kind === 'text');
+    const union = detectFields(page(), words, 1, { notFormGuard: false, eachAnswerLine: false }).filter(f => f.kind === 'text');
     expect(union).toHaveLength(1);
-    const each = detectFields(page(), words, 1, { notFormGuard: false, eachAnswerLine: true }).filter(f => f.kind === 'text');
+    const each = run(words).filter(f => f.kind === 'text');
     expect(each).toHaveLength(3);
     expect(each.every(f => f.box.h < 20)).toBe(true);
+    expect(new Set(each.map(f => f.group)).size).toBe(1);
+    expect(each.map(f => f.line)).toEqual([1, 2, 3]);
   });
 
   it('a cell that holds only typed tick boxes and their labels has no text slot left over', () => {

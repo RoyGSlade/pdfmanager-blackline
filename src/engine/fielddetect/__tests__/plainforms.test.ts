@@ -16,14 +16,15 @@ const page = (rules: Rule[], rects: Rect[] = []): PageVectors => ({ width: 612, 
 const run = (vec: PageVectors, words: Word[], opts = {}) => detectFields(vec, words, 1, { notFormGuard: false, ...opts });
 
 describe('plain forms (vector)', () => {
-  it('a prompt followed by two writing lines is one multi-line field', () => {
+  it('a prompt followed by two writing lines is one field per line, in one group', () => {
     const vec = page([h(310, 70, 293), h(330, 70, 293)]);
-    const words = ['Please', 'share', 'any', 'additional', 'information'].map((t, i) => word(t, 70 + i * 40, 281, 36));
+    const words = ['Please', 'share', 'any', 'additional', 'information'].map((t, k) => word(t, 70 + k * 40, 281, 36));
     const f = run(vec, words);
-    expect(f).toHaveLength(1);
-    expect(f[0].multiline).toBe(true);
-    expect(f[0].box.y).toBeLessThan(298);
-    expect(f[0].box.y + f[0].box.h).toBeGreaterThan(329);
+    expect(f).toHaveLength(2);
+    expect(f[0].group).toBeDefined();
+    expect(f[1].group).toBe(f[0].group);
+    expect(f.map(x => x.line)).toEqual([1, 2]);
+    expect(run(vec, words, { eachAnswerLine: false })).toHaveLength(1);
   });
 
   it('labelled lines that stack are separate fields, not one writing area', () => {
