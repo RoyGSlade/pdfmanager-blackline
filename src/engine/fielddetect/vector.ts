@@ -46,6 +46,8 @@ export interface PageVectors {
   whites: Rect[];
   /** Number of image paint operations (a scanned page has images and almost no rules). */
   images: number;
+  /** Scans only: brightness of the inkless part of a box relative to the paper (255 = paper white). */
+  shade?: (b: { x: number; y: number; w: number; h: number }) => number;
 }
 
 type M = [number, number, number, number, number, number];

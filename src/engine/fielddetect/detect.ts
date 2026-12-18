@@ -409,6 +409,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   // 2. Larger empty cells: text slots.
   const claimed: Box[] = [];
   const emptyCells = new Set<DetectedField>();
+  const printedIn = new Map<DetectedField, Word[]>();
   const leftOf = (b: Box, reach: number) => textWords.filter(w => w.box.x + w.box.w <= b.x + 1 && w.box.x + w.box.w >= b.x - reach && w.box.y < bottom(b) - 2 && bottom(w.box) > b.y + 2);
   for (const f of larger) {
     const b = f.box;
@@ -418,6 +419,10 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (inner.length > 40) continue;
     // A region with no drawn wall at either side is the space between rules (a prompt and its lines, a gap between sections), not a cell.
     if (plain && !sideReal(b, 'l') && !sideReal(b, 'r')) continue;
+    // Shaded cells (heading bars, header rows) are not for writing in. Scans have no fill to read, so measure the paper.
+    if (plain && vec.shade && vec.shade(b) < 238) continue;
+    // Running text across most of the cell is a notice or instruction box.
+    if (plain && inner.length >= 8 && toRows(inner.map(w => w.box)).some(r => r.words >= 6 && r.right - r.left >= 0.8 * b.w)) continue;
     const marks: Box[] = inner.map(w => w.box);
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
     if (!marks.length) {
@@ -461,8 +466,9 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     const made: DetectedField = { kind: 'text', page, box: placed, cell: b, name: '', label: '', multiline: placed.h > 26, source: 'cell', confidence: inner.length ? 0.8 : 0.7 };
     out.push(made);
     if (!inner.length && placed === slot) emptyCells.add(made);
+    if (inner.length) printedIn.set(made, inner);
   }
-  if (plain) stackRows(out, emptyCells, larger, textWords);
+  if (plain) { stackRows(out, emptyCells, larger, textWords); dropPrintedColumns(out, printedIn); }
 
   // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
   const stackRules = new Set<Rule>();
@@ -597,6 +603,32 @@ function sentenceAbove(r: Rule, textWords: Word[]): boolean {
   const lowest = Math.max(...above.map(w => bottom(w.box)));
   const row = above.filter(w => bottom(w.box) >= lowest - 3);
   return row.length >= 3 && above.length >= 5;
+}
+
+/**
+ * A column of cells that each hold one printed line (the names of items in a table), with only the leftover space at
+ * the right of the print, is data that came printed: nothing to fill in there.
+ */
+function dropPrintedColumns(out: DetectedField[], printedIn: Map<DetectedField, Word[]>): void {
+  const cells = out.filter(f => printedIn.has(f) && f.cell && f.source === 'cell');
+  const drop = new Set<DetectedField>();
+  for (const a of cells) {
+    if (drop.has(a)) continue;
+    const col = cells.filter(f => Math.abs(f.cell!.x - a.cell!.x) < 1.5 && Math.abs(f.cell!.w - a.cell!.w) < 1.5);
+    if (col.length < 3) continue;
+    col.sort((p, q) => p.cell!.y - q.cell!.y);
+    // touching, one printed line each, print starting at the same left edge, slot to the right of the print
+    const ok = col.every((f, i) => {
+      const words = printedIn.get(f)!;
+      const left = Math.min(...words.map(w => w.box.x));
+      const rightMost = Math.max(...words.map(w => right(w.box)));
+      const oneLine = toRows(words.map(w => w.box)).length === 1;
+      const touching = i === 0 || Math.abs(f.cell!.y - bottom(col[i - 1].cell!)) <= 2.5;
+      return oneLine && touching && Math.abs(left - Math.min(...printedIn.get(col[0])!.map(w => w.box.x))) <= 2 && f.box.x >= rightMost - 0.5;
+    });
+    if (ok) col.forEach(f => drop.add(f));
+  }
+  for (let i = out.length - 1; i >= 0; i--) if (drop.has(out[i])) out.splice(i, 1);
 }
 
 /** Open-ended ruled lines stacked at an even spacing with nothing printed between them: one writing area each. */

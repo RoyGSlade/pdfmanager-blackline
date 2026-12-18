@@ -1,11 +1,11 @@
 import type { PDFPageProxy } from 'pdfjs-dist';
 import type { Word } from '../doc/model';
-import type { PageVectors } from './vector';
+import type { PageVectors, Rect } from './vector';
 import { createOcrService, type OcrService } from '../ocr/service';
 import { extractTextLayerWords } from '../ocr/textLayer';
 import type { Platform } from '../platform/types';
 import { detectFields, type DetectedField, type DetectOptions } from './detect';
-import { looksScanned, rasterStructure } from './raster';
+import { looksScanned, rasterStructure, ringRules } from './raster';
 import type { LevelFrame } from './rasterstruct';
 import { extractVectors, mergeRules } from './vector';
 
@@ -77,10 +77,14 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   const vec = await extractVectors(page);
   let linesFrom: PageDetection['lines'] = 'vector';
   let frame: LevelFrame | undefined;
+  let rings: Rect[] = [];
+  let slashes: { x: number; y: number; w: number; h: number }[] = [];
   if (looksScanned(vec)) {
     const st = await rasterStructure(platform, page);
     vec.rules = mergeRules([...vec.rules, ...st.rules]);
-    vec.rects.push(...st.rings);
+    rings = st.rings;
+    slashes = st.slashes;
+    vec.shade = st.shade;
     frame = st.frame.angle === 0 ? undefined : st.frame;
     linesFrom = 'raster';
   }
@@ -97,8 +101,16 @@ export async function readPage(platform: Platform, page: PDFPageProxy, options: 
   }
   // A tilted scan is read in its levelled frame; the words move with it.
   if (frame) words = words.map(w => { const [x, y] = frame!.toLevel(w.box.x + w.box.w / 2, w.box.y + w.box.h / 2); return { ...w, box: { x: x - w.box.w / 2, y: y - w.box.h / 2, w: w.box.w, h: w.box.h } }; });
-  // OCR reads an empty tick box or circle as stray letters ("o", "oOo"); rings are found empty, so a word centred in one is noise.
-  if (linesFrom === 'raster') words = words.filter(w => !vec.rects.some(r => r.stroked && r.w <= 30 && w.box.x + w.box.w / 2 > r.x - 2 && w.box.x + w.box.w / 2 < r.x + r.w + 2 && w.box.y + w.box.h / 2 > r.y - 2 && w.box.y + w.box.h / 2 < r.y + r.h + 2));
+  if (linesFrom === 'raster') {
+    // A big round letter of a heading ("o" in "Members") is not a rating circle: a ring inside a longer printed word is a letter.
+    rings = rings.filter(r => !words.some(w => /^\p{L}{4,}$/u.test(w.text) && r.w <= 0.6 * w.box.w && w.box.x < r.x + r.w / 2 && w.box.x + w.box.w > r.x + r.w / 2 && w.box.y < r.y + r.h / 2 && w.box.y + w.box.h > r.y + r.h / 2));
+    vec.rects.push(...rings);
+    vec.rules = mergeRules([...vec.rules, ...rings.flatMap(ringRules)]);
+    // OCR reads an empty tick box or circle as stray letters ("o", "oOo"); rings are found empty, so a word centred in one is noise.
+    words = words.filter(w => !rings.some(r => w.box.x + w.box.w / 2 > r.x - 2 && w.box.x + w.box.w / 2 < r.x + r.w + 2 && w.box.y + w.box.h / 2 > r.y - 2 && w.box.y + w.box.h / 2 < r.y + r.h + 2));
+    // Slashes read from the ink (OCR often drops them) stand in as words, so written dates can be found.
+    words = [...words.filter(w => !slashes.some(sl => Math.abs(w.box.x + w.box.w / 2 - sl.x - sl.w / 2) < 4 && Math.abs(w.box.y + w.box.h / 2 - sl.y - sl.h / 2) < 5)), ...slashes.map(sl => ({ text: '/', box: { x: sl.x, y: sl.y, w: sl.w, h: sl.h }, confidence: 60, baseline: sl.y + sl.h, source: 'ocr' as const }))];
+  }
   if (linesFrom === 'raster') words = dropRuleNoise(words, vec);
   return { vec, words, linesFrom, wordsFrom, frame };
 }

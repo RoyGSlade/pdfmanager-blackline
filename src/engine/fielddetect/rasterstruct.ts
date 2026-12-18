@@ -24,6 +24,10 @@ export interface LevelFrame {
 
 export interface RasterStructure {
   frame: LevelFrame;
+  /** Leaning strokes the height of print (the slashes of a written date). */
+  slashes: { x: number; y: number; w: number; h: number }[];
+  /** Paper-relative brightness (0 to 255, 255 = as bright as the paper) of the part of a box that holds no ink. */
+  shade(b: { x: number; y: number; w: number; h: number }): number;
   rules: Rule[];
   /** Hollow boxes and circles (ring-shaped marks), as stroked rects. */
   rings: Rect[];
@@ -240,9 +244,10 @@ export function shortWalls(dark: Uint8Array, W: number, H: number, scale: number
  * Hollow marks the size of a tick box: a closed outline (square, rounded square or circle) with empty inside,
  * found as small ring-shaped connected components. Printed letters are smaller than this.
  */
-export function findRings(dark: Uint8Array, W: number, H: number, scale: number): Rect[] {
+export function findMarks(dark: Uint8Array, W: number, H: number, scale: number): { rings: Rect[]; slashes: { x: number; y: number; w: number; h: number }[] } {
   const label = new Int32Array(W * H);
   const rings: Rect[] = [];
+  const slashes: { x: number; y: number; w: number; h: number }[] = [];
   const stack = new Int32Array(W * H);
   const lo = 8.5 * scale, hi = 30 * scale;
   let next = 0;
@@ -267,6 +272,13 @@ export function findRings(dark: Uint8Array, W: number, H: number, scale: number)
     }
     if (tooBig) continue;
     const w = maxX - minX + 1, h = maxY - minY + 1;
+    // A slash: a thin stroke that leans (its top is right of its bottom), the height of a line of print.
+    if (h >= 6 * scale && h <= 18 * scale && w >= 1.8 * scale && w <= 9 * scale && h > 1.5 * w) {
+      let top = 0, topN = 0, bot = 0, botN = 0;
+      for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) if (label[y * W + x] === next) { if (y < minY + h * 0.35) { top += x; topN++; } else if (y > maxY - h * 0.35) { bot += x; botN++; } }
+      if (topN && botN && top / topN - bot / botN > 0.35 * w && count < w * h * 0.6) slashes.push({ x: minX / scale, y: minY / scale, w: w / scale, h: h / scale });
+      continue;
+    }
     if (w < lo || h < lo || w > hi || h > hi) continue;
     const ratio = w / h;
     if (ratio < 0.7 || ratio > 1.45) continue;
@@ -284,7 +296,7 @@ export function findRings(dark: Uint8Array, W: number, H: number, scale: number)
     const lw = Math.max(0.5, (count / (2 * (w + h))) / scale);
     rings.push({ x: minX / scale, y: minY / scale, w: w / scale, h: h / scale, stroked: true, lineWidth: lw, inXObject: false });
   }
-  return rings;
+  return { rings, slashes };
 }
 
 /** Runs the whole analysis on one rendered page. `scale` is pixels per point. */
@@ -308,6 +320,13 @@ export function analyseScan(gray: Gray, scale: number): { structure: Omit<Raster
     return { dir: 'v' as const, at: r.x1, from: height - Math.max(r.y1, r.y2), to: height - Math.min(r.y1, r.y2), width: drawn(r.thickness) };
   });
   rules.push(...shortWalls(dark, W, H, scale, rules));
-  const rings = findRings(dark, W, H, scale);
-  return { structure: { frame: makeFrame(angle, W, H, scale), rules, rings, tiltDeg: angle * 180 / Math.PI }, level, dark };
+  const { rings, slashes } = findMarks(dark, W, H, scale);
+  const shade = (b: { x: number; y: number; w: number; h: number }) => {
+    let sum = 0, n = 0;
+    const x0 = Math.max(0, Math.floor(b.x * scale) + 2), x1 = Math.min(W - 1, Math.ceil((b.x + b.w) * scale) - 2);
+    const y0 = Math.max(0, Math.floor(b.y * scale) + 2), y1 = Math.min(H - 1, Math.ceil((b.y + b.h) * scale) - 2);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * W + x; if (!dark[i]) { sum += level.data[i]; n++; } }
+    return n ? Math.min(255, (255 * sum) / n / paper) : 255;
+  };
+  return { structure: { frame: makeFrame(angle, W, H, scale), rules, rings, slashes, shade, tiltDeg: angle * 180 / Math.PI }, level, dark };
 }

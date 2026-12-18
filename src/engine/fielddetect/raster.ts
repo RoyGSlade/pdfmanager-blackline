@@ -6,7 +6,7 @@ import type { PDFPageProxy } from 'pdfjs-dist';
 import { findRules } from '../formDoctor/layout';
 import { renderPageToCanvas } from '../platform/render';
 import type { Platform } from '../platform/types';
-import type { PageVectors, Rule } from './vector';
+import type { PageVectors, Rect, Rule } from './vector';
 import { analyseScan, rgbaToGray } from './rasterstruct';
 
 /** Ruled lines found in the rendered pixels, page points, origin top-left. */
@@ -25,17 +25,18 @@ export async function rasterRules(platform: Platform, page: PDFPageProxy, dpi = 
 /** True when a page has so few vector rules that it is probably a scan. */
 export const looksScanned = (vec: PageVectors) => vec.images > 0 && vec.rules.length < 6;
 
-/** Structure of a scanned page (levelled lines, short cell walls, tick boxes and circles), read from its pixels. */
+/** Structure of a scanned page (levelled lines, short cell walls, tick boxes and circles, slashes), read from its pixels. */
 export async function rasterStructure(platform: Platform, page: PDFPageProxy, dpi = 150) {
   const canvas = await renderPageToCanvas(platform, page, dpi);
   const image = platform.canvasToImage(canvas, dpi);
   const gray = rgbaToGray(image.getData(), image.width, image.height);
-  const { structure } = analyseScan(gray, dpi / 72);
-  const rects = structure.rings;
-  const rules = [...structure.rules];
-  for (const r of rects) {
-    rules.push({ dir: 'h', at: r.y, from: r.x, to: r.x + r.w, width: r.lineWidth }, { dir: 'h', at: r.y + r.h, from: r.x, to: r.x + r.w, width: r.lineWidth },
-      { dir: 'v', at: r.x, from: r.y, to: r.y + r.h, width: r.lineWidth }, { dir: 'v', at: r.x + r.w, from: r.y, to: r.y + r.h, width: r.lineWidth });
-  }
-  return { frame: structure.frame, rules, rings: rects, tiltDeg: structure.tiltDeg };
+  return analyseScan(gray, dpi / 72).structure;
+}
+
+/** The four sides of a ring as rules, the way a vector page draws a box. */
+export function ringRules(r: Rect): Rule[] {
+  return [
+    { dir: 'h', at: r.y, from: r.x, to: r.x + r.w, width: r.lineWidth }, { dir: 'h', at: r.y + r.h, from: r.x, to: r.x + r.w, width: r.lineWidth },
+    { dir: 'v', at: r.x, from: r.y, to: r.y + r.h, width: r.lineWidth }, { dir: 'v', at: r.x + r.w, from: r.y, to: r.y + r.h, width: r.lineWidth },
+  ];
 }
