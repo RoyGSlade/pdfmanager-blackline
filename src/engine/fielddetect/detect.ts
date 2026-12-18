@@ -425,7 +425,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     // Shaded cells (heading bars, header rows) are not for writing in. Scans have no fill to read, so measure the paper.
     if (P('shade') && vec.shade && vec.shade(b) < 238) continue;
     // Running text across most of the cell is a notice or instruction box.
-    if (P('notice') && inner.length >= 8 && bottom(b) - Math.max(...inner.map(w => bottom(w.box))) < 8 && toRows(inner.map(w => w.box)).some(r => r.words >= 6 && r.right - r.left >= 0.8 * b.w)) continue;
+    if (P('notice') && vec.shade && inner.length >= 8 && bottom(b) - Math.max(...inner.map(w => bottom(w.box))) < 8 && toRows(inner.map(w => w.box)).some(r => r.words >= 6 && r.right - r.left >= 0.8 * b.w)) continue;
     const marks: Box[] = inner.map(w => w.box);
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
     if (!marks.length) {
@@ -471,7 +471,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (!inner.length && placed === slot) emptyCells.add(made);
     if (inner.length) printedIn.set(made, inner);
   }
-  if (P('rows')) stackRows(out, emptyCells, larger, textWords);
+  if (P('rows')) stackRows(out, emptyCells, larger, textWords, vec);
   if (P('printedCols')) dropPrintedColumns(out, printedIn);
 
   // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
@@ -573,7 +573,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
  * Rows of empty cells that sit one on top of the next with the same width and nothing printed beside them
  * (a framed writing area divided by ruled lines) are one multi-line field.
  */
-function stackRows(out: DetectedField[], empties: Set<DetectedField>, larger: Face[], textWords: Word[]): void {
+function stackRows(out: DetectedField[], empties: Set<DetectedField>, larger: Face[], textWords: Word[], vec: PageVectors): void {
   const rows = out.filter(f => empties.has(f) && f.box.h >= 10 && f.box.h <= 60).sort((a, b) => a.box.y - b.box.y || a.box.x - b.box.x);
   const used = new Set<DetectedField>();
   for (const a of rows) {
@@ -590,6 +590,12 @@ function stackRows(out: DetectedField[], empties: Set<DetectedField>, larger: Fa
     // Beside a printed label, or in a row of cells, they are table cells.
     if (textWords.some(w => right(w.box) <= a.box.x + 1 && a.box.x - right(w.box) < 150 && w.box.y + w.box.h / 2 > top && w.box.y + w.box.h / 2 < bot)) continue;
     if (chain.some(c => larger.some(o => Math.abs(o.box.y - (c.cell ?? c.box).y) < 1.5 && Math.abs(o.box.h - (c.cell ?? c.box).h) < 1.5 && Math.abs(o.box.x - (c.cell ?? c.box).x) > 2 && o.px >= 0.85 && !textWords.some(w => w.box.x + w.box.w / 2 > o.box.x && w.box.x + w.box.w / 2 < right(o.box) && w.box.y + w.box.h / 2 > o.box.y && w.box.y + w.box.h / 2 < bottom(o.box)) && Math.abs(o.box.x - (c.cell ?? c.box).x) < 400 && (o.box.x + o.box.w <= (c.cell ?? c.box).x + 1 || o.box.x >= right(c.cell ?? c.box) - 1)))) continue;
+    // The rows sit inside one drawn frame (a stroked box, or four rules that meet as a box) the size of all of them together.
+    const x0 = a.box.x, x1 = right(a.box);
+    const framed = vec.rects.some(r => r.stroked && Math.abs(r.x - x0) < 2.5 && Math.abs(r.x + r.w - x1) < 2.5 && Math.abs(r.y - top) < 2.5 && Math.abs(r.y + r.h - bot) < 2.5) ||
+      (vec.rules.some(r => r.dir === 'h' && Math.abs(r.at - top) < 2 && r.from < x0 + 2 && r.to > x1 - 2) && vec.rules.some(r => r.dir === 'h' && Math.abs(r.at - bot) < 2 && r.from < x0 + 2 && r.to > x1 - 2) &&
+        vec.rules.some(r => r.dir === 'v' && Math.abs(r.at - x0) < 2.5 && r.from < top + 2 && r.to > bot - 2) && vec.rules.some(r => r.dir === 'v' && Math.abs(r.at - x1) < 2.5 && r.from < top + 2 && r.to > bot - 2));
+    if (!framed) continue;
     chain.forEach(c => used.add(c));
     const merged: DetectedField = { ...chain[0], box: { x: a.box.x, y: top, w: a.box.w, h: bot - top }, cell: { x: a.box.x, y: top, w: a.box.w, h: bot - top }, multiline: true, confidence: 0.8 };
     out.splice(out.indexOf(chain[0]), 1, merged);
