@@ -15,7 +15,7 @@ import { writeDocx } from '../../../engine/docx/writer';
 import { checkFillable } from '../../../engine/fielddetect/verify';
 import { makeFillable } from '../../../engine/fielddetect/fillable';
 import { ocrPageEnhanced } from '../../../engine/imaging/ocr';
-import { guessKind, layoutPages, relayout } from '../../../engine/layout/document';
+import { guessKindDetailed, layoutPages, relayout } from '../../../engine/layout/document';
 import { toReflowPages } from '../../../engine/layout/run';
 import { extractTextLayerWords } from '../../../engine/ocr/textLayer';
 import { detectHeadings } from '../../../engine/outline/headings';
@@ -135,10 +135,11 @@ async function readText(bytes: Uint8Array, pageSpec: string, ctx: ToolContext) {
         pages, ocr: 'auto', ocrService: service, imageEvidence: false,
         onPage: info => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${info.pageNumber}${info.scanned ? ' (scan)' : ''}`, info.pageNumber / doc.numPages); },
       });
-      const kind = guessKind(laid);
+      const guess = guessKindDetailed(laid);
+      const kind = guess.kind;
       laid = relayout(laid, kind);
       const reflow = buildReflow(toReflowPages(laid), { kind });
-      return { reflow, kind, pages: laid.length, scanned: laid.filter(p => p.fromOcr).length, words: laid.reduce((s, p) => s + p.analysis.words.length, 0), pageCount: doc.numPages };
+      return { reflow, kind, guess, pages: laid.length, scanned: laid.filter(p => p.fromOcr).length, words: laid.reduce((s, p) => s + p.analysis.words.length, 0), pageCount: doc.numPages };
     });
   } finally { await doc.loadingTask.destroy(); }
 }
@@ -155,7 +156,7 @@ export async function runReadAsText(files: InputFile[], options: ToolOptions, ct
       { label: 'Text found', ok: txt.trim().length > 0, detail: `${txt.length} characters` },
       { label: 'Page headers and numbers are left out', ok: true, detail: r.reflow.stats ? `${(r.reflow.stats as { runningDropped?: number }).runningDropped ?? 0} running line(s) dropped` : undefined },
     ],
-    numbers: [{ label: 'Pages read', after: `${r.pages} of ${r.pageCount}` }, { label: 'Pages read from a scan', after: String(r.scanned) }, { label: 'Layout', after: r.kind }],
+    numbers: [{ label: 'Pages read', after: `${r.pages} of ${r.pageCount}` }, { label: 'Pages read from a scan', after: String(r.scanned) }, { label: 'Layout', after: `${r.guess.label} (${Math.round(r.guess.confidence * 100)}% sure)` }, { label: 'Why', after: r.guess.reason }],
     preview: txt.slice(0, 3000),
     files: [{ name: `${stemOf(file.name)}.txt`, data: txt, mime: TEXT_MIME }, { name: `${stemOf(file.name)}.md`, data: md, mime: 'text/markdown;charset=utf-8' }],
   };
