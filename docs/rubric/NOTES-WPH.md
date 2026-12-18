@@ -656,3 +656,96 @@ Why "paper" never fires: `guessKind` needs two or more tall body blocks on at le
 - Why needed: a flag that is cheap in the CLI was passed from the corpus category, so the harness scored a configuration no app user can reach, and the product code gated by it could look good without ever running in the app.
 - Why not right first time: the command table was written as "what does the CLI accept", without asking "who would choose this in the app".
 - Next: any option added to `commands.py` that comes from a category or goal goes into `HINTS` with the UI control quoted or `ui_offered=False` (the test fails otherwise). Re-run `eval/run.py --goal <id>` to read both modes beside each score. The product-side follow-ups (key RES-02 fixes on page structure; make `guessKind` see two-column papers and manuals) belong to the feature owners, not this harness.
+
+## Review round 6a: kind detection
+
+Checker: independent (did not build it). Branch wp/chk-kind6, a copy of wp/r6-kind. No product code, no eval/ change. Measured (own check): the 41 held-out PDFs listed in NOTES-FIX-kind6.md (even positions per folder, files sorted in C locale, which I re-derived and which matches the builder's list exactly), 3 pages per file (first, middle, last, same sample as round 5e), laid out with scripts/dump-laid-pages.ts (OCR auto, image evidence on), then the new `detectKind` (scripts/kind-table.ts -v) and the old `guessKind` (temporary detached worktree of claude/project-thread-9qje7m, removed afterwards) on the same dumps. Newspaper pages are caught by the first rule (wide page, 3+ narrow columns) so they carry no features.
+
+### 1. Confusion table on the held-out half (new detector; form and index count as "paper" in kind terms)
+| folder | book | newspaper | manual | paper | form | index | slides | files |
+|---|---|---|---|---|---|---|---|---|
+| books | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 |
+| newspapers | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
+| manuals_and_instructions | 7 | 0 | 1 | 0 | 0 | 0 | 0 | 8 |
+| research_papers_and_tables | 2 | 0 | 0 | 1 | 0 | 1 | 1 | 5 |
+| forms_and_printouts | 2 | 0 | 2 | 0 | 6 | 0 | 0 | 10 |
+| index_cards_and_misc | 2 | 0 | 0 | 0 | 2 | 2 | 0 | 6 |
+
+Old detector on the same files: every file is book except the 6 newspapers (newspaper) and supplementtocowt359 (manual).
+
+Right before / after (right = label equals the folder; for papers a slides or index label is not counted):
+| folder | before | after |
+|---|---|---|
+| books | 6/6 | 6/6 |
+| newspapers | 6/6 | 6/6 |
+| manuals | 1/8 | 1/8 |
+| papers | 0/5 | 1/5 (2 or 3 of 5 if the engine kind "paper" is what counts: the slide deck 2025 is called slides, which maps to paper, and nasa_1993 is called "index" by accident) |
+| forms | 0/10 (old has no form) | 6/10 |
+| index | 0/6 (old has no index) | 2/6 |
+| total | 13/41 | 22/41 |
+Files that went from right to wrong: none. Files whose engine kind changed from the old one: forms f1040s1/s3/sb/sd/f2848/f941 and index (christian-heritage, dial_1906) and nasa_1993/1999/2025 book to paper (all fine or neutral); irs_f4868 and irs_fw9 book to manual (new, see below). Everything else is unchanged.
+
+### 2. Looking at the pages (renders were in _tools/chk-kind6, 100 DPI, deleted)
+Wrong files, judged by eye:
+- irs_f1099msc, irs_fw2 (book): sampled pages are an IRS cover note in prose, then the form copy (boxes, 2 per page), then an instruction page. "Form" is the right answer for 2 of 3 pages; the cover prose pulls it to book. Wrong, but the same as the old detector. The form copies carry rule/frame evidence of 46 to 60 frames per page that the form score does not use enough.
+- irs_f4868, irs_fw9 (manual): a form page plus pages of numbered instructions. Manual is defensible (it is half instructions), form is better. New behaviour vs old (book), and the engine's manual kind only turns numbered paragraphs into steps, so low risk. Named exception.
+- censusstatistic (book): Google front page, a dot-leader statistics table, a dark scan cover. Book is reasonable; the folder label is an odd one.
+- sim_dial_1917 and sim_wireless-age (form, should be index): obviously indexes (leader dots to page numbers, alphabetical). Called form because the form score fires on dot leaders and the index test fails on numEnd (0.05 and 0.06: the page number sits in its own column so the line end regex misses it). Cosmetic: both map to paper.
+- sim_journal-of-religion (book, should be index): a clear index in two pages. Missed (alpha 0.62, below the 0.65 line; formScore 1). Costs book rules on an index, as the old detector did.
+- 4 manuals called book (CAT...045, CAT...082, FM16-100, nationalforest) and airservicemedic, handbookgrain, mata: book pages in 1 column, a Google boilerplate page, plates, a cover. A scanned manual that is plain prose looks like a book; the sampled pages carry no manual signal. Honest. Not fixable from page structure.
+- nasa_1975 (book): cover, a rotated figure page, a figure page: no text to judge. nasa_2019 (book): a slide deck (large type, landscape), but under 40 words per page so slides never fires. Wrong, small harm (book rules on slides).
+- nasa_1993 (index): cover, a plot, a blank. 45 short lines from the plot axes ended in numbers. Wrong label, kind accidentally right (paper).
+- nasa_2025 (slides): it is a slide deck of a paper: right.
+Right files checked: irs_f941 (form: yes), supplementtocowt359 (manual: numbered 1., 2., 3. paragraphs and (a)/(b): yes), nasa_1999 (paper: ACC paper, two columns, equations, figure caption: yes), sim_christian-heritage (index: yes), irs_f1040sb (form: yes). All reasonable.
+
+### 3. Form versus index line (alpha >= 0.65, margin 0.03)
+Held-out scores (alpha = fraction of line initials in non-decreasing order; the other two numbers are what actually decided):
+| file | folder | alpha | numEnd | guess |
+|---|---|---|---|---|
+| f1040s1 | forms | 0 (under 30 letter initials) | 0.22 | form |
+| f1040s3 | forms | 0.55 | 0.10 | form |
+| f1040sb | forms | 0.61 | 0.12 | form |
+| f1040sd | forms | 0.56 | 0.29 | form |
+| f1099msc | forms | 0.55 | 0.04 | book |
+| f2848 | forms | 0.58 | 0.02 | form |
+| f4868 | forms | 0.54 | 0.10 | manual |
+| f941 | forms | 0.56 | 0.14 | form |
+| fw2 | forms | 0.51 | 0.02 | book |
+| fw9 | forms | 0.51 | 0.05 | manual |
+| censusstatistic | index | 0.58 | 0.33 | book |
+| christian-heritage | index | 0.78 | 0.54 | index |
+| dial_1906 | index | 0.73 | 0.41 | index |
+| dial_1917 | index | 0.63 | 0.06 | form |
+| journal-of-religion | index | 0.62 | 0.25 | book |
+| wireless-age | index | 0.78 | 0.05 | form |
+Held-out forms top out at 0.61 (margin 0.04 under the line, in line with the builder's tuned range of 0.52 to 0.62, and no form crossed it), index files that were found sit at 0.73 to 0.78. So the line did not hurt anything on held-out. But it is not what separates the classes: the two index files that fail do so on numEnd and indexScore (wireless-age has alpha 0.78 and still fails), and two index files (journal-of-religion 0.62, dial_1917 0.63) sit 0.02 to 0.03 under the line, as close to it as the forms are on the other side. Margins are thin and the sample is 16 files; treat 0.65 as fitted. Because form and index both map to kind paper, a swap between them changes only the label shown in the app, never the layout.
+
+### 4. Code check (src/engine/layout/kind.ts, read in full)
+No file names, no corpus names or folder names, no metadata, no AcroForm, no category input: `detectKind(pages)` takes only laid-out pages (size, words, blocks, lines, rule/frame counts). Signals quoted from the code:
+- newspaper: `medianWidth >= 800 && cols >= 3` (cols = body blocks with 12+ lines narrower than 30% of the page); later `cols >= 4 && formMarks < 0.04`.
+- slides: landscape >= 0.6 of pages, `wordsPerPage < 220`, median 8 words or fewer per line, text height / page height >= 0.028.
+- form: FORM_MARK regex (underscore runs, dot leaders, check-box glyphs, "enter the amount", "1a ... 12" line references), mean rules >= 25 or frames >= 8, `shortFrac >= 0.35`, `wordsPerPage >= 500`; needs formScore >= 3 and formMarks >= 0.02.
+- index: `shortFrac >= 0.5`, `proseFrac < 0.2`, line-end page numbers, alphabetical initials, needs `alpha >= 0.65` or (numEnd >= 0.2, shortFrac >= 0.6, proseFrac < 0.15, formScore < 3).
+- paper: caption regex (Figure N, Table N, Plate N) with an Abstract/References-type heading, numbered section heading or two side-by-side columns.
+- manual: STEP regex (1., a., (1), (a)), WARNING/CAUTION/NOTE lines, imperative-verb lines, parts-table words (Part No, Qty ...), falls back to marker ratio >= 0.04.
+Thresholds are numbers fitted on the builder's half; no lookup by name. One style note: the PARTS and IMPERATIVE word lists are English-only, fine for this corpus. Passes the scoring-honesty rule.
+
+### 5. Harness, auto mode (eval/run.py --goal X --run-id chk6-X), this branch
+| goal | builder's number | mine |
+|---|---|---|
+| RES-02 | 5 (kendall_tau 0.938) | 5 (0.938001), the hinted second mode also 5 (0.938001) |
+| MAN-01 | 5 (step_accuracy 1.0) | 5 (1.0) |
+| MAN-04 | 4 (0.8333) | 4 (0.833333) |
+| BOOK-03 | 4 (0.9464) | 4 (0.946429) |
+| NEWS-03 | 4 (0.7206) | 4 (0.720632), hinted second mode also 4 |
+All five confirmed.
+Result folders deleted.
+
+### Verdict: ship ON
+Held-out: 13 to 22 of 41 right, no file went from right to wrong, books and newspapers stay perfect, RES-02 keeps its point, no goal drops. The gains are in the classes the old detector could not name at all (forms 6/10, indexes 2/6, one paper). The detector is page-structure only and the code is clean.
+Named exceptions (none blocks shipping on):
+1. irs_f4868 and irs_fw9 become "manual" (were book). Harmless for the engine (steps only) but a wrong label in the app.
+2. Form and index labels get swapped (dial_1917, wireless-age) or missed (journal-of-religion, census) on held-out; the swap is cosmetic (both are paper). The 0.65 alpha line is fitted, not proven; a held-out index at 0.62 was missed.
+3. Manuals remain 1 of 8: old scanned manuals in prose are indistinguishable from books by page structure. Papers from sparse pages (cover, figure) and slide decks under 40 words per page fall to book. Both are what the old detector did, so nothing is lost; a title-words signal (product decision) is the next step.
+4. Kind-level "paper" is now returned for forms and indexes; anything later that keys on `kind === 'paper'` must remember that.
+Round questions. Why needed: the held-out table is the check the builder said was missing. Why not right first time: the tuning half had only 6 index and 10 form files, and the form/index line was fitted inside a 0.03 margin. Next step: treat these 41 as spent for tuning (new held-out files are needed for the next round); make numEnd that tolerates a separate page-number column, and use rule/frame counts for forms in the app's laid-out path too.
