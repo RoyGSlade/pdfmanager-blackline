@@ -10,7 +10,7 @@ import { readInput } from '../lib/files';
 import { sha256Hex } from '../lib/runlog';
 import { CliError, type CliCommand, type CommandContext, type FileResult, type FileRunOptions } from '../lib/types';
 
-const USAGE = `pdfmanager layout <pdf> [--pages 1-3] [--kind auto|newspaper|book|paper|manual] [--ocr auto|force|off] [--dpi 300] [--workers 2] [--no-image] [--out file.json]
+const USAGE = `pdfmanager layout <pdf> [--pages 1-3] [--kind auto|newspaper|book|paper|manual] [--ocr auto|force|off] [--dpi 300] [--workers 2] [--blocks image|words] [--no-image] [--out file.json]
 
 Finds the layout of each page and writes the block manifest as JSON: every
 block (masthead, headline, body, ad, table, figure, caption, footnote, header,
@@ -23,6 +23,7 @@ top-left), reading index and text.
   --dpi      OCR resolution (default 300)
   --workers  OCR workers (default 2)
   --column-grid  newspapers: join each printed column's running text by the detected column grid (off by default: built on one page, not yet checked on others)
+  --blocks   newspapers: image (default) cuts broadsheet pages into blocks from the page picture (column rules, gutters, headline type, boxed ads) and reads each block; words cuts them from the OCR words only
   --no-image skip the page render used for rules, frames and pictures
   --out      write the JSON to a file instead of stdout
 Put the PDF path before the options.`;
@@ -40,7 +41,7 @@ export function readOcr(flags: FileRunOptions['flags']): 'auto' | 'force' | 'off
 }
 
 /** Shared flag handling for the WP2 commands. */
-export async function runPipelineFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags']) {
+export async function runPipelineFromFlags(ctx: CommandContext, input: string, flags: FileRunOptions['flags'], extra: { imageBlocks?: boolean } = {}) {
   const bytes = readInput(input);
   const pagesFlag = stringFlag({ flags }, 'pages');
   const pages = pagesFlag ? parsePageRange(pagesFlag) : undefined;
@@ -54,6 +55,7 @@ export async function runPipelineFromFlags(ctx: CommandContext, input: string, f
     cores: os.availableParallelism(),
     imageEvidence: flags.image !== false,
     columnGrid: flags['column-grid'] === true,
+    imageBlocks: extra.imageBlocks === true && (stringFlag({ flags }, 'blocks') ?? 'image') !== 'words',
     note: m => ctx.note(m),
   });
   if (pages && result.pages.length === 0) throw new CliError(`"${input}" has ${result.pageCount} page(s); --pages ${pagesFlag} selects none of them.`, 2);
@@ -69,7 +71,7 @@ function write(text: string, outPath: string | undefined, ctx: CommandContext) {
 }
 
 async function manifestFor(ctx: CommandContext, input: string, flags: FileRunOptions['flags']) {
-  const { result, sha256 } = await runPipelineFromFlags(ctx, input, flags);
+  const { result, sha256 } = await runPipelineFromFlags(ctx, input, flags, { imageBlocks: true });
   const manifest = buildManifest(path.basename(input), result.pageCount, result.pages.map(p => ({
     pageNumber: p.analysis.pageNumber, width: p.analysis.width, height: p.analysis.height, bodyHeight: p.layout.bodyHeight, blocks: p.layout.blocks,
   })));

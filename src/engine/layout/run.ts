@@ -16,6 +16,8 @@ export interface RunOptions {
   cores?: number;
   kind?: PageKind;
   imageEvidence?: boolean;
+  /** Cut broadsheet pages into blocks from the page image (default off; the layout manifest turns it on). */
+  imageBlocks?: boolean;
   /** Newspaper column grid (opt-in). */
   columnGrid?: boolean;
   note?: (message: string) => void;
@@ -45,6 +47,7 @@ export async function openAndLayout(platform: Platform, bytes: Uint8Array, optio
       ocrService,
       imageEvidence: options.imageEvidence,
       columnGrid: options.columnGrid,
+      imageBlocks: options.imageBlocks,
       kind: options.kind,
       onPage: info => options.note?.(`page ${info.pageNumber}: ${info.words} words${info.scanned ? ' (OCR)' : ''}`),
     });

@@ -65,14 +65,14 @@ export interface LaidRead {
 }
 
 /** The same steps as `openAndLayout` in the command line: read (OCR for scans), lay out, guess the kind, lay out again with the kind. */
-export async function readLaid(file: InputFile, options: ToolOptions, ctx: ToolContext): Promise<LaidRead> {
+export async function readLaid(file: InputFile, options: ToolOptions, ctx: ToolContext, readOptions: { imageBlocks?: boolean } = {}): Promise<LaidRead> {
   const doc = await openPdf(file.bytes);
   try {
     const pages = parsePages(optText(options, 'pages'), doc.numPages);
     const choice = chosenKind(options);
     return await withOcr(ctx, async service => {
       const laid = await layoutPages(doc, platform, {
-        pages, ocr: 'auto', ocrService: service, imageEvidence: true, kind: choice,
+        pages, ocr: 'auto', ocrService: service, imageEvidence: true, kind: choice, imageBlocks: readOptions.imageBlocks === true,
         onPage: info => { throwIfCancelled(ctx.signal); ctx.progress(`Read page ${info.pageNumber}${info.scanned ? ' (scan)' : ''}`, info.pageNumber / doc.numPages); },
       });
       const decision = decideKind(laid, choice);
@@ -120,7 +120,7 @@ export async function runReadAsText(files: InputFile[], options: ToolOptions, ct
 // ---------------------------------------------------------------- Page layout (layout)
 export async function runLayout(files: InputFile[], options: ToolOptions, ctx: ToolContext): Promise<ToolResult> {
   const file = oneFile(files);
-  const r = await readLaid(file, options, ctx);
+  const r = await readLaid(file, options, ctx, { imageBlocks: true });
   throwIfCancelled(ctx.signal);
   const manifest = buildManifest(file.name, r.pageCount, r.laid.map(p => ({ pageNumber: p.analysis.pageNumber, width: p.analysis.width, height: p.analysis.height, bodyHeight: p.layout.bodyHeight, blocks: p.layout.blocks })));
   const text = JSON.stringify({ ...manifest, sha256: await sha256(file.bytes), kind: r.decision.kind, textSource: r.textSource }, null, 2) + '\n';
