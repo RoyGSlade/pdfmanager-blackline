@@ -656,3 +656,67 @@ Why "paper" never fires: `guessKind` needs two or more tall body blocks on at le
 - Why needed: a flag that is cheap in the CLI was passed from the corpus category, so the harness scored a configuration no app user can reach, and the product code gated by it could look good without ever running in the app.
 - Why not right first time: the command table was written as "what does the CLI accept", without asking "who would choose this in the app".
 - Next: any option added to `commands.py` that comes from a category or goal goes into `HINTS` with the UI control quoted or `ui_offered=False` (the test fails otherwise). Re-run `eval/run.py --goal <id>` to read both modes beside each score. The product-side follow-ups (key RES-02 fixes on page structure; make `guessKind` see two-column papers and manuals) belong to the feature owners, not this harness.
+
+
+## Review round 6b: clean and not-a-form guard
+
+Checker: independent (did not build wp/r6-clean). Branch wp/chk-clean6. No product code, eval/ or test changed. Scratch work in ~/Desktop/pdfmanager-data/_tools/chk-clean6/ (generated forms and scripts only; renders and run outputs deleted).
+
+### Verdicts
+- A (clean decides from the page): ship on WITH NAMED FIXES. The size path is sound on what I could test; the speckle path and the size path both silently erase the OCR text layer, and the speckle path grows the file.
+- B (not-a-form guard): ship OFF until fixed (or on with the two named fixes below). It lost no true field on 11 generated forms except one new layout where it wiped every field, and on 17 held-out non-form documents it removed 3 of 148 false fields, so there is next to no measured benefit outside the one NASA paper it was fitted on.
+
+### A. clean in auto mode (measured, own checks)
+Method: CLI `clean --pages 1-15 --json`, integration branch (detached temp worktree, removed) vs this branch, on 46 corpus-full scans (books 12, newspapers 12, manuals 16, misc 13 minus RES-06 and MAN-05 files, plus 5 research/forms files that hold JPEG pages). The 23 corpus-damaged files fail to open identically before and after (parse error, expected). Plus 6 synthetic single-image scans built from corpus pages (gray JPEG q95 300 dpi, q60, q98 400 dpi, 1.5 degree skew, RGB q95, with a hidden text layer, a link, a text annotation and a bookmark).
+
+Files whose result changed between integration and this branch (everything else: identical actions and identical bytes):
+| file | pages changed before -> after | bytes ratio before -> after | text layer |
+|---|---|---|---|
+| portsmouth-daily-times-1894-06-05 | 1 -> 4 of 4 (speckle) | 1.003 -> 1.037 | pages with text 3 -> 0 |
+| portsmouth-daily-times-1894-06-16 | 0 -> 4 of 4 (speckle) | 0.981 -> 1.010 | 4 -> 0 |
+| portsmouth-daily-times-1894-06-27 | 0 -> 2 of 4 (speckle) | 0.981 -> 1.003 | 4 -> 2 |
+No other corpus file changed. No corpus file other than RES-06 took the oversized (re-encode) path: the corpus has no other level gray JPEG single-image scan (the other JPEG pages are RGB or vector).
+
+Look: three Portsmouth pages rendered at 100 dpi next to the original; specks are reduced, text is intact, strokes look a little heavier (dark-pixel share 16% -> 20% on page 1 of 06-05, SSIM to the original 0.73-0.93 at 100 dpi because the page is rewritten 1-bit). I judge them not worse to the eye, but the rewrite buys little: the specks are only partly removed and the file grows. Synthetic oversized pages: s1 (q95) 726 KB -> 474 KB, SSIM 0.9997; s6 (q98, 400 dpi) 614 KB -> 195 KB, SSIM 0.993; looked at, clean. q60 (compact) page left alone ("re-encoding saves only -29%"), RGB page left alone, 1.5 degree page rotated as before.
+
+Preservation:
+- Links, annotations, bookmarks: survive on every rewritten synthetic page and every real page (checked with pypdf).
+- OCR text layer: LOST on every re-written page. s1 and s6 (oversized path) had a hidden text layer before and none after; Portsmouth speckle pages went from ~25-39k characters of text to 0. The `clean` usage text admits it ("run `searchable` afterwards"), but before this change a level scan kept its text; now a user who runs default `clean` on a searchable newspaper or re-encodable scan loses search and copy without any warning in the one-line output. This is the main finding.
+
+Thresholds (constants in clean.ts): minSkew 1 degree (pre-existing), speckle 0.05% of pixels, impulse 0.1% (pre-existing), size ratio 0.75, colour-free 0.1% with channel gap 16. None is a RES-06 number: RES-06 is gray JPEG and none of them was tuned on it; the builder's note shows the 0.5 degree experiment was rejected because it hurt RES-06. Measured speckle share per page over 19 newspaper/book/manual files: clean pages 0.000-0.017%, Portsmouth pages 0.029-0.097%. 0.05% sits inside the Portsmouth cluster, so about half its pages do not qualify while a gap exists at 0.02-0.03%; it looks picked, not fitted to a file, and is only checked on one newspaper family. The 0.75 size ratio has no measurement between 0.67 (RES-06) and 1.29 (my q60); the synthetic scans give 0.65 and 0.32. Not fitted to RES-06 but also only ever exercised by it.
+
+Harness re-run (chk6c-1, folder deleted): RES-06 5 (ssim 0.974087, size_ratio 0.664158) and MAN-05 4 (0.923049): the builder's numbers hold.
+
+Named fixes for A (before default ON is accepted):
+1. A page that carries an OCR/hidden text layer must keep it. Either skip such pages unless `--force`/skew is the reason, or carry the layer across (re-draw the invisible text on the new page; for a rotated page transform it). Add a unit test with a hidden text layer, link and bookmark.
+2. Speckle rewrite must not enlarge the file: keep the new 1-bit page only when it is not bigger than the old image (the same try-and-keep rule the size path already has), and report `reasons` in the one-line output.
+3. Re-derive 0.05% from a stated rule (for example the gap between clean and speckled pages) and test the size path on at least one real level gray JPEG scan from outside RES-06.
+(Product note from the builder stays true: `clean` has no app control.)
+
+### B. not-a-form guard
+Held-out generated forms (pdf-lib, scratch folder, not committed; layouts the builder did not use), detection through makeFillable with `notFormGuard` false and true, text layer only. "Truth" = the entry areas I drew.
+| form | truth | found, guard off | found, guard on | guard lost |
+|---|---|---|---|---|
+| job application, labelled boxes | 19 | 19 | 19 | 0 |
+| medical intake, checkboxes and lines | 15 | 12 | 12 | 0 |
+| invoice table, 12 empty rows | 51 | 51 (+4 extra) | 51 (+4) | 0 |
+| survey, numbered questions, answer lines | 10 | 0 | 0 | 0 |
+| order form, qty and price columns | 22 | 20 | 20 | 0 |
+| instructions page, 3 short lines | 3 | 3 | 3 | 0 |
+| consent text, labelled signature lines | 3 | 3 | 3 | 0 |
+| survey with full-sentence questions | 6 | 0 | 0 | 0 |
+| complaint form, big free-text boxes | 2 | 0 | 0 | 0 |
+| long prose, boxes under sentence prompts | 3 | 0 | 0 | 0 |
+| release form: long prose, fill-in lines with 10+ word captions | 3 | 2 | 0 | 2 (all) |
+So the guard lost no field on 10 of 11 layouts and wiped the only two detected fields on the release form (14+ prose lines and captions longer than 8 tokens make the page "prose with no cue"). That is a realistic layout (consent, release, application with long printed sentences). Independent of the guard, field detection itself misses numbered-question surveys, full-sentence prompts and large free-text boxes (0 of 10, 0 of 6, 0 of 2): the guard cannot be blamed, but the held-out recall is much lower than FORM-01's.
+
+Non-form documents the builder did not list (17 documents, first 8 pages, 136 pages, OCR off; every field is false): guard off 148 false fields (1.09 per page), on 145 (1.07 per page). Only the 1898 Hawaiian Gazette changed (42 -> 39). The big residuals (NASA 20250006213 21, 20250004156 18, FM16-100 19, sim_wireless-age 16, sim_dial 15) are untouched. So the thresholds that remove 121 fields on the NASA paper they were read from do not transfer: nearly all of the 456 -> 283 gain is the builder's named files.
+
+Harness re-run (chk6c-1, folder deleted): FORM-01 score 3, F1 0.687762 (text 1304/2028, checkbox 337/347); FORM-02 5 (roundtrip 1.0); FORM-04 5 (pii 1.0). All equal to the builder's numbers: no true field lost on the 20 IRS forms. The IRS set is not held out; the generated set above is.
+
+Named fixes for B: (1) never suppress a page when any slot is a line or comb with a nearby caption of any length: count a caption of up to ~16 tokens ending in a colon or sitting on the same baseline as the slot as a cue; (2) re-check on the generated set in this note (kept as a recipe: six form layouts plus the release form) and on a form-free corpus set before turning the default on; (3) until then ship with `notFormGuard` false by default (the builder's own rule for unchecked heuristics), keeping only the off-page slot drop, which is safe.
+
+### What this round taught
+- Why needed: both changes were checked only on the files they were tuned on; side effects (text layer, size growth, long captions) lay outside those files.
+- Why not right first time: the clean check compared scores (SSIM, size ratio) but not what else a page carries; the guard check used the IRS forms as "held out".
+- Next: any change that re-writes a page must run a carry-over check (text layer, links, bookmarks, size); any page-level heuristic is checked on generated layouts made by someone else, including adversarial ones (long captions on prose pages).
