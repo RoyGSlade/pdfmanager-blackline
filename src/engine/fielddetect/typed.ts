@@ -10,6 +10,10 @@ const GLYPH_BOX = /^[□☐❏❑◻▢⬜⬚]$/u;
 const SINGLE_TOKEN = /^(\[\s?_?\s?\]|\(\s?_?\s?\)|\[\]|\{\s?\})$/;
 
 function piece(w: Word, from: number, to: number): Word {
+  if (w.charFrac && w.charFrac.length === w.text.length + 1) {
+    const f = w.charFrac;
+    return { ...w, text: w.text.slice(from, to), charFrac: undefined, box: { x: w.box.x + w.box.w * f[from], y: w.box.y, w: w.box.w * (f[to] - f[from]), h: w.box.h } };
+  }
   const adv = (a: number, b: number) => [...w.text.slice(a, b)].reduce((t, c) => t + glyphW(c), 0);
   const all = adv(0, w.text.length) || 1;
   return { ...w, text: w.text.slice(from, to), box: { x: w.box.x + (w.box.w * adv(0, from)) / all, y: w.box.y, w: (w.box.w * adv(from, to)) / all, h: w.box.h } };
@@ -63,7 +67,7 @@ export function findTypedCheckboxes(words: Word[]): TypedBoxes {
     let x1 = w.box.x + w.box.w;
     for (let j = 0; j < words.length && end < 0; j++) {
       const o = words[j];
-      if (o === w || drop.has(o) || Math.abs(o.box.y + o.box.h / 2 - cy) > 3 || o.box.x < x1 - 1.5 || o.box.x - x1 > 6) continue;
+      if (o === w || drop.has(o) || Math.abs(o.box.y + o.box.h / 2 - cy) > 3 || o.box.x < x1 - 1.5 || o.box.x - x1 > 1.3 * w.box.h) continue;
       if (o.text === open) end = j;
       else if (o.text === '_' && o.box.w < 10) x1 = o.box.x + o.box.w;
     }

@@ -12,7 +12,39 @@ export const glyphW = (ch: string): number => { const c = ch.charCodeAt(0); retu
  * on whitespace; each word's width is its share of the item's width by
  * character count. Output is sorted top to bottom, left to right.
  */
+/** Per font id: character -> advance (1/1000 em), read from the glyphs the page's own fonts paint. */
+const widthCache = new WeakMap<object, Promise<Map<string, Map<string, number>>>>();
+export function fontCharWidths(page: PDFPageProxy): Promise<Map<string, Map<string, number>>> {
+  let hit = widthCache.get(page);
+  if (!hit) {
+    hit = (async () => {
+      const fonts = new Map<string, Map<string, number>>();
+      try {
+        const list = await page.getOperatorList({ annotationMode: 0 } as never);
+        let cur: Map<string, number> | undefined;
+        const take = (v: unknown, depth = 0): void => {
+          if (!v || depth > 3) return;
+          if (Array.isArray(v)) { for (const e of v) take(e, depth + 1); return; }
+          const g = v as { unicode?: unknown; width?: unknown };
+          if (cur && typeof g.unicode === 'string' && g.unicode.length === 1 && typeof g.width === 'number' && g.width > 0 && !cur.has(g.unicode)) cur.set(g.unicode, g.width);
+        };
+        for (let i = 0; i < list.fnArray.length; i++) {
+          const op = list.fnArray[i];
+          if (op === 37) {
+            const id = String((list.argsArray[i] as unknown[])[0]);
+            cur = fonts.get(id) ?? fonts.set(id, new Map()).get(id)!;
+          } else if (op === 44 || op === 45 || op === 46 || op === 47) take(list.argsArray[i]);
+        }
+      } catch { /* no operator list: fall back to Helvetica proportions */ }
+      return fonts;
+    })();
+    widthCache.set(page, hit);
+  }
+  return hit;
+}
+
 export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]> {
+  const fontWidths = await fontCharWidths(page);
   const viewport = page.getViewport({ scale: 1 });
   const vt = viewport.transform as number[];
   const content = await page.getTextContent();
@@ -34,8 +66,9 @@ export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]>
     const nx = m[2] / size, ny = m[3] / size; // up from the baseline (y-down, so usually ny < 0)
     const width = item.width * (dirLen / (Math.hypot(item.transform[0], item.transform[1]) || 1));
     // Cumulative advance at each character boundary, scaled so the whole string equals the item's width.
+    const own = item.fontName ? fontWidths.get(item.fontName) : undefined;
     const cum: number[] = [0];
-    for (let i = 0; i < str.length; i++) cum.push(cum[i] + glyphW(str[i]));
+    for (let i = 0; i < str.length; i++) cum.push(cum[i] + (own?.get(str[i]) ?? glyphW(str[i])));
     const total = cum[str.length] || 1;
     const re = /\S+/g;
     let match: RegExpExecArray | null;
@@ -57,6 +90,7 @@ export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]>
         baseline: r3((sy + ey) / 2),
         source: 'textLayer',
         ...(symbolFont ? { symbolFont } : {}),
+        charFrac: Array.from({ length: match[0].length + 1 }, (_, k) => (cum[match!.index + k] - cum[match!.index]) / ((cum[match!.index + match[0].length] - cum[match!.index]) || 1)),
       });
     }
   }

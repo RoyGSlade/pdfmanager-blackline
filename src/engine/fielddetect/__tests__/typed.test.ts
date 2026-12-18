@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { nodePlatform } from '../../platform/node';
+import { makeFillable } from '../fillable';
+import { glyphW } from '../../ocr/textLayer';
 import { detectFields } from '../detect';
 import { findTypedCheckboxes, splitUnderscoreRuns } from '../typed';
 import type { PageVectors } from '../vector';
@@ -50,5 +54,31 @@ describe('typed fields', () => {
     const f = detectFields(vec, [word('[', 60, 110, 3), word(']', 65, 110, 3), word('Yes', 72, 110, 18)], 1, { notFormGuard: false });
     expect(f.filter(x => x.kind === 'checkbox')).toHaveLength(1);
     expect(f.filter(x => x.kind === 'text' && x.box.w > 100)).toHaveLength(0);
+  });
+
+  it("places an inline token and an underscore run with the PDF's own font widths, not Helvetica's", async () => {
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.TimesRoman);
+    const page = doc.addPage([612, 792]);
+    const size = 9.5;
+    // The text is shown unkerned, so the advance is the plain sum of the glyph widths.
+    const adv = (t: string) => [...t].reduce((a, c) => a + font.widthOfTextAtSize(c, size), 0);
+    const lead = 'asess seasonal erase assess cease easeness seeress? ';
+    const lead2 = 'Wide Mmmm WWWW MMMM label: ';
+    page.drawText(lead + '[ ] 1234567890 1234567890 [ ] No', { x: 50, y: 700, size, font });
+    page.drawText(lead2 + '________________', { x: 50, y: 650, size, font });
+    const { fields } = await makeFillable(nodePlatform, await doc.save(), { ocr: 'off' });
+    const wantTick = 50 + adv(lead) - 1.5;
+    const tick = fields.filter(f => f.kind === 'checkbox').sort((a, b) => a.box.x - b.box.x)[0];
+    expect(Math.abs(tick.box.x - wantTick)).toBeLessThan(1);
+    // Helvetica proportions would have put the token well away from there.
+    const helv = (t: string) => [...t].reduce((a, c) => a + glyphW(c), 0);
+    const total = adv(lead + '[ ] 1234567890 1234567890 [ ] No');
+    const helvX = 50 + total * helv(lead) / helv(lead + '[ ] 1234567890 1234567890 [ ] No') - 1.5;
+    expect(Math.abs(helvX - wantTick)).toBeGreaterThan(5);
+    const wantRun = 50 + adv(lead2);
+    const line = fields.filter(f => f.kind === 'text').find(f => f.box.y > 120 && f.box.y < 150);
+    expect(line).toBeDefined();
+    expect(Math.abs(line!.box.x - wantRun)).toBeLessThan(1.5);
   });
 });
