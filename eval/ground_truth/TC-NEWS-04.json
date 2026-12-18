@@ -1119,6 +1119,3572 @@
      "label": "body"
     }
    ]
+  },
+  {
+   "filename": "portsmouth-daily-times-1894-06-16_1894-06-16.pdf",
+   "sha256": "0b2bed4d76ea8c5ef767b8f6b44a441f79f64a58695a66852f2b00b6d7954c17",
+   "pages": 4,
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "date": "2026-12-17",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "items": [
+    {
+     "id": "NEWS-04-pt1894b-001",
+     "page": 3,
+     "box": [
+      37,
+      34,
+      178,
+      190
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894b-002",
+     "page": 3,
+     "box": [
+      37,
+      209,
+      178,
+      1398
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-003",
+     "page": 3,
+     "box": [
+      186,
+      23,
+      330,
+      200
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-004",
+     "page": 3,
+     "box": [
+      186,
+      203,
+      330,
+      1123
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-005",
+     "page": 3,
+     "box": [
+      186,
+      1127,
+      330,
+      1216
+     ],
+     "label": "ad",
+     "note": "Chamberlain Cough Remedy testimonial ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-006",
+     "page": 3,
+     "box": [
+      186,
+      1217,
+      330,
+      1227
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894b-007",
+     "page": 3,
+     "box": [
+      186,
+      1228,
+      330,
+      1394
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-008",
+     "page": 3,
+     "box": [
+      342,
+      34,
+      466,
+      140
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894b-009",
+     "page": 3,
+     "box": [
+      342,
+      157,
+      466,
+      386
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-010",
+     "page": 3,
+     "box": [
+      342,
+      390,
+      466,
+      494
+     ],
+     "label": "table",
+     "note": "Pursell committee accounts table"
+    },
+    {
+     "id": "NEWS-04-pt1894b-011",
+     "page": 3,
+     "box": [
+      342,
+      497,
+      466,
+      1399
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-012",
+     "page": 3,
+     "box": [
+      476,
+      35,
+      607,
+      205
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-013",
+     "page": 3,
+     "box": [
+      476,
+      214,
+      607,
+      396
+     ],
+     "label": "ad",
+     "note": "Mountain Lake Park / B&O promo"
+    },
+    {
+     "id": "NEWS-04-pt1894b-014",
+     "page": 3,
+     "box": [
+      476,
+      398,
+      607,
+      587
+     ],
+     "label": "ad",
+     "note": "B&O home-seekers excursions notice"
+    },
+    {
+     "id": "NEWS-04-pt1894b-015",
+     "page": 3,
+     "box": [
+      476,
+      589,
+      607,
+      598
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894b-016",
+     "page": 3,
+     "box": [
+      476,
+      600,
+      607,
+      790
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-017",
+     "page": 3,
+     "box": [
+      476,
+      792,
+      607,
+      805
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1894b-018",
+     "page": 3,
+     "box": [
+      476,
+      808,
+      607,
+      987
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1894b-019",
+     "page": 3,
+     "box": [
+      476,
+      995,
+      607,
+      1093
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-020",
+     "page": 3,
+     "box": [
+      476,
+      1108,
+      607,
+      1205
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-021",
+     "page": 3,
+     "box": [
+      476,
+      1208,
+      607,
+      1318
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-022",
+     "page": 3,
+     "box": [
+      476,
+      1346,
+      607,
+      1399
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-023",
+     "page": 3,
+     "box": [
+      611,
+      36,
+      755,
+      915
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-024",
+     "page": 3,
+     "box": [
+      611,
+      940,
+      755,
+      1197
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-025",
+     "page": 3,
+     "box": [
+      611,
+      1200,
+      755,
+      1295
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-026",
+     "page": 3,
+     "box": [
+      611,
+      1298,
+      755,
+      1408
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-027",
+     "page": 3,
+     "box": [
+      757,
+      38,
+      1043,
+      190
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-028",
+     "page": 3,
+     "box": [
+      757,
+      205,
+      1043,
+      550
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-029",
+     "page": 3,
+     "box": [
+      757,
+      585,
+      1043,
+      1180
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-030",
+     "page": 3,
+     "box": [
+      757,
+      1205,
+      1043,
+      1410
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-031",
+     "page": 3,
+     "box": [
+      1043,
+      38,
+      1200,
+      215
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-032",
+     "page": 3,
+     "box": [
+      1043,
+      262,
+      1200,
+      642
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-033",
+     "page": 3,
+     "box": [
+      1043,
+      643,
+      1200,
+      850
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-034",
+     "page": 3,
+     "box": [
+      1043,
+      870,
+      1200,
+      1190
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-035",
+     "page": 3,
+     "box": [
+      1043,
+      1203,
+      1200,
+      1318
+     ],
+     "label": "ad"
+    },
+    {
+     "id": "NEWS-04-pt1894b-036",
+     "page": 3,
+     "box": [
+      1043,
+      1322,
+      1200,
+      1408
+     ],
+     "label": "ad"
+    }
+   ]
+  },
+  {
+   "filename": "portsmouth-daily-times-1895-06-12_1895-06-12.pdf",
+   "sha256": "8fd0eeb2b63f3b788bf0b76be50739ab974adbc3dd56b7b70db9b216bf400a95",
+   "pages": 4,
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "date": "2026-12-17",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "items": [
+    {
+     "id": "NEWS-04-pt1895-001",
+     "page": 1,
+     "box": [
+      12,
+      78,
+      222,
+      172
+     ],
+     "label": "ad",
+     "note": "E. Coriell jeweler ad box"
+    },
+    {
+     "id": "NEWS-04-pt1895-002",
+     "page": 1,
+     "box": [
+      350,
+      88,
+      1150,
+      175
+     ],
+     "label": "masthead"
+    },
+    {
+     "id": "NEWS-04-pt1895-003",
+     "page": 1,
+     "box": [
+      1242,
+      66,
+      1452,
+      162
+     ],
+     "label": "callout",
+     "note": "Weather Prophet box"
+    },
+    {
+     "id": "NEWS-04-pt1895-004",
+     "page": 1,
+     "box": [
+      22,
+      198,
+      225,
+      216
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1895-005",
+     "page": 1,
+     "box": [
+      315,
+      197,
+      440,
+      215
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1895-006",
+     "page": 1,
+     "box": [
+      560,
+      200,
+      895,
+      218
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1895-007",
+     "page": 1,
+     "box": [
+      1070,
+      196,
+      1200,
+      214
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1895-008",
+     "page": 1,
+     "box": [
+      1298,
+      194,
+      1440,
+      212
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-pt1895-009",
+     "page": 1,
+     "box": [
+      10,
+      258,
+      905,
+      1050
+     ],
+     "label": "ad",
+     "note": "Heer Bros clothing ad, three sub-columns + signatures"
+    },
+    {
+     "id": "NEWS-04-pt1895-010",
+     "page": 1,
+     "box": [
+      10,
+      1072,
+      372,
+      1572
+     ],
+     "label": "ad",
+     "note": "June Business / G.W. Anderson ad"
+    },
+    {
+     "id": "NEWS-04-pt1895-011",
+     "page": 1,
+     "box": [
+      10,
+      1577,
+      372,
+      1788
+     ],
+     "label": "ad",
+     "note": "Portsmouth Appearance / J.W. Dodge ad"
+    },
+    {
+     "id": "NEWS-04-pt1895-012",
+     "page": 1,
+     "box": [
+      10,
+      1792,
+      372,
+      2030
+     ],
+     "label": "ad",
+     "note": "Soda / Seebohm ad"
+    },
+    {
+     "id": "NEWS-04-pt1895-013",
+     "page": 1,
+     "box": [
+      376,
+      1066,
+      566,
+      2030
+     ],
+     "label": "ad",
+     "note": "The Fair clearance ad column"
+    },
+    {
+     "id": "NEWS-04-pt1895-014",
+     "page": 1,
+     "box": [
+      1098,
+      1873,
+      1455,
+      2027
+     ],
+     "label": "ad",
+     "note": "Royal Baking Powder ad"
+    },
+    {
+     "id": "NEWS-04-pt1895-015",
+     "page": 1,
+     "box": [
+      915,
+      240,
+      1089,
+      414
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-016",
+     "page": 1,
+     "box": [
+      915,
+      431,
+      1089,
+      730
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-017",
+     "page": 1,
+     "box": [
+      915,
+      735,
+      1089,
+      780
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-018",
+     "page": 1,
+     "box": [
+      915,
+      782,
+      1089,
+      970
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-019",
+     "page": 1,
+     "box": [
+      915,
+      981,
+      1089,
+      1018
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-020",
+     "page": 1,
+     "box": [
+      915,
+      1020,
+      1089,
+      1107
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-021",
+     "page": 1,
+     "box": [
+      915,
+      1115,
+      1089,
+      1125
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-022",
+     "page": 1,
+     "box": [
+      915,
+      1126,
+      1089,
+      1192
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-023",
+     "page": 1,
+     "box": [
+      915,
+      1200,
+      1089,
+      1210
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-024",
+     "page": 1,
+     "box": [
+      915,
+      1211,
+      1089,
+      1266
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-025",
+     "page": 1,
+     "box": [
+      915,
+      1276,
+      1089,
+      1323
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-026",
+     "page": 1,
+     "box": [
+      915,
+      1325,
+      1089,
+      1569
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-027",
+     "page": 1,
+     "box": [
+      915,
+      1580,
+      1089,
+      1626
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-028",
+     "page": 1,
+     "box": [
+      915,
+      1628,
+      1089,
+      1891
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-029",
+     "page": 1,
+     "box": [
+      915,
+      1892,
+      1089,
+      1902
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-030",
+     "page": 1,
+     "box": [
+      915,
+      1904,
+      1089,
+      2022
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-031",
+     "page": 1,
+     "box": [
+      1100,
+      240,
+      1268,
+      276
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-032",
+     "page": 1,
+     "box": [
+      1100,
+      277,
+      1268,
+      386
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-033",
+     "page": 1,
+     "box": [
+      1100,
+      395,
+      1268,
+      406
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-034",
+     "page": 1,
+     "box": [
+      1100,
+      406,
+      1268,
+      461
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-035",
+     "page": 1,
+     "box": [
+      1100,
+      472,
+      1268,
+      599
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-036",
+     "page": 1,
+     "box": [
+      1100,
+      613,
+      1268,
+      756
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-037",
+     "page": 1,
+     "box": [
+      1100,
+      762,
+      1268,
+      799
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-038",
+     "page": 1,
+     "box": [
+      1100,
+      801,
+      1268,
+      905
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-039",
+     "page": 1,
+     "box": [
+      1100,
+      908,
+      1268,
+      917
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-040",
+     "page": 1,
+     "box": [
+      1100,
+      918,
+      1268,
+      994
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-041",
+     "page": 1,
+     "box": [
+      1100,
+      1002,
+      1268,
+      1014
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-042",
+     "page": 1,
+     "box": [
+      1100,
+      1024,
+      1268,
+      1636
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-043",
+     "page": 1,
+     "box": [
+      1100,
+      1637,
+      1268,
+      1646
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-044",
+     "page": 1,
+     "box": [
+      1100,
+      1649,
+      1268,
+      1710
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-045",
+     "page": 1,
+     "box": [
+      1100,
+      1710,
+      1268,
+      1720
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-046",
+     "page": 1,
+     "box": [
+      1100,
+      1721,
+      1268,
+      1794
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-047",
+     "page": 1,
+     "box": [
+      1100,
+      1795,
+      1268,
+      1805
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-048",
+     "page": 1,
+     "box": [
+      1100,
+      1806,
+      1268,
+      1874
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-049",
+     "page": 1,
+     "box": [
+      1278,
+      236,
+      1452,
+      370
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-050",
+     "page": 1,
+     "box": [
+      1278,
+      384,
+      1452,
+      560
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-051",
+     "page": 1,
+     "box": [
+      1278,
+      567,
+      1452,
+      604
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-052",
+     "page": 1,
+     "box": [
+      1278,
+      606,
+      1452,
+      699
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-053",
+     "page": 1,
+     "box": [
+      1278,
+      700,
+      1452,
+      738
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-054",
+     "page": 1,
+     "box": [
+      1278,
+      739,
+      1452,
+      847
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-055",
+     "page": 1,
+     "box": [
+      1278,
+      855,
+      1452,
+      865
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-056",
+     "page": 1,
+     "box": [
+      1278,
+      866,
+      1452,
+      922
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-057",
+     "page": 1,
+     "box": [
+      1278,
+      928,
+      1452,
+      974
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-058",
+     "page": 1,
+     "box": [
+      1278,
+      974,
+      1452,
+      1218
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-059",
+     "page": 1,
+     "box": [
+      1278,
+      1219,
+      1452,
+      1282
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-060",
+     "page": 1,
+     "box": [
+      1278,
+      1284,
+      1452,
+      1496
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-061",
+     "page": 1,
+     "box": [
+      1278,
+      1497,
+      1452,
+      1507
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-062",
+     "page": 1,
+     "box": [
+      1278,
+      1508,
+      1452,
+      1604
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-063",
+     "page": 1,
+     "box": [
+      1278,
+      1603,
+      1452,
+      1614
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-064",
+     "page": 1,
+     "box": [
+      1278,
+      1614,
+      1452,
+      1698
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-065",
+     "page": 1,
+     "box": [
+      1278,
+      1698,
+      1452,
+      1708
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-066",
+     "page": 1,
+     "box": [
+      1278,
+      1709,
+      1452,
+      1777
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-067",
+     "page": 1,
+     "box": [
+      1278,
+      1778,
+      1452,
+      1788
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-068",
+     "page": 1,
+     "box": [
+      1278,
+      1792,
+      1452,
+      1860
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-069",
+     "page": 1,
+     "box": [
+      570,
+      1071,
+      726,
+      1231
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-070",
+     "page": 1,
+     "box": [
+      570,
+      1242,
+      726,
+      1976
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-071",
+     "page": 1,
+     "box": [
+      570,
+      1977,
+      726,
+      1988
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-072",
+     "page": 1,
+     "box": [
+      570,
+      1986,
+      726,
+      2020
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-073",
+     "page": 1,
+     "box": [
+      738,
+      1064,
+      903,
+      1111
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-074",
+     "page": 1,
+     "box": [
+      738,
+      1114,
+      903,
+      1561
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-075",
+     "page": 1,
+     "box": [
+      738,
+      1564,
+      903,
+      1574
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-076",
+     "page": 1,
+     "box": [
+      738,
+      1578,
+      903,
+      1648
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-077",
+     "page": 1,
+     "box": [
+      738,
+      1649,
+      903,
+      1660
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-078",
+     "page": 1,
+     "box": [
+      738,
+      1662,
+      903,
+      1790
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-079",
+     "page": 1,
+     "box": [
+      738,
+      1801,
+      903,
+      1812
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-080",
+     "page": 1,
+     "box": [
+      738,
+      1815,
+      903,
+      1918
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-pt1895-081",
+     "page": 1,
+     "box": [
+      738,
+      1928,
+      903,
+      1939
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-pt1895-082",
+     "page": 1,
+     "box": [
+      738,
+      1939,
+      903,
+      2021
+     ],
+     "label": "body"
+    }
+   ]
+  },
+  {
+   "filename": "oakland-tribune-1898-11-25_1898-11-25.pdf",
+   "sha256": "41ca4bd555b2c80d45c986b23fa1003843a551fa79c2bcfba6a2592df34b60de",
+   "pages": 6,
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "date": "2026-12-17",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "items": [
+    {
+     "id": "NEWS-04-ot1898-001",
+     "page": 1,
+     "box": [
+      27,
+      32,
+      214,
+      93
+     ],
+     "label": "callout",
+     "note": "Weather Forecast box"
+    },
+    {
+     "id": "NEWS-04-ot1898-002",
+     "page": 1,
+     "box": [
+      259,
+      26,
+      823,
+      90
+     ],
+     "label": "masthead"
+    },
+    {
+     "id": "NEWS-04-ot1898-003",
+     "page": 1,
+     "box": [
+      882,
+      34,
+      1068,
+      93
+     ],
+     "label": "ad",
+     "note": "35c a month subscription box"
+    },
+    {
+     "id": "NEWS-04-ot1898-004",
+     "page": 1,
+     "box": [
+      27,
+      108,
+      118,
+      124
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898-005",
+     "page": 1,
+     "box": [
+      282,
+      108,
+      827,
+      124
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898-006",
+     "page": 1,
+     "box": [
+      1000,
+      108,
+      1060,
+      124
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898-007",
+     "page": 1,
+     "box": [
+      22,
+      138,
+      314,
+      406
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-008",
+     "page": 1,
+     "box": [
+      22,
+      428,
+      314,
+      882
+     ],
+     "label": "body",
+     "note": "wide body incl. inline small-caps subheads"
+    },
+    {
+     "id": "NEWS-04-ot1898-009",
+     "page": 1,
+     "box": [
+      22,
+      889,
+      160,
+      1092
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-010",
+     "page": 1,
+     "box": [
+      22,
+      1116,
+      160,
+      1424
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-011",
+     "page": 1,
+     "box": [
+      168,
+      889,
+      314,
+      1090
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-012",
+     "page": 1,
+     "box": [
+      168,
+      1114,
+      314,
+      1212
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-013",
+     "page": 1,
+     "box": [
+      168,
+      1216,
+      314,
+      1275
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-014",
+     "page": 1,
+     "box": [
+      168,
+      1288,
+      314,
+      1421
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-015",
+     "page": 1,
+     "box": [
+      326,
+      135,
+      466,
+      383
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-016",
+     "page": 1,
+     "box": [
+      326,
+      408,
+      466,
+      598
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-017",
+     "page": 1,
+     "box": [
+      326,
+      604,
+      466,
+      664
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-018",
+     "page": 1,
+     "box": [
+      326,
+      677,
+      466,
+      845
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-019",
+     "page": 1,
+     "box": [
+      326,
+      850,
+      466,
+      952
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-020",
+     "page": 1,
+     "box": [
+      326,
+      965,
+      466,
+      1213
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-021",
+     "page": 1,
+     "box": [
+      326,
+      1218,
+      466,
+      1273
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-022",
+     "page": 1,
+     "box": [
+      326,
+      1288,
+      466,
+      1424
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-023",
+     "page": 1,
+     "box": [
+      477,
+      132,
+      616,
+      388
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-024",
+     "page": 1,
+     "box": [
+      477,
+      406,
+      616,
+      480
+     ],
+     "label": "headline",
+     "note": "He would be a good senator subhead"
+    },
+    {
+     "id": "NEWS-04-ot1898-025",
+     "page": 1,
+     "box": [
+      477,
+      500,
+      616,
+      1306
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-026",
+     "page": 1,
+     "box": [
+      477,
+      1312,
+      616,
+      1327
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-027",
+     "page": 1,
+     "box": [
+      477,
+      1330,
+      616,
+      1424
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-028",
+     "page": 1,
+     "box": [
+      627,
+      136,
+      765,
+      386
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-029",
+     "page": 1,
+     "box": [
+      627,
+      410,
+      765,
+      826
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-030",
+     "page": 1,
+     "box": [
+      627,
+      834,
+      765,
+      880
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-031",
+     "page": 1,
+     "box": [
+      627,
+      894,
+      765,
+      1044
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-032",
+     "page": 1,
+     "box": [
+      627,
+      1050,
+      920,
+      1208
+     ],
+     "label": "headline",
+     "note": "Brandes headline spans col 4 + left half of col 5"
+    },
+    {
+     "id": "NEWS-04-ot1898-033",
+     "page": 1,
+     "box": [
+      627,
+      1228,
+      765,
+      1422
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-034",
+     "page": 1,
+     "box": [
+      777,
+      138,
+      1066,
+      408
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-035",
+     "page": 1,
+     "box": [
+      777,
+      428,
+      1066,
+      696
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-036",
+     "page": 1,
+     "box": [
+      777,
+      703,
+      920,
+      955
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-037",
+     "page": 1,
+     "box": [
+      777,
+      976,
+      920,
+      1043
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-038",
+     "page": 1,
+     "box": [
+      777,
+      1226,
+      920,
+      1420
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-039",
+     "page": 1,
+     "box": [
+      930,
+      704,
+      1066,
+      912
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-040",
+     "page": 1,
+     "box": [
+      930,
+      920,
+      1066,
+      931
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898-041",
+     "page": 1,
+     "box": [
+      930,
+      932,
+      1066,
+      1022
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898-042",
+     "page": 1,
+     "box": [
+      930,
+      1028,
+      1066,
+      1060
+     ],
+     "label": "ad",
+     "note": "Dr. C. H. Walker dentist card"
+    },
+    {
+     "id": "NEWS-04-ot1898-043",
+     "page": 1,
+     "box": [
+      930,
+      1066,
+      1066,
+      1230
+     ],
+     "label": "ad",
+     "note": "Chas. H. Wood optician ad"
+    },
+    {
+     "id": "NEWS-04-ot1898-044",
+     "page": 1,
+     "box": [
+      930,
+      1240,
+      1066,
+      1423
+     ],
+     "label": "ad",
+     "note": "Business Corner on Grove St. ad"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-001",
+     "page": 4,
+     "box": [
+      73,
+      27,
+      205,
+      44
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-002",
+     "page": 4,
+     "box": [
+      416,
+      27,
+      614,
+      44
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-003",
+     "page": 4,
+     "box": [
+      829,
+      27,
+      1000,
+      44
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-004",
+     "page": 4,
+     "box": [
+      1043,
+      27,
+      1056,
+      44
+     ],
+     "label": "pageNumber"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-005",
+     "page": 4,
+     "box": [
+      22,
+      54,
+      314,
+      299
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-006",
+     "page": 4,
+     "box": [
+      22,
+      324,
+      158,
+      600
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-007",
+     "page": 4,
+     "box": [
+      168,
+      324,
+      314,
+      600
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-008",
+     "page": 4,
+     "box": [
+      20,
+      606,
+      316,
+      1200
+     ],
+     "label": "ad",
+     "note": "Postum coffee ad: cartoon A Galloping Angel + advertorial text"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-009",
+     "page": 4,
+     "box": [
+      322,
+      54,
+      462,
+      382
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-010",
+     "page": 4,
+     "box": [
+      472,
+      54,
+      614,
+      382
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-011",
+     "page": 4,
+     "box": [
+      322,
+      388,
+      614,
+      449
+     ],
+     "label": "headline",
+     "note": "Points on Scientific Cooking + byline"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-012",
+     "page": 4,
+     "box": [
+      322,
+      454,
+      462,
+      651
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-013",
+     "page": 4,
+     "box": [
+      472,
+      454,
+      614,
+      651
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-014",
+     "page": 4,
+     "box": [
+      322,
+      657,
+      462,
+      906
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-015",
+     "page": 4,
+     "box": [
+      322,
+      930,
+      462,
+      1215
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-016",
+     "page": 4,
+     "box": [
+      472,
+      658,
+      614,
+      1215
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-017",
+     "page": 4,
+     "box": [
+      625,
+      52,
+      1060,
+      1200
+     ],
+     "label": "ad",
+     "note": "Abrahamson Bros. New Store full-width sale ad incl. price lists"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-018",
+     "page": 4,
+     "box": [
+      20,
+      1208,
+      750,
+      1405
+     ],
+     "label": "ad",
+     "note": "Ackerman Thanksgiving Table / Fire Sale Prices ad"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-019",
+     "page": 4,
+     "box": [
+      748,
+      1220,
+      940,
+      1258
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-020",
+     "page": 4,
+     "box": [
+      748,
+      1262,
+      940,
+      1288
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-021",
+     "page": 4,
+     "box": [
+      748,
+      1291,
+      940,
+      1422
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-022",
+     "page": 4,
+     "box": [
+      946,
+      1220,
+      1057,
+      1240
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-023",
+     "page": 4,
+     "box": [
+      946,
+      1243,
+      1057,
+      1252
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-024",
+     "page": 4,
+     "box": [
+      946,
+      1254,
+      1057,
+      1294
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-025",
+     "page": 4,
+     "box": [
+      946,
+      1303,
+      1057,
+      1342
+     ],
+     "label": "ad",
+     "note": "Girard tamales ad"
+    },
+    {
+     "id": "NEWS-04-ot1898p4-026",
+     "page": 4,
+     "box": [
+      946,
+      1345,
+      1057,
+      1428
+     ],
+     "label": "ad",
+     "note": "Pioneer French Bakery ad"
+    }
+   ]
+  },
+  {
+   "filename": "oakland-tribune-1900-11-30_1900-11-30.pdf",
+   "sha256": "fa0d9d3257e96547f2faa4f63ae720c7ed1af6f71f81f39127553cefe64dde54",
+   "pages": 7,
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "date": "2026-12-17",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "items": [
+    {
+     "id": "NEWS-04-ot1900p2-001",
+     "page": 2,
+     "box": [
+      73,
+      48,
+      206,
+      62
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-002",
+     "page": 2,
+     "box": [
+      414,
+      48,
+      596,
+      62
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-003",
+     "page": 2,
+     "box": [
+      822,
+      48,
+      950,
+      62
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-004",
+     "page": 2,
+     "box": [
+      1000,
+      48,
+      1013,
+      62
+     ],
+     "label": "pageNumber"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-005",
+     "page": 2,
+     "box": [
+      23,
+      77,
+      445,
+      582
+     ],
+     "label": "ad",
+     "note": "Wintry Blasts / J. T. Moran clothier ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-006",
+     "page": 2,
+     "box": [
+      23,
+      617,
+      165,
+      772
+     ],
+     "label": "headline",
+     "note": "Fraternal Greetings headline + deck"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-007",
+     "page": 2,
+     "box": [
+      23,
+      798,
+      163,
+      1342
+     ],
+     "label": "body",
+     "note": "lodge news incl. inline subheads"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-008",
+     "page": 2,
+     "box": [
+      167,
+      610,
+      307,
+      1342
+     ],
+     "label": "body",
+     "note": "lodge news, continues"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-009",
+     "page": 2,
+     "box": [
+      312,
+      610,
+      448,
+      928
+     ],
+     "label": "body",
+     "note": "lodge news incl. Harbor Lodge subhead"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-010",
+     "page": 2,
+     "box": [
+      312,
+      933,
+      448,
+      950
+     ],
+     "label": "headline",
+     "note": "Hotel Arrivals"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-011",
+     "page": 2,
+     "box": [
+      312,
+      955,
+      448,
+      1475
+     ],
+     "label": "body",
+     "note": "hotel arrivals list"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-012",
+     "page": 2,
+     "box": [
+      23,
+      1345,
+      342,
+      1485
+     ],
+     "label": "ad",
+     "note": "Borden Eagle Brand condensed milk ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-013",
+     "page": 2,
+     "box": [
+      453,
+      72,
+      592,
+      222
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-014",
+     "page": 2,
+     "box": [
+      453,
+      226,
+      592,
+      452
+     ],
+     "label": "body",
+     "note": "Livermore item incl. Military Ball / Close Score subheads"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-015",
+     "page": 2,
+     "box": [
+      453,
+      456,
+      592,
+      470
+     ],
+     "label": "headline",
+     "note": "Lorin"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-016",
+     "page": 2,
+     "box": [
+      453,
+      474,
+      592,
+      586
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-017",
+     "page": 2,
+     "box": [
+      453,
+      590,
+      592,
+      604
+     ],
+     "label": "headline",
+     "note": "Haywards"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-018",
+     "page": 2,
+     "box": [
+      453,
+      608,
+      592,
+      790
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-019",
+     "page": 2,
+     "box": [
+      453,
+      795,
+      592,
+      808
+     ],
+     "label": "headline",
+     "note": "San Leandro"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-020",
+     "page": 2,
+     "box": [
+      453,
+      816,
+      592,
+      958
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-021",
+     "page": 2,
+     "box": [
+      453,
+      962,
+      592,
+      975
+     ],
+     "label": "headline",
+     "note": "Elmhurst"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-022",
+     "page": 2,
+     "box": [
+      453,
+      980,
+      592,
+      1096
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-023",
+     "page": 2,
+     "box": [
+      453,
+      1114,
+      592,
+      1128
+     ],
+     "label": "headline",
+     "note": "Golden Gate"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-024",
+     "page": 2,
+     "box": [
+      453,
+      1140,
+      592,
+      1203
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-025",
+     "page": 2,
+     "box": [
+      453,
+      1224,
+      592,
+      1238
+     ],
+     "label": "headline",
+     "note": "Fruitvale"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-026",
+     "page": 2,
+     "box": [
+      453,
+      1245,
+      592,
+      1318
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-027",
+     "page": 2,
+     "box": [
+      453,
+      1322,
+      592,
+      1470
+     ],
+     "label": "ad",
+     "note": "Hostetter stomach bitters ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-028",
+     "page": 2,
+     "box": [
+      595,
+      77,
+      1055,
+      306
+     ],
+     "label": "ad",
+     "note": "Rupture Cured / Dr. Miller ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-029",
+     "page": 2,
+     "box": [
+      741,
+      314,
+      1055,
+      514
+     ],
+     "label": "ad",
+     "note": "Comfort Money / Schneider shoes ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-030",
+     "page": 2,
+     "box": [
+      741,
+      520,
+      1055,
+      600
+     ],
+     "label": "ad",
+     "note": "E. C. Thurber painters ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-031",
+     "page": 2,
+     "box": [
+      741,
+      604,
+      1055,
+      676
+     ],
+     "label": "ad",
+     "note": "Scott express co ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-032",
+     "page": 2,
+     "box": [
+      741,
+      680,
+      1055,
+      748
+     ],
+     "label": "ad",
+     "note": "Brown & McKinnon tailors ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-033",
+     "page": 2,
+     "box": [
+      597,
+      318,
+      735,
+      380
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-034",
+     "page": 2,
+     "box": [
+      597,
+      380,
+      735,
+      426
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-035",
+     "page": 2,
+     "box": [
+      597,
+      427,
+      735,
+      480
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-036",
+     "page": 2,
+     "box": [
+      597,
+      480,
+      735,
+      490
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-037",
+     "page": 2,
+     "box": [
+      597,
+      491,
+      735,
+      520
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-038",
+     "page": 2,
+     "box": [
+      597,
+      532,
+      735,
+      542
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-039",
+     "page": 2,
+     "box": [
+      597,
+      543,
+      735,
+      560
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-040",
+     "page": 2,
+     "box": [
+      597,
+      566,
+      735,
+      610
+     ],
+     "label": "ad",
+     "note": "Winslow soothing syrup"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-041",
+     "page": 2,
+     "box": [
+      597,
+      612,
+      735,
+      657
+     ],
+     "label": "ad",
+     "note": "Fontaine liquor store"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-042",
+     "page": 2,
+     "box": [
+      597,
+      658,
+      735,
+      684
+     ],
+     "label": "ad",
+     "note": "Extension tables ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-043",
+     "page": 2,
+     "box": [
+      597,
+      685,
+      735,
+      712
+     ],
+     "label": "ad",
+     "note": "Cutters Place ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-044",
+     "page": 2,
+     "box": [
+      597,
+      713,
+      735,
+      740
+     ],
+     "label": "ad",
+     "note": "Carter liver pills ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-045",
+     "page": 2,
+     "box": [
+      597,
+      741,
+      735,
+      800
+     ],
+     "label": "ad",
+     "note": "Carpets / Holiday liquors ads"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-046",
+     "page": 2,
+     "box": [
+      597,
+      812,
+      735,
+      1315
+     ],
+     "label": "ad",
+     "note": "M. Friedman Credit House furniture ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-047",
+     "page": 2,
+     "box": [
+      597,
+      1330,
+      735,
+      1428
+     ],
+     "label": "ad",
+     "note": "H. S. Bridge tailors ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-048",
+     "page": 2,
+     "box": [
+      738,
+      750,
+      1058,
+      842
+     ],
+     "label": "ad",
+     "note": "Vim Vigor men ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-049",
+     "page": 2,
+     "box": [
+      738,
+      843,
+      1058,
+      906
+     ],
+     "label": "ad",
+     "note": "Oakland Paving Co ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-050",
+     "page": 2,
+     "box": [
+      738,
+      903,
+      890,
+      1008
+     ],
+     "label": "ad",
+     "note": "Lincoln Oil Company ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-051",
+     "page": 2,
+     "box": [
+      893,
+      903,
+      1060,
+      1070
+     ],
+     "label": "ad",
+     "note": "Dr. T. D. Hall ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-052",
+     "page": 2,
+     "box": [
+      738,
+      1012,
+      890,
+      1140
+     ],
+     "label": "ad",
+     "note": "Weddings and Social Events ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-053",
+     "page": 2,
+     "box": [
+      893,
+      1072,
+      1060,
+      1186
+     ],
+     "label": "ad",
+     "note": "Thanksgiving Mince Pie ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-054",
+     "page": 2,
+     "box": [
+      738,
+      1148,
+      890,
+      1288
+     ],
+     "label": "ad",
+     "note": "Beems City Market turkey ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-055",
+     "page": 2,
+     "box": [
+      893,
+      1190,
+      1060,
+      1396
+     ],
+     "label": "ad",
+     "note": "M. Bock clothier ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-056",
+     "page": 2,
+     "box": [
+      738,
+      1292,
+      890,
+      1374
+     ],
+     "label": "ad",
+     "note": "Geo. Fake watchmaker ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-057",
+     "page": 2,
+     "box": [
+      738,
+      1377,
+      890,
+      1478
+     ],
+     "label": "ad",
+     "note": "E. J. Evans furrier ad"
+    },
+    {
+     "id": "NEWS-04-ot1900p2-058",
+     "page": 2,
+     "box": [
+      893,
+      1398,
+      1060,
+      1480
+     ],
+     "label": "ad",
+     "note": "Pioneer French Bakery ad"
+    }
+   ]
+  },
+  {
+   "filename": "hawaiian-gazette-1896-04-14_1896-04-14.pdf",
+   "sha256": "700e7aff68b2d7fb031440c3bcb0aac311feb7960637ad28a67ad4ed120a0715",
+   "pages": 8,
+   "made_by": "gt-news04 (Claude Sonnet 5.5 ground-truth agent, vision reading)",
+   "date": "2026-12-17",
+   "method": "Read by an agent that did not build NEWS-04 (gt-news04). Page rendered at 72 DPI (1 px = 1 PDF point, origin top-left) with a labelled point grid; blocks identified label by label by reading zoomed crops. Vertical edges of text blocks were then snapped to ink: a horizontal ink-projection of each column strip (bands separated by white gaps) gave exact top/bottom of headlines and bodies, the agent assigned the labels and merged/split the bands. Ads, tables, figures and boxed items were drawn by hand against the grid and checked by overlay (about 5-10 pt). No text layer, OCR or PDFManager output used. See docs/rubric/NOTES-GT-news04.md.",
+   "items": [
+    {
+     "id": "NEWS-04-hg1896-001",
+     "page": 1,
+     "box": [
+      112,
+      1,
+      930,
+      100
+     ],
+     "label": "masthead"
+    },
+    {
+     "id": "NEWS-04-hg1896-002",
+     "page": 1,
+     "box": [
+      26,
+      120,
+      98,
+      133
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-hg1896-003",
+     "page": 1,
+     "box": [
+      335,
+      120,
+      709,
+      133
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-hg1896-004",
+     "page": 1,
+     "box": [
+      957,
+      120,
+      1017,
+      133
+     ],
+     "label": "header"
+    },
+    {
+     "id": "NEWS-04-hg1896-005",
+     "page": 1,
+     "box": [
+      19,
+      142,
+      178,
+      320
+     ],
+     "label": "other",
+     "note": "Gazette publication info box (editor, rates, manager)"
+    },
+    {
+     "id": "NEWS-04-hg1896-006",
+     "page": 1,
+     "box": [
+      19,
+      322,
+      178,
+      346
+     ],
+     "label": "header",
+     "note": "BUSINESS CARDS rubric"
+    },
+    {
+     "id": "NEWS-04-hg1896-007",
+     "page": 1,
+     "box": [
+      19,
+      350,
+      178,
+      401
+     ],
+     "label": "ad",
+     "note": "Grinbaum & Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-008",
+     "page": 1,
+     "box": [
+      19,
+      403,
+      178,
+      430
+     ],
+     "label": "ad",
+     "note": "Hawaiian Wine Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-009",
+     "page": 1,
+     "box": [
+      19,
+      439,
+      178,
+      486
+     ],
+     "label": "ad",
+     "note": "W. A. Kinney card"
+    },
+    {
+     "id": "NEWS-04-hg1896-010",
+     "page": 1,
+     "box": [
+      19,
+      490,
+      178,
+      524
+     ],
+     "label": "ad",
+     "note": "Lyle A. Dickey card"
+    },
+    {
+     "id": "NEWS-04-hg1896-011",
+     "page": 1,
+     "box": [
+      19,
+      530,
+      178,
+      566
+     ],
+     "label": "ad",
+     "note": "Gilbert F. Little card"
+    },
+    {
+     "id": "NEWS-04-hg1896-012",
+     "page": 1,
+     "box": [
+      19,
+      570,
+      178,
+      609
+     ],
+     "label": "ad",
+     "note": "William C. Parke card"
+    },
+    {
+     "id": "NEWS-04-hg1896-013",
+     "page": 1,
+     "box": [
+      19,
+      613,
+      178,
+      650
+     ],
+     "label": "ad",
+     "note": "W. R. Castle card"
+    },
+    {
+     "id": "NEWS-04-hg1896-014",
+     "page": 1,
+     "box": [
+      19,
+      653,
+      178,
+      691
+     ],
+     "label": "ad",
+     "note": "J. M. Whitney card"
+    },
+    {
+     "id": "NEWS-04-hg1896-015",
+     "page": 1,
+     "box": [
+      19,
+      695,
+      178,
+      732
+     ],
+     "label": "ad",
+     "note": "W. F. Allen card"
+    },
+    {
+     "id": "NEWS-04-hg1896-016",
+     "page": 1,
+     "box": [
+      19,
+      737,
+      178,
+      767
+     ],
+     "label": "ad",
+     "note": "H. E. McIntyre card"
+    },
+    {
+     "id": "NEWS-04-hg1896-017",
+     "page": 1,
+     "box": [
+      19,
+      772,
+      178,
+      815
+     ],
+     "label": "ad",
+     "note": "Western & Hawaiian Investment Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-018",
+     "page": 1,
+     "box": [
+      19,
+      819,
+      178,
+      851
+     ],
+     "label": "ad",
+     "note": "Wilder & Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-019",
+     "page": 1,
+     "box": [
+      19,
+      855,
+      178,
+      886
+     ],
+     "label": "ad",
+     "note": "H. W. Schmidt & Sons card"
+    },
+    {
+     "id": "NEWS-04-hg1896-020",
+     "page": 1,
+     "box": [
+      19,
+      891,
+      178,
+      917
+     ],
+     "label": "ad",
+     "note": "John T. Waterhouse card"
+    },
+    {
+     "id": "NEWS-04-hg1896-021",
+     "page": 1,
+     "box": [
+      19,
+      918,
+      178,
+      960
+     ],
+     "label": "ad",
+     "note": "Lewers & Cooke card"
+    },
+    {
+     "id": "NEWS-04-hg1896-022",
+     "page": 1,
+     "box": [
+      19,
+      961,
+      178,
+      992
+     ],
+     "label": "ad",
+     "note": "Honolulu Iron Works card"
+    },
+    {
+     "id": "NEWS-04-hg1896-023",
+     "page": 1,
+     "box": [
+      19,
+      995,
+      178,
+      1051
+     ],
+     "label": "ad",
+     "note": "Ed. Hoffschlaeger & Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-024",
+     "page": 1,
+     "box": [
+      19,
+      1061,
+      178,
+      1099
+     ],
+     "label": "ad",
+     "note": "Hyman Bros card"
+    },
+    {
+     "id": "NEWS-04-hg1896-025",
+     "page": 1,
+     "box": [
+      19,
+      1109,
+      178,
+      1147
+     ],
+     "label": "ad",
+     "note": "Hyman Bros card 2"
+    },
+    {
+     "id": "NEWS-04-hg1896-026",
+     "page": 1,
+     "box": [
+      19,
+      1156,
+      178,
+      1188
+     ],
+     "label": "ad",
+     "note": "F. A. Schaefer card"
+    },
+    {
+     "id": "NEWS-04-hg1896-027",
+     "page": 1,
+     "box": [
+      19,
+      1197,
+      178,
+      1225
+     ],
+     "label": "ad",
+     "note": "H. Hackfeld & Co card"
+    },
+    {
+     "id": "NEWS-04-hg1896-028",
+     "page": 1,
+     "box": [
+      19,
+      1231,
+      178,
+      1302
+     ],
+     "label": "ad",
+     "note": "E. O. Hall & Son card"
+    },
+    {
+     "id": "NEWS-04-hg1896-029",
+     "page": 1,
+     "box": [
+      19,
+      1307,
+      178,
+      1337
+     ],
+     "label": "body",
+     "note": "local item"
+    },
+    {
+     "id": "NEWS-04-hg1896-030",
+     "page": 1,
+     "box": [
+      19,
+      1343,
+      178,
+      1408
+     ],
+     "label": "body",
+     "note": "local item"
+    },
+    {
+     "id": "NEWS-04-hg1896-031",
+     "page": 1,
+     "box": [
+      19,
+      1414,
+      178,
+      1512
+     ],
+     "label": "body",
+     "note": "local item"
+    },
+    {
+     "id": "NEWS-04-hg1896-032",
+     "page": 1,
+     "box": [
+      187,
+      132,
+      348,
+      302
+     ],
+     "label": "ad",
+     "note": "Tourists Guide to Hawaii ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-033",
+     "page": 1,
+     "box": [
+      187,
+      310,
+      348,
+      389
+     ],
+     "label": "ad",
+     "note": "C. Hustace grocer ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-034",
+     "page": 1,
+     "box": [
+      187,
+      393,
+      348,
+      479
+     ],
+     "label": "ad",
+     "note": "Allen & Robinson ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-035",
+     "page": 1,
+     "box": [
+      187,
+      484,
+      348,
+      562
+     ],
+     "label": "ad",
+     "note": "Consolidated Soda Water Works / Hollister ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-036",
+     "page": 1,
+     "box": [
+      187,
+      567,
+      348,
+      608
+     ],
+     "label": "ad",
+     "note": "A. J. Derby dentist card"
+    },
+    {
+     "id": "NEWS-04-hg1896-037",
+     "page": 1,
+     "box": [
+      187,
+      610,
+      348,
+      909
+     ],
+     "label": "ad",
+     "note": "Alexander Chisholm saddlery ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-038",
+     "page": 1,
+     "box": [
+      187,
+      915,
+      348,
+      1145
+     ],
+     "label": "ad",
+     "note": "Kroeger Piano testimonial ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-039",
+     "page": 1,
+     "box": [
+      187,
+      1153,
+      348,
+      1514
+     ],
+     "label": "ad",
+     "note": "Clarkes Blood Mixture ad"
+    },
+    {
+     "id": "NEWS-04-hg1896-040",
+     "page": 1,
+     "box": [
+      357,
+      132,
+      518,
+      348
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-041",
+     "page": 1,
+     "box": [
+      357,
+      372,
+      518,
+      672
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-042",
+     "page": 1,
+     "box": [
+      357,
+      684,
+      518,
+      723
+     ],
+     "label": "headline",
+     "note": "To Locate Honolulu + deck"
+    },
+    {
+     "id": "NEWS-04-hg1896-043",
+     "page": 1,
+     "box": [
+      357,
+      726,
+      518,
+      1152
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-044",
+     "page": 1,
+     "box": [
+      357,
+      1158,
+      518,
+      1175
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-045",
+     "page": 1,
+     "box": [
+      357,
+      1182,
+      518,
+      1377
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-046",
+     "page": 1,
+     "box": [
+      357,
+      1383,
+      518,
+      1421
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-047",
+     "page": 1,
+     "box": [
+      357,
+      1425,
+      518,
+      1511
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-048",
+     "page": 1,
+     "box": [
+      527,
+      130,
+      688,
+      346
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-049",
+     "page": 1,
+     "box": [
+      527,
+      372,
+      688,
+      504
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-050",
+     "page": 1,
+     "box": [
+      527,
+      519,
+      688,
+      748
+     ],
+     "label": "figure",
+     "note": "portrait of U.S. Minister Willis"
+    },
+    {
+     "id": "NEWS-04-hg1896-051",
+     "page": 1,
+     "box": [
+      527,
+      750,
+      688,
+      769
+     ],
+     "label": "caption"
+    },
+    {
+     "id": "NEWS-04-hg1896-052",
+     "page": 1,
+     "box": [
+      527,
+      783,
+      688,
+      1241
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-053",
+     "page": 1,
+     "box": [
+      527,
+      1254,
+      688,
+      1264
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-054",
+     "page": 1,
+     "box": [
+      527,
+      1266,
+      688,
+      1339
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-055",
+     "page": 1,
+     "box": [
+      527,
+      1343,
+      688,
+      1382
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-056",
+     "page": 1,
+     "box": [
+      527,
+      1385,
+      688,
+      1513
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-057",
+     "page": 1,
+     "box": [
+      697,
+      130,
+      858,
+      338
+     ],
+     "label": "headline"
+    },
+    {
+     "id": "NEWS-04-hg1896-058",
+     "page": 1,
+     "box": [
+      697,
+      361,
+      858,
+      372
+     ],
+     "label": "headline",
+     "note": "Forty-first Day"
+    },
+    {
+     "id": "NEWS-04-hg1896-059",
+     "page": 1,
+     "box": [
+      697,
+      374,
+      858,
+      1092
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-060",
+     "page": 1,
+     "box": [
+      697,
+      1098,
+      858,
+      1108
+     ],
+     "label": "headline",
+     "note": "Afternoon Session"
+    },
+    {
+     "id": "NEWS-04-hg1896-061",
+     "page": 1,
+     "box": [
+      697,
+      1111,
+      858,
+      1514
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-062",
+     "page": 1,
+     "box": [
+      867,
+      135,
+      1030,
+      173
+     ],
+     "label": "body"
+    },
+    {
+     "id": "NEWS-04-hg1896-063",
+     "page": 1,
+     "box": [
+      867,
+      185,
+      1030,
+      193
+     ],
+     "label": "headline",
+     "note": "House of Representatives"
+    },
+    {
+     "id": "NEWS-04-hg1896-064",
+     "page": 1,
+     "box": [
+      867,
+      197,
+      1030,
+      1522
+     ],
+     "label": "body"
+    }
+   ]
   }
  ]
 }
