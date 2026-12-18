@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Archive, ArrowLeft, Highlighter, Search, BookMarked, Braces, Database, Eraser, FileLock2, FileText, FileType2, Layers, LayoutPanelTop, ListTree, Lock, ScanText, Scissors, ShieldOff, Table2, TextCursorInput, Volume2, Wrench, X,
+  Archive, ArrowLeft, Highlighter, Search, BookMarked, Braces, Database, Eraser, FileLock2, FileText, FileType2, Layers, LayoutPanelTop, ListTree, Lock, ScanText, Scissors, ShieldOff, Table2, TextCursorInput, Volume2, Workflow, Wrench, X,
 } from 'lucide-react';
 import { ToolView } from './ToolView';
 import { TOOLS } from './runners/tools';
@@ -9,7 +9,7 @@ const ICONS: Record<string, typeof FileText> = {
   searchable: ScanText, text: FileText, tables: Table2, bookmarks: BookMarked, split: Scissors, word: FileType2,
   fillable: TextCursorInput, redact: ShieldOff, batch: Layers,
   clean: Eraser, analyze: Search, annotate: Highlighter, recover: Wrench, ocr: ScanText, tts: Volume2, layout: LayoutPanelTop, 'index-viewer': ListTree, flatten: Lock,
-  'form-schema': FileLock2, metadata: Braces, catalog: Database, listing: Database, index: ListTree, parquet: Database, archive: Archive,
+  'form-schema': FileLock2, metadata: Braces, catalog: Database, listing: Database, index: ListTree, parquet: Database, archive: Archive, pipeline: Workflow,
 };
 
 /** Full-screen Tools hub: a card for each tool; opening one shows its panel. Everything runs on this device. */

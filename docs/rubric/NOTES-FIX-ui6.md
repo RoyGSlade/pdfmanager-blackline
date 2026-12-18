@@ -33,3 +33,37 @@ Map: docs/rubric/APP-AUDIT.md. Labels below: measured = I ran it.
 1. Why was this round needed? Scoring ran the CLI, but the product is the app; the app lacked 21 of the commands outright and ran a different engine path in 6 of the 9 it had, and a round-5 change stopped it from loading in a browser at all. Nobody had run the app end to end since that change, because the checks that gate a merge (typecheck, unit tests) never load the browser bundle.
 2. Why could it not have been right the first time? The tools hub was written in round 3 as nine tools before most engine commands existed; later rounds added commands and options to the CLI only, and the harness (which drives the CLI) gave no signal that the app was falling behind. A node-only engine file reading `process.env` is invisible to node tests.
 3. What makes the next attempt a large step better? (a) Every new CLI command or scored option must add its app tool in the same pull request, checked against APP-AUDIT.md. (b) The e2e spec that loads the hub should be part of the merge gate (it would have caught the crash in minutes). (c) Move the CLI's per-command build code into the engine so the CLI and the app cannot drift (listed above). (d) Have the harness read `ui_offered` from the real tool list instead of a hand-written claim.
+
+---
+
+# Part 2 (after the merge into claude/project-thread-9qje7m at 20c73c6)
+
+Reviewer rulings: (1) fix the load crash properly, (2) one code path for the data builders, (3) Pipeline in the app. Merged the integration branch into wp/r6-ui first (fast-forward).
+
+## 1. The engine reads no Node globals
+- `process.env` reads removed from `src/engine/outline/headings.ts` and `body.ts`. The body-model switches are now options: `HeadingOptions.bodyModel` (default off), `bodySkip` (rule names), `bodyDebug`. `BODY_MODEL_DEFAULT` is gone. The CLI reads `PDFMANAGER_BODY_MODEL / _SKIP / _DEBUG` in `cli/lib/headingEnv.ts` and passes them in from bookmarks, split, index-viewer and the docx flow builder; with none set nothing is passed, so behaviour is unchanged. The app passes nothing.
+- `typeof process` in `tables/pageWords.ts` (`loadOps`) removed too: the Node platform now calls `registerPdfOps(OPS)` when it loads pdf.js; the browser path imports `pdfjs-dist`. Node-only code stays in `platform/node.ts` (never imported by the app).
+- vite `define` workaround removed.
+- Enforcement, two ways (there is no ESLint in the repo, so no lint rule):
+  a. `tests/e2e/engine-imports.spec.ts` imports every module under `src/engine` (except tests, `testFixtures.ts`, `platform/node.ts`) in a real page through Vite and fails if any import throws or the page reports an error. Measured: passes on the new code; with `export const X = process.env.PDFMANAGER_BODY_MODEL === '1'` appended to headings.ts it fails with "outline/bookmarks.ts, headings.ts, toc.ts, split/sections.ts, viewer/model.ts: process is not defined"; reverted, passes again.
+  b. `src/engine/__tests__/noNodeGlobals.test.ts` (vitest, 145 cases): no engine file outside two allowed ones may name `process.*`, `typeof process`, `Buffer`, `require(`, `__dirname`/`__filename` or a `node:` import.
+- Note for the next reader: my first run of the e2e used port 3101, where another agent's dev server (a different worktree) was already running; the check above is on my own port 3187.
+
+## 2. One code path for the data builders
+- New `src/engine/data/builders.ts`: `buildFormSchemaRecord`, `buildMetadataRecord`, `buildCatalogRecord`, `buildListingRecord`, `buildIndexRecord`, `buildTablesRecord`, `buildParquetRecord`. The CLI commands form-schema, metadata, catalog, listing, index, tables and parquet and the app's tools all call them. The copies in `more.ts` and `tools.ts` are gone.
+- Measured: CLI output compared before and after on 12 command runs (catalog, listing, index (file and out-dir), metadata, tables, form-schema, three parquet shards, index-viewer, archive), 26 files, SHA-256 of every file identical ("BYTE-IDENTICAL").
+- Harness goals re-run (run ids fx-ui6-*, deleted), identical to round 5: MISC-01 5 (entry_recall 0.9545, n=22); MISC-02 4 (numeric_cell_rate 0.9091, n=264); MISC-05 5 (manifest_accuracy 1.0, n=4); MISC-06 5 (link_validity 1.0, n=200); NEWS-05 1 Failed (row_recovery 0.0, n=321; same as round 5); RES-05 5 (metadata_f1 0.9125, n=2).
+
+## 3. Pipeline in the app
+- New tool "Pipeline" (`runners/pipeline.ts`): steps recover, searchable, text, layout, bookmarks, split; one shared reading pass for searchable, text and layout; provenance.json per file; summary.csv and timing.csv; resume.
+- Resume uses IndexedDB (a browser cannot read an output folder): key = file SHA-256 + settings hash + app version; the finished outputs are stored with it and come back into the new zip. A change of settings is not a resume (tested).
+- Not the same as the CLI, stated in APP-AUDIT.md Part 5: pages are read one at a time (no worker-thread pool), no `--cache` folder, no run-log.json, split folder naming. The reading pass is written twice (cli/batch/read.ts is tied to worker threads and node:os).
+- Playwright: all steps on two files with one cut off; resume skips and still returns outputs; changed settings do not resume.
+
+## Numbers (measured)
+- typecheck clean; test:unit 77 files, 826 tests pass; Playwright on the merged branch, own port 3187, `--trace off`, 2 workers, capped scope: 48 passed, 0 failed (tools-r6 25, tools 12, engine-imports 1, plus the forms, smoke and spreadsheet specs).
+
+## Round questions (this part)
+1. Why was this round needed? The first fix hid the problem (a vite define) instead of removing its cause: engine code that reads the environment at import. And two parts of the earlier work copied code instead of sharing it (data builders, the pipeline), which let the app and CLI drift.
+2. Why could it not have been right the first time? The brief was to make the tools reachable; the quickest safe fix to a crash that blocked all testing was the config line, and the CLI keeps its build code inside command files, so the copy was the cheap way to start. A global-reading module is invisible to Node tests, so nothing flagged it earlier.
+3. What makes the next attempt a large step better? A browser-import test now fails the moment any engine module touches a Node global, and a vitest scan names the offender; builders live in the engine so a CLI change cannot skip the app; the audit lists the three remaining Pipeline differences in plain words, so the next step (move the per-page reading into the engine) is one task, not a hunt.

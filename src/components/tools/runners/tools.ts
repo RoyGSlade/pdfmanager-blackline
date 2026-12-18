@@ -35,6 +35,7 @@ import { extractTables } from '../../../engine/tables/extract';
 import { newOcrService, openPdf, platform, sha256, kb, withOcr, optNum } from './shared';
 import { structureOf } from './structure';
 import { KIND_OPTION, previewKind } from './kind';
+import { PIPELINE_TOOL } from './pipeline';
 import { NEW_TOOLS, DATA_TOOLS, ocrOptionsFrom, readLaid } from './more';
 import { parsePages, raceAbort, stemOf, throwIfCancelled, CancelledError, type ToolContext, type ToolFile, type ToolOptions, type ToolResult } from './types';
 
@@ -581,6 +582,7 @@ export const TOOLS: ToolDef[] = [
     ],
     action: 'Run the batch', run: runBatch,
   },
+  PIPELINE_TOOL,
   NEW_TOOLS.archive,
 ];
 void previewKind;
