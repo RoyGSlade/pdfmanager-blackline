@@ -36,6 +36,8 @@ Runs the same engine code as the web app, under Node, with no network: PDF.js
 | `parquet <file.parquet> [--out-dir dir] [--no-text]` | newspaper Parquet shard to page records and structured rows |
 | `schema [record-type] [--out-dir dir]` | prints the JSON Schema of a data output |
 
+**Pipeline: keeping a file's own text (round 6).** By default a scanned page that already carries a usable hidden text layer keeps it and is not read again; `--read-again` (app: "Read pages again") reads every scanned page with our reader and replaces the old layer. "Usable" means the layer looks like words (at least 10 words, at least 25% of them 2+ letters/digits, at least half its characters letters/digits, at most 10% junk characters); it is not a check that the text is correct. Known limits, from an independent check on unseen files (docs/rubric/NOTES-CHK-pipekeep.md): text-shaped garbage is kept; a layer from the wrong page or shifted on the page cannot be seen; dot-leader index and contents pages, equations and single-digit tables are read again when they need not be; Chinese/Japanese layers without spaces are read again; the 25% word floor sits close to real pages (lowest kept 0.254). On newspaper body text the archive layer and our reader are about equally accurate; on headlines and lead lines our reader was better on a small sample (8 snippets).
+
 The data commands (`tables`, `index`, `catalog`, `listing`, `metadata`, `form-schema`, `parquet`) print JSON to
 stdout, or with `--out-dir` write `<stem>.<command>.json` plus CSV/Markdown files. Every JSON output carries
 `recordType` and `schemaVersion`, is checked against its JSON Schema before it is written (`--no-validate` to skip),

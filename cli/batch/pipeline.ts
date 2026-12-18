@@ -197,6 +197,7 @@ async function runInner(ctx: CommandContext, input: string, rootOut: string, set
       const keep = keepReport(read.pages, settings.steps.includes('searchable'));
       r.pagesReplaced = keep.replaced.length;
       if (keep.sentence) r.notes.push(`text layers: ${keep.sentence}`);
+      if (keep.kept.length && !settings.readAgain) r.notes.push('kept text is used as it is (word-shaped, not checked for accuracy); run again with --read-again to read those pages with our reader');
       r.words = read.pages.reduce((s, p) => s + p.words, 0);
       r.blocks = read.pages.reduce((s, p) => s + p.laid.layout.blocks.length, 0);
       r.timings = read.pages.map((p: PageRead) => ({ page: p.pageNumber, source: p.source, ms: p.ms, words: p.words }));

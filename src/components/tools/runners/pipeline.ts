@@ -292,7 +292,7 @@ export async function runPipeline(files: InputFile[], options: ToolOptions, ctx:
   const pagesKept = rows.reduce((s, r) => s + (r.status === 'skipped' ? 0 : r.pagesTextLayer), 0);
   const pagesReread = rows.reduce((s, r) => s + (r.status === 'skipped' ? 0 : r.pagesOcr), 0);
   const pagesReplaced = rows.reduce((s, r) => s + r.pagesReplaced, 0);
-  const layerNote = `${pagesKept} page(s) kept their own text, ${pagesReread} read again${pagesReplaced ? `; the existing text layer was replaced on ${pagesReplaced} page(s) in ${replacedFiles} file(s)` : ''}.`;
+  const layerNote = `${pagesKept} page(s) kept their own text, ${pagesReread} read again${pagesReplaced ? `; the existing text layer was replaced on ${pagesReplaced} page(s) in ${replacedFiles} file(s)` : ''}.${pagesKept && !readAgain ? " Kept text is used as it is (it looks like words but is not checked for accuracy); tick 'Read pages again' to read those pages with this app's reader instead." : ''}`;
   return {
     headline: `${rows.length - bad.length} of ${rows.length} file(s) complete, ${resumed.length} resumed; ${pagesRead} page(s) read in ${seconds} s. ${layerNote}`,
     preview: layerLines.length ? layerLines.join('\n') : undefined,
