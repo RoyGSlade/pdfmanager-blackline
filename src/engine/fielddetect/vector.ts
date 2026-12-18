@@ -46,6 +46,8 @@ export interface PageVectors {
   whites: Rect[];
   /** Number of image paint operations (a scanned page has images and almost no rules). */
   images: number;
+  /** Where each painted image sits on the page (its unit square under the placement matrix). */
+  imageRects?: { x: number; y: number; w: number; h: number }[];
   /** Scans only: brightness of the inkless part of a box relative to the paper (255 = paper white). */
   shade?: (b: { x: number; y: number; w: number; h: number }) => number;
 }
@@ -92,6 +94,7 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
   const rects: Rect[] = [];
   const whites: Rect[] = [];
   let images = 0;
+  const imageRects: { x: number; y: number; w: number; h: number }[] = [];
   let state: State = { ctm: vt, lineWidth: 1, fill: { r: 0, g: 0, b: 0 }, stroke: { r: 0, g: 0, b: 0 } };
   const stack: State[] = [];
   let xobjectDepth = 0;
@@ -209,11 +212,24 @@ export async function extractVectors(page: PDFPageProxy): Promise<PageVectors> {
         if (data) paint(op, data);
         break;
       }
-      case OP.paintImageXObject: case OP.paintInlineImageXObject: case OP.paintImageMaskXObject: case OP.paintImageXObjectRepeat: images++; break;
+      case OP.paintImageXObject: case OP.paintInlineImageXObject: case OP.paintImageMaskXObject: case OP.paintImageXObjectRepeat: {
+        images++;
+        const c = state.ctm;
+        const xs = [c[4], c[0] + c[4], c[2] + c[4], c[0] + c[2] + c[4]], ys = [c[5], c[1] + c[5], c[3] + c[5], c[1] + c[3] + c[5]];
+        imageRects.push({ x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) });
+        break;
+      }
       default: break;
     }
   }
-  return { width: viewport.width, height: viewport.height, rules: mergeRules(rules), rects, whites, images };
+  // A tiny image stretched into a thin strip is a drawn rule (some producers draw lines this way).
+  for (const r of imageRects) {
+    if (Math.min(r.w, r.h) < 2.5 && Math.max(r.w, r.h) >= 8) {
+      if (r.w >= r.h) rules.push({ dir: 'h', at: r.y + r.h / 2, from: r.x, to: r.x + r.w, width: Math.max(r.h, 0.3) });
+      else rules.push({ dir: 'v', at: r.x + r.w / 2, from: r.y, to: r.y + r.h, width: Math.max(r.w, 0.3) });
+    }
+  }
+  return { width: viewport.width, height: viewport.height, rules: mergeRules(rules), rects, whites, images, imageRects };
 }
 
 /** Joins collinear overlapping or touching rules of similar thickness (a table border drawn in pieces). */

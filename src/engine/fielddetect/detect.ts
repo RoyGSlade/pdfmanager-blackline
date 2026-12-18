@@ -17,6 +17,7 @@
 import type { Box, Word } from '../doc/model';
 import type { PageVectors, Rect, Rule } from './vector';
 import { notFormVerdict } from './notform';
+import { findTypedCheckboxes, splitUnderscoreRuns } from './typed';
 
 export type FieldKind = 'text' | 'comb' | 'checkbox';
 
@@ -339,7 +340,15 @@ export function placeOnEntryLine(slot: Box, vec: PageVectors, words: Word[], tex
 const BLANK_RUN = /^[_\u2014\u2013-]{3,}$|^\.{6,}$/;
 const LINE_NO = /^\d{1,2}[a-z]?(\([a-z0-9]\))?\.?$|^\([a-z0-9]\)$/i;
 
-export function detectFields(vec: PageVectors, words: Word[], page: number, opts: DetectOptions = {}): DetectedField[] {
+export function detectFields(vec: PageVectors, words0: Word[], page: number, opts: DetectOptions = {}): DetectedField[] {
+  // Typed fields (plain forms): underscore runs glued to labels become words of their own; typed check boxes leave the text.
+  let words = words0;
+  let typedBoxes: Box[] = [];
+  if (opts.plainForms !== false) {
+    const t = findTypedCheckboxes(splitUnderscoreRuns(words0));
+    words = t.words;
+    typedBoxes = t.boxes;
+  }
   const minH = opts.minHeight ?? 7;
   const minW = opts.minWidth ?? 14;
   const writeOn = opts.writeOnLines === false ? new Set<Rule>() : findWriteOnRules(vec, words);
@@ -538,12 +547,41 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.5 });
   }
 
-  // 4. Underscore / dot leader runs in the text.
-  for (const w of words) {
-    if (!BLANK_RUN.test(w.text) || w.box.w < 24) continue;
-    const box: Box = { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
+  // 3c. Check boxes typed as "[ ]", "( )", "[_]" or a box glyph.
+  for (const b of typedBoxes) {
+    if (out.some(o => intersection(o.box, b) > 0.3 * area(b))) continue;
+    out.push({ kind: 'checkbox', page, box: b, name: '', label: '', source: 'tick', confidence: 0.8 });
+  }
+
+  // 4. Underscore / dot leader blankRuns in the text. Runs stacked at an even spacing with the same extent are one multi-line field.
+  const blankRuns = words.filter(w => BLANK_RUN.test(w.text) && w.box.w >= 24);
+  const usedRun = new Set<Word>();
+  for (const w of blankRuns) {
+    if (usedRun.has(w)) continue;
+    usedRun.add(w);
+    const chain = [w];
+    const labelled = (o: Word) => textWords.some(t => !LINE_NO.test(t.text) && right(t.box) <= o.box.x + 1 && o.box.x - right(t.box) < 200 && Math.abs(t.box.y + t.box.h / 2 - (o.box.y + o.box.h / 2)) < 5);
+    if (plain && !labelled(w)) {
+      for (;;) {
+        const last = chain[chain.length - 1];
+        const next = blankRuns.find(o => !usedRun.has(o) && !labelled(o) && Math.abs(o.box.x - w.box.x) < 3 && right(o.box) <= right(w.box) + 3 && right(o.box) > w.box.x + 0.3 * w.box.w && o.box.y - last.box.y > 8 && o.box.y - last.box.y < 40 &&
+          (chain.length < 2 || Math.abs(o.box.y - last.box.y - (last.box.y - chain[chain.length - 2].box.y)) < 3) &&
+          !textWords.some(t => t.box.y + t.box.h / 2 > last.box.y + last.box.h && t.box.y + t.box.h / 2 < o.box.y && right(t.box) > w.box.x && t.box.x < right(w.box)));
+        if (!next) break;
+        usedRun.add(next);
+        chain.push(next);
+      }
+    }
+    const first = chain[0], lastW = chain[chain.length - 1];
+    const pad = plain ? 0.9 * Math.max(first.box.h, 9) : 0;
+    const box: Box = plain ? { x: w.box.x, y: first.box.y - pad, w: w.box.w, h: lastW.box.y + pad - (first.box.y - pad) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
+    if (plain && chain.length === 1) {
+      const lineBottom = box.y + box.h;
+      const caption = textWords.filter(t => t.box.y >= first.box.y + first.box.h - 2 && t.box.y <= first.box.y + first.box.h + 14 && t.box.x < right(first.box) && right(t.box) > first.box.x);
+      if (caption.some(t => /^sign|signature/i.test(t.text)) && !textWords.some(t => t.box.y < first.box.y && bottom(t.box) > lineBottom - 34 && right(t.box) > first.box.x && t.box.x < right(first.box))) { box.y = lineBottom - 33; box.h = 33; }
+    }
     if (out.some(o => intersection(o.box, box) > 0.2 * area(box))) continue;
-    out.push({ kind: 'text', page, box, name: '', label: '', source: 'blank', confidence: 0.55 });
+    out.push({ kind: 'text', page, box, name: '', label: '', multiline: chain.length > 1 ? true : undefined, source: 'blank', confidence: 0.55 });
   }
 
   // 5. Date placeholders (MM / DD / YYYY printed in grey inside the entry boxes): one slot per placeholder.

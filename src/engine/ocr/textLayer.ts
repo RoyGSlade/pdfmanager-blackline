@@ -12,8 +12,14 @@ export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]>
   const vt = viewport.transform as number[];
   const content = await page.getTextContent();
   const words: Word[] = [];
-  for (const item of content.items as Array<{ str?: string; width: number; height: number; transform: number[] }>) {
+  for (const item of content.items as Array<{ str?: string; width: number; height: number; transform: number[]; fontName?: string }>) {
     const str = item.str;
+    let symbolFont: string | undefined;
+    if (item.fontName) {
+      let name = String((content.styles as Record<string, { fontFamily?: string }> | undefined)?.[item.fontName]?.fontFamily ?? '');
+      try { if (page.commonObjs.has(item.fontName)) name += ' ' + String((page.commonObjs.get(item.fontName) as { name?: string })?.name ?? ''); } catch { /* font not loaded: no name */ }
+      if (/zapf|dingbat|wingding|symbol/i.test(name)) symbolFont = name.trim();
+    }
     if (!str || !str.trim() || !item.transform) continue;
     // Item matrix in device space (points, y down).
     const m = multiply(vt, item.transform);
@@ -42,6 +48,7 @@ export async function extractTextLayerWords(page: PDFPageProxy): Promise<Word[]>
         confidence: 100,
         baseline: r3((sy + ey) / 2),
         source: 'textLayer',
+        ...(symbolFont ? { symbolFont } : {}),
       });
     }
   }

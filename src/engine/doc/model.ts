@@ -63,6 +63,8 @@ export interface Word {
   baseline: number;
   /** 'textLayer' if read from the PDF's own text, 'ocr' if recognised from pixels. */
   source: WordSource;
+  /** Set only for symbol fonts (ZapfDingbats, Wingdings, Symbol), whose characters are pictures: the font's name. */
+  symbolFont?: string;
 }
 
 /** A visual line of words, left to right. */
