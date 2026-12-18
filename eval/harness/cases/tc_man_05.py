@@ -6,7 +6,7 @@ Secondary checks: the unchanged level scan and a generated vector page must pass
 found in the original's text layer must survive."""
 from pathlib import Path
 
-from .. import recipes as R, metrics as M, pdfutil as U, degscan as G
+from .. import recipes as R, metrics as M, pdfutil as U, degscan as G, textfix as TF
 
 GOAL, TC = "MAN-05", "TC-MAN-05"
 
@@ -54,6 +54,7 @@ def run(ctx):
     vec = G.vector_fixture(ctx.cache / "fixtures" / "vector-page.pdf")
     rv = ctx.cli("MAN-05", vec, pages=1, tag="vector", passthrough=True)
     vec_ok = G.content_streams_equal(vec, rv.out) and G.same_render(vec, rv.out) >= 0.999
+    TF.run_fixtures(ctx, "MAN-05")   # review round 6c: text-survival check on generated scans that carry a hidden text layer (adds a cap only)
     out_skew, in_skew = max(abs(x) for x in resid), max(abs(x) for x in resid_in)
     worked = out_skew + 1.0 <= in_skew      # the tool straightened the pages (the registered input SSIM is only context: registration also straightens it)
     ctx.work(worked, f"degraded input: skew {in_skew:.2f} -> {out_skew:.2f} deg, figure ssim {R.mean(base):.3f} -> {R.mean(ss):.3f} vs the clean original")

@@ -6,7 +6,8 @@
   "Threshold 2 is the midpoint of thresholds 1 and 3. Threshold 4 is the midpoint between the strict edge of anchor 3's range (or threshold 3 when it is a single number) and threshold 5.",
   "Anchors with no number in the sheet get an assumed number, listed in each goal's basis field with the word ASSUMED. Reviewers may challenge those values before the first scoring run.",
   "caps: after the metric is mapped, any matching cap (evaluated against secondary metrics the test reports) lowers the score to at most max_score. This is how multi-part anchors (size ratio, deterministic output, speed, overlaps) are applied.",
-  "pass: score needed for status Passed, from the sheet's pass_threshold column; below it the status is Failed."
+  "pass: score needed for status Passed, from the sheet's pass_threshold column; below it the status is Failed.",
+  "Review round 6c: every goal whose command rewrites pages carries a text_lost_share cap (more than 2% of the input's words lost -> at most 2). See eval/harness/textsurvival.py and docs/rubric/NOTES-WPH.md. It changes no measurement."
  ],
  "goals": {
   "NEWS-01": {
@@ -22,7 +23,15 @@
    "anchors_from_sheet": "1: CER>25% or columns merged into gibberish; 3: CER 8–15%, headlines clear; 5: CER<3%, clean body text",
    "basis": "sheet numbers: 1 >25%, 3 8-15%, 5 <3%; reviewer round 1: threshold 4 set to 0.05 because the sheet pass column states 'Pass >= 4 (CER < 5%)' (was 0.055 by the midpoint rule)",
    "measure": "mean CER over ground-truth snippets (each snippet CER capped at 1.0, not-found snippet = 1.0)",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 4,
    "anchor3_strict_edge": 0.08
   },
@@ -53,6 +62,13 @@
      "value": 0.6,
      "max_score": 4,
      "why": "alignment not tight"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4,
@@ -155,6 +171,13 @@
      "value": 1.0,
      "max_score": 3,
      "why": "empty outputs"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -287,6 +310,13 @@
      "value": 0.5,
      "max_score": 2,
      "why": "search recall collapsed"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -304,7 +334,15 @@
    "anchors_from_sheet": "1: No outline or random false bookmarks; 3: Major chapters linked, minor misses; 5: Accurate nested TOC linking exact pages",
    "basis": "sheet gives no numbers; 3 = 0.60 and 5 = 0.90 ASSUMED, 1 = no outline (0)",
    "measure": "F1 of bookmarks vs GT headings (title fuzzy >=0.85 and page exact)",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 3
   },
   "MAN-01": {
@@ -375,6 +413,13 @@
      "value": 1,
      "max_score": 2,
      "why": "page ranges do not cover the whole document exactly once"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 3
@@ -420,6 +465,13 @@
      "value": 2,
      "max_score": 2,
      "why": "Fable review round 4"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -444,6 +496,13 @@
      "value": 0,
      "max_score": 2,
      "why": "output keeps earlier revisions of the file: redacted text is recoverable (reviewer round 1)"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 5
@@ -475,6 +534,13 @@
      "value": 1,
      "max_score": 1,
      "why": "invalid AcroForm"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -492,7 +558,15 @@
    "anchors_from_sheet": "1: Fails to fill/save in browser or blanks vanish; 3: Text persists, checkboxes flaky; 5: 100% values persist cleanly",
    "basis": "sheet: 5 = 100% persist; 3 = text persists, checkboxes flaky. 0.10 and 0.70 ASSUMED",
    "measure": "share of synthetic values read back exactly by pypdf after browser save",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 4
   },
   "FORM-03": {
@@ -531,6 +605,13 @@
      "value": 0,
      "max_score": 2,
      "why": "output keeps earlier revisions of the file: redacted values are recoverable (reviewer round 1)"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 5
@@ -562,6 +643,13 @@
      "value": 1,
      "max_score": 3,
      "why": "margin or hairline clipped"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -586,6 +674,13 @@
      "value": 0,
      "max_score": 3,
      "why": "editable fields remain after flatten"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -675,7 +770,15 @@
    "anchors_from_sheet": "1: Technical jargon garbled; 3: Title/abstract searchable, dense body shaky; 5: >=95% key terms & citations searchable",
    "basis": "sheet: 5 = >=95%. 1 = 0.40, 3 = 0.70 ASSUMED",
    "measure": "share of GT terms/report numbers/authors found in the text layer",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 4
   },
   "RES-05": {
@@ -735,6 +838,13 @@
      "value": 2,
      "max_score": 2,
      "why": "Fable review round 4"
+    },
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
     }
    ],
    "pass": 4
@@ -808,7 +918,15 @@
    "anchors_from_sheet": "1: <40% queries found; 3: 65–85% found; 5: >=95% exact hits with fast response",
    "basis": "sheet: 1 <40%, 3 = 65-85%, 5 >=95%",
    "measure": "share of GT queries found in the searchable output",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 4,
    "anchor3_strict_edge": 0.85
   },
@@ -825,7 +943,15 @@
    "anchors_from_sheet": "1: Fails mid-batch or miscounts pages; 3: Completes with minor metadata gaps; 5: 100% clean archive + exact manifest",
    "basis": "sheet: 5 = 100% clean + exact manifest. 1 = 0.50, 3 = 0.90 ASSUMED",
    "measure": "min(completion rate, share of manifest rows whose page count equals the real page count)",
-   "caps": [],
+   "caps": [
+    {
+     "metric": "text_lost_share",
+     "op": ">",
+     "value": 0.02,
+     "max_score": 2,
+     "why": "review round 6c: more than 2% of the input's extractable words (outside the regions the tool is meant to change) are gone from the output: the tool destroyed text. Adds a cap only; no goal's measurement changes"
+    }
+   ],
    "pass": 4
   },
   "MISC-06": {

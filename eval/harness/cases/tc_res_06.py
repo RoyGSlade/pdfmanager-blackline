@@ -8,7 +8,7 @@ check that an unchanged original and a generated vector page pass through untouc
 import numpy as np
 from pathlib import Path
 
-from .. import recipes as R, metrics as M, pdfutil as U, degscan as G
+from .. import recipes as R, metrics as M, pdfutil as U, degscan as G, textfix as TF
 
 GOAL, TC = "RES-06", "TC-RES-06"
 MAX_RATIO = 0.8
@@ -55,6 +55,7 @@ def run(ctx):
     vec = G.vector_fixture(ctx.cache / "fixtures" / "vector-page.pdf")
     rv = ctx.cli("RES-06:plain", vec, pages=1, tag="vector", passthrough=True)
     vec_ok = G.content_streams_equal(vec, rv.out) and G.same_render(vec, rv.out) >= 0.999
+    TF.run_fixtures(ctx, "RES-06")   # review round 6c: text-survival check on generated scans that carry a hidden text layer (adds a cap only)
     ratio = R.mean(ratios)
     ctx.work(ratio < 1.0, f"bloated input: output is {ratio:.2f}x the input bytes, figure ssim {R.mean(base):.3f} -> {R.mean(ss):.3f} vs the clean original")
     return ctx.finish("figure_ssim", R.mean(ss), {

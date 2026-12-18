@@ -32,7 +32,7 @@ def run(ctx):
         n_terms += len(terms)
         scan_in = scanned_cached(ctx.cache, sub)
         for var, inp in (("text", sub), ("scanned", scan_in)):
-            r = ctx.cli("MAN-06", inp, pages=len(pages), tag=f"{var}-{ctx.tag(f['filename'], 14)}", terms=str(tf), check=False)
+            r = ctx.cli("MAN-06", inp, pages=len(pages), tag=f"{var}-{ctx.tag(f['filename'], 14)}", terms=str(tf), check=False, survival_exclude=terms)
             if not r.out.is_file():
                 ctx.note(f"{var} variant {f['filename'][:20]}: CLI refused or wrote no output (exit {r.returncode}); nothing redacted")
                 per_var[var].append((0, len(terms), [0.0] * len(items)))

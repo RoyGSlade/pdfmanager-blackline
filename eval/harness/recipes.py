@@ -85,6 +85,8 @@ def find_phrase_box(words: list[dict], phrase: str):
 
 
 def phrase_recall(ctx: Ctx, key: str, strip=True, with_boxes=False, cap_pages=10) -> Record:
+    from . import textfix as TF
+    TF.run_fixtures(ctx, key)   # review round 6c: text-survival check on generated scans that carry a hidden text layer (adds a cap only)
     hits, total, ious = 0, 0, []
     for f in gt_files(ctx, "phrases"):
         items = f["items"]
