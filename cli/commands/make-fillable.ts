@@ -9,7 +9,7 @@ import { stableJson, writeFileMkdir } from '../lib/wp5io';
 import { PdfOpenError } from '../../src/engine/platform/types';
 import type { Platform } from '../../src/engine/platform/types';
 
-const USAGE = `pdfmanager make-fillable <pdf> --out <fillable.pdf> [--fields <fields.json>] [--pages 1-3] [--ocr auto|off] [--replace] [--plain-forms on|off] [--heading-rows on|off] [--grid-entry-line on|off]
+const USAGE = `pdfmanager make-fillable <pdf> --out <fillable.pdf> [--fields <fields.json>] [--pages 1-3] [--ocr auto|off] [--replace] [--plain-forms on|off] [--heading-rows on|off] [--grid-entry-line on|off] [--each-answer-line on|off]
 
 Turns a flat form into a fillable one: finds text slots, comb boxes and check
 boxes from the page's ruled lines, box outlines and printed text, names them
@@ -23,6 +23,7 @@ widgets). Reads only what the page draws, never an existing form.
   --workers  most OCR workers (default 2)
   --plain-forms   on (default) | off: plain-form structure rules (open cells, stacks of ruled lines, signatures, slash dates)
   --heading-rows  on | off (default): drop an empty cell that is only the other half of a heading row (fitted guess, not yet checked on held-out forms)
+  --each-answer-line on | off (default): evenly spaced full-width answer lines are one field each, not one tall field
   --grid-entry-line on | off (default): in a grid of two-line empty cells, put the field on the bottom line (fitted on three IRS tables, not yet checked on held-out forms)`;
 
 export async function runMakeFillable(platform: Platform, input: string, out: string, flags: FileRunOptions['flags']) {
@@ -44,6 +45,7 @@ export async function runMakeFillable(platform: Platform, input: string, out: st
       plainForms: onOff('plain-forms', true),
       headingRows: onOff('heading-rows', false),
       gridEntryLine: onOff('grid-entry-line', false),
+      eachAnswerLine: onOff('each-answer-line', false),
       keepExisting: flags.replace !== true,
       maxWorkers: flags.workers === undefined ? 2 : intFlag(flags, 'workers', 2, 1, 8),
     });

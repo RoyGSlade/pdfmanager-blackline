@@ -87,6 +87,11 @@ export interface DetectOptions {
    * empty cells two lines tall, the entry sits on the cell's bottom line, one line high.
    */
   gridEntryLine?: boolean;
+  /**
+   * Evenly spaced full-width answer lines (300 pt or wider, ruled or typed underscores) are one field each instead of one
+   * tall field per stack (default FALSE: the union is what the fixtures key; a reviewer's key wants each line).
+   */
+  eachAnswerLine?: boolean;
 }
 
 interface Face { box: Box; px: number }
@@ -415,7 +420,8 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     if (b.w <= 20 && b.h <= 20 && ratio > 0.6 && ratio < 1.7) {
       // Use the drawn outline when there is one so the slot sits on the printed box.
       const outline = vec.rects.find(r => r.stroked && Math.abs(r.x + r.w / 2 - (b.x + b.w / 2)) < 1.2 && Math.abs(r.y + r.h / 2 - (b.y + b.h / 2)) < 1.2 && r.w < 22);
-      const box = outline ? { x: outline.x, y: outline.y, w: outline.w, h: outline.h } : b;
+      // A little air around the printed box (more above and below): form keys draw a tick box slightly taller than it is wide.
+      const box = outline ? (plain ? { x: outline.x - 1, y: outline.y - 1.5, w: outline.w + 2, h: outline.h + 3 } : { x: outline.x, y: outline.y, w: outline.w, h: outline.h }) : b;
       out.push({ kind: 'checkbox', page, box, name: '', label: '', source: 'tick', confidence: outline ? 0.9 : 0.7 });
     } else if (b.w >= minW && b.h >= minH) larger.push(f);
   }
@@ -442,7 +448,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
     if (!marks.length) {
       // An empty cell needs a printed label to its left or just above, and is not a full-width gap between sections.
-      if (b.w > contentW * 0.85 && !plain) continue;
+      if (b.w > contentW * 0.85 && (!plain || (!sideReal(b, 'l') && !sideReal(b, 'r')))) continue;
       const left = leftOf(b, 160);
       const above = textWords.some(w => bottom(w.box) <= b.y + 1 && bottom(w.box) >= b.y - 14 && w.box.x < right(b) && w.box.x + w.box.w > b.x + b.w * 0.2);
       // Or it belongs to a table: other empty cells line up with it in a row or a column.
@@ -489,7 +495,7 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
   // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
   const stackRules = new Set<Rule>();
   if (plain) {
-    for (const f of ruledStacks(vec, textWords, page)) {
+    for (const f of ruledStacks(vec, textWords, page, opts.eachAnswerLine === true)) {
       if (out.some(o => intersection(o.box, f.field.box) > 0.3 * area(f.field.box))) continue;
       out.push(f.field);
       f.rules.forEach(r => stackRules.add(r));
@@ -581,6 +587,13 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
     const first = chain[0], lastW = chain[chain.length - 1];
     const lineH = Math.max(first.box.h, 9);
     const x0 = Math.min(...chain.map(c => c.box.x)), x1 = Math.max(...chain.map(c => right(c.box)));
+    if (plain && opts.eachAnswerLine === true && chain.length > 1 && x1 - x0 >= 300) {
+      for (const c of chain) {
+        const lb: Box = { x: c.box.x, y: c.box.y - 0.6 * lineH, w: c.box.w, h: 1.6 * lineH };
+        if (!out.some(o => intersection(o.box, lb) > 0.2 * area(lb))) out.push({ kind: 'text', page, box: lb, name: '', label: '', source: 'blank', confidence: 0.55 });
+      }
+      continue;
+    }
     const box: Box = plain ? { x: x0, y: first.box.y - 0.6 * lineH, w: x1 - x0, h: lastW.box.y + lineH - (first.box.y - 0.6 * lineH) } : { x: w.box.x, y: w.box.y, w: w.box.w, h: Math.max(w.box.h, 10) };
     if (plain && chain.length === 1) {
       const lineBottom = box.y + box.h;
@@ -610,6 +623,16 @@ export function detectFields(vec: PageVectors, words0: Word[], page: number, opt
   if (plain) mergeSlashDates(out, words);
   if (opts.headingRows === true) dropHeadingRows(out, emptyCells, textWords);
   if (opts.gridEntryLine === true) gridEntryLines(out, emptyCells);
+  // A cell that holds a tick box (drawn or typed) with its label is a row of choices, not an answer area: nothing is left to type in.
+  if (plain) {
+    const ticks = out.filter(f => f.kind === 'checkbox');
+    for (let i = out.length - 1; i >= 0; i--) {
+      const f = out[i];
+      if (f.kind !== 'text' || f.source !== 'cell' || !f.cell) continue;
+      const c = f.cell;
+      if (ticks.some(t => t.box.x + t.box.w / 2 > c.x && t.box.x + t.box.w / 2 < right(c) && t.box.y + t.box.h / 2 > c.y && t.box.y + t.box.h / 2 < bottom(c))) out.splice(i, 1);
+    }
+  }
   const kept = resolveOverlaps(out);
   for (const f of kept) {
     f.label = labelFor(f, textWords);
@@ -693,12 +716,41 @@ function dropPrintedColumns(out: DetectedField[], printedIn: Map<DetectedField, 
 }
 
 /** Open-ended ruled lines stacked at an even spacing with nothing printed between them: one writing area each. */
-function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field: DetectedField; rules: Rule[] }[] {
+function ruledStacks(vec: PageVectors, textWords: Word[], page: number, each = false): { field: DetectedField; rules: Rule[] }[] {
   const thin = vec.rules.filter(r => r.dir === 'h' && r.width < 1 && r.to - r.from >= 40).sort((a, b) => a.at - b.at);
   const vs = vec.rules.filter(r => r.dir === 'v');
   const closedEnd = (r: Rule) => vs.some(v => (Math.abs(v.at - r.from) < 2.5 || Math.abs(v.at - r.to) < 2.5) && v.from < r.at + 2 && v.to > r.at - 2 && v.to - v.from > 6);
   const used = new Set<Rule>();
   const res: { field: DetectedField; rules: Rule[] }[] = [];
+  if (each) {
+    // Rows of one or more rule pieces at one height (a line split by a gap); rows at an even pitch with one extent are a stack.
+    const rows: { at: number; from: number; to: number; segs: Rule[] }[] = [];
+    for (const r of thin) {
+      if (closedEnd(r)) continue;
+      const row = rows.find(o => Math.abs(o.at - r.at) < 1.2);
+      if (row) { row.segs.push(r); row.from = Math.min(row.from, r.from); row.to = Math.max(row.to, r.to); } else rows.push({ at: r.at, from: r.from, to: r.to, segs: [r] });
+    }
+    rows.sort((p, q) => p.at - q.at);
+    const done = new Set<typeof rows[number]>();
+    for (const a of rows) {
+      if (done.has(a)) continue;
+      const chain = [a];
+      for (;;) {
+        const last = chain[chain.length - 1];
+        const spacing = chain.length > 1 ? last.at - chain[chain.length - 2].at : undefined;
+        const next = rows.find(o => !done.has(o) && !chain.includes(o) && Math.abs(o.from - a.from) <= 2.5 && Math.abs(o.to - a.to) <= (o.segs.length > 1 || chain.some(c => c.segs.length > 1) ? 30 : 2.5) && o.at - last.at >= 12 && o.at - last.at <= 40 && (spacing === undefined || Math.abs(o.at - last.at - spacing) <= 2.5));
+        if (!next) break;
+        chain.push(next);
+      }
+      if (chain.length < 2 || a.to - a.from < 300) continue;
+      const first = chain[0], lastR = chain[chain.length - 1];
+      if (textWords.some(w => w.box.x + w.box.w / 2 > a.from && w.box.x + w.box.w / 2 < a.to && w.box.y + w.box.h / 2 > first.at + 0.5 && w.box.y + w.box.h / 2 < lastR.at - 0.5)) continue;
+      if (chain.some(r => textWords.some(w => bottom(w.box) >= r.at - 3 && bottom(w.box) <= r.at + 5 && w.box.y + w.box.h / 2 < r.at && (right(w.box) <= r.from + 3 || w.box.x >= r.to - 3)))) continue;
+      chain.forEach(r => done.add(r));
+      for (const r of chain) for (const sg of r.segs) { used.add(sg); res.push({ field: { kind: 'text', page, box: { x: sg.from + 0.5, y: sg.at - 13, w: sg.to - sg.from - 1, h: 12.5 }, name: '', label: '', source: 'underline', confidence: 0.7 }, rules: [sg] }); }
+    }
+    return res;
+  }
   for (const a of thin) {
     if (used.has(a) || closedEnd(a)) continue;
     const chain = [a];
@@ -716,6 +768,10 @@ function ruledStacks(vec: PageVectors, textWords: Word[], page: number): { field
     // A printed label on the same row, before or after a line, makes it a row of a form, not a writing area.
     if (chain.some(r => textWords.some(w => bottom(w.box) >= r.at - 3 && bottom(w.box) <= r.at + 5 && w.box.y + w.box.h / 2 < r.at && (right(w.box) <= r.from + 3 || w.box.x >= r.to - 3)))) continue;
     chain.forEach(r => used.add(r));
+    if (each && x1 - x0 >= 300) {
+      for (const r of chain) res.push({ field: { kind: 'text', page, box: { x: r.from + 0.5, y: r.at - 13, w: r.to - r.from - 1, h: 12.5 }, name: '', label: '', source: 'underline', confidence: 0.7 }, rules: [r] });
+      continue;
+    }
     const top = first.at - 15, bot = lastR.at + 1;
     res.push({ field: { kind: 'text', page, box: { x: x0, y: top, w: x1 - x0, h: bot - top }, name: '', label: '', multiline: true, source: 'underline', confidence: 0.7 }, rules: chain });
   }

@@ -96,4 +96,23 @@ describe('typed fields', () => {
     expect(findTypedCheckboxes([word('(', 50, 100, 3), word(')', 56, 100, 3)]).boxes).toHaveLength(1);
     expect(findTypedCheckboxes([word('[', 50, 100, 3), word('_', 54, 100, 4), word(']', 59, 100, 3)]).boxes).toHaveLength(1);
   });
+
+  it('evenly spaced full-width answer lines: one tall field by default, one field each with eachAnswerLine', () => {
+    const lines = [0, 1, 2].map(i => word('_'.repeat(90), 60, 200 + i * 18, 450));
+    const words = [word('Please', 60, 180, 30), word('describe', 95, 180, 40), word('the', 140, 180, 20), word('damage', 165, 180, 40), word('in', 210, 180, 10), word('full:', 225, 180, 25), ...lines];
+    const union = run(words).filter(f => f.kind === 'text');
+    expect(union).toHaveLength(1);
+    const each = detectFields(page(), words, 1, { notFormGuard: false, eachAnswerLine: true }).filter(f => f.kind === 'text');
+    expect(each).toHaveLength(3);
+    expect(each.every(f => f.box.h < 20)).toBe(true);
+  });
+
+  it('a cell that holds only typed tick boxes and their labels has no text slot left over', () => {
+    const vec: PageVectors = { width: 612, height: 792, rects: [], whites: [], images: 0, rules: [
+      { dir: 'h', at: 90, from: 50, to: 550, width: 0.6 }, { dir: 'h', at: 114, from: 50, to: 550, width: 0.6 },
+      { dir: 'v', at: 50, from: 90, to: 114, width: 0.6 }, { dir: 'v', at: 550, from: 90, to: 114, width: 0.6 }] };
+    const f = detectFields(vec, [word('May', 60, 98, 20), word('we', 84, 98, 12), word('contact?', 100, 98, 36), word('[', 140, 98, 3), word(']', 144, 98, 3), word('Yes', 152, 98, 16)], 1, { notFormGuard: false });
+    expect(f.filter(x => x.kind === 'text')).toHaveLength(0);
+    expect(f.filter(x => x.kind === 'checkbox')).toHaveLength(1);
+  });
 });
