@@ -14,6 +14,15 @@ the whole document is compared as one bag. For a folder of outputs the best coun
 (text, markdown, json and csv files count as well as PDFs: a pipeline run may carry the text in any of them).
 Changed regions: `exclude_phrases` (redaction targets: the phrase's word sequence is removed from the input's words wherever it occurs) and
 `regions` ({page: [(x0, y0, x1, y1)]} in points, origin top-left: input words inside them are not counted).
+
+Review round 6d: a page that had NO USABLE TEXT in the input owes nothing. The cap is about losing text; a page whose layer was empty or junk
+and which gains a reading is not a loss, and a junk layer that disappears is not a loss either. Rule (general, stated once, constants below):
+a "real word" is a normalised token of at least 2 characters that is all digits, or has at least one vowel letter (a e i o u y, or any
+non-ASCII letter) and no digit mixed in with letters beyond 40 % of its characters; a page has usable text when it has at least
+MIN_REAL_WORDS (3) real words AND real words are at least MIN_REAL_SHARE (50 %) of all its words. Such pages are removed from both the lost
+count and the input-word denominator (their words are not counted at all) and counted in `pages_no_usable` (with `words_no_usable`). Pages with
+zero words behave as before (nothing owed). Usable is decided on the words that would be counted (after redaction targets and regions are
+removed). Output text is never judged: only the input decides what is owed. No goal's metric is touched.
 """
 from __future__ import annotations
 import re
@@ -22,6 +31,9 @@ from collections import Counter
 from pathlib import Path
 
 MAX_LOST_SHARE = 0.02
+MIN_REAL_WORDS = 3      # review round 6d: fewer real words than this on an input page = no usable text
+MIN_REAL_SHARE = 0.5    # review round 6d: real words must be at least this share of the page's words
+_VOWELS = set("aeiouy")
 TEXT_SUFFIXES = (".txt", ".md", ".json", ".csv", ".html")
 _NON_ALNUM = re.compile(r"[\W_]+", re.UNICODE)
 
@@ -32,6 +44,36 @@ def norm_word(w: str) -> str:
 
 def norm_words(text: str) -> list[str]:
     return [t for t in (norm_word(w) for w in text.split()) if t]
+
+
+def is_real_word(w: str) -> bool:
+    """A word a reader could read: 2+ characters, and either all digits or containing a vowel letter (or a non-ASCII letter),
+    with digits making up at most 40 % of a word that mixes letters and digits."""
+    if len(w) < 2:
+        return False
+    if w.isdigit():
+        return True
+    if not any(c in _VOWELS or (c.isalpha() and not c.isascii()) for c in w):
+        return False
+    return sum(c.isdigit() for c in w) <= 0.4 * len(w)
+
+
+def has_usable_text(words: list[str]) -> bool:
+    real = sum(1 for w in words if is_real_word(w))
+    return real >= MIN_REAL_WORDS and real >= MIN_REAL_SHARE * len(words)
+
+
+def drop_unusable_pages(pages: list[list[str]]) -> tuple[list[list[str]], int, int]:
+    """(pages with unusable ones emptied, number of pages with no usable text (empty pages included), junk words dropped)."""
+    out, n_pages, n_words = [], 0, 0
+    for pg in pages:
+        if has_usable_text(pg):
+            out.append(pg)
+        else:
+            n_pages += 1
+            n_words += len(pg)
+            out.append([])
+    return out, n_pages, n_words
 
 
 def pdf_pages(path: Path, regions: dict[int, list] | None = None) -> list[list[str]]:
@@ -138,14 +180,18 @@ def survival(src: Path, out: Path | list[Path], exclude_phrases: list[str] | Non
     ins = pdf_pages(Path(src), regions)
     if exclude_phrases:
         ins = [drop_phrases(pg, exclude_phrases) for pg in ins]
+    ins, no_use, no_use_words = drop_unusable_pages(ins)
     outs = output_pages(out if isinstance(out, list) else Path(out))
     n, lost, per = lost_words(ins, outs)
     worst = max((l / w for w, l in per if w >= 10), default=0.0)
-    return {"words": n, "lost": lost, "lost_share": (lost / n) if n else 0.0, "worst_page_share": worst, "pages": len(ins)}
+    return {"words": n, "lost": lost, "lost_share": (lost / n) if n else 0.0, "worst_page_share": worst, "pages": len(ins),
+            "pages_no_usable": no_use, "words_no_usable": no_use_words}
 
 
 def pooled(runs: list[dict]) -> dict:
     n = sum(r["words"] for r in runs)
     lost = sum(r["lost"] for r in runs)
     return {"words": n, "lost": lost, "lost_share": (lost / n) if n else 0.0,
-            "worst_page_share": max((r["worst_page_share"] for r in runs), default=0.0)}
+            "worst_page_share": max((r["worst_page_share"] for r in runs), default=0.0),
+            "pages_no_usable": sum(r.get("pages_no_usable", 0) for r in runs),
+            "words_no_usable": sum(r.get("words_no_usable", 0) for r in runs)}

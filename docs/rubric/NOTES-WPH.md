@@ -884,3 +884,26 @@ Named fixes for B: (1) never suppress a page when any slot is a line or comb wit
 - Why needed: both changes were checked only on the files they were tuned on; side effects (text layer, size growth, long captions) lay outside those files.
 - Why not right first time: the clean check compared scores (SSIM, size ratio) but not what else a page carries; the guard check used the IRS forms as "held out".
 - Next: any change that re-writes a page must run a carry-over check (text layer, links, bookmarks, size); any page-level heuristic is checked on generated layouts made by someone else, including adversarial ones (long captions on prose pages).
+
+## Review round 6d: a page with no usable input text owes nothing
+
+Reviewer ruling: "the cap is about losing text, so a page that had no usable text and gains a reading is not a loss." The 6c check now says exactly that. Nothing else changes: no goal's metric, threshold, ground truth, input or command; the 2 % cap and its goal list are as in 6c.
+
+### The rule (eval/harness/textsurvival.py, constants MIN_REAL_WORDS = 3, MIN_REAL_SHARE = 0.5)
+- A real word is a normalised token of 2+ characters that is all digits, or contains a vowel letter (a e i o u y, or any non-ASCII letter) with digits at most 40 % of its characters. "xqzv", "l1", "n7k3z", single letters are junk.
+- An input page has usable text when it has at least 3 real words and real words are at least 50 % of its words. Judged on the words that would be counted (after redaction targets and `regions` are removed). Only the input is judged, never the output.
+- A page without usable text is removed from the lost count and from the input-word denominator, and counted in new secondary numbers `text_pages_no_usable_input` (pages, zero-word pages included) and `text_words_no_usable_input` (junk words dropped). Both appear only when non-zero. They never cap.
+- Zero-word pages: unchanged (nothing owed; now also counted in the new page number).
+- Why these numbers: 3 real words is the smallest page a person could call "a reading"; below that a layer is a stray mark. The 50 % share catches OCR junk (rules, speckle read as characters). A page with three real words that then loses them is still caught only if the other pages' total is large enough to pass 2 %: acceptable, the cap is a share of the document.
+
+### Tests (eval/tests/test_round6d.py, generated PDFs only)
+Rule on words and pages; boundary at 2 vs 3 real words and at 50 % vs under; junk or empty page that gains a reading is not lost (and a vanishing junk layer is not lost); real text that is lost still counts while a junk page beside it is excluded; mixed document pooling; zero-word pages as before; the 6c scan fixture still counts as usable and still shows loss; through `Ctx.finish`: junk input scores 5 with no cap, real text dropped is capped at 2.
+Result: `pytest -q eval` 194 passed, `npm run typecheck` clean.
+
+### Re-runs
+NOT MEASURED YET: the disk fell to 690 MB free (the rule stops at 1 GB), so no eval was started. Before -> after table goes here once space is freed (goals to run, alone and one at a time: MAN-05, RES-06, NEWS-06, then BOOK-05, MISC-04, NEWS-02, RES-04 which share the generated-scan fixture). From the 6c records, the only goals with input words are the generated fixtures (308 words a page, real by the rule, so they stay counted), so MAN-05 and RES-06 are expected to be unchanged unless a corpus page carries a junk layer.
+
+### What this round taught
+- Why needed: the 6c check treated every input word as owed, including words of a junk layer that a good tool rightly replaces.
+- Why not right first time: 6c defined "no text" as zero words, but a junk or empty-ish layer is a different state from "text that was there".
+- Next: any owed-quantity check states when the input owes nothing, in the code and the notes, and has a boundary test for it.
