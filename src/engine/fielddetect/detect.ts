@@ -359,7 +359,6 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
   };
 
   const plain = opts.plainForms !== false;
-  const P = (n: string) => plain && !(globalThis as { __off?: Set<string> }).__off?.has(n);
   // Walls the page really draws (not the closure added at the table edges).
   const realV = vec.rules.filter(r => r.dir === 'v');
   const sideReal = (b: Box, side: 'l' | 'r') => {
@@ -425,12 +424,11 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (inner.length > 40) continue;
     // A region with no drawn wall at either side is the space between rules (a prompt and its lines, a gap between sections), not a cell.
     // (A label printed at the very top of the cell, with room under it, is the usual captioned entry box.)
-    if ((globalThis as { __dbgOpen?: boolean }).__dbgOpen && !sideReal(b, 'l') && !sideReal(b, 'r')) console.error('OPEN', JSON.stringify(b), inner.length, inner.length ? Math.min(...inner.map(w => w.box.y)) - b.y : -1, inner.map(w => w.text).join(' ').slice(0, 60));
-    if (P('openCell') && b.h > 17 && !sideReal(b, 'l') && !sideReal(b, 'r') && !(inner.length && Math.min(...inner.map(w => w.box.y)) - b.y <= 6)) continue;
+    if (plain && b.h > 17 && !sideReal(b, 'l') && !sideReal(b, 'r') && !(inner.length && Math.min(...inner.map(w => w.box.y)) - b.y <= 6)) continue;
     // Shaded cells (heading bars, header rows) are not for writing in. Scans have no fill to read, so measure the paper.
-    if (P('shade') && vec.shade && vec.shade(b) < 238) continue;
+    if (plain && vec.shade && vec.shade(b) < 238) continue;
     // Running text across most of the cell is a notice or instruction box.
-    if (P('notice') && vec.shade && inner.length >= 8 && bottom(b) - Math.max(...inner.map(w => bottom(w.box))) < 8 && toRows(inner.map(w => w.box)).some(r => r.words >= 6 && r.right - r.left >= 0.8 * b.w)) continue;
+    if (plain && vec.shade && inner.length >= 8 && bottom(b) - Math.max(...inner.map(w => bottom(w.box))) < 8 && toRows(inner.map(w => w.box)).some(r => r.words >= 6 && r.right - r.left >= 0.8 * b.w)) continue;
     const marks: Box[] = inner.map(w => w.box);
     for (const r of vec.rects) if (r.stroked && r.w < b.w * 0.95 && r.x > b.x && right(r) < right(b) && r.y > b.y && bottom(r) < bottom(b)) marks.push({ x: r.x, y: r.y, w: r.w, h: r.h });
     if (!marks.length) {
@@ -442,7 +440,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
       const sameCol = larger.filter(o => o !== f && Math.abs(o.box.x - b.x) < 1.5 && Math.abs(o.box.w - b.w) < 1.5).length;
       const sameRow = larger.filter(o => o !== f && Math.abs(o.box.y - b.y) < 1.5 && Math.abs(o.box.h - b.h) < 1.5).length;
       // A drawn frame with walls on both sides that is big enough to write in is an answer area even with no printed label.
-      const framed = P('framed') && sideReal(b, 'l') && sideReal(b, 'r') && b.h >= 28 && b.w >= 100;
+      const framed = plain && sideReal(b, 'l') && sideReal(b, 'r') && b.h >= 28 && b.w >= 100;
       if (!left.length && !above && sameCol < 1 && sameRow < 1 && !framed) continue;
     }
     // A tall column beside (or holding) a stack of "$" / numbered-line marks: one slot per line.
@@ -476,12 +474,12 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (!inner.length && placed === slot) emptyCells.add(made);
     if (inner.length) printedIn.set(made, inner);
   }
-  if (P('rows')) stackRows(out, emptyCells, larger, textWords, vec);
-  if (P('printedCols')) dropPrintedColumns(out, printedIn);
+  if (plain) stackRows(out, emptyCells, larger, textWords, vec);
+  if (plain) dropPrintedColumns(out, printedIn);
 
   // 2b. Stacks of open-ended ruled lines (a prompt and its writing lines): one multi-line field per stack.
   const stackRules = new Set<Rule>();
-  if (P('stacks')) {
+  if (plain) {
     for (const f of ruledStacks(vec, textWords, page)) {
       if (out.some(o => intersection(o.box, f.field.box) > 0.3 * area(f.field.box))) continue;
       out.push(f.field);
@@ -498,15 +496,15 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     if (r.dir !== 'h' || r.width >= 1) continue;
     const len = r.to - r.from;
     // A short piece with a slash right beside it is one part of a written date.
-    const slashBeside = P('slashLine') && len >= 14 && slashes.some(sl => Math.abs(sl.box.y + sl.box.h / 2 - r.at + 5) < 8 && ((sl.box.x >= r.to - 1 && sl.box.x <= r.to + 14) || (right(sl.box) <= r.from + 1 && right(sl.box) >= r.from - 14)));
+    const slashBeside = plain && len >= 14 && slashes.some(sl => Math.abs(sl.box.y + sl.box.h / 2 - r.at + 5) < 8 && ((sl.box.x >= r.to - 1 && sl.box.x <= r.to + 14) || (right(sl.box) <= r.from + 1 && right(sl.box) >= r.from - 14)));
     if (len < 30 && !slashBeside) continue;
     // A thin rule that is the top edge of a drawn box (a heading bar) is part of that box, not a line to write on.
-    if (P('boxTop') && vec.rects.some(o => (o.stroked || o.fill) && o.y > r.at - 1.5 && o.y < r.at + 1.5 && Math.min(o.x + o.w, r.to) - Math.max(o.x, r.from) > 0.5 * len)) continue;
+    if (plain && vec.rects.some(o => (o.stroked || o.fill) && o.y > r.at - 1.5 && o.y < r.at + 1.5 && Math.min(o.x + o.w, r.to) - Math.max(o.x, r.from) > 0.5 * len)) continue;
     // Long rules are headings and dividers, unless a sentence just above asks for an answer on it and nothing is printed below.
-    const promptLine = P('promptLine') && len >= 30 && sentenceAbove(r, textWords);
+    const promptLine = plain && len >= 30 && sentenceAbove(r, textWords);
     if (!writeOn.has(r) && !promptLine && (len > vec.width * 0.92 || len > contentW * 0.8)) continue;
     let slotH = 13;
-    if (P('sigFooter')) {
+    if (plain) {
       const below = textWords.filter(w => w.box.y >= r.at - 0.5 && w.box.y <= r.at + 14 && w.box.x < r.to && right(w.box) > r.from);
       // A rule near the foot of the page that runs margin to margin, with small print under it, is a footer rule.
       if (below.length && r.at > vec.height * 0.88 && r.to - r.from > vec.width * 0.7 && Math.abs(r.from - (vec.width - r.to)) < 10) continue;
@@ -554,9 +552,9 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
       if (!/^(MM|DD|YYYY)$/.test(w.text) || w.box.w < 8) continue;
       const cy = w.box.y + w.box.h / 2;
       // Part of a sentence ("Date of birth (MM DD YYYY)"), not a placeholder printed in an entry box.
-      if (P('caption') && textWords.some(o => o !== w && !/^(MM|DD|YYYY)$/.test(o.text) && /\p{L}{3,}/u.test(o.text) && Math.abs(o.box.y + o.box.h / 2 - cy) < 5 && ((right(o.box) <= w.box.x + 1 && w.box.x - right(o.box) < 10) || (o.box.x >= right(w.box) - 1 && o.box.x - right(w.box) < 10)))) continue;
+      if (plain && textWords.some(o => o !== w && !/^(MM|DD|YYYY)$/.test(o.text) && /\p{L}{3,}/u.test(o.text) && Math.abs(o.box.y + o.box.h / 2 - cy) < 5 && ((right(o.box) <= w.box.x + 1 && w.box.x - right(o.box) < 10) || (o.box.x >= right(w.box) - 1 && o.box.x - right(w.box) < 10)))) continue;
       // A caption printed under (or beside) the boxes is not inside an entry cell.
-      if (P('caption') && vec.rules.some(r => r.dir === 'h' && r.to - r.from <= 120 && r.at >= w.box.y - 7 && r.at <= w.box.y + 1 && Math.min(r.to, right(w.box)) - Math.max(r.from, w.box.x) >= 0.5 * w.box.w)) continue;
+      if (plain && vec.rules.some(r => r.dir === 'h' && r.to - r.from <= 120 && r.at >= w.box.y - 7 && r.at <= w.box.y + 1 && Math.min(r.to, right(w.box)) - Math.max(r.from, w.box.x) >= 0.5 * w.box.w)) continue;
       const h = Math.max(10, w.box.h);
       const box: Box = { x: w.box.x - 0.5, y: cy - h / 2, w: w.box.w + 1, h };
       for (let i = out.length - 1; i >= 0; i--) if (intersection(out[i].box, box) > 0.2 * area(box) && out[i].confidence < 0.9) out.splice(i, 1);
@@ -564,7 +562,7 @@ export function detectFields(vec: PageVectors, words: Word[], page: number, opts
     }
   }
 
-  if (P('slashDates')) mergeSlashDates(out, words);
+  if (plain) mergeSlashDates(out, words);
   if (opts.headingRows === true) dropHeadingRows(out, emptyCells, textWords);
   if (opts.gridEntryLine === true) gridEntryLines(out, emptyCells);
   const kept = resolveOverlaps(out);
